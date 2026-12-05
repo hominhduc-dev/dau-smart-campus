@@ -1,0 +1,42 @@
+# Nhật ký quyết định kỹ thuật
+
+Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đồ án. Mới nhất ở trên. Mỗi mục 3–5 dòng.
+
+```
+## D<số> · YYYY-MM-DD · <tiêu đề> · <agent>
+**Bối cảnh:** vì sao phải quyết định.
+**Quyết định:** chọn gì.
+**Hệ quả:** điều agent khác phải theo.
+```
+
+---
+
+## D06 · 2026-12-05 · Một file hướng dẫn chung cho mọi agent · claude
+**Bối cảnh:** Repo dùng chung cho Codex, Claude Code, Antigravity; hướng dẫn tách rời dễ lệch nhau.
+**Quyết định:** `AGENTS.md` là nguồn chuẩn; `CLAUDE.md` chỉ import `@AGENTS.md` + phần riêng; `.agents/rules/` chỉ chứa quy tắc chuyên sâu theo ngữ cảnh.
+**Hệ quả:** sửa quy tắc chung ở `AGENTS.md`, không sao chép sang file khác.
+
+## D05 · 2026-12-05 · Mã phòng theo sơ đồ thật · claude
+**Bối cảnh:** Thiết kế ban đầu dùng “Nhà A/A302”, trường thực tế là một toà 8 tầng, mã P.xxx, chia khối nhà số 1/nối/2/3.
+**Quyết định:** dữ liệu phòng lấy từ `lib/floorplan.ts` (số hoá bảng sơ đồ mặt bằng của trường).
+**Hệ quả:** không dùng mã kiểu “A302” trong code mới.
+
+## D04 · 2026-12-05 · Không dùng usePathname trong thanh điều hướng · claude
+**Bối cảnh:** Next.js 16 + Cache Components buộc hook đọc URL phải nằm trong Suspense, nếu không build lỗi.
+**Quyết định:** mỗi trang tự truyền `active` cho `TabBar`, `TechNav`, `AdminShell`.
+**Hệ quả:** trang mới phải truyền `active`.
+
+## D03 · 2026-12-05 · Dữ liệu giả lập qua Zustand · claude
+**Bối cảnh:** Backend chưa có nhưng cần demo luồng liên màn (báo cáo → điều phối → KTV → xác nhận).
+**Quyết định:** `lib/store.ts` giữ trạng thái trong bộ nhớ; mỗi action ghi chú API/domain event tương ứng.
+**Hệ quả:** khi có NestJS, thay action bằng gọi REST + nhận cập nhật Socket.IO, giữ nguyên giao diện.
+
+## D02 · 2026-12-05 · Font qua @fontsource · claude
+**Bối cảnh:** `next/font/google` cần mạng lúc build; môi trường CI/agent có thể chặn.
+**Quyết định:** nạp Be Vietnam Pro từ `@fontsource/be-vietnam-pro` (400–800).
+**Hệ quả:** không thêm `next/font/google`.
+
+## D01 · 2026-12-05 · Phạm vi đồ án thu hẹp · duc
+**Bối cảnh:** Làm một mình, dưới 3 tháng, trọng tâm realtime & độ tin cậy.
+**Quyết định:** chỉ làm quản lý & điều phối sự cố; điểm danh, đặt phòng, sự kiện… là hướng phát triển.
+**Hệ quả:** không code tính năng ngoài phạm vi nếu chủ dự án chưa yêu cầu.
