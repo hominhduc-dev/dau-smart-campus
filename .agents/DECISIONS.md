@@ -11,6 +11,16 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D12 · 2026-12-05 · Backend NestJS 12 dạng ESM, test bằng vitest + SWC · claude
+**Bối cảnh:** NestJS 12 chuyển gói lõi sang ESM; Jest chỉ chạy được gói ESM-only trên Node 24.9+.
+**Quyết định:** `apps/api` là ESM (`"type": "module"`, `module: nodenext`, import tương đối có `.js`), build bằng `tsc`, test bằng vitest + `unplugin-swc` (để có decorator metadata). Validate bằng Standard Schema (zod) thay cho class-validator.
+**Hệ quả:** quên đuôi `.js` sẽ lỗi lúc chạy dù `tsc` có thể không báo – chạy `pnpm test:api` trước khi báo xong.
+
+## D11 · 2026-12-05 · Đổi Prisma sang Drizzle ORM · duc
+**Bối cảnh:** Prisma 7 tải schema engine từ binaries.prisma.sh lúc generate/migrate; môi trường agent chặn host này nên không chạy và kiểm thử được backend.
+**Quyết định:** dùng Drizzle ORM (thuần TypeScript, không cần binary) + `pg`, vẫn chạy trên PostgreSQL của Supabase. Schema ở `src/db/schema.ts`, migration SQL ở `drizzle/`.
+**Hệ quả:** không thêm Prisma; transaction, `FOR UPDATE SKIP LOCKED`, `ON CONFLICT` viết trực tiếp bằng Drizzle – sát SQL, dễ giải thích khi bảo vệ.
+
 ## D10 · 2026-12-05 · Endpoint giả lập POST /api/incidents · claude
 **Bối cảnh:** Chưa có NestJS nhưng cần chứng minh thật (không mô phỏng) rằng gửi lại không tạo trùng – RQ1.
 **Quyết định:** Route Handler `app/api/incidents/route.ts` kiểm tra header `Idempotency-Key`, lưu khoá trong bộ nhớ tiến trình, trả `201` lần đầu và `200 + duplicate: true` cho bản gửi lại. Mã sự cố từ `SC-0500`.

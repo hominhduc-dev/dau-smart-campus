@@ -15,6 +15,25 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-05 18:50 · claude · T09
+
+**Đã làm:**
+- `apps/api` NestJS 12 (ESM) + Drizzle ORM + PostgreSQL: schema 13 bảng, migration `drizzle/0000_init.sql`, seed demo (mật khẩu `demo1234`).
+- Auth JWT + guard RBAC toàn cục; `/incidents` tạo idempotent (bảng `idempotency_keys`), outbox + audit cùng transaction, máy trạng thái, khoá lạc quan `version`, điều phối chấm điểm + phân công, chat; `/rooms` công khai; `/health`.
+- `OutboxRelay` (FOR UPDATE SKIP LOCKED) → `EventsGateway` Socket.IO, phòng theo người liên quan, `sync` bù sự kiện lỡ.
+- `docker-compose.yml` (PostgreSQL + Redis), CI GitHub Actions (test API trên PostgreSQL, build web).
+- Đổi Prisma → Drizzle theo quyết định của chủ dự án (D11).
+
+**Kiểm tra:** `pnpm --filter api typecheck`, `pnpm test:api` 25/25 (có test 20 request song song cùng khoá → 1 sự cố, lỗi giữa chừng không để lại outbox), `pnpm build:api`; chạy thử API thật trên cổng 4100.
+
+**Dở dang:** web chưa gọi API thật (T13). SLA engine chưa có (T12).
+
+**Tiếp theo:** T12 SLA engine bằng BullMQ hoặc T13 nối web – nên làm T13 trước để demo end-to-end.
+
+**Câu hỏi cho chủ dự án:** thanh tab "Sự cố" hay "Chat"? Khi nào có chuỗi kết nối Supabase để thử migrate trên DB thật?
+
+---
+
 ## 2026-12-05 18:20 · claude · T07 + sửa canvas
 
 **Đã làm:**

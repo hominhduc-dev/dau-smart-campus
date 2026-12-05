@@ -8,7 +8,7 @@ File này là **nguồn chuẩn duy nhất**. File riêng của từng agent (`C
 Hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực cho Trường Đại học Kiến trúc Đà Nẵng (DAU) – đồ án tốt nghiệp, **một người làm, hạn dưới 3 tháng**.
 Luận điểm chính khi bảo vệ: **realtime và độ tin cậy** (kiến trúc hướng sự kiện, outbox, idempotency, offline) + thuật toán điều phối chấm điểm có trọng số.
 
-Trạng thái hiện tại: giao diện `apps/web` chạy bằng dữ liệu giả lập; PWA offline chạy thật với endpoint giả lập `app/api/incidents` (D10); backend NestJS chưa có. Xem việc đang làm ở `.agents/TASKS.md`.
+Trạng thái hiện tại: giao diện `apps/web` chạy bằng dữ liệu giả lập, PWA offline chạy thật với endpoint giả lập `app/api/incidents` (D10). Backend `apps/api` (NestJS 12 + Drizzle + PostgreSQL) đã có lõi sự cố, điều phối, outbox, Socket.IO – chưa nối với giao diện. Xem việc đang làm ở `.agents/TASKS.md`.
 
 **Trong phạm vi:** QR phòng/thiết bị, báo sự cố, AI phân loại + luật dự phòng, vòng đời sự cố + SLA + chuyển cấp, điều phối nhân viên, chat theo sự cố, thông báo theo khu vực, cảnh báo khẩn, dashboard, audit log.
 **Ngoài phạm vi:** điểm danh, đặt phòng, sự kiện, trợ lý AI chat, đồ thất lạc – chỉ có giao diện trình diễn (D07), không nối backend; học phí, tín chỉ, điểm số – không làm.
@@ -25,12 +25,21 @@ Chạy từ gốc repo. Yêu cầu Node 20+, pnpm 10.
 | Kiểm tra kiểu | `pnpm --filter web exec tsc --noEmit` |
 | Lint | `pnpm --filter web exec eslint src` |
 | Build | `pnpm build:web` |
+| API: chạy dev | `pnpm dev:api` (http://localhost:4000, cần `apps/api/.env`) |
+| API: migration / seed | `pnpm db:migrate` · `pnpm db:seed` · sinh migration mới: `pnpm --filter api db:generate` |
+| API: kiểm tra | `pnpm --filter api typecheck` · `pnpm test:api` (cần DB `dau_campus_test`) |
 
-**Kiểm tra trước khi báo xong:** typegen → tsc → eslint → build đều không lỗi. Không báo “đã xong” khi chưa chạy.
+**Kiểm tra trước khi báo xong:** web: typegen → tsc → eslint → build; API: typecheck → test → build. Không lỗi mới được báo xong. Không báo “đã xong” khi chưa chạy.
 
 ## 3. Cấu trúc
 
 ```
+apps/api/
+  src/db/       schema.ts (Drizzle – nguồn chuẩn của mô hình dữ liệu) · migrate · seed
+  src/domain/   lifecycle · classify · dispatch – hàm thuần, có unit test
+  src/<module>/ auth · incidents · rooms · realtime · health (NestJS 12, ESM: import tương đối phải có đuôi .js)
+  drizzle/      migration SQL sinh bởi drizzle-kit – không sửa tay
+  test/         vitest: domain + e2e trên PostgreSQL thật
 apps/web/src/
   app/          route App Router; page.tsx là server component mỏng, logic ở *-view.tsx ("use client")
   components/   ui/ (primitives), mobile/ (shell, tab bar), admin/ (shell), floor-plan, incident-bits
@@ -52,6 +61,13 @@ Bản Next.js trong repo khác dữ liệu huấn luyện của bạn. **Đọc 
 
 ## 5. Quy ước code
 
+**API (`apps/api`):**
+- Mọi thay đổi dữ liệu nghiệp vụ + `outbox_events` + `audit_logs` nằm trong **cùng một** `db.transaction`. Không phát Socket.IO trực tiếp từ service – để `OutboxRelay` phát.
+- Route ghi tạo tài nguyên phải hỗ trợ `Idempotency-Key`. Đổi trạng thái phải đi qua `domain/lifecycle.ts`.
+- Validate input bằng zod qua `@Body({ schema })` / `@Param(name, { schema })` (Standard Schema của Nest 12).
+- Sửa schema → `pnpm --filter api db:generate` → commit file SQL trong `drizzle/`.
+
+**Web (`apps/web`):**
 - TypeScript strict, không `any`. Domain types ở `lib/types.ts` (sau chuyển sang `packages/shared-types`).
 - **Zustand:** selector không được trả về mảng/đối tượng mới (`s.items.filter(...)` gây vòng lặp render). Lấy dữ liệu gốc rồi lọc trong component, hoặc dùng `useShallow`.
 - Mỗi action trong `lib/store.ts` tương ứng một API/domain event – ghi chú `/** POST /... → event.name */` phía trên.
