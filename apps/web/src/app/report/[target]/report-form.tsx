@@ -39,8 +39,10 @@ const titleFrom = (d: string) => {
 
 export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipment }) {
   const submitReport = useApp((s) => s.submitReport);
-  const [photos, setPhotos] = useState(equipment ? 2 : 0);
-  const [cat, setCat] = useState<CategoryCode | undefined>(equipment ? "AV" : undefined);
+  // Kịch bản demo (máy chiếu P.302) điền sẵn ảnh và mô tả; thiết bị khác để trống
+  const demo = equipment?.code === "TB-P302-01";
+  const [photos, setPhotos] = useState(demo ? 2 : 0);
+  const [cat, setCat] = useState<CategoryCode | undefined>(demo ? "AV" : undefined);
   const [result, setResult] = useState<{ queued: boolean; id?: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -52,7 +54,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
     formState: { errors },
   } = useForm<Form>({
     resolver: zodResolver(schema),
-    defaultValues: { description: equipment ? "Máy chiếu không lên hình, đèn báo nhấp nháy đỏ. Lớp workshop đang diễn ra." : "" },
+    defaultValues: { description: demo ? "Máy chiếu không lên hình, đèn báo nhấp nháy đỏ. Lớp workshop đang diễn ra." : "" },
   });
 
   const description = useWatch({ control, name: "description" }) ?? "";
@@ -78,7 +80,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
             <QrCode className="h-5 w-5 shrink-0 text-brand" strokeWidth={1.8} aria-hidden />
             <div className="text-[12.5px] leading-[1.4] text-brand-ink">
               <b>
-                {room.code.startsWith("P.") ? `Phòng ${room.code}` : room.code}
+                {/^P\.\d/.test(room.code) ? `Phòng ${room.code}` : room.code}
                 {equipment ? ` · ${equipment.name.split(" ").slice(0, 2).join(" ")} ${equipment.code}` : ""}
               </b>
               <br />

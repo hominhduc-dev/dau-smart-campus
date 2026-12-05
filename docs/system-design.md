@@ -336,6 +336,8 @@ Nguồn chuẩn: `apps/api/src/db/schema.ts`. Migration ở `apps/api/drizzle/`:
 | 0003_alerts | Thêm `alerts`, `alert_acks` |
 | 0004_classification_review | `ai_source` thêm `MANUAL`; thêm `classification_reviewed_at`, `classification_reviewed_by` |
 
+**Phòng cố định (D20):** bảng `rooms` nạp từ `apps/api/src/db/rooms.data.ts` (135 phòng/khu chức năng theo sơ đồ mặt bằng thật, kể cả `WC <tầng>.<thứ tự>`). Danh sách này phải khớp `ROOM_CELLS` trong `apps/web/src/lib/floorplan.ts` (mã, slug, tầng, khối, dãy) – test `rooms-data.test.ts` kiểm tra. Không có API thêm/sửa/xoá phòng. Thiết bị do Phòng Quản trị quản lý qua API.
+
 ### 8.1 ERD
 
 ```mermaid
@@ -525,7 +527,9 @@ erDiagram
 | `incidents.ai_*` | Kết quả phân loại; `ai_note` rỗng nghĩa là giao diện không hiện hộp AI. `ai_source = MANUAL` khi quản lý sửa tay (`ai_confidence = 1`) |
 | `incidents.classification_reviewed_*` | Quản lý đã chấp nhận hoặc sửa phân loại (thời điểm, tên người duyệt); khác rỗng thì job AI không ghi đè |
 | `incident_status_events.actor_label` | Tên hiển thị, kể cả tác nhân hệ thống ("SLA engine", "Hệ thống điều phối") |
-| `idempotency_keys.scope` | `incident.create` / `alert.create`; khoá dùng lại cho scope hoặc người khác → 409 |
+| `idempotency_keys.scope` | `incident.create` / `alert.create` / `equipment.create`; khoá dùng lại cho scope hoặc người khác → 409 |
+| `rooms.slug` | Nằm trong QR phòng đã in (`/r/<slug>`) – không đổi. Quy tắc: `roomSlug()` ở `lib/floorplan.ts` |
+| `equipment.code` | `TB-<SLUG PHÒNG IN HOA>-<số thứ tự>` (ví dụ `TB-P302-05`, `TB-WC-3-1-01`), server sinh khi thêm, có khoá dòng phòng. Không đổi khi chuyển phòng – QR thiết bị (`/e/<mã>`) vẫn dùng được |
 | `outbox_events.payload.broadcast` | `true` → phát cho mọi vai trò (thông báo, cảnh báo) |
 | `alert_acks` | Khoá (alert_id, user_id); `SEEN` không ghi đè `SAFE` / `HELP` |
 | `audit_logs.diff` | JSON; cặp `[cũ, mới]` cho trường thay đổi |
@@ -548,6 +552,10 @@ erDiagram
 | POST | `/auth/login` | công khai | FR-AUTH-01 |
 | GET | `/auth/me` | đăng nhập | FR-AUTH-04 |
 | GET | `/rooms`, `/rooms/:slug` | công khai | FR-ROOM-02 |
+| GET | `/equipment?roomCode=` | QL | FR-ROOM-04 – kèm `failures90d`, `openIncidents`, `lastIncidentAt`, `replaceSuggested` tính từ `incidents` |
+| GET | `/equipment/:code` | công khai | FR-ROOM-01 – trang báo sự cố mở từ QR thiết bị |
+| POST | `/equipment` `{roomCode, name, status?}` | QL + Idempotency-Key | FR-ROOM-04 |
+| PATCH | `/equipment/:code` `{name?, roomCode?, status?, expected, acknowledgeOpenIncidents?}` | QL | FR-ROOM-04 – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
 | POST | `/incidents` | đăng nhập + Idempotency-Key | FR-REP-01..06 |
 | GET | `/incidents?status=A,B` | theo vai trò | FR-ADM-02 |
 | GET | `/incidents/:id` | người liên quan, QL | FR-CHAT-01 |
@@ -595,6 +603,8 @@ erDiagram
 | `alert.ack` | người nhận phản hồi | status, userId (chỉ QL) |
 | `alert.resolved` | kết thúc cảnh báo | broadcast, kind |
 | `sla.policy_updated` | sửa SLA | diff (chỉ QL) |
+| `equipment.created` | thêm thiết bị | equipmentCode, roomCode, name, status (chỉ QL) |
+| `equipment.updated` | sửa / chuyển phòng / đổi trạng thái | equipmentCode, roomCode, status, changes (chỉ QL) |
 
 ## 10. Thiết kế phía web
 
@@ -635,11 +645,12 @@ flowchart TB
 | Nhóm | Route | Vai trò | Dữ liệu (chế độ API) |
 | --- | --- | --- | --- |
 | Chung | `/` (đăng nhập), `/offline` | mọi người | `POST /auth/login` · IndexedDB |
-| SV/GV | `/home`, `/scan`, `/rooms/[slug]`, `/report/[target]` | SV, GV | `/rooms`, `POST /incidents` |
+| SV/GV | `/home`, `/scan`, `/rooms/[slug]`, `/report/[target]` | SV, GV | `/rooms/:slug`, `/equipment/:code`, `POST /incidents` |
+| QR | `/r/[slug]` → `/rooms/[slug]`, `/e/[code]` → `/report/[code]` | công khai | chuyển hướng; nội dung QR `NEXT_PUBLIC_QR_BASE_URL` + đường dẫn (`lib/qr.ts`) |
 | SV/GV | `/incidents`, `/incidents/[id]`, `/messages`, `/notifications`, `/emergency`, `/profile`, `/map` | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |
 | KTV | `/tech`, `/tech/[id]`, `/tech/[id]/complete` | KTV | `/incidents`, `PATCH /status` |
 | Admin | `/admin` (dashboard), `/admin/incidents`, `/admin/dispatch`, `/admin/alerts`, `/admin/sla`, `/admin/users`, `/admin/audit` | QL | `/stats`, `/incidents`, `/candidates`, `/alerts`, `/sla-policies`, `/users`, `/audit-logs` |
-| Admin (giả lập) | `/admin/facilities` | QL | chưa nối (T18) |
+| Admin | `/admin/facilities`, `/admin/facilities/print` | QL | `/equipment` (phòng lấy từ sơ đồ cố định) |
 | Ngoài phạm vi | `/attendance`, `/attendance/session`, `/events`, `/events/[slug]`, `/booking`, `/assistant`, `/lost-found`, `/admin/maintenance`, `/admin/bookings`, `/admin/events` | — | trình diễn (D07) |
 
 ### 10.4 Offline và Service Worker
@@ -696,7 +707,7 @@ flowchart LR
 
 Biến môi trường production:
 - API: `DATABASE_URL`, `JWT_SECRET` mới, `JWT_EXPIRES_IN`, `WEB_ORIGIN` = domain thật, `REDIS_URL`, `SLA_SWEEP_MS`.
-- Web: `NEXT_PUBLIC_API_URL`.
+- Web: `NEXT_PUBLIC_API_URL`; `NEXT_PUBLIC_QR_BASE_URL` = địa chỉ web khi triển khai (nội dung QR in trên nhãn, mặc định `https://dau.edu.vn`).
 
 ## 14. Hướng dẫn mở rộng cho agent
 

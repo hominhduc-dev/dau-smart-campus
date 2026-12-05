@@ -54,6 +54,8 @@ const ACTION: Record<string, [string, Tone]> = {
   "alert.emergency": ["Phát cảnh báo khẩn", "danger"],
   "alert.resolve": ["Kết thúc cảnh báo", "neutral"],
   "alert.help": ["Cần hỗ trợ", "danger"],
+  "equipment.create": ["Thêm thiết bị", "brand"],
+  "equipment.update": ["Sửa thiết bị", "brand"],
 };
 const val = (v: unknown) => (v === null || v === undefined ? "null" : typeof v === "object" ? JSON.stringify(v) : String(v));
 /** {"status":["NEW","ASSIGNED"],"photos":2} → "status: NEW → ASSIGNED · photos: 2" */

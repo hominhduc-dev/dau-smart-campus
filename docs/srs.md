@@ -121,11 +121,11 @@ Kiến trúc chi tiết ở `system-design.md`.
 
 | Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
 | --- | --- | --- | --- | --- | --- |
-| FR-ROOM-01 | Quét QR bằng camera hoặc chọn ảnh có QR, mở trang phòng/thiết bị. | M | ✅ | `app/scan`, html5-qrcode | thủ công |
-| FR-ROOM-02 | Trang phòng hiện thông tin phòng, thiết bị, sự cố đang mở; công khai, không cần đăng nhập. | M | ✅ | `GET /rooms`, `GET /rooms/:slug`, `app/rooms/[slug]` | e2e |
+| FR-ROOM-01 | Quét QR bằng camera hoặc chọn ảnh có QR, mở trang phòng/thiết bị. | M | ✅ | `app/scan`, html5-qrcode; camera điện thoại mở thẳng `/r/<slug>`, `/e/<mã>`; `GET /equipment/:code` cho thiết bị thêm sau | thủ công, `scripts/e2e-facilities.mjs` |
+| FR-ROOM-02 | Trang phòng hiện thông tin phòng, thiết bị, sự cố đang mở; công khai, không cần đăng nhập. | M | ✅ | `GET /rooms`, `GET /rooms/:slug`, `app/rooms/[slug]` (đủ 135 phòng; thiết bị từ API ở chế độ API) | e2e |
 | FR-ROOM-03 | Sơ đồ toà nhà 8 tầng số hoá từ mặt bằng thật, tô màu phòng có sự cố. | S | 🟡 | `app/map`, `lib/floorplan.ts` (dữ liệu tĩnh, sự cố lấy từ store) | thủ công |
-| FR-ROOM-04 | Quản lý phòng và thiết bị (thêm, sửa, đổi trạng thái thiết bị) kèm nhật ký. | S | ⬜ | Màn `admin/facilities` đang dùng dữ liệu giả lập (T18) | — |
-| FR-ROOM-05 | In nhãn QR hàng loạt cho phòng/thiết bị. | S | 🟡 | `components/qr-code.tsx` (sinh QR thật); chưa có trang in (T18) | — |
+| FR-ROOM-04 | Danh sách phòng cố định theo sơ đồ mặt bằng (135 phòng, D20); quản lý thiết bị: thêm, sửa tên, chuyển phòng, đổi trạng thái, kèm nhật ký và số lần hỏng 90 ngày tính từ sự cố thật. | S | ✅ | `GET/POST /equipment`, `PATCH /equipment/:code`, `db/rooms.data.ts`, `app/admin/facilities` | `api.e2e.test.ts`, `rooms-data.test.ts`, `scripts/e2e-facilities.mjs` |
+| FR-ROOM-05 | In nhãn QR hàng loạt cho phòng/thiết bị; tải QR từng phòng/thiết bị thành PNG. | S | ✅ | `app/admin/facilities/print` (A4, 3 × 5 nhãn, chọn tầng và loại nhãn), `lib/qr.ts` | `scripts/e2e-facilities.mjs` |
 
 ### 3.3 Báo sự cố (REP)
 
@@ -359,7 +359,6 @@ Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4
 
 | Yêu cầu | Task | Ghi chú |
 | --- | --- | --- |
-| FR-ROOM-04, 05 | T18 | |
 | NFR-01, NFR-03 | T19 | |
 | NFR-06 | T15 | |
 | NFR-08 | T20 | Không đổi trọng số |

@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { createPool } from "./db.module.js";
+import { ROOMS } from "./rooms.data.js";
 import * as s from "./schema.js";
 
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? "demo1234";
@@ -30,19 +31,6 @@ const STAFF = [
   { userId: "s-c", team: "Tổ điện lạnh", skills: { HVAC: 1, ELECTRIC: 0.5 }, floor: 5, speed: 0.7, onShift: true },
   { userId: "s-g", team: "Tổ CNTT", skills: { IT: 1, AV: 0.4 }, floor: 2, speed: 0.85, onShift: true },
   { userId: "s-e", team: "KTV xưởng", skills: { FACILITY: 0.9, ELECTRIC: 0.2 }, floor: 1, speed: 0.6, onShift: false },
-];
-
-const ROOMS = [
-  { code: "P.302", slug: "p302", floor: 3, block: "Khối nhà số 1", side: "dãy phía cổng", kind: "Phòng học lý thuyết", capacity: 60 },
-  { code: "P.304", slug: "p304", floor: 3, block: "Khối nhà số 1", side: "dãy phía cổng", kind: "Phòng học lý thuyết", capacity: 60 },
-  { code: "P.308", slug: "p308", floor: 3, block: "Khối nhà số 1", side: "dãy phía cổng", kind: "Phòng học lý thuyết", capacity: 60 },
-  { code: "P.203", slug: "p203", floor: 2, block: "Khối nhà số 1", side: "dãy phía sau", kind: "Phòng học lý thuyết", capacity: 80 },
-  { code: "P. Studio", slug: "studio", floor: 2, block: "Khối nhà số 1", side: "dãy phía sau", kind: "Studio thiết kế", capacity: 30 },
-  { code: "Hội trường P.101", slug: "hoi-truong-101", floor: 1, block: "Khối nhà số 2", side: "dãy phía cổng", kind: "Hội trường", capacity: 300 },
-  { code: "Xưởng điêu khắc 1", slug: "xuong-dieu-khac-1", floor: 1, block: "Khối nhà số 1", side: "dãy phía sau", kind: "Xưởng thực hành", capacity: null },
-  { code: "Xưởng điêu khắc 2", slug: "xuong-dieu-khac-2", floor: 1, block: "Khối nhà số 2", side: "dãy phía sau", kind: "Xưởng thực hành", capacity: null },
-  { code: "Phòng Lab", slug: "phong-lab", floor: 4, block: "Khối nhà số 1", side: "dãy phía sau", kind: "Phòng máy tính", capacity: 40 },
-  { code: "Thư viện", slug: "thu-vien", floor: 8, block: "Khối nhà số 2", side: "dãy phía cổng", kind: "Thư viện", capacity: null },
 ];
 
 const EQUIPMENT = [

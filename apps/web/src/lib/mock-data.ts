@@ -13,6 +13,7 @@ import type {
   Room,
   User,
 } from "./types";
+import { ROOM_CELLS } from "./floorplan";
 
 export const DEMO_NOW = "14:24";
 
@@ -40,8 +41,18 @@ export const ROOMS: Room[] = [
   { slug: "thu-vien", code: "Thư viện", floor: 8, block: "Khối nhà số 2", side: "dãy phía cổng", kind: "Thư viện" },
 ];
 
-export const roomByCode = (code: string) => ROOMS.find((r) => r.code === code);
-export const roomBySlug = (slug: string) => ROOMS.find((r) => r.slug === slug);
+/**
+ * Mọi phòng của toà nhà – cố định theo sơ đồ mặt bằng (D20), khớp bảng `rooms` của API.
+ * Phòng có trong ROOMS bổ sung dữ liệu demo (loại phòng, sức chứa, lớp đang học).
+ */
+export const ALL_ROOMS: Room[] = ROOM_CELLS.map((c) => {
+  const demo = ROOMS.find((r) => r.code === c.code);
+  // Vị trí luôn theo sơ đồ; loại phòng, sức chứa, lớp đang học theo dữ liệu demo nếu có
+  return { kind: c.kind, ...demo, slug: c.slug, code: c.code, floor: c.floor, block: c.block, side: c.side };
+});
+
+export const roomByCode = (code: string) => ALL_ROOMS.find((r) => r.code === code);
+export const roomBySlug = (slug: string) => ALL_ROOMS.find((r) => r.slug === slug);
 
 export const EQUIPMENT: Equipment[] = [
   { code: "TB-P302-01", name: "Máy chiếu Epson EB-X51", roomCode: "P.302", status: "BROKEN", failures90d: 5 },

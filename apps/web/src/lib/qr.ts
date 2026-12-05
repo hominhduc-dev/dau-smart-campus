@@ -1,0 +1,59 @@
+/**
+ * Nội dung QR phòng/thiết bị và xuất ảnh PNG (FR-ROOM-05).
+ * Định dạng cố định – màn Quét đọc được, camera điện thoại mở thẳng được:
+ *   <QR_BASE>/r/<slug phòng>     → /rooms/<slug>
+ *   <QR_BASE>/e/<mã thiết bị>    → /report/<mã>
+ * QR_BASE = NEXT_PUBLIC_QR_BASE_URL (địa chỉ web khi triển khai), mặc định https://dau.edu.vn.
+ */
+import { encode } from "uqr";
+
+export const QR_BASE = (process.env.NEXT_PUBLIC_QR_BASE_URL || "https://dau.edu.vn").replace(/\/+$/, "");
+
+export const roomQrUrl = (slug: string) => `${QR_BASE}/r/${slug}`;
+export const equipmentQrUrl = (code: string) => `${QR_BASE}/e/${encodeURIComponent(code)}`;
+
+/** Bỏ "https://" khi in chữ dưới QR */
+export const shortUrl = (url: string) => url.replace(/^https?:\/\//, "");
+
+/** Ma trận điểm của QR (viền 2 ô) – dùng chung cho SVG và canvas */
+export const qrMatrix = (value: string) => encode(value, { border: 2 }).data;
+
+/** Màu QR: ink của design system trên nền trắng (cùng màu với components/qr-code.tsx) */
+const INK = "#0e1726";
+
+/**
+ * Tải QR thành PNG kèm 1–2 dòng chữ bên dưới (mã phòng/thiết bị) để dán nhãn.
+ * Vẽ trực tiếp lên canvas từ ma trận – không cần thư viện, không gửi dữ liệu ra ngoài.
+ */
+export function downloadQrPng(value: string, lines: string[], filename: string) {
+  const matrix = qrMatrix(value);
+  const scale = 12;
+  const qr = matrix.length * scale;
+  const lineH = 34;
+  const canvas = document.createElement("canvas");
+  canvas.width = qr;
+  canvas.height = qr + lines.length * lineH + (lines.length ? 16 : 0);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = INK;
+  matrix.forEach((row, y) => row.forEach((on, x) => on && ctx.fillRect(x * scale, y * scale, scale, scale)));
+  ctx.textAlign = "center";
+  const family = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
+  lines.forEach((t, i) => {
+    ctx.font = `${i === 0 ? "700 26px" : "400 20px"} ${family}`;
+    ctx.fillText(t, qr / 2, qr + 8 + (i + 1) * lineH - 10, qr - 16);
+  });
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+}
+
+/** Tên file an toàn: "QR-P302.png", "QR-TB-P302-01.png" */
+export const pngName = (id: string) => `QR-${id.replace(/[^\w-]+/g, "")}.png`;

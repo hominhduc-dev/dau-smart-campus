@@ -1,12 +1,19 @@
-import { Controller, Get, Module, NotFoundException, Param } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Headers, Module, NotFoundException, Param, Patch, Post, Query, Res } from "@nestjs/common";
+import type { Response } from "express";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { Public } from "../auth/auth.js";
+import { type AuthUser, CurrentUser, Public, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
 import { equipment, incidents, rooms } from "../db/schema.js";
 import { OPEN_STATUSES } from "../domain/lifecycle.js";
+import { IdempotencyKey } from "../incidents/incidents.schemas.js";
+import { CreateEquipmentBody, EquipmentCode, ListEquipmentQuery, UpdateEquipmentBody } from "./equipment.schemas.js";
+import { EquipmentService } from "./equipment.service.js";
 
-/** Dữ liệu phòng công khai – trang mở ra sau khi quét QR, chưa cần đăng nhập */
+/**
+ * Dữ liệu phòng công khai – trang mở ra sau khi quét QR, chưa cần đăng nhập.
+ * Phòng cố định theo sơ đồ mặt bằng (D20): không có route thêm/sửa/xoá phòng.
+ */
 @Controller("rooms")
 export class RoomsController {
   constructor(@InjectDb() private readonly db: Db) {}
@@ -34,5 +41,49 @@ export class RoomsController {
   }
 }
 
-@Module({ controllers: [RoomsController] })
+/** Quản lý thiết bị (FR-ROOM-04): chỉ Phòng Quản trị ghi; xem chi tiết một thiết bị là công khai (QR thiết bị) */
+@Controller("equipment")
+export class EquipmentController {
+  constructor(private readonly equipment: EquipmentService) {}
+
+  @Roles("MANAGER")
+  @Get()
+  list(@Query({ schema: ListEquipmentQuery }) q: z.infer<typeof ListEquipmentQuery>) {
+    return this.equipment.list(q.roomCode);
+  }
+
+  @Public()
+  @Get(":code")
+  detail(@Param("code", { schema: EquipmentCode }) code: string) {
+    return this.equipment.publicDetail(code);
+  }
+
+  /** Thêm thiết bị. Bắt buộc Idempotency-Key · 201 tạo mới · 200 + duplicate=true khi gửi lại cùng khoá */
+  @Roles("MANAGER")
+  @Post()
+  async create(
+    @CurrentUser() user: AuthUser,
+    @Headers("idempotency-key") rawKey: string | undefined,
+    @Body({ schema: CreateEquipmentBody }) body: z.infer<typeof CreateEquipmentBody>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const key = IdempotencyKey.safeParse(rawKey);
+    if (!key.success) throw new BadRequestException(key.error.issues[0]?.message ?? "Thiếu header Idempotency-Key");
+    const r = await this.equipment.create(user, key.data, body);
+    res.status(r.duplicate ? 200 : 201);
+    return r;
+  }
+
+  @Roles("MANAGER")
+  @Patch(":code")
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param("code", { schema: EquipmentCode }) code: string,
+    @Body({ schema: UpdateEquipmentBody }) body: z.infer<typeof UpdateEquipmentBody>,
+  ) {
+    return this.equipment.update(user, code, body);
+  }
+}
+
+@Module({ controllers: [RoomsController, EquipmentController], providers: [EquipmentService] })
 export class RoomsModule {}

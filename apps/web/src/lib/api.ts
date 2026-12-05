@@ -3,7 +3,7 @@
  * Có NEXT_PUBLIC_API_URL → chế độ API thật (đăng nhập JWT, REST, Socket.IO).
  * Không đặt → chế độ demo: dữ liệu giả lập trong lib/mock-data.ts như trước.
  */
-import type { AiAnalysis, AppNotification, CategoryCode, ChatMessage, EmergencyAlert, Incident, IncidentStatus, NotificationScope, Priority, Role, StatusEvent } from "./types";
+import type { AiAnalysis, AppNotification, CategoryCode, ChatMessage, EmergencyAlert, Equipment, Incident, IncidentStatus, NotificationScope, Priority, Role, StatusEvent } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 export const apiMode = API_URL !== "";
@@ -360,6 +360,43 @@ export interface ApiUser {
   active: boolean;
   team: string | null;
   openTasks: number;
+}
+
+export type EquipmentStatus = Equipment["status"];
+
+/** GET /rooms/:slug – công khai (trang phòng sau khi quét QR) */
+export interface ApiRoomDetail {
+  code: string;
+  slug: string;
+  floor: number;
+  block: string;
+  side: string;
+  kind: string;
+  capacity: number | null;
+  equipment: { code: string; name: string; roomCode: string; status: EquipmentStatus }[];
+  openIncidents: { id: string; title: string; status: IncidentStatus; equipmentCode: string | null }[];
+}
+
+/** GET /equipment?roomCode= – quản lý; số liệu tính từ sự cố thật */
+export interface ApiEquipment {
+  code: string;
+  name: string;
+  roomCode: string;
+  status: EquipmentStatus;
+  failures90d: number;
+  openIncidents: number;
+  lastIncidentAt: string | null;
+  replaceSuggested: boolean;
+}
+
+/** GET /equipment/:code – công khai (trang báo sự cố mở từ QR thiết bị) */
+export interface ApiEquipmentPublic {
+  code: string;
+  name: string;
+  roomCode: string;
+  roomSlug: string;
+  status: EquipmentStatus;
+  failures90d: number;
 }
 
 /** Giờ:phút:giây theo giờ Việt Nam (nhật ký) */

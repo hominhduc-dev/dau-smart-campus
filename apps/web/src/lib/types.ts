@@ -34,7 +34,7 @@ export interface Room {
   code: string; // "P.302"
   floor: number;
   block: "Khối nhà số 1" | "Khối nhà nối" | "Khối nhà số 2" | "Khối nhà số 3";
-  side: "dãy phía cổng" | "dãy phía sau";
+  side: "dãy phía cổng" | "dãy phía sau" | "khu xưởng phía sau";
   kind: string;
   capacity?: number;
   inClass?: { title: string; time: string };

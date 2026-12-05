@@ -671,3 +671,107 @@ describe("Duyệt phân loại (FR-AI-04)", () => {
     await patch(id, { category: "WATER", priority: "LOW", expected }).expect(409);
   });
 });
+
+describe("Thiết bị & phòng cố định (FR-ROOM-04)", () => {
+  const key = () => randomUUID();
+  const create = (body: Record<string, unknown>, k = key(), who: Who = "manager") => http().post("/equipment").set(as(who)).set("Idempotency-Key", k).send(body);
+  const patch = (code: string, body: Record<string, unknown>, who: Who = "manager") => http().patch(`/equipment/${code}`).set(as(who)).send(body);
+  const outbox = (code: string, type: string) => count("SELECT count(*) AS n FROM outbox_events WHERE aggregate_id = $1 AND type = $2", [code, type]);
+  const audit = (code: string, action: string) => count("SELECT count(*) AS n FROM audit_logs WHERE object_id = $1 AND action = $2", [code, action]);
+
+  it("seed đủ phòng theo sơ đồ (135), không có route thêm/sửa phòng", async () => {
+    const res = await http().get("/rooms").expect(200);
+    expect(res.body).toHaveLength(135);
+    expect(res.body.map((r: { code: string }) => r.code)).toEqual(expect.arrayContaining(["P.302", "WC 3.1", "P.803", "Xưởng điêu khắc 2"]));
+    await http().post("/rooms").set(as("manager")).send({ code: "P.999" }).expect(404);
+    await http().patch("/rooms/P.302").set(as("manager")).send({ capacity: 10 }).expect(404);
+  });
+
+  it("chỉ quản lý xem danh sách và ghi; thiếu khoá / dữ liệu sai → 400; phòng không có → 422", async () => {
+    await http().get("/equipment").set(as("techAv")).expect(403);
+    await create({ roomCode: "P.302", name: "Micro không dây" }, key(), "student").expect(403);
+    await http().post("/equipment").set(as("manager")).send({ roomCode: "P.302", name: "Micro" }).expect(400);
+    await create({ roomCode: "P.302", name: "M" }).expect(400);
+    await create({ roomCode: "P.302", name: "Micro", status: "HONG" }).expect(400);
+    await create({ roomCode: "P.999", name: "Micro không dây" }).expect(422);
+  });
+
+  it("danh sách kèm số liệu tính từ sự cố thật: số lần hỏng 90 ngày, sự cố đang mở, gợi ý thay thế", async () => {
+    const res = await http().get("/equipment?roomCode=P.302").set(as("manager")).expect(200);
+    expect(res.body.every((e: { roomCode: string }) => e.roomCode === "P.302")).toBe(true);
+    const projector = res.body.find((e: { code: string }) => e.code === "TB-P302-01");
+    const real = await count("SELECT count(*) AS n FROM incidents WHERE equipment_code = 'TB-P302-01' AND created_at >= now() - interval '90 days'");
+    const open = await count("SELECT count(*) AS n FROM incidents WHERE equipment_code = 'TB-P302-01' AND status <> 'RESOLVED'");
+    expect(projector).toMatchObject({ failures90d: real, openIncidents: open, replaceSuggested: real >= 3 });
+    expect(projector.failures90d).toBeGreaterThan(0);
+    expect(projector.lastIncidentAt).toEqual(expect.any(String));
+  });
+
+  it("thêm thiết bị: server sinh mã theo phòng, gửi lại cùng khoá không tạo trùng; outbox + audit", async () => {
+    const k = key();
+    const a = await create({ roomCode: "P.302", name: "Micro không dây Shure" }, k).expect(201);
+    expect(a.body.equipment).toMatchObject({ code: "TB-P302-05", roomCode: "P.302", status: "OK" });
+    const again = await create({ roomCode: "P.302", name: "Micro không dây Shure" }, k).expect(200);
+    expect(again.body).toMatchObject({ duplicate: true, equipment: { code: "TB-P302-05" } });
+    expect(await count("SELECT count(*) AS n FROM equipment WHERE room_code = 'P.302'")).toBe(5);
+    expect(await outbox("TB-P302-05", "equipment.created")).toBe(1);
+    expect(await audit("TB-P302-05", "equipment.create")).toBe(1);
+
+    const wc = await create({ roomCode: "WC 3.1", name: "Vòi cảm ứng" }).expect(201);
+    expect(wc.body.equipment.code).toBe("TB-WC-3-1-01");
+    // Trang báo sự cố mở từ QR thiết bị: công khai, có slug phòng
+    const pub = await http().get("/equipment/TB-WC-3-1-01").expect(200);
+    expect(pub.body).toMatchObject({ code: "TB-WC-3-1-01", roomCode: "WC 3.1", roomSlug: "wc-3-1", failures90d: 0 });
+    await http().get("/equipment/TB-KHONG-CO-99").expect(404);
+    await http().get("/equipment/abc").expect(400);
+  });
+
+  it("10 yêu cầu song song cho cùng phòng (khoá khác nhau) → 10 mã liên tiếp, không trùng", async () => {
+    const res = await Promise.all(Array.from({ length: 10 }, (_, i) => create({ roomCode: "P.203", name: `Quạt trần ${i + 1}` })));
+    expect(res.every((r) => r.status === 201)).toBe(true);
+    const codes = res.map((r) => r.body.equipment.code as string).sort();
+    expect(codes).toEqual(Array.from({ length: 10 }, (_, i) => `TB-P203-${String(i + 2).padStart(2, "0")}`));
+  });
+
+  it("đổi trạng thái / tên: outbox + audit ghi thay đổi; không đổi gì → không ghi", async () => {
+    const before = await outbox("TB-P302-03", "equipment.updated");
+    const r = await patch("TB-P302-03", { status: "MAINTENANCE", name: "Loa trợ giảng Aporo", expected: { status: "OK", roomCode: "P.302" } }).expect(200);
+    expect(r.body).toMatchObject({ changed: true, equipment: { status: "MAINTENANCE", name: "Loa trợ giảng Aporo" } });
+    expect(await outbox("TB-P302-03", "equipment.updated")).toBe(before + 1);
+    const [a] = (await pool.query("SELECT diff, actor_label FROM audit_logs WHERE object_id = 'TB-P302-03' AND action = 'equipment.update' ORDER BY id DESC LIMIT 1")).rows;
+    expect(a).toMatchObject({ actor_label: "Phòng Quản trị", diff: { status: ["OK", "MAINTENANCE"], name: ["Loa trợ giảng", "Loa trợ giảng Aporo"] } });
+
+    const same = await patch("TB-P302-03", { status: "MAINTENANCE", expected: { status: "MAINTENANCE", roomCode: "P.302" } }).expect(200);
+    expect(same.body.changed).toBe(false);
+    expect(await outbox("TB-P302-03", "equipment.updated")).toBe(before + 1);
+    await patch("TB-P302-03", { expected: { status: "MAINTENANCE", roomCode: "P.302" } }).expect(400);
+  });
+
+  it("người khác vừa đổi trạng thái → 409 EQUIPMENT_CHANGED, không ghi gì", async () => {
+    const r = await patch("TB-P302-04", { status: "BROKEN", expected: { status: "MAINTENANCE", roomCode: "P.302" } }).expect(409);
+    expect(r.body.code).toBe("EQUIPMENT_CHANGED");
+    expect(await audit("TB-P302-04", "equipment.update")).toBe(0);
+  });
+
+  it("đặt 'Hoạt động' khi còn sự cố mở → 409 OPEN_INCIDENTS, xác nhận thì lưu; chuyển phòng khi còn sự cố → 409 MOVE_BLOCKED", async () => {
+    // Tự tạo một sự cố mở cho máy chiếu – không phụ thuộc test trước đã đóng sự cố seed hay chưa
+    await http().post("/incidents").set(as("student")).set("Idempotency-Key", key()).send(report({ title: "Máy chiếu không lên hình", equipmentCode: "TB-P302-01" })).expect(201);
+    const open = (await pool.query("SELECT id FROM incidents WHERE equipment_code = 'TB-P302-01' AND status <> 'RESOLVED' ORDER BY id")).rows.map((r) => r.id);
+    const r = await patch("TB-P302-01", { status: "OK", expected: { status: "BROKEN", roomCode: "P.302" } }).expect(409);
+    expect(r.body).toMatchObject({ code: "OPEN_INCIDENTS", incidentIds: open });
+    const move = await patch("TB-P302-01", { roomCode: "P.304", expected: { status: "BROKEN", roomCode: "P.302" } }).expect(409);
+    expect(move.body.code).toBe("MOVE_BLOCKED");
+    await patch("TB-P302-01", { status: "OK", acknowledgeOpenIncidents: true, expected: { status: "BROKEN", roomCode: "P.302" } }).expect(200);
+    await patch("TB-P302-01", { status: "BROKEN", expected: { status: "OK", roomCode: "P.302" } }).expect(200);
+  });
+
+  it("chuyển phòng giữ nguyên mã (QR đã dán vẫn dùng được); phòng mới hiện thiết bị", async () => {
+    await patch("TB-P302-02", { roomCode: "P.999", expected: { status: "OK", roomCode: "P.302" } }).expect(422);
+    await patch("TB-P302-02", { roomCode: "P.304", expected: { status: "OK", roomCode: "P.302" } }).expect(200);
+    const room = await http().get("/rooms/p304").expect(200);
+    expect(room.body.equipment.map((e: { code: string }) => e.code)).toContain("TB-P302-02");
+    // Mã mới của P.302 vẫn tăng tiếp, không lấy lại số của thiết bị đã chuyển đi
+    const next = await create({ roomCode: "P.302", name: "Bảng tương tác" }).expect(201);
+    expect(next.body.equipment.code).toBe("TB-P302-06");
+  });
+});

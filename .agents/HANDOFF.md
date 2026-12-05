@@ -15,6 +15,22 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 · claude · T18 (FR-ROOM-04, 05)
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
+- Phòng cố định (D20): `lib/floorplan.ts#ROOM_CELLS` (135 phòng, `WC <tầng>.<thứ tự>`, `roomSlug`, `roomKind`) → seed `apps/api/src/db/rooms.data.ts`; test `rooms-data.test.ts` so khớp mã/slug/tầng/khối/dãy. Phòng Lab sửa về tầng 8 theo sơ đồ. Web tra phòng qua `ALL_ROOMS` (mock-data), `/rooms/[slug]` và `/report/[target]` sinh tĩnh đủ 135 phòng.
+- API thiết bị (`src/rooms/equipment.*`): `GET /equipment` (QL, số liệu từ sự cố thật), `GET /equipment/:code` (công khai), `POST /equipment` (Idempotency-Key, mã `TB-<SLUG>-NN` server sinh dưới khoá dòng phòng), `PATCH /equipment/:code` (`expected`, 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED`). Outbox `equipment.created/updated` + audit cùng transaction.
+- Web: `/admin/facilities` nối API (form thêm/sửa RHF + Zod, tải QR PNG, gợi ý thay thế theo luật, chế độ giả lập áp cùng luật); `/admin/facilities/print` in nhãn A4 3 × 5 theo tầng/loại; `lib/qr.ts` (`NEXT_PUBLIC_QR_BASE_URL`); route chuyển hướng `/r/[slug]`, `/e/[code]`; trang báo sự cố lấy thiết bị từ API (thiết bị thêm sau, đã chuyển phòng); trang phòng lấy thiết bị từ API. Nhãn nhật ký `equipment.create/update`.
+- Docs: `srs.md` FR-ROOM-01/02/04/05; `system-design.md` §8, §8.3, §9.2, §9.3, §10.3, §13; README API; D20; T18.
+
+**Kiểm tra:** API typecheck + 85 test (12 mới) + build. Web typegen, tsc, eslint, build cả hai chế độ. Chế độ API: `e2e-facilities.mjs` (mới), `e2e-admin.mjs`, `e2e-realtime.mjs`, `check-responsive.mjs` (thêm trang in) qua; xem PDF in 15 nhãn/trang. Chế độ giả lập: thử thêm/sửa thiết bị, cảnh báo, chuyển hướng QR.
+
+**Dở dang:** không. Còn lại ngoài T18: ô WC trên `/map` chưa nối mã `WC x.y`; trang báo sự cố rút gọn tên thiết bị còn 2 từ (thiết kế cũ).
+
+**Tiếp theo:** anh Đức xem lại rồi merge vào `main`. Khi triển khai (T21) đặt `NEXT_PUBLIC_QR_BASE_URL` = địa chỉ web thật trước khi in nhãn. Chạy thử: `pnpm db:seed && pnpm dev:api`, web build với `NEXT_PUBLIC_API_URL=http://localhost:4000`, rồi `node scripts/e2e-facilities.mjs`.
+
+---
+
 ## 2026-12-05 23:03 · claude · T23 (FR-AI-04)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, đã merge `main` 134ad26)

@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D20 · 2026-12-05 · Phòng cố định theo sơ đồ; mã và QR thiết bị · claude
+**Bối cảnh:** T18 – chủ dự án chốt "phòng là cố định". DB trước chỉ seed 10 phòng trong khi sơ đồ có 135 ô, nên phần lớn phòng không gắn được thiết bị hay in QR.
+**Quyết định:** danh sách phòng = `ROOM_CELLS` (`lib/floorplan.ts`, ô "WC" đánh số `WC <tầng>.<thứ tự>`), seed từ `db/rooms.data.ts`, có test so khớp; không có API thêm/sửa/xoá phòng. Vị trí phòng theo sơ đồ (sửa Phòng Lab từ tầng 4 về tầng 8). Thiết bị: mã `TB-<SLUG>-NN` server sinh (khoá dòng phòng + Idempotency-Key), không đổi khi chuyển phòng; không xoá thiết bị. `PATCH` so khớp `expected { status, roomCode }` (như D19); còn sự cố mở thì chặn chuyển phòng và hỏi lại khi đặt "Hoạt động". Gợi ý thay thế là luật cố định (≥ 3 lần hỏng / 90 ngày), không phải AI. QR: `<NEXT_PUBLIC_QR_BASE_URL>/r/<slug>` và `/e/<mã>`, web có route chuyển hướng tương ứng.
+**Hệ quả:** đổi sơ đồ thì sửa cả `floorplan.ts` và `rooms.data.ts`; không đổi `slug` của phòng đã in QR. Ô WC trên `/map` chưa nối với mã `WC x.y` (map vẫn hiện "WC").
+
 ## D19 · 2026-12-05 · Duyệt phân loại: nguồn MANUAL, so khớp phân loại thay vì version · claude
 **Bối cảnh:** FR-AI-04 – quản lý chấp nhận hoặc sửa phân loại AI. Phải tránh duyệt nhầm khi AI vừa đổi kết quả, nhưng không được chặn oan vì KTV đổi trạng thái (cũng tăng `version`).
 **Quyết định:** `ai_source` thêm `MANUAL`; cột `classification_reviewed_at/by` (đã duyệt → job AI không ghi đè). Client gửi `expected { category, priority, aiSource }`, server so với bản hiện tại → khác thì `409 CLASSIFICATION_CHANGED`. Chấp nhận không tăng `version`; sửa tay tăng. Đổi mức: hạn dời đúng chênh lệch thời hạn (`domain/sla.ts#reprioritize`); hạn mới đã qua → `409 SLA_DEADLINE_PAST` để giao diện cảnh báo, gửi lại kèm `acknowledgePastDeadline` thì lưu và SLA engine đặt OVERDUE ngay; đang OVERDUE mà hạn mới còn ở tương lai → quay về trạng thái trước khi quá hạn (`overdueRevertTarget`), bậc chuyển cấp về 0.
