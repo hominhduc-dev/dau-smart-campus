@@ -15,6 +15,23 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-05 20:30 · claude · Bám 100% thiết kế (D13)
+
+**Đã làm:**
+- Mobile: TabBar có Chat; Trang chủ lưới 9 ô + Hoạt động sắp tới; Phòng (điểm danh, đếm ngược, danh sách mục); Báo cáo (chip 5 loại, chỉ Mô tả, AI đánh giá sơ bộ, màn đã gửi 4 bước); Báo cáo & yêu cầu của tôi; Tin nhắn là màn gốc; Cá nhân; Chat sự cố; Quét QR (chip, Chọn ảnh quét file); Hàng đợi offline; Thông báo; Đăng nhập.
+- KTV: nhãn trạng thái, "Xong hôm nay", Tin nhắn; dữ liệu demo thêm SC-0133 và 5 việc đã xong.
+- Admin: sidebar đúng thứ tự thiết kế (không còn nhóm riêng), Dashboard "Campus Operations Dashboard" có bộ lọc 7 ngày/30 ngày/Học kỳ, Quản lý sự cố (3 bộ lọc, khung chi tiết), Điều phối.
+- Dữ liệu demo: thêm SC-0125/0122/0121, user s-d/s-c/s-e, SC-0126 ở Phòng Lab do Lê Văn D, SC-0124 do GV báo.
+- Canvas: bỏ MSSV ở màn Đăng nhập, sửa các tên khu vực cũ còn sót.
+
+**Kiểm tra:** tsc, eslint, build qua; chụp so sánh 15 màn mobile/KTV và 3 màn Admin cạnh thiết kế.
+
+**Dở dang:** icon dùng lucide nên khác nét nhỏ so với SVG vẽ tay trong canvas; nhãn trạng thái phụ thuộc dữ liệu (ví dụ "Đã phân công" thay vì "Đang xử lý" ở ảnh chụp thiết kế).
+
+**Tiếp theo:** T13 nối web với API.
+
+---
+
 ## 2026-12-05 18:50 · claude · T09
 
 **Đã làm:**

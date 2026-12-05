@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D13 · 2026-12-05 · Giao diện bám 100% canvas thiết kế · duc
+**Bối cảnh:** So sánh cạnh nhau cho thấy app lệch thiết kế ở Trang chủ, Phòng, Báo cáo, Yêu cầu, thanh tab, Dashboard.
+**Quyết định:** chủ dự án yêu cầu bám đúng 100% canvas "DAU Smart Campus – UI Design". Thanh tab có Chat (`/messages`), Trang chủ lưới 9 ô, form báo cáo chỉ có Mô tả + khối AI sơ bộ, bỏ nhãn "Hướng phát triển" (thay phần đó của D07), bỏ nút thử gửi trùng ở `/offline` (RQ1 chứng minh bằng test API).
+**Hệ quả:** sửa giao diện phải đối chiếu artboard tương ứng trên canvas trước; muốn khác thiết kế thì sửa canvas trước và ghi lý do.
+
 ## D12 · 2026-12-05 · Backend NestJS 12 dạng ESM, test bằng vitest + SWC · claude
 **Bối cảnh:** NestJS 12 chuyển gói lõi sang ESM; Jest chỉ chạy được gói ESM-only trên Node 24.9+.
 **Quyết định:** `apps/api` là ESM (`"type": "module"`, `module: nodenext`, import tương đối có `.js`), build bằng `tsc`, test bằng vitest + `unplugin-swc` (để có decorator metadata). Validate bằng Standard Schema (zod) thay cho class-validator.
