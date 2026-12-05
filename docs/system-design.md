@@ -653,6 +653,7 @@ flowchart TB
 
 - Khung mobile rộng `--app-w`: 430 px trên điện thoại, 640 px từ 768 px.
 - Admin từ 1024 px trở lên dùng menu trái 260 px; nhỏ hơn dùng `AdminTopBar` với menu ngăn kéo.
+- Màn SV/GV từ 1024 px trở lên là bản web (D20): `components/web/web-nav.tsx` (`WebSideNav`, `WebTopBar`) bật qua `MobileShell web={…}`; cùng route, cùng store, chỉ khác bố cục.
 - Kiểm tra bằng `scripts/check-responsive.mjs`.
 
 ## 11. Độ tin cậy

@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D20 · 2026-12-06 · Bản web SV/GV dùng chung route, bật bằng prop `web` của MobileShell · claude
+**Bối cảnh:** canvas có trang "Web – Sinh viên & Giảng viên"; trước đó màn SV/GV trên máy tính chỉ là khung 640 px ở giữa.
+**Quyết định:** không thêm route. `MobileShell` nhận `web={{ active, title, sub, back }}`; từ 1024 px hiện `WebSideNav` + `WebTopBar`, ẩn TabBar và `PageHeader`, từng màn thêm lưới `lg:`. Dưới 1024 px giữ nguyên bản mobile (khác canvas: canvas dùng thanh menu ngang dưới 860 px, code dùng TabBar để thống nhất với PWA). KTV chỉ dùng mobile; Cảnh báo khẩn giữ toàn màn hình. Màn Quét QR thêm ô gõ mã (P.302, TB-P302-01) vì máy tính thường không có camera sau.
+**Hệ quả:** màn mới của SV/GV phải truyền `web` và kiểm tra ở 1024/1440 px.
+
 ## D19 · 2026-12-05 · Duyệt phân loại: nguồn MANUAL, so khớp phân loại thay vì version · claude
 **Bối cảnh:** FR-AI-04 – quản lý chấp nhận hoặc sửa phân loại AI. Phải tránh duyệt nhầm khi AI vừa đổi kết quả, nhưng không được chặn oan vì KTV đổi trạng thái (cũng tăng `version`).
 **Quyết định:** `ai_source` thêm `MANUAL`; cột `classification_reviewed_at/by` (đã duyệt → job AI không ghi đè). Client gửi `expected { category, priority, aiSource }`, server so với bản hiện tại → khác thì `409 CLASSIFICATION_CHANGED`. Chấp nhận không tăng `version`; sửa tay tăng. Đổi mức: hạn dời đúng chênh lệch thời hạn (`domain/sla.ts#reprioritize`); hạn mới đã qua → `409 SLA_DEADLINE_PAST` để giao diện cảnh báo, gửi lại kèm `acknowledgePastDeadline` thì lưu và SLA engine đặt OVERDUE ngay; đang OVERDUE mà hạn mới còn ở tương lai → quay về trạng thái trước khi quá hạn (`overdueRevertTarget`), bậc chuyển cấp về 0.

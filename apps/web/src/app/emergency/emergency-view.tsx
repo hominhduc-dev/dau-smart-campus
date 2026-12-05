@@ -15,13 +15,16 @@ export function EmergencyView() {
 
   return (
     <div className="min-h-dvh bg-[#991b1b]">
-      <main className="mx-auto flex min-h-dvh max-w-(--app-w) flex-col px-5 pb-7 pt-5 text-white">
-        <div className="flex items-center justify-between">
-          <Link href="/notifications" aria-label="Thu nhỏ" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/15">
+      <main className="mx-auto flex min-h-dvh max-w-(--app-w) flex-col px-5 pb-7 pt-5 text-white lg:grid lg:max-w-[1120px] lg:grid-cols-2 lg:content-start lg:gap-x-14 lg:px-10 lg:pt-8">
+        <div className="flex items-center justify-between lg:col-span-2">
+          <Link href="/notifications" aria-label="Thu nhỏ, quay lại thông báo" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/15">
             <ChevronDown className="h-5 w-5" />
           </Link>
           <span className="rounded-full bg-black/25 px-2.5 py-1 text-xs font-semibold">Cập nhật {EMERGENCY.at}</span>
         </div>
+
+        {/* Từ 1024 px: cột trái là nội dung cảnh báo, cột phải là việc cần làm và nút phản hồi */}
+        <div className="contents lg:col-start-1 lg:flex lg:flex-col lg:pt-6">
 
         <div className="mt-6 flex items-center gap-3.5">
           <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[18px] bg-white text-[#991b1b]">
@@ -32,11 +35,13 @@ export function EmergencyView() {
             <div className="mt-0.5 text-xs font-medium tracking-normal text-[#fecaca]">Khu vực: {EMERGENCY.zone}</div>
           </div>
         </div>
-        <h1 className="mt-4 text-[28px] font-extrabold leading-tight">{EMERGENCY.title}</h1>
+        <h1 className="mt-4 text-[28px] font-extrabold leading-tight lg:text-[40px]">{EMERGENCY.title}</h1>
         <p className="mt-2.5 text-[12.5px] text-[#fecaca]">
           Đã xác nhận bởi {EMERGENCY.confirmedBy} lúc {EMERGENCY.at} · Đội PCCC nội bộ đang xử lý
         </p>
+        </div>
 
+        <div className="contents lg:col-start-2 lg:row-start-2 lg:flex lg:flex-col lg:pt-6">
         <ol className="mt-5 flex flex-col gap-3 rounded-[18px] bg-black/20 p-4">
           {EMERGENCY.steps.map((s, i) => (
             <li key={s} className="flex items-start gap-3 text-sm leading-relaxed">
@@ -50,7 +55,7 @@ export function EmergencyView() {
           <MapIcon className="h-[18px] w-[18px]" /> Xem lối thoát trên sơ đồ toà nhà
         </Link>
 
-        <div className="mt-auto flex flex-col gap-2.5 pt-6">
+        <div className="mt-auto flex flex-col gap-2.5 pt-6 lg:mt-4">
           {ack === "none" ? (
             <button type="button" onClick={() => ackEmergency("safe")} className="h-14 rounded-2xl bg-white text-base font-extrabold text-[#991b1b]">
               Tôi đã an toàn
@@ -76,6 +81,7 @@ export function EmergencyView() {
               <Phone className="h-4 w-4" /> Gọi 114
             </a>
           </div>
+        </div>
         </div>
       </main>
     </div>

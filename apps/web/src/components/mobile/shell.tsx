@@ -1,32 +1,79 @@
 "use client";
 
 import Link from "next/link";
+import { createContext, useContext } from "react";
 import { ChevronLeft, Home, ListChecks, MessageCircle, Bell, QrCode, User, WifiOff, RefreshCw } from "lucide-react";
+import { WebSideNav, WebTopBar, type WebNavKey } from "@/components/web/web-nav";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
 
-/** Khung mobile: căn giữa, rộng tối đa --app-w (430 px trên điện thoại, 640 px từ máy tính bảng trở lên) */
+/** Thông tin bản web (≥ 1024 px) của một trang SV/GV – xem canvas "Web – Sinh viên & Giảng viên" */
+export interface WebFrame {
+  active?: WebNavKey;
+  title: React.ReactNode;
+  sub?: React.ReactNode;
+  back?: string;
+  backLabel?: string;
+}
+
+/** true khi trang đang dùng bản web: PageHeader tự ẩn từ 1024 px vì WebTopBar đã có tiêu đề */
+const WebContext = createContext(false);
+
+/**
+ * Khung mobile: căn giữa, rộng tối đa --app-w (430 px trên điện thoại, 640 px từ máy tính bảng trở lên).
+ * Truyền `web` để từ 1024 px trở lên trang thành bản web: menu bên + thanh trên + nội dung rộng tối đa 1240 px.
+ */
 export function MobileShell({
   children,
   className,
   nav,
   banner = true,
+  web,
 }: {
   children: React.ReactNode;
   className?: string;
   nav?: React.ReactNode;
   /** Ẩn banner mạng chung khi trang tự hiển thị trạng thái (màn Hàng đợi) */
   banner?: boolean;
+  web?: WebFrame;
 }) {
-  return (
-    <div className="min-h-dvh bg-[#e9edf2]">
-      <div className={cn("relative mx-auto flex min-h-dvh max-w-(--app-w) flex-col bg-canvas", nav && "pb-24", className)}>
-        {banner && <ConnectionBanner />}
-        {children}
-        {nav}
+  if (!web) {
+    return (
+      <div className="min-h-dvh bg-[#e9edf2]">
+        <div className={cn("relative mx-auto flex min-h-dvh max-w-(--app-w) flex-col bg-canvas", nav && "pb-24", className)}>
+          {banner && <ConnectionBanner />}
+          {children}
+          {nav}
+        </div>
       </div>
-    </div>
+    );
+  }
+  return (
+    <WebContext value={true}>
+      <div className="min-h-dvh bg-[#e9edf2] lg:flex lg:bg-canvas">
+        <WebSideNav active={web.active} />
+        <div
+          className={cn(
+            "relative mx-auto flex min-h-dvh max-w-(--app-w) flex-col bg-canvas lg:mx-0 lg:min-w-0 lg:max-w-none lg:flex-1 lg:bg-canvas lg:pb-0",
+            nav && "pb-24",
+            className,
+          )}
+        >
+          {banner && <ConnectionBanner />}
+          <div className="flex min-h-0 flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-[1240px] lg:px-8 lg:pb-10">
+            <WebTopBar title={web.title} sub={web.sub} back={web.back} backLabel={web.backLabel} />
+            {children}
+          </div>
+          {nav && <div className="lg:hidden">{nav}</div>}
+        </div>
+      </div>
+    </WebContext>
   );
+}
+
+/** Chỉ hiện ở bản mobile (< 1024 px) khi trang có bản web – dùng cho phần đầu trang riêng của mobile */
+export function useWebFrame() {
+  return useContext(WebContext);
 }
 
 export function PageHeader({
@@ -42,8 +89,9 @@ export function PageHeader({
   right?: React.ReactNode;
   className?: string;
 }) {
+  const web = useWebFrame();
   return (
-    <header className={cn("sticky top-0 z-20 flex items-center gap-1.5 border-b border-line bg-white px-3 py-2.5", className)}>
+    <header className={cn("sticky top-0 z-20 flex items-center gap-1.5 border-b border-line bg-white px-3 py-2.5", className, web && "lg:hidden")}>
       {back && (
         <Link href={back} aria-label="Quay lại" className="flex h-11 w-11 items-center justify-center rounded-control hover:bg-canvas">
           <ChevronLeft className="h-5 w-5" />
