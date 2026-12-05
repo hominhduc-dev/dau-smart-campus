@@ -15,6 +15,30 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 · claude · T20 (RQ3, NFR-08)
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
+- `bench/rq3`: mô phỏng sự kiện rời rạc gọi đúng `scoreCandidates` của API (không đổi trọng số). So 4 chiến lược: chấm điểm, round-robin, người rảnh nhất, round-robin theo tổ.
+  - Cấu hình: 2 đội (5 KTV seed / 10 KTV mở rộng) × 3 mức tải × 30 seed × 2 mô hình tay nghề (chính + độ nhạy) = 1 440 lượt.
+  - So sánh theo cặp (common random numbers), CI 95 % theo t.
+  - Sự cố khẩn được làm ngay (tạm dừng việc thường, làm tiếp phần còn lại).
+- Kết quả `results/summary.md` + `runs.csv`, tất định từng byte. README ghi giả định, kết quả và giới hạn. Script gốc `pnpm bench:rq3`, `pnpm test:rq3`.
+- Kết quả chính: chấm điểm có thời gian hoàn thành TB thấp nhất ở cả 6 cấu hình. Giảm 65–91 % so với round-robin / người rảnh nhất, 12–58 % so với theo tổ. Đạt SLA 96–99 %.
+  - Độ nhạy: vẫn thắng round-robin và theo tổ; thua người rảnh nhất 3 % ở đội 10 KTV tải thấp.
+  - **Cân bằng tải không đạt:** CV phút làm việc cao hơn round-robin / người rảnh nhất. NFR-08 → 🟡.
+  - Đội seed không có KTV PCCC → SLA khẩn ~60 % ở mọi chiến lược.
+- Docs: `srs.md` NFR-08 + §8; `system-design.md` §6; D21; T20 xong; AGENTS §2 thêm lệnh.
+
+**Kiểm tra:** `pnpm test:rq3` (12 test), `tsc -p bench/rq3/tsconfig.json`, chạy `pnpm bench:rq3` hai lần cho kết quả giống hệt. Không sửa code `apps/`, nên không chạy lại test web/API.
+
+**Dở dang:** không.
+
+**Tiếp theo:** đưa bảng "Kết quả chính" và mục "Điều cần nói rõ khi bảo vệ" trong `bench/rq3/README.md` vào chương thực nghiệm. Có dữ liệu thật thì sửa `params.ts`, chạy `pnpm bench:rq3`.
+
+**Câu hỏi cho chủ dự án:** NFR-08 có vế "giảm độ lệch tải" mà mô phỏng cho thấy chấm điểm không đạt so với round-robin. Anh chọn diễn đạt lại thành "giữ hàng đợi mỗi KTV ngắn", hay giữ nguyên và báo cáo là đạt một phần? Không đổi trọng số khi chưa có quyết định của anh.
+
+---
+
 ## 2026-12-06 · claude · T18 (FR-ROOM-04, 05)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)

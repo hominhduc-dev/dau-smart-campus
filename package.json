@@ -10,6 +10,8 @@
     "build:api": "pnpm --filter api build",
     "test:api": "pnpm --filter api test",
     "db:migrate": "pnpm --filter api db:migrate",
-    "db:seed": "pnpm --filter api db:seed"
+    "db:seed": "pnpm --filter api db:seed",
+    "bench:rq3": "pnpm --filter api exec tsx ../../bench/rq3/run.ts",
+    "test:rq3": "pnpm --filter api exec vitest run --root ../../bench/rq3"
   }
 }

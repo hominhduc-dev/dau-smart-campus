@@ -301,7 +301,12 @@ Nguồn chuẩn: `apps/api/src/domain/lifecycle.ts`.
 
 **Độ phức tạp:** O(n log n) với n là số KTV trong ca (vài chục người), tính lại mỗi lần mở bảng điểm.
 
-**Hướng thí nghiệm RQ3 (T20):** cùng bộ sự cố mô phỏng, so với round-robin và "người ít việc nhất". Đo thời gian hoàn thành trung bình, tỷ lệ đúng SLA, độ lệch chuẩn số việc mỗi KTV.
+**Thí nghiệm RQ3 (T20, `bench/rq3`, D21):** mô phỏng sự kiện rời rạc gọi đúng `scoreCandidates`, so với round-robin, "người rảnh nhất" và round-robin theo tổ.
+- Thiết lập: 2 đội (5 và 10 KTV) × 3 mức tải (ρ = 0,5 / 0,7 / 0,85) × 30 seed. Bốn chiến lược chạy trên cùng luồng sự cố và cùng nhiễu (so sánh theo cặp).
+- Thời gian hoàn thành trung bình: chấm điểm thấp nhất ở cả 6 cấu hình (CI 95 %). Giảm 65–91 % so với round-robin và người rảnh nhất, 12–58 % so với round-robin theo tổ. Đạt SLA 96–99 %.
+- Kiểm tra độ nhạy (tay nghề ảnh hưởng ít): vẫn thắng round-robin và theo tổ ở cả 6 ô; thua "người rảnh nhất" 3 % ở đội 10 KTV tải thấp.
+- Độ lệch tải (CV phút làm việc) cao hơn round-robin và người rảnh nhất, vì việc dồn về người đúng nghề. NFR-08 đạt về thời gian, chưa đạt về cân bằng tải.
+- Số liệu đầy đủ: `bench/rq3/results/summary.md`; giả định và giới hạn: `bench/rq3/README.md`.
 
 ## 7. SLA engine
 

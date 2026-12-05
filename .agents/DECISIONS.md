@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D21 · 2026-12-05 · Thí nghiệm RQ3 bằng mô phỏng sự kiện rời rạc, tham số giả định chốt trước · claude
+**Bối cảnh:** T20 cần số liệu cho RQ3/NFR-08 nhưng chưa có dữ liệu sự cố thật; chủ dự án đồng ý dùng giả định.
+**Quyết định:** `bench/rq3` mô phỏng bằng TypeScript thuần (không thêm thư viện), gọi `scoreCandidates` của API, trọng số giữ nguyên. Tham số chốt trong `params.ts` trước khi chạy: seed 1 chỉ để kiểm mô hình, kết quả dùng seed 101–130. Sau lượt chạy thử, bổ sung "sự cố khẩn làm ngay, thời gian ×0,4" (lượt thử cho SLA khẩn ~0 % ở mọi chiến lược – mô hình sai, không phải do thuật toán). So sánh theo cặp với common random numbers; thêm mô hình tay nghề "độ nhạy" để kiểm tra kết luận. Chạy qua công cụ của `apps/api` (`pnpm bench:rq3`, `pnpm test:rq3`), không thêm package vào workspace.
+**Hệ quả:** đổi trọng số `dispatch.ts` phải chạy lại `pnpm bench:rq3` và commit `results/`. Có dữ liệu thật thì cập nhật `params.ts` rồi chạy lại, không sửa tay `results/`.
+
 ## D20 · 2026-12-05 · Phòng cố định theo sơ đồ; mã và QR thiết bị · claude
 **Bối cảnh:** T18 – chủ dự án chốt "phòng là cố định". DB trước chỉ seed 10 phòng trong khi sơ đồ có 135 ô, nên phần lớn phòng không gắn được thiết bị hay in QR.
 **Quyết định:** danh sách phòng = `ROOM_CELLS` (`lib/floorplan.ts`, ô "WC" đánh số `WC <tầng>.<thứ tự>`), seed từ `db/rooms.data.ts`, có test so khớp; không có API thêm/sửa/xoá phòng. Vị trí phòng theo sơ đồ (sửa Phòng Lab từ tầng 4 về tầng 8). Thiết bị: mã `TB-<SLUG>-NN` server sinh (khoá dòng phòng + Idempotency-Key), không đổi khi chuyển phòng; không xoá thiết bị. `PATCH` so khớp `expected { status, roomCode }` (như D19); còn sự cố mở thì chặn chuyển phòng và hỏi lại khi đặt "Hoạt động". Gợi ý thay thế là luật cố định (≥ 3 lần hỏng / 90 ngày), không phải AI. QR: `<NEXT_PUBLIC_QR_BASE_URL>/r/<slug>` và `/e/<mã>`, web có route chuyển hướng tương ứng.
