@@ -1,0 +1,135 @@
+/**
+ * Domain types – khớp với nhóm entity trong tài liệu kiến trúc.
+ * Khi có backend NestJS, chuyển file này sang packages/shared-types.
+ */
+
+export type Role = "STUDENT" | "LECTURER" | "TECHNICIAN" | "MANAGER";
+
+export type Priority = "EMERGENCY" | "HIGH" | "MEDIUM" | "LOW";
+
+/** Vòng đời sự cố (state machine) */
+export type IncidentStatus =
+  | "NEW"
+  | "ASSIGNED"
+  | "ACCEPTED"
+  | "IN_PROGRESS"
+  | "ON_HOLD"
+  | "AWAITING_CONFIRMATION"
+  | "RESOLVED"
+  | "OVERDUE";
+
+export type CategoryCode = "ELECTRIC" | "WATER" | "AV" | "HVAC" | "IT" | "SAFETY" | "FACILITY";
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  unit: string; // lớp / khoa / tổ
+  initials: string;
+}
+
+export interface Room {
+  slug: string; // dùng trong URL, ví dụ "p302"
+  code: string; // "P.302"
+  floor: number;
+  block: "Khối nhà số 1" | "Khối nhà nối" | "Khối nhà số 2" | "Khối nhà số 3";
+  side: "dãy phía cổng" | "dãy phía sau";
+  kind: string;
+  capacity?: number;
+  inClass?: { title: string; time: string };
+}
+
+export interface Equipment {
+  code: string; // "TB-P302-01"
+  name: string;
+  roomCode: string;
+  status: "OK" | "BROKEN" | "MAINTENANCE";
+  failures90d: number;
+}
+
+export interface Category {
+  code: CategoryCode;
+  name: string;
+  team: string;
+  defaultPriority: Priority;
+  keywords: string[];
+}
+
+export interface AiAnalysis {
+  category: CategoryCode;
+  priority: Priority;
+  confidence: number;
+  note: string;
+  source: "LLM" | "RULE_FALLBACK";
+}
+
+export interface StatusEvent {
+  status: IncidentStatus;
+  at: string; // "14:06"
+  by: string;
+  note?: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  kind: "user" | "system" | "suggestion";
+  authorId?: string;
+  authorLabel?: string;
+  text: string;
+  at: string;
+  photo?: boolean;
+}
+
+export interface Incident {
+  id: string; // "SC-0128"
+  title: string;
+  description: string;
+  roomCode: string;
+  equipmentCode?: string;
+  reporterId: string;
+  assigneeId?: string;
+  priority: Priority;
+  status: IncidentStatus;
+  category: CategoryCode;
+  ai?: AiAnalysis;
+  createdAt: string;
+  slaDeadline: string; // "15:06"
+  slaRemainingMin: number; // phút còn lại tại thời điểm demo
+  duplicates: number;
+  photos: number;
+  history: StatusEvent[];
+  messages: ChatMessage[];
+  rating?: number;
+}
+
+export type NotificationScope = "Cá nhân" | "Lớp" | "Khoa" | "Khu vực" | "Toàn trường";
+
+export interface AppNotification {
+  id: string;
+  scope: NotificationScope;
+  title: string;
+  day: "Hôm nay" | "Hôm qua";
+  time: string;
+  href: string;
+  unread: boolean;
+}
+
+export interface EmergencyAlert {
+  id: string;
+  zone: string;
+  title: string;
+  steps: string[];
+  confirmedBy: string;
+  at: string;
+}
+
+export interface QueuedReport {
+  idempotencyKey: string;
+  title: string;
+  roomCode: string;
+  photos: number;
+  sizeMb: number;
+  createdAt: string;
+  sentAs?: string;
+}

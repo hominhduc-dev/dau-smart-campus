@@ -1,0 +1,153 @@
+"use client";
+
+import Link from "next/link";
+import { ChevronLeft, Home, ListChecks, MessageCircle, Bell, QrCode, User, WifiOff, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { useApp } from "@/lib/store";
+
+/** Khung mobile: căn giữa tối đa 430px để xem tốt cả trên desktop */
+export function MobileShell({
+  children,
+  className,
+  nav,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  nav?: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-dvh bg-[#e9edf2]">
+      <div className={cn("relative mx-auto flex min-h-dvh max-w-[430px] flex-col bg-canvas", nav && "pb-24", className)}>
+        <ConnectionBanner />
+        {children}
+        {nav}
+      </div>
+    </div>
+  );
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  back,
+  right,
+  className,
+}: {
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  back?: string;
+  right?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <header className={cn("sticky top-0 z-20 flex items-center gap-1.5 border-b border-line bg-white px-3 py-2.5", className)}>
+      {back && (
+        <Link href={back} aria-label="Quay lại" className="flex h-11 w-11 items-center justify-center rounded-control hover:bg-canvas">
+          <ChevronLeft className="h-5 w-5" />
+        </Link>
+      )}
+      <div className={cn("min-w-0 flex-1", !back && "pl-2")}>
+        {subtitle && <div className="truncate text-xs text-muted">{subtitle}</div>}
+        <h1 className="truncate text-[17px] font-bold">{title}</h1>
+      </div>
+      {right}
+    </header>
+  );
+}
+
+/** Thanh tab sinh viên/giảng viên – active truyền từ trang (không dùng usePathname để giữ prerender) */
+export function TabBar({ active }: { active: "home" | "incidents" | "notif" | "me" }) {
+  const unread = useApp((s) => s.notifications.filter((n) => n.unread).length);
+  const item = (key: typeof active, href: string, label: string, Icon: typeof Home, badge?: number) => (
+    <Link
+      href={href}
+      className={cn(
+        "relative flex min-w-[60px] flex-col items-center gap-1 py-1.5 text-[11px]",
+        active === key ? "font-semibold text-brand" : "text-muted",
+      )}
+      aria-current={active === key ? "page" : undefined}
+    >
+      <Icon className="h-[22px] w-[22px]" strokeWidth={1.8} />
+      {label}
+      {!!badge && (
+        <span className="absolute right-2.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+          {badge}
+        </span>
+      )}
+    </Link>
+  );
+  return (
+    <nav
+      aria-label="Điều hướng chính"
+      className="fixed bottom-0 left-1/2 z-30 flex h-20 w-full max-w-[430px] -translate-x-1/2 items-start justify-around border-t border-line bg-white pt-2"
+    >
+      {item("home", "/home", "Trang chủ", Home)}
+      {item("incidents", "/incidents", "Sự cố", ListChecks)}
+      <Link
+        href="/scan"
+        aria-label="Quét QR"
+        className="-mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-brand text-white shadow-[0_8px_20px_rgba(30,64,175,.3)]"
+      >
+        <QrCode className="h-[26px] w-[26px]" strokeWidth={1.8} />
+      </Link>
+      {item("notif", "/notifications", "Thông báo", Bell, unread)}
+      {item("me", "/profile", "Cá nhân", User)}
+    </nav>
+  );
+}
+
+/** Thanh điều hướng kỹ thuật viên */
+export function TechNav({ active }: { active: "tasks" | "chat" }) {
+  return (
+    <nav
+      aria-label="Điều hướng kỹ thuật viên"
+      className="fixed bottom-0 left-1/2 z-30 flex h-20 w-full max-w-[430px] -translate-x-1/2 items-start justify-around border-t border-line bg-white pt-2"
+    >
+      <Link href="/tech" className={cn("flex min-w-[64px] flex-col items-center gap-1 py-1.5 text-[11px]", active === "tasks" ? "font-semibold text-success" : "text-muted")}>
+        <ListChecks className="h-[22px] w-[22px]" strokeWidth={1.8} />
+        Việc của tôi
+      </Link>
+      <Link href="/scan" aria-label="Quét QR" className="-mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-success text-white shadow-[0_8px_20px_rgba(4,120,87,.3)]">
+        <QrCode className="h-[26px] w-[26px]" strokeWidth={1.8} />
+      </Link>
+      <Link href="/incidents" className={cn("flex min-w-[64px] flex-col items-center gap-1 py-1.5 text-[11px]", active === "chat" ? "font-semibold text-success" : "text-muted")}>
+        <MessageCircle className="h-[22px] w-[22px]" strokeWidth={1.8} />
+        Trao đổi
+      </Link>
+    </nav>
+  );
+}
+
+/** Banner trạng thái mạng & realtime – minh hoạ luận điểm độ tin cậy */
+export function ConnectionBanner() {
+  const realtime = useApp((s) => s.realtime);
+  const queued = useApp((s) => s.queue.filter((q) => !q.sentAs).length);
+  if (realtime === "connected") return null;
+  return (
+    <div
+      role="status"
+      className={cn(
+        "sticky top-0 z-40 flex items-center gap-2 px-4 py-2.5 text-[13px] text-white",
+        realtime === "offline" ? "bg-[#334155]" : "bg-brand",
+      )}
+    >
+      {realtime === "offline" ? <WifiOff className="h-4 w-4 shrink-0" /> : <RefreshCw className="h-4 w-4 shrink-0 animate-spin" />}
+      <span className="flex-1">
+        {realtime === "offline" ? (
+          <>
+            <b>Đang ngoại tuyến</b> · {queued > 0 ? `${queued} báo cáo chờ gửi` : "báo cáo mới sẽ được lưu trên máy"}
+          </>
+        ) : (
+          <>
+            <b>Đang kết nối lại</b> · đồng bộ các cập nhật bị lỡ…
+          </>
+        )}
+      </span>
+      {realtime === "offline" && (
+        <Link href="/offline" className="font-semibold underline underline-offset-2">
+          Xem
+        </Link>
+      )}
+    </div>
+  );
+}

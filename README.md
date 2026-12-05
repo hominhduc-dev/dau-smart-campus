@@ -1,0 +1,221 @@
+<div align="center">
+
+<img src="apps/web/public/dau-logo.png" alt="Logo Trường Đại học Kiến trúc Đà Nẵng" width="88" />
+
+# DAU Smart Campus
+
+**Hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực theo kiến trúc hướng sự kiện**
+Áp dụng tại Trường Đại học Kiến trúc Đà Nẵng (DAU)
+
+Đồ án tốt nghiệp ngành Kỹ thuật phần mềm
+
+![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19-149eca?logo=react) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss) ![pnpm](https://img.shields.io/badge/pnpm-workspace-f69220?logo=pnpm)
+
+</div>
+
+---
+
+## Giới thiệu
+
+Ở trường đại học, hư hỏng cơ sở vật chất (máy chiếu, điện, nước, điều hoà…) thường được báo qua lời nói hoặc tin nhắn cá nhân: dễ thất lạc, không theo dõi được tiến độ, phân công theo cảm tính và thông báo không đến đúng người.
+
+**DAU Smart Campus** số hoá toàn bộ vòng đời sự cố:
+
+1. Sinh viên, giảng viên **quét mã QR** dán tại phòng hoặc thiết bị để báo sự cố – vị trí tự điền.
+2. **AI phân loại** và đánh giá mức ưu tiên; khi API lỗi, hệ thống dùng **luật dự phòng** theo từ khoá.
+3. **Thuật toán chấm điểm có trọng số** gợi ý kỹ thuật viên phù hợp; **SLA** tự chuyển cấp khi quá hạn.
+4. Kỹ thuật viên nhận việc, **quét QR xác nhận có mặt**, báo kết quả kèm ảnh; người báo xác nhận và đánh giá.
+5. Mọi bên trao đổi **realtime** trong luồng chat của từng sự cố; ban quản lý phát **cảnh báo khẩn theo khu vực** có xác nhận an toàn.
+
+### Câu hỏi nghiên cứu
+
+| # | Câu hỏi | Cách đánh giá |
+| --- | --- | --- |
+| RQ1 | Kiến trúc hướng sự kiện + outbox pattern có đảm bảo không mất sự kiện khi một thành phần lỗi? | Tắt worker/Redis giữa chừng, so tỷ lệ mất sự kiện có và không có outbox |
+| RQ2 | Cảnh báo khẩn đến N người dùng với độ trễ bao nhiêu? | k6 với 1.000–5.000 kết nối WebSocket, đo p50/p95; 1 so với 2 instance (Redis adapter) |
+| RQ3 | Thuật toán chấm điểm cải thiện điều phối bao nhiêu so với phân công tuần tự? | Mô phỏng 30 ngày sự cố, so thời gian xử lý TB và tỷ lệ vi phạm SLA |
+
+## Ảnh màn hình
+
+| Trang chủ | Báo cáo sự cố | Sơ đồ 8 tầng | Kỹ thuật viên |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/mobile-home.png" width="200" alt="Trang chủ mobile" /> | <img src="docs/screenshots/mobile-report.png" width="200" alt="Màn báo cáo sự cố" /> | <img src="docs/screenshots/mobile-map.png" width="200" alt="Sơ đồ mặt bằng" /> | <img src="docs/screenshots/mobile-tech-task.png" width="200" alt="Chi tiết công việc kỹ thuật viên" /> |
+
+| Tổng quan vận hành | Điều phối nhân viên |
+| --- | --- |
+| <img src="docs/screenshots/admin-dashboard.png" alt="Dashboard Web Admin" /> | <img src="docs/screenshots/admin-dispatch.png" alt="Điều phối bằng thuật toán chấm điểm" /> |
+
+## Tính năng
+
+| Nhóm | Tính năng | Trạng thái |
+| --- | --- | --- |
+| Báo sự cố | Quét QR phòng/thiết bị, ảnh, phân loại, cảnh báo báo cáo trùng | ✅ Giao diện |
+| Ngoại tuyến | Hàng đợi báo cáo khi mất mạng, tự gửi lại với Idempotency-Key | ✅ Giao diện (mô phỏng) |
+| Theo dõi | Tiến trình 4 bước, chat theo sự cố, xác nhận và chấm sao | ✅ Giao diện |
+| Kỹ thuật viên | Việc của tôi, nhận việc, xác nhận có mặt bằng QR, báo kết quả | ✅ Giao diện |
+| Điều phối | Weighted Scoring, khối lượng công việc, phân công | ✅ Giao diện + thuật toán |
+| Sơ đồ toà nhà | 8 tầng số hoá từ sơ đồ mặt bằng của trường, tô màu theo sự cố | ✅ Giao diện |
+| Cảnh báo khẩn | Banner, hướng dẫn sơ tán, báo an toàn / cần hỗ trợ | ✅ Giao diện |
+| Admin | Dashboard, quản lý sự cố | ✅ Giao diện |
+| Admin | Cơ sở vật chất & QR, thông báo khẩn, SLA, phân quyền, nhật ký | 🚧 Đợt 2 |
+| Backend | NestJS, PostgreSQL (Supabase) + Prisma, Socket.IO, BullMQ, OpenAI | 🚧 Kế hoạch |
+
+## Kiến trúc
+
+```
+                ┌──────────────────────────────┐
+  Mobile PWA ──▶│  apps/web  (Next.js 16)      │  một ứng dụng, giao diện theo vai trò
+  Web Admin  ──▶│  SV · GV · KTV · Quản lý     │
+                └──────────────┬───────────────┘
+                     REST + Socket.IO
+                ┌──────────────▼───────────────┐
+                │  apps/backend (NestJS)       │  Modular Monolith, domain events
+                │  incidents · assignments ·   │  outbox · SLA engine · RBAC · audit
+                │  facilities · notifications  │
+                └───┬──────────┬──────────┬────┘
+                    │          │          │
+              PostgreSQL     Redis     OpenAI API
+           (Supabase+Prisma) (BullMQ,  (phân loại,
+                             Socket.IO  luật dự phòng
+                              adapter)  khi lỗi)
+```
+
+## Cấu trúc thư mục
+
+```
+dau-smart-campus/
+├── apps/
+│   └── web/                      # Next.js 16 – Mobile PWA + Web Admin
+│       ├── public/               # logo trường
+│       └── src/
+│           ├── app/              # App Router: /, /home, /scan, /report, /tech, /admin …
+│           ├── components/
+│           │   ├── ui/           # Button, Card, Badge, Input, Switch, Tabs…
+│           │   ├── mobile/       # MobileShell, PageHeader, TabBar, TechNav, ConnectionBanner
+│           │   ├── admin/        # AdminShell, Panel, Kpi
+│           │   ├── floor-plan.tsx
+│           │   └── incident-bits.tsx
+│           └── lib/              # types, mock-data, store, ai, dispatch, floorplan, labels
+├── packages/                     # shared-types, validation (sẽ tách từ apps/web/src/lib)
+├── docs/
+│   ├── design-system.md          # Hệ thống thiết kế
+│   ├── design-tokens.json        # Token máy đọc được (W3C Design Tokens)
+│   └── screenshots/
+├── pnpm-workspace.yaml
+└── package.json
+```
+
+## Bắt đầu
+
+Yêu cầu: **Node.js 20+** và **pnpm 10** (`corepack enable`).
+
+```bash
+git clone https://github.com/hominhduc-dev/dau-smart-campus.git
+cd dau-smart-campus
+pnpm install
+pnpm dev:web            # http://localhost:3000
+```
+
+| Lệnh | Mô tả |
+| --- | --- |
+| `pnpm dev:web` | Chạy giao diện ở chế độ phát triển |
+| `pnpm build:web` | Build production |
+| `pnpm lint` | ESLint toàn bộ workspace |
+
+Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. Web Admin xem ở màn hình rộng tại `/admin`.
+
+## Kịch bản demo
+
+Ở màn đăng nhập, mục **Đăng nhập nhanh khi demo** cho phép chọn vai trò. Mở thẳng URL `/tech…` hoặc `/admin…` cũng tự chuyển vai trò.
+
+1. **Sinh viên báo sự cố:** Trang chủ → Quét QR → chọn “Máy chiếu TB-P302-01” → Gửi báo cáo → Mở trao đổi.
+2. **Mất mạng:** `/offline` → Mô phỏng mất mạng → báo cáo mới vào hàng đợi → Mô phỏng có mạng trở lại → tự gửi.
+3. **Điều phối:** `/admin/dispatch` → chọn sự cố → xem bảng điểm → Phân công.
+4. **Kỹ thuật viên:** `/tech` → #SC-0128 → Nhận việc → Quét QR xác nhận có mặt → Báo kết quả.
+5. **Xác nhận:** `/incidents` → Xác nhận đã sửa xong → chấm sao.
+6. **Cảnh báo khẩn:** banner đỏ ở trang chủ → `/emergency` → Tôi đã an toàn.
+7. **Sơ đồ toà nhà:** `/map` – chọn tầng, phòng có sự cố tô đỏ.
+
+> Dữ liệu demo là giả lập và nằm trong bộ nhớ trình duyệt (Zustand). Điều hướng bằng link trong app giữ dữ liệu; tải lại trang sẽ về dữ liệu gốc.
+
+## Bản đồ route
+
+| Route | Màn hình | Vai trò |
+| --- | --- | --- |
+| `/` | Đăng nhập | Tất cả |
+| `/home` | Trang chủ | SV / GV |
+| `/scan` | Quét QR | Tất cả |
+| `/rooms/[slug]` | Phòng sau khi quét QR | SV / GV |
+| `/report/[target]` | Báo cáo sự cố (phòng hoặc mã thiết bị) | SV / GV |
+| `/incidents`, `/incidents/[id]` | Sự cố của tôi, trao đổi theo sự cố | SV / GV / KTV |
+| `/notifications` | Thông báo theo phạm vi | SV / GV |
+| `/emergency` | Cảnh báo khẩn cấp | Tất cả |
+| `/offline` | Hàng đợi ngoại tuyến | Tất cả |
+| `/map` | Sơ đồ mặt bằng 8 tầng | Tất cả |
+| `/profile` | Cá nhân | SV / GV |
+| `/tech`, `/tech/[id]`, `/tech/[id]/complete` | Việc của tôi, chi tiết, báo kết quả | KTV |
+| `/admin` | Tổng quan vận hành | Quản lý |
+| `/admin/incidents` | Quản lý sự cố | Quản lý |
+| `/admin/dispatch` | Điều phối nhân viên | Quản lý |
+| `/admin/{facilities,alerts,sla,users,audit}` | Khung chờ – đợt 2 | Quản lý |
+
+## Công nghệ
+
+| Lớp | Công nghệ |
+| --- | --- |
+| Framework | Next.js 16 (App Router, Cache Components), React 19, TypeScript |
+| Giao diện | Tailwind CSS 4, lucide-react, Be Vietnam Pro (@fontsource) |
+| State & dữ liệu | Zustand, TanStack Query |
+| Form | React Hook Form + Zod |
+| Biểu đồ | Recharts |
+| QR | html5-qrcode |
+| Realtime / offline | socket.io-client, idb (IndexedDB) |
+| Backend (kế hoạch) | NestJS, PostgreSQL trên Supabase + Prisma, Redis + BullMQ, Socket.IO, OpenAI API |
+
+### Lưu ý khi làm việc với Next.js 16 + Cache Components
+
+- Route động phải có `generateStaticParams` trả về ít nhất 1 tham số; `params` là `Promise`.
+- Không gọi `usePathname` / `useSearchParams` trong thành phần dùng chung – trang tự truyền `active` cho thanh điều hướng.
+- Không gọi `Date.now()` / `Math.random()` khi render; đồng hồ SLA chỉ chạy trong `useEffect`.
+- Tài liệu đi kèm phiên bản: `apps/web/node_modules/next/dist/docs/`.
+
+## Hệ thống thiết kế
+
+Màu, chữ, khoảng cách, component và quy tắc khả năng truy cập: **[docs/design-system.md](docs/design-system.md)**.
+Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** – đồng bộ với khối `@theme` trong `apps/web/src/app/globals.css`.
+
+| Màu | Hex | Nghĩa |
+| --- | --- | --- |
+| Brand | `#1E40AF` | Hành động chính |
+| Accent | `#C2410C` | Báo sự cố, ưu tiên Cao |
+| Success | `#047857` | Hoàn thành, kỹ thuật viên |
+| Danger | `#B91C1C` | Khẩn cấp, quá hạn |
+| Violet | `#5B21B6` | AI, phân công |
+| Ink | `#0E1726` | Chữ chính |
+
+## Chuyển từ dữ liệu giả lập sang API
+
+| File | Hiện tại | Khi có backend |
+| --- | --- | --- |
+| `src/lib/types.ts` | Domain types | Chuyển sang `packages/shared-types` |
+| `src/lib/mock-data.ts` | Dữ liệu demo | Thay bằng `fetch` + TanStack Query |
+| `src/lib/store.ts` | Mỗi action ứng với một API / domain event (có ghi chú) | Gọi REST, nhận cập nhật qua Socket.IO |
+| `src/lib/ai.ts` | Luật dự phòng phân loại | Chạy ở backend khi LLM lỗi |
+| `src/lib/dispatch.ts` | Thuật toán điều phối | Module `assignments` của NestJS |
+| `src/lib/floorplan.ts` | Sơ đồ 8 tầng | Dữ liệu seed cho bảng `Floor` / `Room` |
+
+## Lộ trình
+
+- [x] Thiết kế giao diện (canvas Claude Design) và design system
+- [x] Giao diện đợt 1: luồng sinh viên, kỹ thuật viên, Admin cốt lõi
+- [ ] Giao diện đợt 2: 5 màn Admin còn lại, PWA (manifest, Service Worker, Background Sync)
+- [ ] Backend NestJS: auth + RBAC, incidents, assignments, SLA engine, outbox, Socket.IO
+- [ ] Tích hợp AI phân loại + luật dự phòng
+- [ ] Kiểm thử: Jest, Playwright, k6; thí nghiệm RQ1–RQ3
+- [ ] Triển khai Docker + Nginx, CI GitHub Actions
+
+## Tác giả
+
+**Hồ Minh Đức** – Sinh viên Kỹ thuật phần mềm, Trường Đại học Kiến trúc Đà Nẵng
+
+Logo và tên trường thuộc về Trường Đại học Kiến trúc Đà Nẵng, được dùng trong phạm vi đồ án tốt nghiệp.

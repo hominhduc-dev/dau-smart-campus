@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/* Design tokens lấy từ canvas "DAU Smart Campus – UI Design" */
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+
+  --color-ink: #0e1726;
+  --color-muted: #556070;
+  --color-subtle: #8a94a6;
+  --color-line: #e2e6ec;
+  --color-line-strong: #d5dbe3;
+  --color-canvas: #f3f5f7;
+
+  --color-brand: #1e40af;
+  --color-brand-soft: #e6ecfa;
+  --color-brand-ink: #1e3a8a;
+
+  --color-accent: #c2410c; /* cam – báo sự cố */
+  --color-accent-soft: #fdece4;
+  --color-accent-ink: #9a3412;
+
+  --color-warn-soft: #fef3e2;
+  --color-warn-ink: #92400e;
+
+  --color-success: #047857;
+  --color-success-soft: #dcfce7;
+  --color-success-ink: #14532d;
+
+  --color-danger: #b91c1c;
+  --color-danger-strong: #991b1b;
+  --color-danger-soft: #fde2e2;
+
+  --color-violet: #5b21b6;
+  --color-violet-soft: #ede9fb;
+
+  --radius-card: 16px;
+  --radius-control: 12px;
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ảnh giữ chỗ cho hình sự cố */
+.placeholder-photo {
+  background: repeating-linear-gradient(45deg, #dde2e9 0 6px, #e8ecf1 6px 12px);
+}
+.stair-pattern {
+  background: repeating-linear-gradient(0deg, #b6c4de 0 2px, #e3e9f4 2px 4px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}

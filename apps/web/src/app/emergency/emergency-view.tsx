@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { AlertTriangle, Check, ChevronDown, Map as MapIcon, Phone } from "lucide-react";
+import { EMERGENCY } from "@/lib/mock-data";
+import { useApp } from "@/lib/store";
+
+export function EmergencyView() {
+  const ack = useApp((s) => s.emergencyAck);
+  const ackEmergency = useApp((s) => s.ackEmergency);
+
+  return (
+    <div className="min-h-dvh bg-[#991b1b]">
+      <main className="mx-auto flex min-h-dvh max-w-[430px] flex-col px-5 pb-7 pt-5 text-white">
+        <div className="flex items-center justify-between">
+          <Link href="/notifications" aria-label="Thu nhỏ" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/15">
+            <ChevronDown className="h-5 w-5" />
+          </Link>
+          <span className="rounded-full bg-black/25 px-2.5 py-1 text-xs font-semibold">Cập nhật {EMERGENCY.at}</span>
+        </div>
+
+        <div className="mt-6 flex items-center gap-3.5">
+          <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[18px] bg-white text-[#991b1b]">
+            <AlertTriangle className="h-8 w-8" strokeWidth={2.2} />
+          </div>
+          <div className="text-[13px] font-extrabold tracking-[.08em]">
+            CẢNH BÁO KHẨN CẤP
+            <div className="mt-0.5 text-xs font-medium tracking-normal text-[#fecaca]">Khu vực: {EMERGENCY.zone}</div>
+          </div>
+        </div>
+        <h1 className="mt-4 text-[28px] font-extrabold leading-tight">{EMERGENCY.title}</h1>
+        <p className="mt-2.5 text-[12.5px] text-[#fecaca]">
+          Đã xác nhận bởi {EMERGENCY.confirmedBy} lúc {EMERGENCY.at} · Đội PCCC nội bộ đang xử lý
+        </p>
+
+        <ol className="mt-5 flex flex-col gap-3 rounded-[18px] bg-black/20 p-4">
+          {EMERGENCY.steps.map((s, i) => (
+            <li key={s} className="flex items-start gap-3 text-sm leading-relaxed">
+              <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-bold text-[#991b1b]">{i + 1}</span>
+              {s}
+            </li>
+          ))}
+        </ol>
+
+        <Link href="/map" className="mt-3 flex min-h-11 items-center gap-2 text-[13.5px] font-semibold">
+          <MapIcon className="h-[18px] w-[18px]" /> Xem lối thoát trên sơ đồ toà nhà
+        </Link>
+
+        <div className="mt-auto flex flex-col gap-2.5 pt-6">
+          {ack === "none" ? (
+            <button type="button" onClick={() => ackEmergency("safe")} className="h-14 rounded-2xl bg-white text-base font-extrabold text-[#991b1b]">
+              Tôi đã an toàn
+            </button>
+          ) : (
+            <div
+              role="status"
+              className={`flex h-14 items-center justify-center gap-2 rounded-2xl text-[15px] font-bold ${ack === "safe" ? "bg-success-soft text-success-ink" : "bg-warn-soft text-accent-ink"}`}
+            >
+              <Check className="h-5 w-5" strokeWidth={2.4} />
+              {ack === "safe" ? "Đã báo an toàn" : "Đã gửi yêu cầu hỗ trợ – đội PCCC sẽ liên hệ"}
+            </div>
+          )}
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => ackEmergency("help")}
+              className="h-[50px] flex-1 rounded-[14px] border-[1.5px] border-white/60 text-sm font-semibold"
+            >
+              Tôi cần hỗ trợ
+            </button>
+            <a href="tel:114" className="flex h-[50px] flex-1 items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-white/60 text-sm font-semibold">
+              <Phone className="h-4 w-4" /> Gọi 114
+            </a>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,74 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Siren } from "lucide-react";
+import { MobileShell, TabBar } from "@/components/mobile/shell";
+import { ChipGroup, EmptyState } from "@/components/ui/primitives";
+import { cn } from "@/lib/cn";
+import { EMERGENCY } from "@/lib/mock-data";
+import { useApp } from "@/lib/store";
+import type { NotificationScope } from "@/lib/types";
+
+const FILTERS = ["Tất cả", "Cá nhân", "Lớp", "Khoa", "Khu vực", "Toàn trường"] as const;
+const SCOPE: Record<NotificationScope, { code: string; cls: string }> = {
+  "Cá nhân": { code: "CN", cls: "bg-brand-soft text-brand" },
+  Lớp: { code: "LỚP", cls: "bg-violet-soft text-violet" },
+  Khoa: { code: "KHOA", cls: "bg-[#e3f4ee] text-success" },
+  "Khu vực": { code: "KV", cls: "bg-warn-soft text-accent-ink" },
+  "Toàn trường": { code: "DAU", cls: "bg-ink text-white" },
+};
+
+export function NotificationsView() {
+  const items = useApp((s) => s.notifications);
+  const markAllRead = useApp((s) => s.markAllRead);
+  const emergency = useApp((s) => s.emergencyActive);
+  const [f, setF] = useState<(typeof FILTERS)[number]>("Tất cả");
+  const list = items.filter((n) => f === "Tất cả" || n.scope === f);
+
+  return (
+    <MobileShell nav={<TabBar active="notif" />}>
+      <div className="flex flex-col gap-3 border-b border-line bg-white px-5 pb-3 pt-5">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold tracking-tight">Thông báo</h1>
+          <button type="button" onClick={markAllRead} className="min-h-11 text-[13px] font-semibold text-brand">
+            Đánh dấu đã đọc
+          </button>
+        </div>
+        <ChipGroup options={FILTERS} value={f} onChange={setF} />
+      </div>
+
+      <div className="flex flex-col gap-2 p-4">
+        {emergency && (
+          <Link href="/emergency" className="flex items-center gap-3 rounded-[14px] bg-danger px-3.5 py-3 text-white">
+            <Siren className="h-6 w-6 shrink-0" />
+            <span className="flex-1">
+              <span className="block text-[11px] font-bold tracking-wide">CẢNH BÁO KHẨN · {EMERGENCY.zone.toUpperCase()}</span>
+              <span className="block text-[13.5px] font-semibold">Phát hiện khói – sơ tán khu xưởng</span>
+            </span>
+            <span className="text-[11.5px] opacity-90">{EMERGENCY.at}</span>
+          </Link>
+        )}
+        {list.length === 0 && <EmptyState title="Không có thông báo" hint="Thử chọn bộ lọc khác." />}
+        {list.map((n, idx) => (
+          <div key={n.id}>
+            {(idx === 0 || list[idx - 1].day !== n.day) && <div className="mx-1 mb-2 mt-1.5 text-xs font-semibold text-muted">{n.day}</div>}
+            <Link
+              href={n.href}
+              className={cn("flex items-start gap-3 rounded-[14px] border bg-white px-3 py-3", n.unread ? "border-[#c7d2fe]" : "border-line")}
+            >
+              <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[10.5px] font-bold", SCOPE[n.scope].cls)}>{SCOPE[n.scope].code}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-semibold leading-snug">{n.title}</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  {n.scope} · {n.time}
+                </span>
+              </span>
+              {n.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Chưa đọc" />}
+            </Link>
+          </div>
+        ))}
+      </div>
+    </MobileShell>
+  );
+}

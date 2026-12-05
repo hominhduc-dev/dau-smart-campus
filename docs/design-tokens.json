@@ -1,0 +1,100 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "name": "DAU Smart Campus",
+  "version": "1.0.0",
+  "color": {
+    "ink": { "$type": "color", "$value": "#0E1726" },
+    "muted": { "$type": "color", "$value": "#556070" },
+    "subtle": { "$type": "color", "$value": "#8A94A6", "$description": "Chỉ icon và placeholder" },
+    "line": { "$type": "color", "$value": "#E2E6EC" },
+    "line-strong": { "$type": "color", "$value": "#D5DBE3" },
+    "canvas": { "$type": "color", "$value": "#F3F5F7" },
+    "surface": { "$type": "color", "$value": "#FFFFFF" },
+    "brand": { "$type": "color", "$value": "#1E40AF" },
+    "brand-soft": { "$type": "color", "$value": "#E6ECFA" },
+    "brand-ink": { "$type": "color", "$value": "#1E3A8A" },
+    "accent": { "$type": "color", "$value": "#C2410C", "$description": "Báo sự cố, ưu tiên Cao" },
+    "accent-soft": { "$type": "color", "$value": "#FDECE4" },
+    "accent-ink": { "$type": "color", "$value": "#9A3412" },
+    "warn-soft": { "$type": "color", "$value": "#FEF3E2" },
+    "warn-ink": { "$type": "color", "$value": "#92400E" },
+    "success": { "$type": "color", "$value": "#047857" },
+    "success-soft": { "$type": "color", "$value": "#DCFCE7" },
+    "success-ink": { "$type": "color", "$value": "#14532D" },
+    "danger": { "$type": "color", "$value": "#B91C1C" },
+    "danger-strong": { "$type": "color", "$value": "#991B1B" },
+    "danger-soft": { "$type": "color", "$value": "#FDE2E2" },
+    "violet": { "$type": "color", "$value": "#5B21B6", "$description": "AI, phân công" },
+    "violet-soft": { "$type": "color", "$value": "#EDE9FB" }
+  },
+  "font": {
+    "family": { "$type": "fontFamily", "$value": ["Be Vietnam Pro", "ui-sans-serif", "system-ui", "sans-serif"] },
+    "weight": {
+      "regular": { "$type": "fontWeight", "$value": 400 },
+      "medium": { "$type": "fontWeight", "$value": 500 },
+      "semibold": { "$type": "fontWeight", "$value": 600 },
+      "bold": { "$type": "fontWeight", "$value": 700 },
+      "extrabold": { "$type": "fontWeight", "$value": 800 }
+    },
+    "size": {
+      "display": { "$type": "dimension", "$value": "32px" },
+      "h1-mobile": { "$type": "dimension", "$value": "24px" },
+      "h1-admin": { "$type": "dimension", "$value": "26px" },
+      "header": { "$type": "dimension", "$value": "17px" },
+      "h2": { "$type": "dimension", "$value": "15px" },
+      "body": { "$type": "dimension", "$value": "14px" },
+      "caption": { "$type": "dimension", "$value": "12px" },
+      "label": { "$type": "dimension", "$value": "11.5px" }
+    }
+  },
+  "radius": {
+    "badge": { "$type": "dimension", "$value": "6px" },
+    "control": { "$type": "dimension", "$value": "12px" },
+    "card": { "$type": "dimension", "$value": "16px" },
+    "sheet": { "$type": "dimension", "$value": "24px" },
+    "pill": { "$type": "dimension", "$value": "999px" }
+  },
+  "size": {
+    "touch-min": { "$type": "dimension", "$value": "44px" },
+    "button-sm": { "$type": "dimension", "$value": "36px" },
+    "button-md": { "$type": "dimension", "$value": "44px" },
+    "button-lg": { "$type": "dimension", "$value": "52px" },
+    "input": { "$type": "dimension", "$value": "48px" },
+    "tabbar": { "$type": "dimension", "$value": "80px" },
+    "fab-qr": { "$type": "dimension", "$value": "60px" },
+    "mobile-max": { "$type": "dimension", "$value": "430px" },
+    "admin-sidebar": { "$type": "dimension", "$value": "220px" }
+  },
+  "space": {
+    "1": { "$type": "dimension", "$value": "4px" },
+    "2": { "$type": "dimension", "$value": "8px" },
+    "3": { "$type": "dimension", "$value": "12px" },
+    "4": { "$type": "dimension", "$value": "16px" },
+    "5": { "$type": "dimension", "$value": "20px" },
+    "6": { "$type": "dimension", "$value": "24px" },
+    "8": { "$type": "dimension", "$value": "32px" }
+  },
+  "shadow": {
+    "fab": { "$type": "shadow", "$value": "0 8px 20px rgba(30,64,175,.3)" },
+    "sheet": { "$type": "shadow", "$value": "0 -6px 20px rgba(14,23,38,.08)" },
+    "raised-card": { "$type": "shadow", "$value": "0 10px 24px rgba(14,23,38,.08)" }
+  },
+  "semantic": {
+    "status": {
+      "NEW": { "label": "Mới", "tone": "brand" },
+      "ASSIGNED": { "label": "Đã phân công", "tone": "violet" },
+      "ACCEPTED": { "label": "KTV đã nhận", "tone": "violet" },
+      "IN_PROGRESS": { "label": "Đang xử lý", "tone": "warn" },
+      "ON_HOLD": { "label": "Tạm hoãn", "tone": "neutral" },
+      "AWAITING_CONFIRMATION": { "label": "Chờ xác nhận", "tone": "success" },
+      "RESOLVED": { "label": "Hoàn thành", "tone": "success" },
+      "OVERDUE": { "label": "Quá hạn", "tone": "danger-solid" }
+    },
+    "priority": {
+      "EMERGENCY": { "label": "Khẩn cấp", "tone": "danger-solid", "slaHours": 0.5 },
+      "HIGH": { "label": "Cao", "tone": "accent", "slaHours": 4 },
+      "MEDIUM": { "label": "Trung bình", "tone": "warn", "slaHours": 24 },
+      "LOW": { "label": "Thấp", "tone": "neutral", "slaHours": 72 }
+    }
+  }
+}
