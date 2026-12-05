@@ -8,7 +8,7 @@ File này là **nguồn chuẩn duy nhất**. File riêng của từng agent (`C
 Hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực cho Trường Đại học Kiến trúc Đà Nẵng (DAU) – đồ án tốt nghiệp, **một người làm, hạn dưới 3 tháng**.
 Luận điểm chính khi bảo vệ: **realtime và độ tin cậy** (kiến trúc hướng sự kiện, outbox, idempotency, offline) + thuật toán điều phối chấm điểm có trọng số.
 
-Trạng thái hiện tại: giao diện `apps/web` chạy bằng dữ liệu giả lập; backend NestJS chưa có. Xem việc đang làm ở `.agents/TASKS.md`.
+Trạng thái hiện tại: giao diện `apps/web` chạy bằng dữ liệu giả lập; PWA offline chạy thật với endpoint giả lập `app/api/incidents` (D10); backend NestJS chưa có. Xem việc đang làm ở `.agents/TASKS.md`.
 
 **Trong phạm vi:** QR phòng/thiết bị, báo sự cố, AI phân loại + luật dự phòng, vòng đời sự cố + SLA + chuyển cấp, điều phối nhân viên, chat theo sự cố, thông báo theo khu vực, cảnh báo khẩn, dashboard, audit log.
 **Ngoài phạm vi:** điểm danh, đặt phòng, sự kiện, trợ lý AI chat, đồ thất lạc – chỉ có giao diện trình diễn (D07), không nối backend; học phí, tín chỉ, điểm số – không làm.

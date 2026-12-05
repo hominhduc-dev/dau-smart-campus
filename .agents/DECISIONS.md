@@ -11,6 +11,16 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D10 · 2026-12-05 · Endpoint giả lập POST /api/incidents · claude
+**Bối cảnh:** Chưa có NestJS nhưng cần chứng minh thật (không mô phỏng) rằng gửi lại không tạo trùng – RQ1.
+**Quyết định:** Route Handler `app/api/incidents/route.ts` kiểm tra header `Idempotency-Key`, lưu khoá trong bộ nhớ tiến trình, trả `201` lần đầu và `200 + duplicate: true` cho bản gửi lại. Mã sự cố từ `SC-0500`.
+**Hệ quả:** khi có NestJS, giữ nguyên hợp đồng (header, mã trạng thái, body `{id, duplicate}`) và đổi URL trong `lib/offline-queue.ts` + `public/sw.js`.
+
+## D09 · 2026-12-05 · Service Worker viết tay thay vì Serwist/next-pwa · claude
+**Bối cảnh:** Cần cache app shell + Background Sync; các plugin PWA phụ thuộc webpack, repo dùng Turbopack.
+**Quyết định:** `public/sw.js` viết tay: precache trang shell kèm JS/CSS chúng tham chiếu, `/_next/static` cache-first, điều hướng network-first rồi fallback `/offline`, sync tag `report-queue` đọc IndexedDB và gửi lại. Chỉ đăng ký ở bản production (`components/pwa.tsx`).
+**Hệ quả:** đổi cấu trúc IndexedDB phải sửa cả `lib/offline-queue.ts` và `public/sw.js`; đổi chiến lược cache phải tăng `VERSION` trong `sw.js`.
+
 ## D08 · 2026-12-05 · Thêm thư viện uqr để sinh mã QR · claude
 **Bối cảnh:** Thiết kế vẽ QR giả bằng ô ngẫu nhiên; màn CSVC và phiên điểm danh cần mã quét được khi demo.
 **Quyết định:** dùng `uqr` (không phụ thuộc, chạy đồng bộ, render được khi prerender) qua `components/qr-code.tsx`.

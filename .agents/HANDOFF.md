@@ -15,6 +15,23 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-05 18:20 · claude · T07 + sửa canvas
+
+**Đã làm:**
+- PWA offline thật: `app/manifest.ts` + icon, `public/sw.js` (cache shell, Background Sync), `components/pwa.tsx` (đăng ký SW, nghe online/offline, nạp hàng đợi), `lib/offline-queue.ts` (IndexedDB qua `idb`), endpoint `app/api/incidents` kiểm tra Idempotency-Key.
+- `lib/store.ts`: thêm `flushQueue`, `applySent`, `hydrateQueue`; báo cáo offline có khoá UUID và lưu IndexedDB. Trang `/offline` có nút gửi lại ngay và nút "Thử gửi lại báo cáo này" để demo chống trùng.
+- Canvas thiết kế: đổi toàn bộ mã cũ (A302, Nhà A, khu C, B203, C101…) sang mã thật theo D05.
+
+**Kiểm tra:** typegen, tsc, eslint, build qua. Playwright với mạng tắt thật (`context.setOffline`): mở trang từ cache SW, tạo báo cáo, tải lại trang vẫn còn trong hàng đợi, bật mạng tự gửi (SC-0500, SC-0501), gửi lại cùng khoá → server trả bản trùng. Lỗi console duy nhất là `ERR_INTERNET_DISCONNECTED` lúc cố ý tắt mạng.
+
+**Dở dang:** chưa có Web Push (cần VAPID key + backend).
+
+**Tiếp theo:** T08 tách `packages/shared-types`, rồi T09 dựng NestJS – giữ hợp đồng `/api/incidents` (D10).
+
+**Câu hỏi cho chủ dự án:** vẫn chờ quyết định thanh tab "Sự cố" hay "Chat".
+
+---
+
 ## 2026-12-05 17:30 · claude · T02–T06, T11
 
 **Đã làm:**

@@ -14,7 +14,7 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 | T05 | Màn Admin: Tài khoản & phân quyền | xong | claude | claude/feat/admin-screens | apps/web/src/app/admin/users/** | Ma trận RBAC 4 vai trò |
 | T06 | Màn Admin: Nhật ký hệ thống | xong | claude | claude/feat/admin-screens | apps/web/src/app/admin/audit/** | Bảng audit + luồng domain event |
 | T11 | Màn Tin nhắn + các màn Hướng phát triển (mobile + Admin) | xong | claude | claude/feat/admin-screens | apps/web/src/app/{messages,attendance,events,booking,assistant,lost-found,admin/maintenance,admin/bookings,admin/events}/** | Gắn nhãn FutureTag; dữ liệu ở lib/future-data.ts |
-| T07 | PWA: manifest, Service Worker, Background Sync | chờ | | | apps/web/src/app/manifest.ts, apps/web/public/** | Serwist; hàng đợi offline thật bằng idb |
+| T07 | PWA: manifest, Service Worker, Background Sync | xong | claude | claude/feat/pwa-offline | apps/web/src/app/manifest.ts, apps/web/public/** | Serwist; hàng đợi offline thật bằng idb |
 | T08 | Tách packages/shared-types và packages/validation | chờ | | | packages/**, apps/web/src/lib/types.ts | Làm trước backend |
 | T09 | Dựng apps/backend NestJS + Prisma (Supabase) | chờ | | | apps/backend/** | Hỏi chủ dự án trước khi bắt đầu |
 | T10 | Kiểm thử E2E Playwright cho 7 kịch bản demo | chờ | | | apps/web/e2e/** | Kịch bản ở README |
