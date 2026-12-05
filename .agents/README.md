@@ -11,3 +11,5 @@
 | `workflows/*.md` | Antigravity (lệnh `/start-session`, `/end-session`, `/verify`); agent khác đọc theo chỉ dẫn | Quy trình đầu phiên, cuối phiên, kiểm tra |
 
 Antigravity mới dùng thư mục `.agents/` (số nhiều) và vẫn đọc `.agent/` cũ. Không tạo song song cả hai.
+
+**Agent mới nhận phần việc còn lại:** đọc `NEXT-PHASES.md` ngay sau `AGENTS.md`.

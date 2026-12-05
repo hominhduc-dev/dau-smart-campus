@@ -15,6 +15,18 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-05 22:20 · claude · bàn giao giai đoạn cuối
+
+**Đã làm:** viết `.agents/NEXT-PHASES.md` – hiện trạng, cách dựng môi trường, các bẫy đã gặp, việc còn lại theo thứ tự (A: AI LLM · B: Cơ sở vật chất & QR · C: E2E CI, RQ1–RQ3, triển khai · D: báo cáo). Thêm T18–T22 vào TASKS, cập nhật ghi chú T08/T10/T14/T15.
+
+**Kiểm tra:** không đổi code; `main` sạch tại `ad27c33` trước commit này.
+
+**Tiếp theo:** agent mới đọc `AGENTS.md` → `.agents/NEXT-PHASES.md` → TASKS, rồi nhận T14 (cần anh Đức trả lời nhà cung cấp LLM + API key) hoặc T18 nếu chưa có key.
+
+**Câu hỏi cho chủ dự án:** nhà cung cấp LLM (Claude / OpenAI / Gemini) và API key; nơi triển khai (VPS hay dịch vụ nào).
+
+---
+
 ## 2026-12-05 22:40 · claude · T17
 
 **Đã làm:** responsive cho toàn bộ 34 route. Khung mobile theo `--app-w`; Admin có `AdminTopBar` (menu ngăn kéo, Esc/chạm nền để đóng) dưới 1024 px; hàng SLA xuống dòng trên điện thoại. Thêm `scripts/check-responsive.mjs`, mục Responsive trong `docs/design-system.md`.

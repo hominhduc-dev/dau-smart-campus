@@ -15,15 +15,20 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 | T06 | Màn Admin: Nhật ký hệ thống | xong | claude | claude/feat/admin-screens | apps/web/src/app/admin/audit/** | Bảng audit + luồng domain event |
 | T11 | Màn Tin nhắn + các màn Hướng phát triển (mobile + Admin) | xong | claude | claude/feat/admin-screens | apps/web/src/app/{messages,attendance,events,booking,assistant,lost-found,admin/maintenance,admin/bookings,admin/events}/** | Gắn nhãn FutureTag; dữ liệu ở lib/future-data.ts |
 | T07 | PWA: manifest, Service Worker, Background Sync | xong | claude | claude/feat/pwa-offline | apps/web/src/app/manifest.ts, apps/web/public/** | Serwist; hàng đợi offline thật bằng idb |
-| T08 | Tách packages/shared-types và packages/validation | chờ | | | packages/**, apps/web/src/lib/types.ts | Làm trước backend |
+| T08 | Tách packages/shared-types và packages/validation | chờ | | | packages/**, apps/web/src/lib/types.ts | Không bắt buộc – chỉ dọn code |
 | T09 | Backend lõi apps/api: NestJS 12 + Drizzle + PostgreSQL, auth/RBAC, incidents, điều phối, outbox, Socket.IO | xong | claude | claude/feat/api-core | apps/api/** | 25 bài test; xem apps/api/README.md |
-| T10 | Kiểm thử E2E Playwright cho 7 kịch bản demo | chờ | | | apps/web/e2e/** | Kịch bản ở README |
+| T10 | Kiểm thử E2E Playwright trong CI (chuyển scripts/e2e-*.mjs sang @playwright/test) | chờ | | | apps/web/e2e/**, .github/workflows/** | Xem NEXT-PHASES.md giai đoạn C |
 
 | T12 | SLA engine: BullMQ delayed job 75% / quá hạn / +2h, đặt OVERDUE, chuyển cấp | xong | claude | claude/feat/sla-engine | apps/api/src/sla/** | Redis đã có trong docker-compose |
 | T13 | Nối web với API: đăng nhập thật, TanStack Query, Socket.IO + sync, bỏ /api/incidents giả lập | xong | claude | claude/feat/web-api | apps/web/src/lib/**, apps/web/src/app/** | Giữ hợp đồng D10 |
-| T14 | AI phân loại bằng LLM có timeout, rơi về luật dự phòng | chờ | | | apps/api/src/ai/** | Ghi ai_source vào DB |
+| T14 | AI phân loại bằng LLM có timeout, rơi về luật dự phòng | chờ | | | apps/api/src/ai/**, apps/web/src/app/admin/{dashboard-view.tsx,alerts/**} | **Hỏi anh Đức nhà cung cấp + API key trước**; xem NEXT-PHASES.md giai đoạn A |
 | T16 | Nối Quản trị + thông báo với API: alerts/cảnh báo khẩn, stats, audit, SLA, users | xong | claude | claude/feat/admin-api | apps/api/src/{alerts,admin}/**, apps/web/src/app/admin/**, apps/web/src/app/{notifications,emergency}/** | Bảo trì/đặt phòng/sự kiện vẫn là trình diễn (D07) |
 | T17 | Responsive mọi màn (mobile giãn theo --app-w, Admin menu ngăn kéo < 1024 px) | xong | claude | claude/feat/responsive | apps/web/src/components/{mobile,admin}/**, globals.css | scripts/check-responsive.mjs |
-| T15 | Thí nghiệm RQ2: k6 đo độ trễ phát cảnh báo / sự kiện qua Socket.IO | chờ | | | bench/** | |
+| T15 | Thí nghiệm RQ2: k6 đo độ trễ phát cảnh báo / sự kiện qua Socket.IO | chờ | | | bench/rq2/** | p50/p95/p99 ở 50/200/500 client |
+| T18 | Cơ sở vật chất & QR nối API: CRUD phòng/thiết bị, in nhãn QR hàng loạt | chờ | | | apps/api/src/rooms/**, apps/web/src/app/admin/facilities/** | Màn đang đọc EQUIPMENT giả lập |
+| T19 | Thí nghiệm RQ1: offline không mất/không trùng, idempotency song song, outbox khi API chết | chờ | | | bench/rq1/** | Xuất CSV + bảng |
+| T20 | Thí nghiệm RQ3: so điều phối chấm điểm với round-robin / người rảnh nhất | chờ | | | bench/rq3/** | Không đổi trọng số khi chưa hỏi |
+| T21 | Triển khai: Dockerfile api/web, compose prod + Nginx (WebSocket) + HTTPS, docs/deploy.md | chờ | | | Dockerfile*, docker-compose.prod.yml, deploy/**, docs/deploy.md | **Hỏi anh Đức chọn VPS/dịch vụ trước** |
+| T22 | Báo cáo đồ án + slide: ERD, kiến trúc, sơ đồ tuần tự, kết quả RQ1–RQ3 | chờ | duc | | docs/report/** | Agent hỗ trợ vẽ sơ đồ, tổng hợp số liệu |
 
 Thêm task mới: tăng ID, trạng thái `chờ`, ghi rõ phạm vi file để agent khác tránh.
