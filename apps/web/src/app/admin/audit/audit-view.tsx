@@ -41,7 +41,7 @@ const EVENTS: [string, string][] = [
 const ACTION: Record<string, [string, Tone]> = {
   "incident.create": ["Tạo báo cáo", "accent"],
   "incident.assign": ["Phân công", "violet"],
-  "incident.status": ["Cập nhật trạng thái", "warn"],
+  "incident.status_change": ["Cập nhật trạng thái", "warn"],
   "incident.rate": ["Đánh giá", "success"],
   "sla.warn": ["Nhắc SLA 75%", "warn"],
   "sla.breach": ["Quá hạn SLA", "danger"],

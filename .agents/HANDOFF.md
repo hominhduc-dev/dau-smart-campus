@@ -15,6 +15,20 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-05 23:00 · claude · tài liệu SRS + thiết kế hệ thống
+
+**Đã làm:**
+- `docs/srs.md`: yêu cầu FR (11 nhóm) và NFR có mã, ưu tiên MoSCoW, trạng thái hiện thực ✅/🟡/⬜/⛔, trỏ tới code và test; 5 use case; truy vết RQ1–RQ3; §8 liệt kê yêu cầu còn mở theo task.
+- `docs/system-design.md`: kiến trúc, 10 sơ đồ Mermaid (kiến trúc, use case, 4 sơ đồ tuần tự, máy trạng thái, ERD 14 bảng, luồng hai chế độ web, triển khai), từ điển dữ liệu, bảng endpoint + sự kiện, điều phối, SLA, độ tin cậy, bảo mật, hướng dẫn mở rộng cho agent.
+- Sửa lệch tên hành động nhật ký: seed và màn Nhật ký dùng `incident.status_change` như API.
+- AGENTS.md, README, NEXT-PHASES trỏ tới hai tài liệu.
+
+**Kiểm tra:** render thử 10 sơ đồ Mermaid (đều hợp lệ); đối chiếu endpoint, bảng, trạng thái, sự kiện với code; API 42 test; web tsc + eslint.
+
+**Quy ước mới:** sửa hành vi thì cập nhật `srs.md` (trạng thái yêu cầu) và `system-design.md` trong cùng commit.
+
+---
+
 ## 2026-12-05 22:32 · claude · T14
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
