@@ -117,6 +117,12 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
   private timer?: NodeJS.Timeout;
   private running = false;
   private readonly log = new Logger("OutboxRelay");
+  /** Module khác nghe sự kiện đã phát (ví dụ SLA engine lên lịch job) – chạy sau khi commit, lỗi không ảnh hưởng relay */
+  private readonly listeners: ((e: OutgoingEvent) => unknown)[] = [];
+
+  onPublished(fn: (e: OutgoingEvent) => unknown) {
+    this.listeners.push(fn);
+  }
 
   constructor(
     @InjectDb() private readonly db: Db,
@@ -145,9 +151,11 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
           .orderBy(asc(outboxEvents.id))
           .limit(batch)
           .for("update", { skipLocked: true });
+        const published: OutgoingEvent[] = [];
         for (const e of rows) {
           try {
             this.gateway.publish(toOutgoing(e));
+            published.push(toOutgoing(e));
             await tx.update(outboxEvents).set({ publishedAt: new Date(), attempts: e.attempts + 1 }).where(eq(outboxEvents.id, e.id));
             this.gateway.logLag(e);
           } catch (err) {
@@ -157,7 +165,10 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
               .where(eq(outboxEvents.id, e.id));
           }
         }
-        return rows.length;
+        return { count: rows.length, published };
+      }).then(({ count, published }) => {
+        for (const e of published) for (const fn of this.listeners) void Promise.resolve().then(() => fn(e)).catch((err) => this.log.warn(`Listener lỗi: ${String(err)}`));
+        return count;
       });
     } catch (err) {
       this.log.error(`Relay lỗi: ${String(err)}`);

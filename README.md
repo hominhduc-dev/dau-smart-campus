@@ -60,8 +60,10 @@
 | Tin nhắn | Danh sách hội thoại theo sự cố, lớp, sự kiện | ✅ Giao diện |
 | Admin | Dashboard, quản lý sự cố, cơ sở vật chất & QR, thông báo khẩn, SLA, phân quyền, nhật ký | ✅ Giao diện |
 | Hướng phát triển | Điểm danh QR, sự kiện, đặt phòng, trợ lý AI, đồ thất lạc; Admin: bảo trì, duyệt đặt phòng, sự kiện | ✅ Giao diện trình diễn (ngoài phạm vi đồ án) |
-| Backend lõi | NestJS 12: đăng nhập JWT + RBAC, sự cố (idempotency, outbox cùng transaction, vòng đời, khoá lạc quan), điều phối, chat, Socket.IO + bù sự kiện lỡ | ✅ Chạy thật, 25 bài test |
-| Backend tiếp theo | SLA engine (BullMQ), AI LLM, nối giao diện với API | 🚧 Đang làm |
+| Backend lõi | NestJS 12: đăng nhập JWT + RBAC, sự cố (idempotency, outbox cùng transaction, vòng đời, khoá lạc quan), điều phối, chat, Socket.IO + bù sự kiện lỡ | ✅ Chạy thật |
+| Web ↔ API | Đăng nhập thật, REST, realtime Socket.IO, hàng đợi offline gửi lên API | ✅ Chạy thật |
+| SLA engine | BullMQ: nhắc ở 75% thời hạn, quá hạn → OVERDUE + chuyển cấp bậc 1, quá 2 giờ → bậc 2; vòng quét đối soát; tạm hoãn dừng đồng hồ | ✅ Chạy thật, 35 bài test API |
+| Backend tiếp theo | AI LLM phân loại, thông báo khu vực/khẩn cấp, dashboard số liệu thật | 🚧 Đang làm |
 
 ## Kiến trúc
 
@@ -254,7 +256,7 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 - [x] Giao diện đợt 2: 5 màn Admin còn lại, Tin nhắn, toàn bộ màn hướng phát triển
 - [x] PWA: manifest, Service Worker, IndexedDB, Background Sync, endpoint idempotent
 - [x] Backend lõi: auth + RBAC, incidents (idempotency, outbox, vòng đời), điều phối, chat, Socket.IO, 27 bài test
-- [ ] SLA engine (BullMQ) + chuyển cấp
+- [x] SLA engine (BullMQ) + chuyển cấp + vòng quét đối soát
 - [x] Nối giao diện với API thật: đăng nhập JWT, REST, Socket.IO + bù sự kiện, hàng đợi offline gửi lên API
 - [ ] Tích hợp AI phân loại + luật dự phòng
 - [ ] Kiểm thử: Jest, Playwright, k6; thí nghiệm RQ1–RQ3

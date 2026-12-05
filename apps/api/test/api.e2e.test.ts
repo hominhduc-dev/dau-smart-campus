@@ -12,6 +12,7 @@ import { seed } from "../src/db/seed.js";
 import { createApp } from "../src/main.js";
 import { OutboxRelay, type OutgoingEvent } from "../src/realtime/realtime.module.js";
 import { createPool } from "../src/db/db.module.js";
+import { SlaScheduler, SlaService } from "../src/sla/sla.module.js";
 
 let app: INestApplication;
 let url: string;
@@ -242,5 +243,92 @@ describe("Realtime qua outbox + Socket.IO", () => {
     const err = await new Promise((r) => s.once("auth_error", r));
     expect(err).toBeTruthy();
     s.close();
+  });
+});
+
+describe("SLA engine (T12)", () => {
+  const sql = (q: string, p: unknown[] = []) => pool.query(q, p);
+  const create = async (title: string) =>
+    (await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ title, description: "Vòi nước rò" })).expect(201)).body.id as string;
+  const row = async (id: string) => (await sql("SELECT status, escalation_level, sla_warned_at, sla_deadline, version FROM incidents WHERE id = $1", [id])).rows[0];
+  /** Lùi đồng hồ: tạo cách đây `ago` phút, hạn còn `left` phút */
+  const shift = (id: string, ago: number, left: number) =>
+    sql("UPDATE incidents SET created_at = now() - make_interval(mins => $2), sla_deadline = now() + make_interval(mins => $3) WHERE id = $1", [id, ago, left]);
+
+  it("qua 75% → nhắc một lần; quá hạn → OVERDUE + chuyển cấp bậc 1; quá 2 giờ → bậc 2", async () => {
+    const sla = app.get(SlaService);
+    const id = await create("SLA đầy đủ");
+
+    await shift(id, 200, 40);
+    expect(await sla.run(id)).toBe("warn");
+    expect(await sla.run(id)).toBeNull(); // gọi lại không nhắc lần hai
+    expect((await row(id)).sla_warned_at).toBeTruthy();
+
+    await shift(id, 245, -5);
+    expect(await sla.run(id)).toBe("breach");
+    expect(await sla.run(id)).toBeNull();
+    const r = await row(id);
+    expect(r).toMatchObject({ status: "OVERDUE", escalation_level: 1 });
+
+    const d = await http().get(`/incidents/${id}`).set(as("lecturer")).expect(200);
+    expect(d.body.history.at(-1)).toMatchObject({ to: "OVERDUE", actorLabel: "SLA engine" });
+
+    await shift(id, 400, -125);
+    expect(await sla.run(id)).toBe("escalate");
+    expect((await row(id)).escalation_level).toBe(2);
+    expect(await sla.run(id)).toBeNull();
+
+    const types = (await sql("SELECT type FROM outbox_events WHERE aggregate_id = $1 ORDER BY id", [id])).rows.map((x) => x.type);
+    expect(types).toEqual(["incident.created", "incident.sla_warning", "incident.status_changed", "incident.escalated"]);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE object_id = $1 AND actor_label = 'SLA engine'", [id])).toBe(3);
+
+    // Từ OVERDUE vẫn phân công lại và xử lý tiếp được
+    await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
+  });
+
+  it("vòng quét đối soát bắt được mọi sự cố đã đến hạn, chạy lại không làm gì thêm", async () => {
+    const sla = app.get(SlaService);
+    const a = await create("Quét A");
+    const b = await create("Quét B");
+    await shift(a, 300, -1);
+    await shift(b, 300, -1);
+    const first = await sla.sweep();
+    expect(first.breach).toBeGreaterThanOrEqual(2);
+    expect((await row(a)).status).toBe("OVERDUE");
+    expect((await sla.sweep()).breach).toBe(0);
+  });
+
+  it("tạm hoãn dừng đồng hồ: không quá hạn khi ON_HOLD, tiếp tục thì hạn lùi đúng thời gian đã dừng", async () => {
+    const sla = app.get(SlaService);
+    const id = await create("Chờ linh kiện");
+    await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
+    for (const to of ["ACCEPTED", "IN_PROGRESS", "ON_HOLD"]) await http().patch(`/incidents/${id}/status`).set(as("techWater")).send({ to }).expect(200);
+
+    await shift(id, 300, -10); // đã quá hạn trên giấy nhưng đang tạm hoãn
+    expect(await sla.run(id)).toBeNull();
+
+    await sql("UPDATE incidents SET sla_paused_at = now() - interval '30 minutes' WHERE id = $1", [id]);
+    const before = new Date((await row(id)).sla_deadline).getTime();
+    await http().patch(`/incidents/${id}/status`).set(as("techWater")).send({ to: "IN_PROGRESS" }).expect(200);
+    const after = new Date((await row(id)).sla_deadline).getTime();
+    expect(Math.round((after - before) / 60_000)).toBe(30); // hạn mới = cũ + 30 phút → còn 20 phút
+    expect(await sla.run(id)).toBe("warn"); // chưa quá hạn, chỉ tới mốc nhắc
+    expect((await row(id)).status).toBe("IN_PROGRESS");
+  });
+
+  it("BullMQ: job trễ chạy đúng hạn, đặt lịch lặp không tạo job trùng", async () => {
+    const scheduler = app.get(SlaScheduler);
+    expect(scheduler.mode).toBe("bullmq");
+    const id = await create("Hẹn giờ BullMQ");
+    await sql("UPDATE incidents SET created_at = now() - interval '10 minutes', sla_deadline = now() + interval '1500 milliseconds' WHERE id = $1", [id]);
+    const now = Date.now();
+    expect(await scheduler.schedule(id, now)).toBe(3);
+    await scheduler.schedule(id, now); // lặp lại: cùng jobId, BullMQ bỏ qua
+
+    const deadline = Date.now() + 8_000;
+    while ((await row(id)).status !== "OVERDUE" && Date.now() < deadline) await new Promise((r) => setTimeout(r, 200));
+    expect((await row(id)).status).toBe("OVERDUE");
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.status_changed'", [id])).toBe(1);
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.sla_warning'", [id])).toBe(1);
   });
 });

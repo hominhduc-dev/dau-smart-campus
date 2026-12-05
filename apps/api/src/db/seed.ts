@@ -172,7 +172,7 @@ const INCIDENTS: SeedIncident[] = [
     history: [
       ["NEW", 314, "u-gv1"],
       ["ASSIGNED", 312, SYS, "Lê Văn D"],
-      ["OVERDUE", 20, "SLA engine", "Chuyển cấp bậc 2"],
+      ["OVERDUE", 20, "SLA engine", "Quá hạn SLA – chuyển cấp bậc 1 (trưởng tổ)"],
     ],
   },
   {
@@ -347,6 +347,9 @@ async function insertIncidents(tx: Tx, now: number) {
       updatedAt: at(i.history.at(-1)![1]),
       resolvedAt: resolved,
       slaDeadline: resolved ?? new Date(now + i.slaLeft * 60_000),
+      // Sự cố đã qua mốc 75% thì coi như SLA engine đã nhắc, để chạy seed không bật nhắc hàng loạt
+      slaWarnedAt: !resolved && i.ago >= 0.75 * (i.ago + i.slaLeft) ? at(i.ago - 0.75 * (i.ago + i.slaLeft)) : null,
+      escalationLevel: i.status === "OVERDUE" ? 1 : 0,
       version: i.history.length - 1,
     });
     let prev: Status | null = null;

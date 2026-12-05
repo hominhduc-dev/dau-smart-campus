@@ -3,6 +3,7 @@ import { CATEGORIES } from "../src/db/seed.js";
 import { classifyByRules } from "../src/domain/classify.js";
 import { WEIGHTS, scoreCandidates } from "../src/domain/dispatch.js";
 import { checkTransition } from "../src/domain/lifecycle.js";
+import { dueStep, planSla, resumeDeadline } from "../src/domain/sla.js";
 
 const cats = CATEGORIES.map((c) => ({ ...c, keywords: [...c.keywords] }));
 
@@ -62,5 +63,37 @@ describe("Phân loại bằng luật dự phòng", () => {
 
   it("không khớp thì độ tin cậy thấp, chờ người xem lại", () => {
     expect(classifyByRules("có vấn đề lạ", cats).confidence).toBeLessThan(0.5);
+  });
+});
+
+describe("SLA", () => {
+  const t0 = new Date("2026-12-05T07:00:00Z");
+  const deadline = new Date("2026-12-05T11:00:00Z"); // HIGH: 4 giờ
+  const at = (min: number) => new Date(t0.getTime() + min * 60_000);
+  const base = { status: "IN_PROGRESS" as const, createdAt: t0, slaDeadline: deadline, slaWarnedAt: null, escalationLevel: 0 };
+
+  it("mốc 75% · hạn · hạn + 2 giờ", () => {
+    const p = planSla(t0, deadline);
+    expect(p.warn.toISOString()).toBe("2026-12-05T10:00:00.000Z");
+    expect(p.breach).toEqual(deadline);
+    expect(p.escalate.toISOString()).toBe("2026-12-05T13:00:00.000Z");
+  });
+
+  it("đúng bước theo thời điểm, mỗi bước chỉ một lần", () => {
+    expect(dueStep(base, at(100))).toBeNull();
+    expect(dueStep(base, at(180))).toBe("warn");
+    expect(dueStep({ ...base, slaWarnedAt: at(180) }, at(200))).toBeNull();
+    expect(dueStep({ ...base, slaWarnedAt: at(180) }, at(240))).toBe("breach");
+    expect(dueStep({ ...base, status: "OVERDUE", escalationLevel: 1 }, at(300))).toBeNull();
+    expect(dueStep({ ...base, status: "OVERDUE", escalationLevel: 1 }, at(360))).toBe("escalate");
+    expect(dueStep({ ...base, status: "OVERDUE", escalationLevel: 2 }, at(999))).toBeNull();
+  });
+
+  it("tạm hoãn, chờ xác nhận, đã xong thì đồng hồ không chạy", () => {
+    for (const status of ["ON_HOLD", "AWAITING_CONFIRMATION", "RESOLVED"] as const) expect(dueStep({ ...base, status }, at(999))).toBeNull();
+  });
+
+  it("tiếp tục sau tạm hoãn: hạn cộng đúng khoảng đã dừng", () => {
+    expect(resumeDeadline(deadline, at(60), at(105)).toISOString()).toBe("2026-12-05T11:45:00.000Z");
   });
 });

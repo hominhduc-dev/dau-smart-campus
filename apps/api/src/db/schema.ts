@@ -126,6 +126,12 @@ export const incidents = pgTable(
     photos: integer("photos").notNull().default(0),
     slaDeadline: timestamp("sla_deadline", { withTimezone: true }).notNull(),
     rating: integer("rating"),
+    /** SLA tạm dừng từ lúc này (ON_HOLD); tiếp tục thì cộng phần đã dừng vào hạn */
+    slaPausedAt: timestamp("sla_paused_at", { withTimezone: true }),
+    /** Đã nhắc mốc 75% thời hạn */
+    slaWarnedAt: timestamp("sla_warned_at", { withTimezone: true }),
+    /** Bậc chuyển cấp: 0 chưa, 1 quá hạn → trưởng tổ, 2 quá hạn 2 giờ → Phòng Quản trị */
+    escalationLevel: integer("escalation_level").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
@@ -136,6 +142,7 @@ export const incidents = pgTable(
     index("incidents_status_priority_idx").on(t.status, t.priority),
     index("incidents_reporter_idx").on(t.reporterId),
     index("incidents_assignee_idx").on(t.assigneeId),
+    index("incidents_sla_idx").on(t.slaDeadline),
   ],
 );
 

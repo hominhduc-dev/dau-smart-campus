@@ -47,7 +47,7 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | POST | `/incidents/:id/assign` | quản lý | `{ staffId }` |
 | POST | `/incidents/:id/messages` | người liên quan, quản lý | `{ text }` |
 | POST | `/incidents/:id/rating` | người báo | `{ stars: 1–5 }`, chỉ khi sự cố đã hoàn thành |
-| GET | `/health` | công khai | Kết nối DB + số sự kiện outbox chờ phát |
+| GET | `/health` | công khai | Kết nối DB + số sự kiện outbox chờ phát + chế độ SLA (`bullmq` / `sweep`) |
 
 ### Realtime (Socket.IO)
 
@@ -59,12 +59,13 @@ socket.on("connect", async () => {
 });
 ```
 
-Sự kiện: `incident.created`, `incident.assigned`, `incident.status_changed`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
+Sự kiện: `incident.created`, `incident.assigned`, `incident.status_changed`, `incident.sla_warning`, `incident.escalated`, `incident.rated`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
 
 ## Độ tin cậy (RQ1)
 
 - **Idempotency:** khoá ghi vào bảng `idempotency_keys` trong cùng transaction với sự cố. Request trùng khoá chạy song song chờ ở ràng buộc unique rồi nhận lại kết quả cũ – test gửi 20 request cùng lúc chỉ tạo 1 sự cố.
 - **Transactional outbox:** sự cố, lịch sử, tin nhắn hệ thống, `outbox_events` và `audit_logs` cùng một transaction. `OutboxRelay` đọc bằng `FOR UPDATE SKIP LOCKED` (chạy nhiều instance không phát trùng), phát qua Socket.IO, rồi đánh dấu `published_at`. Tiến trình chết giữa chừng → transaction rollback → sự kiện được phát lại.
+- **SLA engine (`src/sla`):** mỗi sự kiện sự cố đã phát → BullMQ đặt 3 job trễ: 75% thời hạn (nhắc), hạn (OVERDUE + chuyển cấp bậc 1), hạn + 2 giờ (bậc 2). `jobId` gồm mã sự cố + bước + mốc giờ nên đặt lặp không trùng. Mỗi bước khoá dòng và kiểm tra lại bằng `domain/sla.ts` trước khi ghi → job lặp, job cũ, job trễ đều vô hại. Vòng quét đối soát (`SLA_SWEEP_MS`, mặc định 60 s) bắt mọi bước bị sót khi Redis mất dữ liệu hoặc API tắt đúng lúc đến hạn; không có `REDIS_URL` thì chỉ chạy vòng quét. `ON_HOLD` dừng đồng hồ, tiếp tục thì hạn cộng đúng khoảng đã dừng.
 - **Khoá lạc quan:** cột `version` tăng mỗi lần đổi trạng thái; client gửi `version` đang thấy để không ghi đè thay đổi của người khác.
 
 ## Cấu trúc
@@ -72,10 +73,11 @@ Sự kiện: `incident.created`, `incident.assigned`, `incident.status_changed`,
 ```
 src/
   db/          schema.ts (Drizzle) · db.module.ts · migrate.ts · seed.ts
-  domain/      lifecycle (máy trạng thái) · classify (luật dự phòng) · dispatch (chấm điểm)
+  domain/      lifecycle (máy trạng thái) · classify (luật dự phòng) · dispatch (chấm điểm) · sla (mốc SLA)
   auth/        JWT + guard RBAC toàn cục (@Public, @Roles)
   incidents/   controller · service · schemas (zod, Standard Schema của Nest 12)
   realtime/    EventsGateway (Socket.IO) · OutboxRelay
+  sla/         SlaService (bước SLA idempotent + vòng quét) · SlaScheduler (BullMQ)
   rooms/ health/
 drizzle/       migration SQL – commit cùng code
 test/          domain.test.ts · api.e2e.test.ts

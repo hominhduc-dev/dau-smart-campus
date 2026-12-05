@@ -78,8 +78,8 @@ export async function rate(app: App, id: string, stars: number) {
 }
 
 /** Thông báo cá nhân sinh từ sự kiện realtime */
-function notificationOf(e: RealtimeEvent, me: string): AppNotification | null {
-  const p = e.payload as { reporterId?: string; assigneeId?: string; authorId?: string; to?: IncidentStatus };
+function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNotification | null {
+  const p = e.payload as { reporterId?: string; assigneeId?: string; authorId?: string; to?: IncidentStatus; escalationLevel?: number };
   const base = { id: `e${e.id}`, scope: "Cá nhân" as const, day: "Hôm nay" as const, time: clockOf(e.createdAt), href: `/incidents/${e.incidentId}`, unread: true };
   switch (e.type) {
     case "incident.created":
@@ -88,7 +88,16 @@ function notificationOf(e: RealtimeEvent, me: string): AppNotification | null {
       if (p.assigneeId === me) return { ...base, href: `/tech/${e.incidentId}`, title: `Bạn được giao sự cố #${e.incidentId}` };
       return p.reporterId === me ? { ...base, title: `Sự cố #${e.incidentId} đã được phân công kỹ thuật viên` } : null;
     case "incident.status_changed":
+      // SLA engine đặt quá hạn: báo KTV và điều phối, kèm bậc chuyển cấp
+      if (p.to === "OVERDUE" && (p.assigneeId === me || manager))
+        return { ...base, scope: manager ? "Khu vực" : "Cá nhân", href: manager ? "/admin/incidents" : `/tech/${e.incidentId}`, title: `Sự cố #${e.incidentId} quá hạn SLA – chuyển cấp bậc ${p.escalationLevel ?? 1}` };
       return p.reporterId === me && p.to ? { ...base, title: `Sự cố #${e.incidentId}: ${STATUS[p.to].label.toLowerCase()}` } : null;
+    case "incident.sla_warning":
+      return p.assigneeId === me || manager
+        ? { ...base, href: manager ? "/admin/incidents" : `/tech/${e.incidentId}`, title: `Sự cố #${e.incidentId} đã dùng 75% thời hạn SLA` }
+        : null;
+    case "incident.escalated":
+      return manager ? { ...base, scope: "Khu vực", href: "/admin/incidents", title: `Sự cố #${e.incidentId} quá hạn 2 giờ – chuyển cấp bậc 2` } : null;
     case "chat.message_sent":
       return p.authorId !== me ? { ...base, title: `Tin nhắn mới ở sự cố #${e.incidentId}` } : null;
     default:
@@ -99,8 +108,8 @@ function notificationOf(e: RealtimeEvent, me: string): AppNotification | null {
 /** Sự kiện realtime (hoặc bù khi kết nối lại) → thông báo + tải lại các sự cố liên quan */
 export async function applyEvents(app: App, events: RealtimeEvent[], silent: boolean) {
   if (silent) return; // lần đầu thiết bị này kết nối: dữ liệu vừa tải đủ, chỉ ghi mốc sự kiện
-  const me = app.getState().userId;
-  const fresh = events.map((e) => notificationOf(e, me)).filter((n): n is AppNotification => n !== null);
+  const { userId: me, role } = app.getState();
+  const fresh = events.map((e) => notificationOf(e, me, role === "MANAGER")).filter((n): n is AppNotification => n !== null);
   if (fresh.length) {
     app.setState((s) => {
       const known = new Set(s.notifications.map((n) => n.id));

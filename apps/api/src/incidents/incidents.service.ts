@@ -19,6 +19,7 @@ import {
 import type { AuthUser } from "../auth/auth.js";
 import { classifyByRules } from "../domain/classify.js";
 import { scoreCandidates } from "../domain/dispatch.js";
+import { resumeDeadline } from "../domain/sla.js";
 import { ASSIGNABLE, OPEN_STATUSES, SYSTEM_TEXT, checkTransition, type Relation } from "../domain/lifecycle.js";
 import type { CreateIncident } from "./incidents.schemas.js";
 
@@ -170,6 +171,11 @@ export class IncidentsService {
           version: inc.version + 1,
           updatedAt: new Date(),
           resolvedAt: to === "RESOLVED" ? new Date() : inc.resolvedAt,
+          // Tạm hoãn dừng đồng hồ SLA; tiếp tục thì cộng phần đã dừng vào hạn
+          ...(to === "ON_HOLD" ? { slaPausedAt: new Date() } : {}),
+          ...(inc.status === "ON_HOLD" && inc.slaPausedAt
+            ? { slaDeadline: resumeDeadline(inc.slaDeadline, inc.slaPausedAt, new Date()), slaPausedAt: null }
+            : {}),
         })
         .where(and(eq(incidents.id, id), eq(incidents.version, inc.version)))
         .returning();

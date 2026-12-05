@@ -14,6 +14,10 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/dau_campus_test",
       JWT_SECRET: "test-secret",
       OUTBOX_POLL_MS: "0",
+      // SLA: tắt vòng quét tự động (test gọi trực tiếp); BullMQ dùng Redis DB 1 + tiền tố riêng để không đụng dữ liệu dev
+      SLA_SWEEP_MS: "0",
+      REDIS_URL: process.env.TEST_REDIS_URL ?? "redis://localhost:6379/1",
+      SLA_QUEUE_PREFIX: "dau-test",
     },
   },
 });

@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D15 · 2026-12-05 · SLA engine: BullMQ + vòng quét đối soát · claude
+**Bối cảnh:** T12 cần nhắc 75%, đặt OVERDUE, chuyển cấp đúng giờ và không sót kể cả khi Redis/API gặp sự cố.
+**Quyết định:** thêm `bullmq` + `ioredis` (BullMQ 6 chạy ESM cần client ioredis dựng sẵn). Job trễ đặt khi OutboxRelay phát sự kiện; bước SLA idempotent (khoá dòng + kiểm tra lại bằng `domain/sla.ts`); vòng quét đối soát mỗi `SLA_SWEEP_MS`. OVERDUE đặt cho NEW/ASSIGNED/ACCEPTED/IN_PROGRESS; ON_HOLD và AWAITING_CONFIRMATION không chạy đồng hồ. Cột mới: `sla_paused_at`, `sla_warned_at`, `escalation_level` (migration 0002).
+**Hệ quả:** CI cần dịch vụ Redis. Chạy không Redis vẫn đúng, chỉ trễ tối đa một chu kỳ quét.
+
 ## D14 · 2026-12-05 · Web hai chế độ: giả lập và API thật · claude
 **Bối cảnh:** T13 nối web với API, nhưng vẫn cần chạy giao diện khi không có backend (trình diễn, CI, chụp ảnh).
 **Quyết định:** `NEXT_PUBLIC_API_URL` quyết định chế độ. Store Zustand vẫn là bộ nhớ đệm duy nhất; ở chế độ API mỗi action gọi REST (`lib/remote.ts`) rồi tải lại sự cố bị ảnh hưởng, Socket.IO (`lib/realtime.ts`) báo thay đổi của người khác. Thêm cột `ai_hint`, `duplicates` (migration 0001) và `POST /incidents/:id/rating`. Token cho Service Worker lưu trong IndexedDB `meta` (DB phiên bản 2).
