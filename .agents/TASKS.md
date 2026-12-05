@@ -28,7 +28,7 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 | T15 | Thí nghiệm RQ2: k6 đo độ trễ phát cảnh báo / sự kiện qua Socket.IO | chờ | | | bench/rq2/** | p50/p95/p99 ở 50/200/500 client |
 | T18 | Cơ sở vật chất & QR nối API: phòng cố định, quản lý thiết bị, in nhãn QR hàng loạt | xong | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/{rooms,db}/**, apps/web/src/app/{admin/facilities,admin/audit,rooms,report,r,e}/**, apps/web/src/lib/{floorplan,mock-data,qr,api,types}.ts, components/qr-code.tsx | D20; 135 phòng theo sơ đồ; scripts/e2e-facilities.mjs |
 | T19 | Thí nghiệm RQ1: offline không mất/không trùng, idempotency song song, outbox khi API chết | chờ | | | bench/rq1/** | Xuất CSV + bảng |
-| T20 | Thí nghiệm RQ3: so điều phối chấm điểm với round-robin / người rảnh nhất | chờ | | | bench/rq3/** | Không đổi trọng số khi chưa hỏi |
+| T20 | Thí nghiệm RQ3: so điều phối chấm điểm với round-robin / người rảnh nhất | đang làm | claude | minhduc-dev/clever-babbage-sed274 | bench/rq3/** | Không đổi trọng số khi chưa hỏi; chỉ đọc domain/dispatch.ts |
 | T21 | Triển khai: Dockerfile api/web, compose prod + Nginx (WebSocket) + HTTPS, docs/deploy.md | chờ | | | Dockerfile*, docker-compose.prod.yml, deploy/**, docs/deploy.md | **Hỏi anh Đức chọn VPS/dịch vụ trước** |
 | T22 | Báo cáo đồ án + slide: ERD, kiến trúc, sơ đồ tuần tự, kết quả RQ1–RQ3 | chờ | duc | | docs/report/** | Agent hỗ trợ vẽ sơ đồ, tổng hợp số liệu |
 
