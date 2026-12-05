@@ -2,7 +2,18 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { EnsureRole } from "@/components/ensure-role";
 
-export type AdminSection = "dashboard" | "incidents" | "dispatch" | "facilities" | "alerts" | "sla" | "users" | "audit";
+export type AdminSection =
+  | "dashboard"
+  | "incidents"
+  | "dispatch"
+  | "facilities"
+  | "alerts"
+  | "sla"
+  | "users"
+  | "audit"
+  | "maintenance"
+  | "bookings"
+  | "events";
 
 const NAV: { key: AdminSection; label: string; href: string; badge?: string }[] = [
   { key: "dashboard", label: "Tổng quan vận hành", href: "/admin" },
@@ -13,6 +24,13 @@ const NAV: { key: AdminSection; label: string; href: string; badge?: string }[] 
   { key: "sla", label: "Cấu hình SLA & danh mục", href: "/admin/sla" },
   { key: "users", label: "Tài khoản & phân quyền", href: "/admin/users" },
   { key: "audit", label: "Nhật ký hệ thống", href: "/admin/audit" },
+];
+
+/** Màn "Hướng phát triển" – ngoài phạm vi đồ án (D01) */
+const NAV_FUTURE: typeof NAV = [
+  { key: "maintenance", label: "Bảo trì định kỳ", href: "/admin/maintenance" },
+  { key: "bookings", label: "Duyệt đặt phòng", href: "/admin/bookings" },
+  { key: "events", label: "Quản lý sự kiện", href: "/admin/events" },
 ];
 
 /** Khung Web Admin: menu trái, nội dung phải; trên điện thoại menu xếp lên trên */
@@ -43,20 +61,9 @@ export function AdminShell({
             <span className="block text-[11.5px] font-normal text-[#9aa6b8]">Web Admin</span>
           </span>
         </Link>
-        {NAV.map((n) => (
-          <Link
-            key={n.key}
-            href={n.href}
-            aria-current={n.key === active ? "page" : undefined}
-            className={cn(
-              "flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm",
-              n.key === active ? "bg-white/[.12] font-semibold text-white" : "text-[#c9d1de] hover:bg-white/[.06]",
-            )}
-          >
-            {n.label}
-            {n.badge && <span className="ml-auto rounded-full bg-accent px-[7px] py-px text-[11px] text-white">{n.badge}</span>}
-          </Link>
-        ))}
+        {NAV.map((n) => navLink(n, active))}
+        <div className="mt-4 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#9aa6b8]">Hướng phát triển</div>
+        {NAV_FUTURE.map((n) => navLink(n, active))}
         <div className="mt-auto flex items-center gap-2.5 border-t border-white/10 px-2 pt-4">
           <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#334155] text-xs font-semibold text-white">QT</span>
           <span className="text-[13px] text-white">
@@ -103,5 +110,22 @@ export function Kpi({ label, value, hint, hintClass }: { label: string; value: s
       <div className="mt-1.5 text-[32px] font-bold leading-none">{value}</div>
       {hint && <div className={cn("mt-2 text-xs text-muted", hintClass)}>{hint}</div>}
     </div>
+  );
+}
+
+function navLink(n: (typeof NAV)[number], active: AdminSection) {
+  return (
+          <Link
+            key={n.key}
+            href={n.href}
+            aria-current={n.key === active ? "page" : undefined}
+            className={cn(
+              "flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm",
+              n.key === active ? "bg-white/[.12] font-semibold text-white" : "text-[#c9d1de] hover:bg-white/[.06]",
+            )}
+          >
+            {n.label}
+            {n.badge && <span className="ml-auto rounded-full bg-accent px-[7px] py-px text-[11px] text-white">{n.badge}</span>}
+          </Link>
   );
 }

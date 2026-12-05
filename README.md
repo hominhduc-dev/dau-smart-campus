@@ -44,6 +44,7 @@
 | Tổng quan vận hành | Điều phối nhân viên |
 | --- | --- |
 | <img src="docs/screenshots/admin-dashboard.png" alt="Dashboard Web Admin" /> | <img src="docs/screenshots/admin-dispatch.png" alt="Điều phối bằng thuật toán chấm điểm" /> |
+| <img src="docs/screenshots/admin-facilities.png" alt="Cơ sở vật chất và mã QR" /> | <img src="docs/screenshots/admin-alerts.png" alt="Phát cảnh báo khẩn" /> |
 
 ## Tính năng
 
@@ -56,8 +57,9 @@
 | Điều phối | Weighted Scoring, khối lượng công việc, phân công | ✅ Giao diện + thuật toán |
 | Sơ đồ toà nhà | 8 tầng số hoá từ sơ đồ mặt bằng của trường, tô màu theo sự cố | ✅ Giao diện |
 | Cảnh báo khẩn | Banner, hướng dẫn sơ tán, báo an toàn / cần hỗ trợ | ✅ Giao diện |
-| Admin | Dashboard, quản lý sự cố | ✅ Giao diện |
-| Admin | Cơ sở vật chất & QR, thông báo khẩn, SLA, phân quyền, nhật ký | 🚧 Đợt 2 |
+| Tin nhắn | Danh sách hội thoại theo sự cố, lớp, sự kiện | ✅ Giao diện |
+| Admin | Dashboard, quản lý sự cố, cơ sở vật chất & QR, thông báo khẩn, SLA, phân quyền, nhật ký | ✅ Giao diện |
+| Hướng phát triển | Điểm danh QR, sự kiện, đặt phòng, trợ lý AI, đồ thất lạc; Admin: bảo trì, duyệt đặt phòng, sự kiện | ✅ Giao diện trình diễn (ngoài phạm vi đồ án) |
 | Backend | NestJS, PostgreSQL (Supabase) + Prisma, Socket.IO, BullMQ, OpenAI | 🚧 Kế hoạch |
 
 ## Kiến trúc
@@ -153,11 +155,27 @@ Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. W
 | `/offline` | Hàng đợi ngoại tuyến | Tất cả |
 | `/map` | Sơ đồ mặt bằng 8 tầng | Tất cả |
 | `/profile` | Cá nhân | SV / GV |
+| `/messages` | Tin nhắn | SV / GV |
 | `/tech`, `/tech/[id]`, `/tech/[id]/complete` | Việc của tôi, chi tiết, báo kết quả | KTV |
 | `/admin` | Tổng quan vận hành | Quản lý |
 | `/admin/incidents` | Quản lý sự cố | Quản lý |
 | `/admin/dispatch` | Điều phối nhân viên | Quản lý |
-| `/admin/{facilities,alerts,sla,users,audit}` | Khung chờ – đợt 2 | Quản lý |
+| `/admin/facilities` | Cơ sở vật chất & QR (mã QR thật, quét được) | Quản lý |
+| `/admin/alerts` | Thông báo & cảnh báo khẩn | Quản lý |
+| `/admin/sla` | Cấu hình SLA & danh mục | Quản lý |
+| `/admin/users` | Tài khoản & ma trận phân quyền | Quản lý |
+| `/admin/audit` | Nhật ký hệ thống & domain events | Quản lý |
+
+**Hướng phát triển** (gắn nhãn tím trên giao diện, không thuộc phạm vi đồ án):
+
+| Route | Màn hình |
+| --- | --- |
+| `/attendance`, `/attendance/session` | Điểm danh (SV), phiên điểm danh QR xoay vòng 30 giây (GV) |
+| `/events`, `/events/[slug]` | Sự kiện, chi tiết + vé check-in |
+| `/booking` | Đặt phòng & tài nguyên |
+| `/assistant` | Trợ lý AI |
+| `/lost-found` | Đồ thất lạc |
+| `/admin/maintenance`, `/admin/bookings`, `/admin/events` | Bảo trì định kỳ, duyệt đặt phòng, quản lý sự kiện |
 
 ## Công nghệ
 
@@ -208,7 +226,8 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 
 - [x] Thiết kế giao diện (canvas Claude Design) và design system
 - [x] Giao diện đợt 1: luồng sinh viên, kỹ thuật viên, Admin cốt lõi
-- [ ] Giao diện đợt 2: 5 màn Admin còn lại, PWA (manifest, Service Worker, Background Sync)
+- [x] Giao diện đợt 2: 5 màn Admin còn lại, Tin nhắn, toàn bộ màn hướng phát triển
+- [ ] PWA: manifest, Service Worker, Background Sync
 - [ ] Backend NestJS: auth + RBAC, incidents, assignments, SLA engine, outbox, Socket.IO
 - [ ] Tích hợp AI phân loại + luật dự phòng
 - [ ] Kiểm thử: Jest, Playwright, k6; thí nghiệm RQ1–RQ3

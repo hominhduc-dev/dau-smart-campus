@@ -1,7 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, Bell, ChevronRight, ListChecks, Map as MapIcon, QrCode, Siren, WifiOff } from "lucide-react";
+import {
+  AlertTriangle,
+  Bell,
+  CalendarDays,
+  ChevronRight,
+  DoorOpen,
+  ListChecks,
+  Map as MapIcon,
+  MessageCircle,
+  PackageSearch,
+  QrCode,
+  ScanLine,
+  Siren,
+  Sparkles,
+  WifiOff,
+} from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { ProgressBar, StatusBadge } from "@/components/incident-bits";
 import { SectionTitle } from "@/components/ui/primitives";
@@ -13,6 +28,16 @@ const ACTIONS = [
   { href: "/incidents", label: "Sự cố của tôi", Icon: ListChecks, cls: "bg-brand-soft text-brand" },
   { href: "/map", label: "Sơ đồ toà nhà", Icon: MapIcon, cls: "bg-[#e3f4ee] text-success" },
   { href: "/offline", label: "Hàng đợi offline", Icon: WifiOff, cls: "bg-[#f1f3f6] text-[#334155]" },
+];
+
+/** Lối vào Tin nhắn và các màn "Hướng phát triển" (D01) */
+const MORE = [
+  { href: "/messages", label: "Tin nhắn", Icon: MessageCircle },
+  { href: "/attendance", label: "Điểm danh", Icon: ScanLine },
+  { href: "/events", label: "Sự kiện", Icon: CalendarDays },
+  { href: "/booking", label: "Đặt phòng", Icon: DoorOpen },
+  { href: "/assistant", label: "Trợ lý AI", Icon: Sparkles },
+  { href: "/lost-found", label: "Đồ thất lạc", Icon: PackageSearch },
 ];
 
 export function HomeView() {
@@ -73,6 +98,18 @@ export function HomeView() {
             </Link>
           ))}
         </div>
+
+        <nav aria-label="Tiện ích khác">
+          <SectionTitle action={<span className="text-[11.5px] text-muted">Tin nhắn · hướng phát triển</span>}>Tiện ích khác</SectionTitle>
+          <div className="grid grid-cols-3 gap-2">
+            {MORE.map(({ href, label, Icon }) => (
+              <Link key={href} href={href} className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-card border border-line bg-white text-xs font-medium">
+                <Icon className="h-[22px] w-[22px] text-brand" strokeWidth={1.8} aria-hidden />
+                {label}
+              </Link>
+            ))}
+          </div>
+        </nav>
 
         <div>
           <SectionTitle

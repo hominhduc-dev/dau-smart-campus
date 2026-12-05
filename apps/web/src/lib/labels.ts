@@ -1,6 +1,6 @@
 import type { IncidentStatus, Priority } from "./types";
 
-type Tone = "brand" | "accent" | "warn" | "success" | "danger" | "violet" | "neutral" | "dark" | "solidDanger";
+export type Tone = "brand" | "accent" | "warn" | "success" | "danger" | "violet" | "neutral" | "dark" | "solidDanger";
 
 export const PRIORITY: Record<Priority, { label: string; tone: Tone }> = {
   EMERGENCY: { label: "Khẩn cấp", tone: "solidDanger" },

@@ -58,6 +58,10 @@ export function ProfileView() {
               ["/incidents", "Báo cáo sự cố của tôi"],
               ["/offline", "Hàng đợi ngoại tuyến"],
               ["/map", "Sơ đồ toà nhà"],
+              ["/messages", "Tin nhắn"],
+              ["/attendance", "Điểm danh"],
+              ["/booking", "Đặt phòng của tôi"],
+              ["/events", "Sự kiện đã đăng ký"],
             ].map(([href, label]) => (
               <Link key={href} href={href} className="flex min-h-[50px] items-center border-b border-[#eef1f4] px-3.5 text-sm last:border-b-0">
                 <span className="flex-1">{label}</span>
