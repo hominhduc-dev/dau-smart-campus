@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D18 · 2026-12-05 · AI phân loại: Gemini qua REST, chạy sau theo sự kiện · claude
+**Bối cảnh:** T14 cần LLM phân loại sự cố nhưng không được làm chậm hay làm hỏng `POST /incidents` (RQ1), và phải chạy được khi không có khoá (CI, demo).
+**Quyết định:** chủ dự án chọn **Gemini**. Gọi `generateContent` bằng `fetch` (không thêm SDK), ép JSON bằng `responseJsonSchema`, kiểm lại bằng zod; model mặc định `gemini-flash-latest`, đổi qua `AI_MODEL`. Theo cách (b) của NEXT-PHASES: tạo sự cố bằng luật, job BullMQ `ai-classify` cập nhật sau và phát `incident.classified`; chỉ ghi đè khi sự cố còn `NEW` và chưa ai sửa (`version`). Che email/SĐT/dãy số dài trước khi gửi; không gửi tên hay ID người báo.
+**Hệ quả:** thêm biến `AI_*` vào `.env.example`; test dùng client giả qua `AiClassifier.useClient`, không gọi LLM thật. Đề xuất trên Dashboard/màn cảnh báo sinh từ thống kê (`GET /ai/insights`), không gọi LLM. Muốn thêm nhà cung cấp khác: viết lớp mới theo `LlmClient` trong `src/ai/gemini.ts`.
+
 ## D17 · 2026-12-05 · Responsive: khung mobile 430 → 640 px, Admin dùng menu ngăn kéo dưới 1024 px · claude
 **Bối cảnh:** chủ dự án cần mọi màn dùng tốt trên mọi khổ; thiết kế chỉ có khổ điện thoại và desktop Admin.
 **Quyết định:** biến `--app-w` (430 px, từ 768 px là 640 px) cho mọi khung mobile và phần tử fixed. Admin < 1024 px: thanh trên + menu ngăn kéo thay cho menu trái xếp chồng. Giữ nguyên thiết kế ở khổ điện thoại và desktop Admin.

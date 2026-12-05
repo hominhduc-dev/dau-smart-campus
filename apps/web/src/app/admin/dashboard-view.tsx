@@ -7,7 +7,7 @@ import { Sparkles } from "lucide-react";
 import { AdminShell } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { cn } from "@/lib/cn";
-import { api, apiMode, type ApiStats } from "@/lib/api";
+import { api, apiMode, type ApiInsights, type ApiStats } from "@/lib/api";
 import { PRIORITY } from "@/lib/labels";
 import { categoryByCode, roomByCode } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
@@ -22,6 +22,12 @@ const STATS: Record<Range, { total: number; closed: number; trend: string; avg: 
   "30 ngày": { total: 128, closed: 118, trend: "▲ 12% so với kỳ trước", avg: "3,2h", avgTrend: "▼ 0,6h · SLA 4h", rating: "4,6/5", votes: 96, areas: [42, 31, 24, 19, 12], usage: [87, 76, 64, 42] },
   "Học kỳ": { total: 486, closed: 461, trend: "▲ 8% so với kỳ trước", avg: "3,5h", avgTrend: "▼ 0,4h · SLA 4h", rating: "4,5/5", votes: 352, areas: [158, 117, 92, 71, 48], usage: [82, 74, 61, 45] },
 };
+/** Đề xuất giả lập (chế độ demo); chế độ API lấy từ GET /ai/insights */
+const MOCK_SUGGESTIONS = [
+  "Khối nhà số 1 có số lượng sự cố cao nhất. Nên kiểm tra các thiết bị thường xuyên hư hỏng và bố trí lịch bảo trì phù hợp.",
+  "Máy chiếu P.302 hỏng 5 lần trong 3 tháng — đề xuất thay thế thay vì sửa tiếp.",
+  "Studio thiết kế dùng 87% công suất — cân nhắc mở thêm khung giờ tối.",
+];
 const AREA_LABELS = ["Khối 1", "Khối nối", "Khối 2", "Khu xưởng", "Khối 3"];
 const USAGE_LABELS = ["Studio thiết kế", "Phòng máy tính", "Phòng tự học", "Phòng hội thảo"];
 const PRIORITY_CLS: Record<Priority, string> = {
@@ -65,6 +71,14 @@ export function DashboardView() {
     refetchInterval: 30_000,
   });
   const st = apiMode && live.data ? fromApi(live.data, STATS[range].usage) : STATS[range];
+  // Đề xuất tối ưu: sinh từ thống kê sự cố thật (thiết bị hỏng lặp lại, danh mục hay trễ SLA, khu vực nhiều sự cố)
+  const insights = useQuery({
+    queryKey: ["ai-insights"],
+    queryFn: () => api<ApiInsights>("/ai/insights"),
+    enabled: apiMode,
+    refetchInterval: 60_000,
+  });
+  const suggestions = apiMode ? (insights.data?.suggestions.map((s) => s.text) ?? []) : MOCK_SUGGESTIONS;
   const maxArea = Math.max(1, ...st.areas);
   // Sự cố còn mở chưa xong, xếp theo hạn SLA gần nhất
   const queue = incidents
@@ -185,11 +199,12 @@ export function DashboardView() {
             <Sparkles className="h-[18px] w-[18px]" aria-hidden />
             Đề xuất tối ưu từ AI
           </h2>
-          {[
-            "Khối nhà số 1 có số lượng sự cố cao nhất. Nên kiểm tra các thiết bị thường xuyên hư hỏng và bố trí lịch bảo trì phù hợp.",
-            "Máy chiếu P.302 hỏng 5 lần trong 3 tháng — đề xuất thay thế thay vì sửa tiếp.",
-            "Studio thiết kế dùng 87% công suất — cân nhắc mở thêm khung giờ tối.",
-          ].map((t) => (
+          {apiMode && !suggestions.length && (
+            <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
+              {insights.isPending ? "Đang phân tích số liệu…" : "Chưa đủ dữ liệu để đề xuất. Đề xuất xuất hiện khi có thiết bị hỏng lặp lại hoặc danh mục hay trễ SLA."}
+            </p>
+          )}
+          {suggestions.map((t) => (
             <div key={t} className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
               {t}
             </div>

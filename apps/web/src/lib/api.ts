@@ -295,6 +295,25 @@ export interface ApiStats {
   slaHighHours: number;
 }
 
+/** GET /ai/insights – đề xuất từ thống kê + phân tích báo cáo khẩn mới nhất (T14) */
+export interface ApiInsights {
+  suggestions: { kind: "equipment" | "sla" | "area"; text: string }[];
+  emergency: {
+    id: string;
+    title: string;
+    roomCode: string;
+    floor: number;
+    category: CategoryCode;
+    confidence: number;
+    source: AiAnalysis["source"];
+    note: string;
+    /** Báo cáo khác cùng tầng, cùng khối trong ±windowMin phút + báo cáo trùng đã gộp */
+    related: number;
+    windowMin: number;
+    createdAt: string;
+  } | null;
+}
+
 export interface ApiAuditRow {
   id: number;
   actorId: string | null;

@@ -16,7 +16,7 @@ const Minutes = z.number().int().min(15).max(14 * 24 * 60);
 export const SlaBody = z.object({ EMERGENCY: Minutes, HIGH: Minutes, MEDIUM: Minutes, LOW: Minutes });
 
 /** Khu vực trên Dashboard: xưởng tách riêng, còn lại theo khối nhà */
-const AREA = sql<string>`CASE WHEN ${rooms.kind} LIKE 'Xưởng%' THEN 'Khu xưởng'
+export const AREA = sql<string>`CASE WHEN ${rooms.kind} LIKE 'Xưởng%' THEN 'Khu xưởng'
   WHEN ${rooms.block} = 'Khối nhà số 1' THEN 'Khối 1'
   WHEN ${rooms.block} = 'Khối nhà số 2' THEN 'Khối 2'
   WHEN ${rooms.block} = 'Khối nhà số 3' THEN 'Khối 3'

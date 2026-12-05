@@ -180,11 +180,19 @@ export function IncidentsAdmin() {
             </div>
             {d.ai && (
               <div className="flex flex-col gap-1.5 rounded-control border border-[#ddd6fe] bg-[#f5f3ff] p-3">
-                <div className="text-[12.5px] font-bold text-violet">Phân tích AI · độ tin cậy {d.ai.confidence.toFixed(2).replace(".", ",")}</div>
+                <div className="text-[12.5px] font-bold text-violet">
+                  {d.ai.source === "LLM" ? "Phân tích AI (LLM)" : "Phân loại theo luật từ khoá (dự phòng)"} · độ tin cậy {d.ai.confidence.toFixed(2).replace(".", ",")}
+                </div>
                 <div className="text-[13px] leading-normal">
                   Loại: <b>{catLabel(d)}</b> · Mức độ: <b>{PRIORITY[d.ai.priority].label}</b>
                   <br />
                   {d.ai.note}
+                  {d.ai.hint && (
+                    <>
+                      <br />
+                      Gợi ý cho KTV: {d.ai.hint}
+                    </>
+                  )}
                 </div>
                 <div className="mt-1 flex gap-2">
                   <button type="button" className="h-[34px] rounded-lg bg-violet px-3 text-[12.5px] font-semibold text-white">

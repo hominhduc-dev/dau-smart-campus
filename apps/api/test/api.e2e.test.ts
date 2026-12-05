@@ -6,13 +6,15 @@ import type { INestApplication } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { type Socket, io } from "socket.io-client";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { runMigrations } from "../src/db/migrate.js";
 import { seed } from "../src/db/seed.js";
 import { createApp } from "../src/main.js";
 import { OutboxRelay, type OutgoingEvent } from "../src/realtime/realtime.module.js";
 import { createPool } from "../src/db/db.module.js";
 import { SlaScheduler, SlaService } from "../src/sla/sla.module.js";
+import { AiClassifier, AiService } from "../src/ai/ai.module.js";
+import type { LlmClient } from "../src/ai/gemini.js";
 
 let app: INestApplication;
 let url: string;
@@ -418,5 +420,112 @@ describe("Quản trị: dashboard, nhật ký, SLA, tài khoản", () => {
     expect(r.body.length).toBeGreaterThanOrEqual(9);
     expect(JSON.stringify(r.body)).not.toContain("password");
     expect(r.body.find((u: { id: string }) => u.id === "u-ktv1")).toMatchObject({ team: expect.any(String), openTasks: expect.any(Number) });
+  });
+});
+
+describe("AI phân loại bằng LLM (T14)", () => {
+  const sql = (q: string, p: unknown[] = []) => pool.query(q, p);
+  const row = async (id: string) =>
+    (await sql("SELECT status, category, priority, ai_source, ai_confidence, ai_hint, version, created_at, sla_deadline FROM incidents WHERE id = $1", [id])).rows[0];
+  const create = async (title: string, description = "Bản lề cửa sổ kêu to") =>
+    (await http().post("/incidents").set(as("student")).set("Idempotency-Key", randomUUID()).send(report({ title, description })).expect(201)).body.id as string;
+  const llm = (reply: () => Promise<string> | string): LlmClient => ({ label: "fake/e2e", complete: async () => reply() });
+  const EMERGENCY_ANSWER = JSON.stringify({ category: "SAFETY", priority: "EMERGENCY", confidence: 0.88, note: "Có khói – nguy cơ cháy.", hint: "Ngắt điện khu vực" });
+  let classifier: AiClassifier;
+  let ai: AiService;
+
+  beforeAll(() => {
+    classifier = app.get(AiClassifier);
+    ai = app.get(AiService);
+  });
+  afterEach(() => classifier.useClient(null));
+
+  it("không cấu hình AI_PROVIDER: POST /incidents vẫn chạy bằng luật, job AI bỏ qua", async () => {
+    expect(classifier.enabled).toBe(false);
+    const id = await create("Không có key");
+    expect((await row(id)).ai_source).toBe("RULE_FALLBACK");
+    expect(await ai.run(id)).toBe("skipped");
+    const h = await http().get("/health").expect(200);
+    expect(h.body.ai).toEqual({ provider: "off", mode: "off" });
+  });
+
+  it("LLM trả đúng: đổi phân loại, tính lại hạn SLA theo mức mới, phát incident.classified, ghi audit ai.classify", async () => {
+    const id = await create("Cửa sổ kêu");
+    const before = await row(id);
+    classifier.useClient(llm(() => EMERGENCY_ANSWER));
+    expect(await ai.run(id)).toBe("applied");
+
+    const after = await row(id);
+    expect(after).toMatchObject({ category: "SAFETY", priority: "EMERGENCY", ai_source: "LLM", ai_confidence: 0.88, ai_hint: "Ngắt điện khu vực", version: before.version + 1 });
+    expect(Math.round((after.sla_deadline.getTime() - after.created_at.getTime()) / 60_000)).toBe(30);
+
+    const ev = (await sql("SELECT payload FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.classified'", [id])).rows;
+    expect(ev).toHaveLength(1);
+    expect(ev[0].payload).toMatchObject({ priority: "EMERGENCY", previous: { priority: before.priority }, aiSource: "LLM" });
+    const audit = (await sql("SELECT actor_label, diff FROM audit_logs WHERE object_id = $1 AND action = 'ai.classify'", [id])).rows;
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ actor_label: "AI phân loại", diff: { applied: true, source: "LLM", model: "fake/e2e", priority: [before.priority, "EMERGENCY"] } });
+
+    // Người báo/quản lý thấy nguồn LLM và tin hệ thống
+    const d = await http().get(`/incidents/${id}`).set(as("manager")).expect(200);
+    expect(d.body).toMatchObject({ aiSource: "LLM", priority: "EMERGENCY" });
+    expect(JSON.stringify(d.body)).toContain("AI phân loại lại");
+
+    // Đã phân loại bằng LLM: chạy lại (job lặp) không làm gì
+    expect(await ai.run(id)).toBe("skipped");
+  });
+
+  it("LLM lỗi / quá giờ / JSON sai: giữ phân loại theo luật, audit ghi lý do, không phát sự kiện", async () => {
+    const cases: [string, LlmClient][] = [
+      ["lỗi", llm(() => Promise.reject(new Error("Gemini HTTP 503: unavailable")))],
+      ["JSON sai", llm(() => '{"category":"SAFETY"}')],
+    ];
+    for (const [name, client] of cases) {
+      const id = await create(`AI ${name}`);
+      const before = await row(id);
+      classifier.useClient(client);
+      expect(await ai.run(id)).toBe("fallback");
+      expect(await row(id)).toMatchObject({ ai_source: "RULE_FALLBACK", priority: before.priority, version: before.version });
+      const [a] = (await sql("SELECT diff FROM audit_logs WHERE object_id = $1 AND action = 'ai.classify'", [id])).rows;
+      expect(a.diff).toMatchObject({ applied: false, source: "RULE_FALLBACK" });
+      expect(a.diff.error).toBeTruthy();
+      expect(await count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.classified'", [id])).toBe(0);
+    }
+  });
+
+  it("quản lý phân công trong lúc AI đang phân tích → không ghi đè (stale)", async () => {
+    const id = await create("Phân công giữa chừng");
+    classifier.useClient(
+      llm(async () => {
+        await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
+        return EMERGENCY_ANSWER;
+      }),
+    );
+    expect(await ai.run(id)).toBe("stale");
+    expect(await row(id)).toMatchObject({ status: "ASSIGNED", ai_source: "RULE_FALLBACK" });
+    const [a] = (await sql("SELECT diff FROM audit_logs WHERE object_id = $1 AND action = 'ai.classify'", [id])).rows;
+    expect(a.diff).toMatchObject({ applied: false, suggested: { priority: "EMERGENCY" } });
+  });
+
+  it("hướng sự kiện: incident.created phát qua outbox → AI phân loại nền → incident.classified", async () => {
+    await relay.tick(1000); // xả sự kiện của các test trước khi bật AI
+    classifier.useClient(llm(() => EMERGENCY_ANSWER));
+    const id = await create("Khói ở hành lang", "Có khói bốc ra từ tủ điện hành lang");
+    expect((await row(id)).ai_source).toBe("RULE_FALLBACK"); // POST trả ngay, chưa chờ LLM
+    expect(await relay.tick()).toBe(1);
+    const deadline = Date.now() + 5_000;
+    while ((await row(id)).ai_source !== "LLM" && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+    expect((await row(id)).ai_source).toBe("LLM");
+    expect(await relay.tick()).toBe(1); // incident.classified
+    const types = (await sql("SELECT type FROM outbox_events WHERE aggregate_id = $1 ORDER BY id", [id])).rows.map((x) => x.type);
+    expect(types).toEqual(["incident.created", "incident.classified"]);
+  });
+
+  it("GET /ai/insights: chỉ quản lý; có phân tích báo cáo khẩn mới nhất từ dữ liệu thật", async () => {
+    await http().get("/ai/insights").set(as("student")).expect(403);
+    const r = await http().get("/ai/insights").set(as("manager")).expect(200);
+    expect(Array.isArray(r.body.suggestions)).toBe(true);
+    for (const s of r.body.suggestions) expect(s).toMatchObject({ kind: expect.any(String), text: expect.any(String) });
+    expect(r.body.emergency).toMatchObject({ id: expect.stringMatching(/^SC-/), source: expect.any(String), related: expect.any(Number) });
   });
 });

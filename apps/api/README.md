@@ -17,7 +17,7 @@ Không có Supabase: `docker compose up -d` ở gốc repo (PostgreSQL 16 + Redi
 | --- | --- |
 | `pnpm db:generate` | Sinh migration SQL sau khi sửa `src/db/schema.ts` |
 | `pnpm db:studio` | Xem dữ liệu bằng Drizzle Studio |
-| `pnpm test` | 25 bài test: domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
+| `pnpm test` | 60 bài test: domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
 | `pnpm typecheck` / `pnpm build` | Kiểm tra kiểu / build ra `dist/` |
 
 ## Tài khoản demo
@@ -55,7 +55,8 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | GET | `/audit-logs?q=&limit=` · `/audit-logs/events?aggregateId=` | quản lý | Nhật ký hệ thống · chuỗi domain event của một sự cố |
 | GET/PUT | `/sla-policies` | quản lý | Thời hạn theo mức ưu tiên (phút), áp dụng cho sự cố mới, ghi audit |
 | GET | `/categories` · `/users` | quản lý | Danh mục kèm số sự cố 30 ngày · tài khoản (không có mật khẩu) |
-| GET | `/health` | công khai | Kết nối DB + số sự kiện outbox chờ phát + chế độ SLA (`bullmq` / `sweep`) |
+| GET | `/ai/insights` | quản lý | Đề xuất tối ưu từ thống kê (thiết bị hỏng lặp lại, danh mục hay trễ SLA, khu vực nhiều sự cố) + phân tích báo cáo khẩn mới nhất |
+| GET | `/health` | công khai | Kết nối DB + số sự kiện outbox chờ phát + chế độ SLA (`bullmq` / `sweep`) + AI (`provider`, `mode`: `bullmq` / `inline` / `off`) |
 
 ### Realtime (Socket.IO)
 
@@ -67,13 +68,14 @@ socket.on("connect", async () => {
 });
 ```
 
-Sự kiện: `alert.sent`, `alert.emergency`, `alert.resolved` (phát cho mọi người – cờ `broadcast`), `alert.ack`, `sla.policy_updated` (chỉ quản lý), `incident.created`, `incident.assigned`, `incident.status_changed`, `incident.sla_warning`, `incident.escalated`, `incident.rated`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
+Sự kiện: `alert.sent`, `alert.emergency`, `alert.resolved` (phát cho mọi người – cờ `broadcast`), `alert.ack`, `sla.policy_updated` (chỉ quản lý), `incident.created`, `incident.assigned`, `incident.status_changed`, `incident.sla_warning`, `incident.escalated`, `incident.classified`, `incident.rated`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
 
 ## Độ tin cậy (RQ1)
 
 - **Idempotency:** khoá ghi vào bảng `idempotency_keys` trong cùng transaction với sự cố. Request trùng khoá chạy song song chờ ở ràng buộc unique rồi nhận lại kết quả cũ – test gửi 20 request cùng lúc chỉ tạo 1 sự cố.
 - **Transactional outbox:** sự cố, lịch sử, tin nhắn hệ thống, `outbox_events` và `audit_logs` cùng một transaction. `OutboxRelay` đọc bằng `FOR UPDATE SKIP LOCKED` (chạy nhiều instance không phát trùng), phát qua Socket.IO, rồi đánh dấu `published_at`. Tiến trình chết giữa chừng → transaction rollback → sự kiện được phát lại.
 - **SLA engine (`src/sla`):** mỗi sự kiện sự cố đã phát → BullMQ đặt 3 job trễ: 75% thời hạn (nhắc), hạn (OVERDUE + chuyển cấp bậc 1), hạn + 2 giờ (bậc 2). `jobId` gồm mã sự cố + bước + mốc giờ nên đặt lặp không trùng. Mỗi bước khoá dòng và kiểm tra lại bằng `domain/sla.ts` trước khi ghi → job lặp, job cũ, job trễ đều vô hại. Vòng quét đối soát (`SLA_SWEEP_MS`, mặc định 60 s) bắt mọi bước bị sót khi Redis mất dữ liệu hoặc API tắt đúng lúc đến hạn; không có `REDIS_URL` thì chỉ chạy vòng quét. `ON_HOLD` dừng đồng hồ, tiếp tục thì hạn cộng đúng khoảng đã dừng.
+- **AI phân loại (`src/ai`, D18):** `POST /incidents` phân loại ngay bằng luật từ khoá rồi trả về. Sự kiện `incident.created` đã phát → job BullMQ `ai-classify` (`jobId` theo mã sự cố; không có Redis thì chạy nền trong tiến trình) gọi Gemini **ngoài** transaction, timeout `AI_TIMEOUT_MS` (mặc định 3 s), ép JSON theo schema và kiểm lại bằng zod. Kết quả ghi trong một transaction: chỉ khi sự cố còn `NEW` và `version` chưa đổi; đổi hạn SLA nếu mức ưu tiên đổi; outbox `incident.classified` + audit `ai.classify`. Lỗi/quá giờ/JSON sai → giữ phân loại theo luật, audit ghi lý do. Email, số điện thoại, dãy số dài (MSSV) bị che trước khi gửi. Cấu hình: `AI_PROVIDER=gemini`, `AI_API_KEY`, `AI_MODEL` (mặc định `gemini-flash-latest`), `AI_THINKING_LEVEL`; để trống `AI_PROVIDER` thì chỉ dùng luật.
 - **Khoá lạc quan:** cột `version` tăng mỗi lần đổi trạng thái; client gửi `version` đang thấy để không ghi đè thay đổi của người khác.
 
 ## Cấu trúc

@@ -8,7 +8,9 @@ import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { api, apiMode, clockOf, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert } from "@/lib/api";
+import { api, apiMode, clockOf, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights } from "@/lib/api";
+import { PRIORITY } from "@/lib/labels";
+import { categoryByCode } from "@/lib/mock-data";
 import { EMERGENCY } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
@@ -77,6 +79,14 @@ export function AlertsView() {
     enabled: apiMode && !!sentAlert,
     refetchInterval: 2000,
   });
+  // Phân tích báo cáo khẩn mới nhất (chế độ API): phân loại AI thật của sự cố + số báo cáo cùng khu
+  const insights = useQuery({
+    queryKey: ["ai-insights"],
+    queryFn: () => api<ApiInsights>("/ai/insights"),
+    enabled: apiMode && emergency,
+    refetchInterval: 15_000,
+  });
+  const report = insights.data?.emergency;
   const history = apiMode ? alerts.slice(0, 6).map(historyOf) : HISTORY;
 
   /** POST /alerts (Idempotency-Key) → alert.sent / alert.emergency */
@@ -195,10 +205,27 @@ export function AlertsView() {
           {emergency && (
             <div className="flex items-start gap-3 rounded-control border border-violet/20 bg-violet-soft p-3.5">
               <Sparkles size={20} className="mt-px shrink-0 text-violet" aria-hidden />
-              <p className="text-[13px] leading-relaxed">
-                <b>AI phân tích báo cáo #SC-0130:</b> nguy cơ cháy, mức <b>Nghiêm trọng</b> (độ tin cậy 0,87) dựa trên mô tả “có khói” và 3 báo
-                cáo cùng khu trong 4 phút. AI chỉ đề xuất — người có thẩm quyền quyết định phát sơ tán.
-              </p>
+              {!apiMode ? (
+                <p className="text-[13px] leading-relaxed">
+                  <b>AI phân tích báo cáo #SC-0130:</b> nguy cơ cháy, mức <b>Nghiêm trọng</b> (độ tin cậy 0,87) dựa trên mô tả “có khói” và 3 báo
+                  cáo cùng khu trong 4 phút. AI chỉ đề xuất — người có thẩm quyền quyết định phát sơ tán.
+                </p>
+              ) : report ? (
+                <p className="text-[13px] leading-relaxed">
+                  <b>
+                    {report.source === "LLM" ? "AI phân tích" : "Luật dự phòng phân loại"} báo cáo #{report.id}:
+                  </b>{" "}
+                  {categoryByCode(report.category)?.name ?? report.category}, mức <b>{PRIORITY.EMERGENCY.label}</b> (độ tin cậy{" "}
+                  {report.confidence.toFixed(2).replace(".", ",")}) tại {report.roomCode} · tầng {report.floor}. {report.note}{" "}
+                  {report.related > 0 ? `Có thêm ${report.related} báo cáo cùng khu trong ±${report.windowMin} phút. ` : ""}AI chỉ đề xuất — người có
+                  thẩm quyền quyết định phát sơ tán.
+                </p>
+              ) : (
+                <p className="text-[13px] leading-relaxed">
+                  {insights.isPending ? "Đang tải phân tích…" : "Chưa có báo cáo khẩn cấp nào đang mở để AI phân tích."} AI chỉ đề xuất — người có thẩm
+                  quyền quyết định phát sơ tán.
+                </p>
+              )}
             </div>
           )}
 

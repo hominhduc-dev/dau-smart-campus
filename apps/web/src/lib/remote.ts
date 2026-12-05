@@ -4,8 +4,8 @@
  */
 import type { StoreApi } from "zustand";
 import { alertNotification, api, ApiError, clockOf, remainingMin, toEmergency, toIncident, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
-import { STATUS } from "./labels";
-import type { AppNotification, Incident, IncidentStatus } from "./types";
+import { PRIORITY, STATUS } from "./labels";
+import type { AppNotification, Incident, IncidentStatus, Priority } from "./types";
 import type { AppState, NewReport } from "./store";
 
 type App = Pick<StoreApi<AppState>, "getState" | "setState">;
@@ -79,7 +79,15 @@ export async function rate(app: App, id: string, stars: number) {
 
 /** Thông báo cá nhân sinh từ sự kiện realtime */
 function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNotification | null {
-  const p = e.payload as { reporterId?: string; assigneeId?: string; authorId?: string; to?: IncidentStatus; escalationLevel?: number };
+  const p = e.payload as {
+    reporterId?: string;
+    assigneeId?: string;
+    authorId?: string;
+    to?: IncidentStatus;
+    escalationLevel?: number;
+    priority?: Priority;
+    previous?: { priority?: Priority };
+  };
   const base = { id: `e${e.id}`, scope: "Cá nhân" as const, day: "Hôm nay" as const, time: clockOf(e.createdAt), href: `/incidents/${e.incidentId}`, unread: true };
   switch (e.type) {
     case "incident.created":
@@ -98,6 +106,11 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
         : null;
     case "incident.escalated":
       return manager ? { ...base, scope: "Khu vực", href: "/admin/incidents", title: `Sự cố #${e.incidentId} quá hạn 2 giờ – chuyển cấp bậc 2` } : null;
+    case "incident.classified":
+      // AI đổi mức ưu tiên → báo điều phối (hạn SLA đã tính lại theo mức mới)
+      return manager && p.priority && p.previous?.priority && p.priority !== p.previous.priority
+        ? { ...base, scope: "Khu vực", href: "/admin/incidents", title: `AI đổi mức sự cố #${e.incidentId}: ${PRIORITY[p.previous.priority].label} → ${PRIORITY[p.priority].label}` }
+        : null;
     case "chat.message_sent":
       return p.authorId !== me ? { ...base, title: `Tin nhắn mới ở sự cố #${e.incidentId}` } : null;
     default:

@@ -18,6 +18,9 @@ export default defineConfig({
       SLA_SWEEP_MS: "0",
       REDIS_URL: process.env.TEST_REDIS_URL ?? "redis://localhost:6379/1",
       SLA_QUEUE_PREFIX: "dau-test",
+      // AI: không gọi LLM thật trong test – test gắn client giả qua AiClassifier.useClient
+      AI_PROVIDER: "",
+      AI_API_KEY: "",
     },
   },
 });
