@@ -43,5 +43,5 @@ export function formatRemaining(min: number) {
   if (min < 0) return `Quá hạn ${Math.abs(min)} phút`;
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return h > 0 ? `Còn ${h}:${String(m).padStart(2, "0")}` : `Còn ${m} phút`;
+  return `Còn ${h}:${String(m).padStart(2, "0")}`;
 }

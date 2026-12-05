@@ -10,15 +10,18 @@ export function MobileShell({
   children,
   className,
   nav,
+  banner = true,
 }: {
   children: React.ReactNode;
   className?: string;
   nav?: React.ReactNode;
+  /** Ẩn banner mạng chung khi trang tự hiển thị trạng thái (màn Hàng đợi) */
+  banner?: boolean;
 }) {
   return (
     <div className="min-h-dvh bg-[#e9edf2]">
       <div className={cn("relative mx-auto flex min-h-dvh max-w-[430px] flex-col bg-canvas", nav && "pb-24", className)}>
-        <ConnectionBanner />
+        {banner && <ConnectionBanner />}
         {children}
         {nav}
       </div>
@@ -48,29 +51,25 @@ export function PageHeader({
       )}
       <div className={cn("min-w-0 flex-1", !back && "pl-2")}>
         {subtitle && <div className="truncate text-xs text-muted">{subtitle}</div>}
-        <h1 className="truncate text-[17px] font-bold">{title}</h1>
+        <h1 className="truncate text-lg font-bold">{title}</h1>
       </div>
       {right}
     </header>
   );
 }
 
-/** Thanh tab sinh viên/giảng viên – active truyền từ trang (không dùng usePathname để giữ prerender) */
-export function TabBar({ active }: { active: "home" | "incidents" | "notif" | "me" }) {
-  const unread = useApp((s) => s.notifications.filter((n) => n.unread).length);
-  const item = (key: typeof active, href: string, label: string, Icon: typeof Home, badge?: number) => (
+/** Thanh tab sinh viên/giảng viên (TabBar.dc.html) – active truyền từ trang, không dùng usePathname để giữ prerender */
+export function TabBar({ active }: { active?: "home" | "chat" | "notif" | "me" }) {
+  const item = (key: NonNullable<typeof active>, href: string, label: string, Icon: typeof Home, badge?: number) => (
     <Link
       href={href}
-      className={cn(
-        "relative flex min-w-[60px] flex-col items-center gap-1 py-1.5 text-[11px]",
-        active === key ? "font-semibold text-brand" : "text-muted",
-      )}
+      className={cn("relative flex min-w-14 flex-col items-center gap-1 py-1.5 text-[11px]", active === key ? "font-semibold text-brand" : "text-muted")}
       aria-current={active === key ? "page" : undefined}
     >
-      <Icon className="h-[22px] w-[22px]" strokeWidth={1.8} />
+      <Icon className="h-[22px] w-[22px]" strokeWidth={1.8} aria-hidden />
       {label}
       {!!badge && (
-        <span className="absolute right-2.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+        <span className="absolute right-3 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
           {badge}
         </span>
       )}
@@ -82,15 +81,15 @@ export function TabBar({ active }: { active: "home" | "incidents" | "notif" | "m
       className="fixed bottom-0 left-1/2 z-30 flex h-20 w-full max-w-[430px] -translate-x-1/2 items-start justify-around border-t border-line bg-white pt-2"
     >
       {item("home", "/home", "Trang chủ", Home)}
-      {item("incidents", "/incidents", "Sự cố", ListChecks)}
+      {item("chat", "/messages", "Chat", MessageCircle, 3)}
       <Link
         href="/scan"
         aria-label="Quét QR"
-        className="-mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-brand text-white shadow-[0_8px_20px_rgba(30,64,175,.3)]"
+        className="-mt-[26px] flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-brand text-white shadow-[0_8px_20px_rgba(30,64,175,.3)]"
       >
-        <QrCode className="h-[26px] w-[26px]" strokeWidth={1.8} />
+        <QrCode className="h-[26px] w-[26px]" strokeWidth={1.8} aria-hidden />
       </Link>
-      {item("notif", "/notifications", "Thông báo", Bell, unread)}
+      {item("notif", "/notifications", "Thông báo", Bell)}
       {item("me", "/profile", "Cá nhân", User)}
     </nav>
   );
@@ -112,7 +111,7 @@ export function TechNav({ active }: { active: "tasks" | "chat" }) {
       </Link>
       <Link href="/incidents" className={cn("flex min-w-[64px] flex-col items-center gap-1 py-1.5 text-[11px]", active === "chat" ? "font-semibold text-success" : "text-muted")}>
         <MessageCircle className="h-[22px] w-[22px]" strokeWidth={1.8} />
-        Trao đổi
+        Tin nhắn
       </Link>
     </nav>
   );

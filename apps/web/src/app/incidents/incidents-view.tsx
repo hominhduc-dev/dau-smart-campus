@@ -3,16 +3,30 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Plus, Star } from "lucide-react";
-import { MobileShell, PageHeader, TabBar, TechNav } from "@/components/mobile/shell";
+import { MobileShell, PageHeader, TechNav } from "@/components/mobile/shell";
 import { ProgressBar, StatusBadge } from "@/components/incident-bits";
-import { EmptyState, UnderlineTabs } from "@/components/ui/primitives";
+import { Badge, EmptyState, UnderlineTabs } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { CLOSED_REQUESTS, OTHER_REQUESTS } from "@/lib/future-data";
 import { categoryByCode } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
+import type { Incident } from "@/lib/types";
 
 type Tab = "open" | "closed";
+/** Yêu cầu đã đóng cũ hơn, không nạp vào bản demo */
+const ARCHIVED_CLOSED = 8;
 
+const kindOf = (i: Incident) => (i.equipmentCode ? "Sự cố thiết bị" : (categoryByCode(i.category)?.name ?? "Sự cố"));
+const lastUpdate = (i: Incident) => {
+  const h = i.history.at(-1);
+  if (!h) return "";
+  if (h.status === "IN_PROGRESS") return `KTV đã có mặt · ${h.at}`;
+  if (h.status === "ASSIGNED") return `Đã phân công KTV · ${h.at}`;
+  return `Cập nhật ${h.at} · ${h.by}`;
+};
+
+/** Màn "Báo cáo & yêu cầu của tôi" (Requests.dc.html); KTV dùng làm danh sách trao đổi theo việc được giao */
 export function IncidentsView() {
   const role = useApp((s) => s.role);
   const userId = useApp((s) => s.userId);
@@ -23,82 +37,147 @@ export function IncidentsView() {
 
   const isTech = role === "TECHNICIAN";
   const mine = all.filter((i) => (isTech ? i.assigneeId === userId : i.reporterId === userId));
-  const open = mine.filter((i) => i.status !== "RESOLVED");
-  const closed = mine.filter((i) => i.status === "RESOLVED");
-  const list = tab === "open" ? open : closed;
+  // Sự cố đã xong nhưng chưa đánh giá vẫn nằm ở "Đang theo dõi" để mời người báo chấm sao
+  const tracking = mine.filter((i) => i.status !== "RESOLVED" || !i.rating);
+  const closed = mine.filter((i) => i.status === "RESOLVED" && i.rating);
+  const openCount = mine.filter((i) => i.status !== "RESOLVED").length + (isTech ? 0 : OTHER_REQUESTS.length);
+  const closedCount = closed.length + (isTech ? 0 : CLOSED_REQUESTS.length + ARCHIVED_CLOSED);
+
+  const incidentCard = (i: Incident) => (
+    <div key={i.id} className="rounded-card border border-line bg-white p-3.5">
+      <Link href={isTech ? `/tech/${i.id}` : `/incidents/${i.id}`} className="block">
+        <div className="flex justify-between gap-2">
+          <span className="text-xs text-muted">
+            #{i.id} · {kindOf(i)}
+          </span>
+          <StatusBadge s={i.status} />
+        </div>
+        <div className="mt-1 text-[14.5px] font-semibold">
+          {i.title} – {i.roomCode}
+        </div>
+        {i.status !== "RESOLVED" && (
+          <>
+            <div className="mt-2.5">
+              <ProgressBar s={i.status} />
+            </div>
+            <div className="mt-2 flex justify-between text-xs text-muted">
+              <span>{lastUpdate(i)}</span>
+              {i.messages.length > 2 && <span className="font-semibold text-brand">{i.messages.length - 2} tin nhắn mới</span>}
+            </div>
+          </>
+        )}
+      </Link>
+
+      {i.status === "AWAITING_CONFIRMATION" && !isTech && (
+        <div className="mt-3 flex gap-2 border-t border-[#eef1f4] pt-3">
+          <button type="button" onClick={() => transition(i.id, "RESOLVED")} className={buttonVariants({ variant: "success", size: "sm", className: "flex-1" })}>
+            Xác nhận đã sửa xong
+          </button>
+          <button type="button" onClick={() => transition(i.id, "IN_PROGRESS", "Người báo: chưa khắc phục")} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Chưa xong
+          </button>
+        </div>
+      )}
+
+      {i.status === "RESOLVED" && !isTech && (
+        <>
+          <div className="mt-1.5 text-xs text-muted">Xử lý trong 2,1 giờ · Bạn đánh giá chất lượng thế nào?</div>
+          <div className="mt-2 flex gap-1" role="group" aria-label="Đánh giá">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" aria-label={`${n} sao`} onClick={() => rate(i.id, n)} className="flex h-10 w-10 items-center justify-center">
+                <Star className={cn("h-7 w-7", (i.rating ?? 0) >= n ? "fill-[#f59e0b] text-[#f59e0b]" : "fill-line-strong text-line-strong")} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
 
   return (
-    <MobileShell nav={isTech ? <TechNav active="chat" /> : <TabBar active="incidents" />}>
-      <PageHeader title={isTech ? "Trao đổi theo sự cố" : "Sự cố của tôi"} />
-      <div className="bg-white">
-        <UnderlineTabs
-          tabs={[
-            { id: "open", label: `Đang theo dõi (${open.length})` },
-            { id: "closed", label: `Đã đóng (${closed.length})` },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
+    <MobileShell nav={isTech ? <TechNav active="chat" /> : undefined}>
+      <div className="border-b border-line bg-white">
+        <PageHeader title={isTech ? "Tin nhắn theo việc" : "Báo cáo & yêu cầu của tôi"} back={isTech ? undefined : "/home"} className="static border-b-0 pb-0 pt-4" />
+        <div className="mt-2">
+          <UnderlineTabs
+            activeColor={isTech ? "success" : "brand"}
+            tabs={[
+              { id: "open", label: `Đang theo dõi (${openCount})` },
+              { id: "closed", label: `Đã đóng (${closedCount})` },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </div>
       </div>
 
-      <div className="flex flex-col gap-2.5 p-4">
-        {list.length === 0 && <EmptyState title="Không có sự cố nào" hint="Khi bạn báo sự cố bằng QR, tiến độ xử lý sẽ hiện ở đây." />}
-        {list.map((i) => (
-          <div key={i.id} className="rounded-card border border-line bg-white p-3.5">
-            <Link href={`/incidents/${i.id}`} className="block">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted">
-                  #{i.id} · {categoryByCode(i.category)?.name}
-                </span>
-                <StatusBadge s={i.status} />
-              </div>
-              <div className="mt-1 text-[14.5px] font-semibold">
-                {i.title} – {i.roomCode}
-              </div>
-              <div className="mt-2.5">
-                <ProgressBar s={i.status} />
-              </div>
-              <div className="mt-2 text-xs text-muted">
-                Cập nhật {i.history.at(-1)?.at} · {i.history.at(-1)?.by}
-              </div>
-            </Link>
-
-            {i.status === "AWAITING_CONFIRMATION" && !isTech && (
-              <div className="mt-3 flex gap-2 border-t border-[#eef1f4] pt-3">
-                <button type="button" onClick={() => transition(i.id, "RESOLVED")} className={buttonVariants({ variant: "success", size: "sm", className: "flex-1" })}>
-                  Xác nhận đã sửa xong
-                </button>
-                <button type="button" onClick={() => transition(i.id, "IN_PROGRESS", "Người báo: chưa khắc phục")} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                  Chưa xong
-                </button>
-              </div>
-            )}
-
-            {i.status === "RESOLVED" && !isTech && (
-              <div className="mt-3 border-t border-[#eef1f4] pt-2.5">
-                <div className="text-xs text-muted">{i.rating ? "Cảm ơn bạn đã đánh giá" : "Bạn đánh giá chất lượng xử lý thế nào?"}</div>
-                <div className="mt-1 flex" role="group" aria-label="Đánh giá">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" aria-label={`${n} sao`} onClick={() => rate(i.id, n)} className="flex h-10 w-10 items-center justify-center">
-                      <Star className={cn("h-6 w-6", (i.rating ?? 0) >= n ? "fill-[#f59e0b] text-[#f59e0b]" : "text-line-strong")} />
-                    </button>
-                  ))}
+      <div className="flex flex-1 flex-col gap-2.5 px-4 pb-28 pt-3.5">
+        {tab === "open" ? (
+          <>
+            {tracking.filter((i) => i.status !== "RESOLVED").map(incidentCard)}
+            {!isTech &&
+              OTHER_REQUESTS.map((r) => {
+                const body = (
+                  <>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-xs text-muted">
+                        {r.id} · {r.kind}
+                      </span>
+                      <Badge tone={r.tone}>{r.status}</Badge>
+                    </div>
+                    <div className="mt-1 text-[14.5px] font-semibold">{r.title}</div>
+                    <div className="mt-1.5 text-xs text-muted">{r.meta}</div>
+                  </>
+                );
+                return r.href ? (
+                  <Link key={r.id} href={r.href} className="block rounded-card border border-line bg-white p-3.5">
+                    {body}
+                  </Link>
+                ) : (
+                  <div key={r.id} className="rounded-card border border-line bg-white p-3.5">
+                    {body}
+                  </div>
+                );
+              })}
+            {tracking.filter((i) => i.status === "RESOLVED").map(incidentCard)}
+            {tracking.length === 0 && isTech && <EmptyState title="Chưa có việc nào" hint="Việc được giao sẽ hiện ở đây kèm luồng trao đổi." />}
+          </>
+        ) : (
+          <>
+            {closed.map((i) => (
+              <Link key={i.id} href={`/incidents/${i.id}`} className="flex items-center justify-between gap-2.5 rounded-card border border-line bg-white p-3.5">
+                <div>
+                  <div className="text-xs text-muted">
+                    #{i.id} · {kindOf(i)}
+                  </div>
+                  <div className="mt-0.5 text-sm font-semibold">
+                    {i.title} – {i.roomCode}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
+                <span className="shrink-0 text-xs text-muted">Hôm nay</span>
+              </Link>
+            ))}
+            {!isTech &&
+              CLOSED_REQUESTS.map((h) => (
+                <div key={h.id} className="flex items-center justify-between gap-2.5 rounded-card border border-line bg-white p-3.5">
+                  <div>
+                    <div className="text-xs text-muted">{h.id}</div>
+                    <div className="mt-0.5 text-sm font-semibold">{h.t}</div>
+                  </div>
+                  <span className="shrink-0 text-xs text-muted">{h.d}</span>
+                </div>
+              ))}
+          </>
+        )}
       </div>
 
       {!isTech && (
-        <div className="pointer-events-none sticky bottom-24 mt-auto flex justify-end px-5 pb-2">
-          <Link
-            href="/scan"
-            className="pointer-events-auto flex h-[52px] items-center gap-2 rounded-2xl bg-accent px-4 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(194,65,12,.3)]"
-          >
-            <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} /> Báo sự cố
-          </Link>
-        </div>
+        <Link
+          href="/scan"
+          className="fixed bottom-7 right-[max(20px,calc(50vw-195px))] flex h-[52px] items-center gap-2 rounded-2xl bg-accent px-[18px] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(194,65,12,.3)]"
+        >
+          <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden /> Tạo yêu cầu
+        </Link>
       )}
     </MobileShell>
   );

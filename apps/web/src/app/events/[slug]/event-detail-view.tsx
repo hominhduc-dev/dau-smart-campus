@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarClock, CalendarPlus, ChevronLeft, MapPin, MessageCircle, Share2, Users } from "lucide-react";
-import { FutureTag } from "@/components/future/future-tag";
 import { MobileShell } from "@/components/mobile/shell";
 import { QrCode } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
@@ -72,7 +71,6 @@ export function EventDetailView({ event }: { event: CampusEvent }) {
             </div>
           </div>
         </div>
-        <FutureTag className="mt-3" />
         <p className="mt-3 text-[13.5px] leading-relaxed text-[#334155]">{event.desc}</p>
 
         {reg && (

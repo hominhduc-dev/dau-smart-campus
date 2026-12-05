@@ -1,41 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { RotateCcw } from "lucide-react";
-import { MobileShell, PageHeader } from "@/components/mobile/shell";
-import { Button } from "@/components/ui/button";
-import { Badge, Card, EmptyState } from "@/components/ui/primitives";
-import { postReport } from "@/lib/offline-queue";
+import { ChevronLeft, Wifi, WifiOff } from "lucide-react";
+import { MobileShell } from "@/components/mobile/shell";
+import { Badge, EmptyState } from "@/components/ui/primitives";
 import { useApp } from "@/lib/store";
 
+/** Hàng đợi gửi báo cáo khi mất mạng (OfflineQueue.dc.html) */
 export function OfflineView() {
   const queue = useApp((s) => s.queue);
   const online = useApp((s) => s.online);
   const setOnline = useApp((s) => s.setOnline);
-  const flushQueue = useApp((s) => s.flushQueue);
-  const pending = queue.filter((q) => !q.sentAs).length;
-  const [replay, setReplay] = useState<Record<string, string>>({});
-
-  /** Demo RQ1: gửi lại đúng báo cáo đã gửi – server phải trả về bản cũ, không tạo sự cố mới */
-  const resend = async (key: string) => {
-    const q = queue.find((x) => x.idempotencyKey === key);
-    if (!q) return;
-    try {
-      const r = await postReport(q);
-      setReplay((m) => ({ ...m, [key]: r.duplicate ? `Máy chủ nhận ra bản trùng, trả lại #${r.id}, không tạo sự cố mới` : `Máy chủ tạo mới #${r.id}` }));
-    } catch {
-      setReplay((m) => ({ ...m, [key]: "Không gửi được – đang mất mạng" }));
-    }
-  };
+  const sent = queue.filter((q) => q.sentAs).length;
 
   return (
-    <MobileShell>
-      <PageHeader back="/home" title="Hàng đợi gửi báo cáo" subtitle={online ? "Đang trực tuyến" : "Đang ngoại tuyến"} />
-      <div className="flex flex-1 flex-col gap-2.5 p-4">
+    <MobileShell banner={false}>
+      {online ? (
+        <div role="status" className="flex items-center gap-2.5 bg-success px-4 py-3 text-[13px] text-white">
+          <Wifi className="h-[18px] w-[18px] shrink-0" aria-hidden />
+          <span className="flex-1">
+            <b>Đã có mạng</b> · {sent > 0 ? `Đã gửi ${sent} báo cáo trong hàng đợi` : "Báo cáo mới được gửi ngay"}
+          </span>
+        </div>
+      ) : (
+        <div role="status" className="flex items-center gap-2.5 bg-[#334155] px-4 py-3 text-[13px] text-white">
+          <WifiOff className="h-[18px] w-[18px] shrink-0" aria-hidden />
+          <span className="flex-1">
+            <b>Đang ngoại tuyến</b> · Báo cáo được lưu trên máy và tự gửi khi có mạng
+          </span>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 px-4 pb-1 pt-3">
+        <Link href="/home" aria-label="Quay lại" className="flex h-11 w-11 items-center justify-center rounded-control hover:bg-white">
+          <ChevronLeft className="h-5 w-5" aria-hidden />
+        </Link>
+        <h1 className="text-lg font-bold">Hàng đợi gửi báo cáo</h1>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-2.5 px-4 py-2">
         {queue.length === 0 && <EmptyState title="Hàng đợi trống" hint="Báo cáo tạo khi mất mạng sẽ nằm ở đây cho tới khi gửi được." />}
         {queue.map((q) => (
-          <Card key={q.idempotencyKey} className="p-3.5">
+          <div key={q.idempotencyKey} className="rounded-card border border-line bg-white p-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-muted">
                 {q.roomCode} · {q.createdAt}
@@ -53,41 +59,29 @@ export function OfflineView() {
                 "lưu trên máy"
               )}
             </div>
-            <div className="mt-1 break-all font-mono text-[11px] text-muted">Idempotency-Key: {q.idempotencyKey}</div>
-            {q.sentAs && online && (
-              <button type="button" onClick={() => resend(q.idempotencyKey)} className="mt-2 flex min-h-9 items-center gap-1.5 text-xs font-semibold text-brand">
-                <RotateCcw size={14} aria-hidden />
-                Thử gửi lại báo cáo này
-              </button>
-            )}
-            {replay[q.idempotencyKey] && (
-              <p role="status" className="mt-1 rounded-lg bg-success-soft px-2.5 py-1.5 text-xs text-success-ink">
-                {replay[q.idempotencyKey]}
-              </p>
-            )}
-          </Card>
+          </div>
         ))}
 
-        <Card className="bg-[#f8fafc] p-3.5">
+        <div className="rounded-card border border-line bg-[#f8fafc] p-3.5">
           <div className="mb-2 text-[12.5px] font-bold">Cách hệ thống đảm bảo không mất báo cáo</div>
-          <ol className="list-decimal pl-4 text-[12.5px] leading-relaxed text-[#334155]">
+          <ol className="list-decimal pl-[18px] text-[12.5px] leading-[1.55] text-[#334155]">
             <li>Báo cáo và ảnh được lưu vào IndexedDB trên điện thoại.</li>
-            <li>Mỗi báo cáo mang một Idempotency-Key riêng.</li>
-            <li>Có mạng lại, Service Worker tự gửi (Background Sync).</li>
-            <li>Máy chủ dùng khoá này để bỏ qua bản gửi trùng.</li>
+            <li>Mỗi báo cáo có một mã idempotency riêng.</li>
+            <li>Khi có mạng, Service Worker tự gửi lại (Background Sync).</li>
+            <li>Máy chủ dùng mã idempotency để bỏ qua bản gửi trùng.</li>
           </ol>
-        </Card>
+        </div>
       </div>
-      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-white px-4 pb-6 pt-3">
-        {online && pending > 0 && (
-          <Button size="lg" onClick={() => void flushQueue()}>
-            Gửi lại {pending} báo cáo ngay
-          </Button>
-        )}
-        <Button variant={online ? "outline" : "primary"} size="lg" onClick={() => setOnline(!online)}>
+
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-line bg-white px-4 pb-6 pt-3">
+        <button
+          type="button"
+          onClick={() => setOnline(!online)}
+          className={online ? "h-12 rounded-[14px] border border-line-strong bg-white text-sm font-semibold" : "h-12 rounded-[14px] bg-brand text-sm font-semibold text-white"}
+        >
           {online ? "Mô phỏng mất mạng" : "Mô phỏng có mạng trở lại"}
-        </Button>
-        <p className="text-center text-[11.5px] text-muted">Nút mô phỏng dùng khi demo. Tắt mạng thật (chế độ máy bay) cũng hoạt động tương tự.</p>
+        </button>
+        <div className="text-center text-[11.5px] text-muted">Nút mô phỏng dùng khi demo trước hội đồng</div>
       </div>
     </MobileShell>
   );

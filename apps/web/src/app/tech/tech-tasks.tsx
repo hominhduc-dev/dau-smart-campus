@@ -4,11 +4,28 @@ import Link from "next/link";
 import { useState } from "react";
 import { EnsureRole } from "@/components/ensure-role";
 import { MobileShell, TechNav } from "@/components/mobile/shell";
-import { PriorityBadge, SlaCountdown, StatusBadge } from "@/components/incident-bits";
+import { PriorityBadge, SlaCountdown } from "@/components/incident-bits";
 import { EmptyState, UnderlineTabs } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { userById } from "@/lib/mock-data";
+import { roomByCode, userById } from "@/lib/mock-data";
+import type { IncidentStatus } from "@/lib/types";
 import { useApp } from "@/lib/store";
+
+/** Nhãn trạng thái theo góc nhìn kỹ thuật viên (TechTasks.dc.html) */
+const TECH_STATUS: Partial<Record<IncidentStatus, { label: string; cls: string }>> = {
+  ASSIGNED: { label: "Mới phân công", cls: "bg-brand-soft text-brand-ink" },
+  ACCEPTED: { label: "Đã nhận việc", cls: "bg-brand-soft text-brand-ink" },
+  IN_PROGRESS: { label: "Đang xử lý", cls: "bg-warn-soft text-accent-ink" },
+  ON_HOLD: { label: "Tạm hoãn", cls: "bg-[#f1f3f6] text-[#334155]" },
+  AWAITING_CONFIRMATION: { label: "Chờ người báo xác nhận", cls: "bg-[#e3f4ee] text-[#065f46]" },
+  OVERDUE: { label: "Quá hạn", cls: "bg-danger-soft text-danger-strong" },
+  RESOLVED: { label: "Hoàn thành", cls: "bg-success-soft text-success-ink" },
+};
+
+const roomLabel = (code: string) => {
+  const r = roomByCode(code);
+  return r && code.startsWith("P.") ? `${code} · Tầng ${r.floor}` : code;
+};
 
 export function TechTasks() {
   const userId = useApp((s) => s.userId);
@@ -18,9 +35,9 @@ export function TechTasks() {
   const me = userById(userId);
 
   const mine = all.filter((i) => i.assigneeId === userId);
-  const open = mine.filter((i) => !["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status));
-  const done = mine.filter((i) => ["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status));
-  const soon = open.filter((i) => i.slaRemainingMin < 60).length;
+  const open = mine.filter((i) => i.status !== "RESOLVED");
+  const done = mine.filter((i) => i.status === "RESOLVED");
+  const soon = open.filter((i) => i.status !== "AWAITING_CONFIRMATION" && i.slaRemainingMin < 60).length;
   const list = tab === "open" ? open : done;
 
   return (
@@ -47,7 +64,7 @@ export function TechTasks() {
           {[
             [open.length, "Việc đang mở", ""],
             [soon, "Sắp quá hạn", "text-[#fdba74]"],
-            [done.length, "Đã xử lý", "text-[#86efac]"],
+            [done.length, "Xong hôm nay", "text-[#86efac]"],
           ].map(([v, l, c]) => (
             <div key={l as string} className="flex-1 rounded-xl bg-white/[.08] p-2.5">
               <div className={cn("text-xl font-bold", c as string)}>{v}</div>
@@ -61,7 +78,7 @@ export function TechTasks() {
           activeColor="success"
           tabs={[
             { id: "open", label: `Đang mở (${open.length})` },
-            { id: "done", label: `Đã xử lý (${done.length})` },
+            { id: "done", label: `Đã xong hôm nay (${done.length})` },
           ]}
           value={tab}
           onChange={setTab}
@@ -73,18 +90,26 @@ export function TechTasks() {
           <Link
             key={i.id}
             href={`/tech/${i.id}`}
-            className={cn("block rounded-card bg-white p-3.5", i.slaRemainingMin < 60 && tab === "open" ? "border-2 border-[#fdba74]" : "border border-line")}
+            className={cn("block rounded-card bg-white p-3.5", i.slaRemainingMin < 60 && i.status !== "AWAITING_CONFIRMATION" && tab === "open" ? "border-2 border-[#fdba74]" : "border border-line")}
           >
             <span className="flex items-center justify-between gap-2">
               <span className="text-xs text-muted">
-                #{i.id} · {i.roomCode}
+                #{i.id} · {roomLabel(i.roomCode)}
               </span>
               <PriorityBadge p={i.priority} />
             </span>
             <span className="mt-1 block text-[14.5px] font-semibold">{i.title}</span>
             <span className="mt-2.5 flex items-center justify-between">
-              <StatusBadge s={i.status} />
-              {tab === "open" ? <SlaCountdown minutes={i.slaRemainingMin} className="text-[12.5px]" /> : <span className="text-xs text-muted">{i.history.at(-1)?.at}</span>}
+              <span className={cn("rounded-full px-[9px] py-[3px] text-[11.5px] font-semibold", TECH_STATUS[i.status]?.cls ?? "bg-[#f1f3f6] text-[#334155]")}>
+                {i.status === "RESOLVED" ? `Hoàn thành${i.rating ? ` · ${i.rating}★` : ""}` : (TECH_STATUS[i.status]?.label ?? i.status)}
+              </span>
+              {i.status === "RESOLVED" ? (
+                <span className="text-[12.5px] text-muted">Xong {i.history.at(-1)?.at}</span>
+              ) : i.status === "AWAITING_CONFIRMATION" ? (
+                <span className="text-[12.5px] text-muted">Đã xong {i.history.at(-1)?.at}</span>
+              ) : (
+                <SlaCountdown minutes={i.slaRemainingMin} className="text-[12.5px]" />
+              )}
             </span>
           </Link>
         ))}

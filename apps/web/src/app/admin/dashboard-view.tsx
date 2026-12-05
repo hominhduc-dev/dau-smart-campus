@@ -1,150 +1,177 @@
 "use client";
 
 import Link from "next/link";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useState } from "react";
 import { Sparkles } from "lucide-react";
-import { AdminShell, Kpi, Panel } from "@/components/admin/shell";
-import { PriorityBadge, SlaCountdown, StatusBadge } from "@/components/incident-bits";
-import { buttonVariants } from "@/components/ui/button";
+import { AdminShell } from "@/components/admin/shell";
+import { Table, Td } from "@/components/admin/table";
+import { cn } from "@/lib/cn";
+import { PRIORITY } from "@/lib/labels";
+import { categoryByCode, roomByCode } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
+import type { Priority } from "@/lib/types";
 
-/** Số liệu 30 ngày – giả lập */
-const BY_FLOOR = [
-  { floor: "T1", n: 21 },
-  { floor: "T2", n: 26 },
-  { floor: "T3", n: 31 },
-  { floor: "T4", n: 14 },
-  { floor: "T5", n: 12 },
-  { floor: "T6", n: 11 },
-  { floor: "T7", n: 6 },
-  { floor: "T8", n: 7 },
-];
+const RANGES = ["7 ngày", "30 ngày", "Học kỳ"] as const;
+type Range = (typeof RANGES)[number];
+
+/** Số liệu thống kê giả lập theo khoảng thời gian (Dashboard.dc.html) */
+const STATS: Record<Range, { total: number; closed: number; trend: string; avg: string; avgTrend: string; rating: string; votes: number; areas: number[]; usage: number[] }> = {
+  "7 ngày": { total: 31, closed: 27, trend: "▲ 4% so với kỳ trước", avg: "2,9h", avgTrend: "▼ 0,3h · SLA 4h", rating: "4,7/5", votes: 24, areas: [11, 7, 6, 4, 3], usage: [91, 79, 66, 38] },
+  "30 ngày": { total: 128, closed: 118, trend: "▲ 12% so với kỳ trước", avg: "3,2h", avgTrend: "▼ 0,6h · SLA 4h", rating: "4,6/5", votes: 96, areas: [42, 31, 24, 19, 12], usage: [87, 76, 64, 42] },
+  "Học kỳ": { total: 486, closed: 461, trend: "▲ 8% so với kỳ trước", avg: "3,5h", avgTrend: "▼ 0,4h · SLA 4h", rating: "4,5/5", votes: 352, areas: [158, 117, 92, 71, 48], usage: [82, 74, 61, 45] },
+};
+const AREA_LABELS = ["Khối 1", "Khối nối", "Khối 2", "Khu xưởng", "Khối 3"];
+const USAGE_LABELS = ["Studio thiết kế", "Phòng máy tính", "Phòng tự học", "Phòng hội thảo"];
+const PRIORITY_CLS: Record<Priority, string> = {
+  EMERGENCY: "bg-danger text-white",
+  HIGH: "bg-accent-soft text-accent-ink",
+  MEDIUM: "bg-warn-soft text-[#92400e]",
+  LOW: "bg-[#f1f3f6] text-[#334155]",
+};
+const fmtSla = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+const cardCls = "rounded-card border border-line bg-white p-5";
 
 export function DashboardView() {
   const incidents = useApp((s) => s.incidents);
-  const open = incidents.filter((i) => i.status !== "RESOLVED");
-  const overdue = incidents.filter((i) => i.status === "OVERDUE").length;
-  const needAction = incidents.filter((i) => ["NEW", "OVERDUE"].includes(i.status));
-  const max = Math.max(...BY_FLOOR.map((b) => b.n));
+  const [range, setRange] = useState<Range>("30 ngày");
+  const st = STATS[range];
+  const maxArea = Math.max(...st.areas);
+  // Sự cố còn mở chưa xong, xếp theo hạn SLA gần nhất
+  const queue = incidents
+    .filter((i) => !["RESOLVED", "AWAITING_CONFIRMATION", "OVERDUE"].includes(i.status))
+    .sort((a, b) => a.slaRemainingMin - b.slaRemainingMin)
+    .slice(0, 4);
 
   return (
     <AdminShell
       active="dashboard"
-      title="Tổng quan vận hành"
-      subtitle="30 ngày gần nhất · số liệu thống kê là dữ liệu giả lập"
+      title="Campus Operations Dashboard"
+      subtitle="Toàn bộ số liệu là dữ liệu giả lập."
       actions={
-        <Link href="/admin/alerts" className={buttonVariants({ variant: "accent", size: "md" })}>
-          Phát thông báo khẩn
-        </Link>
+        <>
+          <div role="group" aria-label="Khoảng thời gian" className="flex rounded-[10px] border border-line-strong bg-white p-[3px]">
+            {RANGES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={r === range}
+                onClick={() => setRange(r)}
+                className={cn("h-[34px] rounded-lg px-3 text-[13px] font-medium", r === range ? "bg-ink text-white" : "text-[#334155]")}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <Link href="/admin/alerts" className="flex h-[42px] items-center rounded-[10px] bg-accent px-4 text-[13px] font-semibold text-white">
+            Phát thông báo khẩn
+          </Link>
+        </>
       }
     >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-        <Kpi label="Sự cố đang mở" value={String(open.length)} hint={`${overdue} quá hạn SLA`} hintClass={overdue ? "text-danger font-semibold" : ""} />
-        <Kpi label="Tỷ lệ đạt SLA" value="92%" hint="118 / 128 sự cố trong hạn" hintClass="text-success" />
-        <Kpi label="Thời gian xử lý TB" value="3,2h" hint="▼ 0,6h so với kỳ trước" hintClass="text-success" />
-        <Kpi label="Đánh giá hài lòng" value="4,6/5" hint="96 lượt đánh giá" />
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+        {[
+          ["Tổng sự cố", String(st.total), st.trend, "text-accent-ink"],
+          ["Tỷ lệ xử lý", `${Math.round((st.closed / st.total) * 100)}%`, `${st.closed} / ${st.total} đã đóng`, "text-success"],
+          ["Thời gian xử lý TB", st.avg, st.avgTrend, "text-success"],
+          ["Đánh giá hài lòng", st.rating, `${st.votes} lượt đánh giá`, "text-muted"],
+        ].map(([l, v, h, c]) => (
+          <div key={l} className={cardCls}>
+            <div className="text-[13px] text-muted">{l}</div>
+            <div className="mt-1.5 text-[34px] font-bold leading-tight">{v}</div>
+            <div className={cn("mt-1 text-xs", c)}>{h}</div>
+          </div>
+        ))}
       </div>
 
       <div className="flex flex-wrap gap-4">
-        <Panel title="Sự cố theo tầng (30 ngày)" className="flex-[3_1_420px]">
-          <div className="h-[240px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={BY_FLOOR} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
-                <CartesianGrid vertical={false} stroke="#eef1f4" />
-                <XAxis dataKey="floor" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#556070" }} />
-                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#556070" }} />
-                <Tooltip cursor={{ fill: "#f3f5f7" }} formatter={(v) => [`${v} sự cố`, "Số lượng"]} />
-                <Bar dataKey="n" radius={[6, 6, 0, 0]} maxBarSize={48}>
-                  {BY_FLOOR.map((b) => (
-                    <Cell key={b.floor} fill={b.n === max ? "#c2410c" : "#1e40af"} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Panel>
-        <Panel title="Tỷ lệ sự cố theo danh mục" className="flex-[2_1_300px]">
-          <div className="flex flex-col gap-3.5">
-            {[
-              ["Điện", 31],
-              ["Âm thanh – hình ảnh", 27],
-              ["Mạng & CNTT", 22],
-              ["Nước", 18],
-              ["Điện lạnh", 14],
-            ].map(([l, n]) => (
-              <div key={l}>
-                <div className="mb-1.5 flex justify-between text-[13px]">
-                  <span>{l}</span>
-                  <b>{n}</b>
-                </div>
-                <div className="h-2 rounded-full bg-[#eef1f4]">
-                  <div className="h-2 rounded-full bg-brand" style={{ width: `${((n as number) / 31) * 100}%` }} />
-                </div>
+        <section className={cn(cardCls, "min-w-0 flex-[3_1_420px]")}>
+          <h2 className="mb-[18px] text-[15px] font-bold">Sự cố theo khu vực</h2>
+          <div className="flex h-[200px] items-end gap-5 border-b border-line-strong px-2" role="img" aria-label={`Sự cố theo khu vực: ${AREA_LABELS.map((l, i) => `${l} ${st.areas[i]}`).join(", ")}`}>
+            {st.areas.map((n, i) => (
+              <div key={AREA_LABELS[i]} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                <span className="text-xs font-semibold">{n}</span>
+                <div className={cn("w-full max-w-14 rounded-t-lg", i === 0 ? "bg-accent" : "bg-brand")} style={{ height: Math.round((n / maxArea) * 160) }} />
               </div>
             ))}
           </div>
-        </Panel>
+          <div className="flex gap-5 px-2 pt-2">
+            {AREA_LABELS.map((l) => (
+              <span key={l} className="flex-1 text-center text-xs text-muted">
+                {l}
+              </span>
+            ))}
+          </div>
+        </section>
+        <section className={cn(cardCls, "flex min-w-0 flex-[2_1_300px] flex-col gap-3.5")}>
+          <h2 className="text-[15px] font-bold">Tỷ lệ sử dụng tài nguyên</h2>
+          {USAGE_LABELS.map((l, i) => (
+            <div key={l}>
+              <div className="mb-1.5 flex justify-between text-[13px]">
+                <span>{l}</span>
+                <b>{st.usage[i]}%</b>
+              </div>
+              <div className="h-2 rounded-full bg-[#eef1f4]">
+                <div className="h-2 rounded-full bg-brand" style={{ width: `${st.usage[i]}%` }} />
+              </div>
+            </div>
+          ))}
+        </section>
       </div>
 
-      <div className="flex flex-wrap items-start gap-4">
-        <Panel
-          title="Cần điều phối ngay"
-          className="flex-[3_1_520px] px-2 pb-2"
-          action={
-            <Link href="/admin/incidents" className="pr-3 text-[13px] font-semibold text-brand">
+      <div className="flex flex-wrap gap-4">
+        <section className="min-w-0 flex-[3_1_520px] rounded-card border border-line bg-white px-2 pb-2 pt-5">
+          <div className="flex items-center justify-between px-3 pb-2.5">
+            <h2 className="text-[15px] font-bold">Sự cố cần điều phối</h2>
+            <Link href="/admin/incidents" className="text-[13px] font-semibold text-brand">
               Xem tất cả
             </Link>
-          }
-        >
-          <div className="overflow-x-auto">
-            <table className="w-full border-separate border-spacing-0">
-              <thead>
-                <tr className="text-left text-xs text-muted">
-                  {["Mã", "Sự cố", "Vị trí", "Ưu tiên", "Trạng thái", "SLA"].map((h) => (
-                    <th key={h} className="whitespace-nowrap border-b border-line px-3 py-2.5 font-semibold">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {needAction.map((i) => (
-                  <tr key={i.id} className="text-[13px]">
-                    <td className="border-b border-[#eef1f4] px-3 py-3 font-semibold">
-                      <Link href="/admin/dispatch" className="text-brand">
-                        #{i.id}
-                      </Link>
-                    </td>
-                    <td className="border-b border-[#eef1f4] px-3 py-3">{i.title}</td>
-                    <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3 text-muted">{i.roomCode}</td>
-                    <td className="border-b border-[#eef1f4] px-3 py-3">
-                      <PriorityBadge p={i.priority} />
-                    </td>
-                    <td className="border-b border-[#eef1f4] px-3 py-3">
-                      <StatusBadge s={i.status} />
-                    </td>
-                    <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3">
-                      <SlaCountdown minutes={i.slaRemainingMin} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
-        </Panel>
-        <section className="flex flex-[2_1_300px] flex-col gap-3 rounded-card bg-ink p-5 text-white">
+          <Table head={["Mã", "Sự cố", "Vị trí", "Ưu tiên", "AI đề xuất", "SLA còn"]}>
+            {queue.map((i) => {
+              const room = roomByCode(i.roomCode);
+              return (
+                <tr key={i.id}>
+                  <Td className="whitespace-nowrap font-semibold">
+                    <Link href="/admin/incidents" className="hover:text-brand">
+                      #{i.id}
+                    </Link>
+                  </Td>
+                  <Td className="whitespace-nowrap">{i.title}</Td>
+                  <Td className="whitespace-nowrap text-muted">{room && i.roomCode.startsWith("P.") ? `${i.roomCode} · Tầng ${room.floor}` : i.roomCode}</Td>
+                  <Td>
+                    <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", PRIORITY_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
+                  </Td>
+                  <Td className="whitespace-nowrap">{categoryByCode(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryByCode(i.category)?.team}</Td>
+                  <Td className={cn("tabular-nums", i.status === "OVERDUE" ? "font-semibold text-danger" : i.slaRemainingMin < 60 && "font-semibold text-accent-ink")}>
+                    {i.status === "OVERDUE" ? "Quá hạn" : fmtSla(i.slaRemainingMin)}
+                  </Td>
+                </tr>
+              );
+            })}
+          </Table>
+        </section>
+        <section className="flex min-w-0 flex-[2_1_300px] flex-col gap-3 rounded-card bg-ink p-5 text-white">
           <h2 className="flex items-center gap-2 text-[15px] font-bold">
-            <Sparkles className="h-[18px] w-[18px]" /> Đề xuất tối ưu từ AI
+            <Sparkles className="h-[18px] w-[18px]" aria-hidden />
+            Đề xuất tối ưu từ AI
           </h2>
           {[
-            "Tầng 3 có nhiều sự cố nhất – rà soát thiết bị dãy phòng P.302–P.312.",
-            "Máy chiếu P.302 hỏng 5 lần trong 90 ngày – đề xuất thay thế thay vì sửa tiếp.",
-            "Tổ điện đang quá tải 75% – cân nhắc điều thêm người hỗ trợ ca chiều.",
+            "Khối nhà số 1 có số lượng sự cố cao nhất. Nên kiểm tra các thiết bị thường xuyên hư hỏng và bố trí lịch bảo trì phù hợp.",
+            "Máy chiếu P.302 hỏng 5 lần trong 3 tháng — đề xuất thay thế thay vì sửa tiếp.",
+            "Studio thiết kế dùng 87% công suất — cân nhắc mở thêm khung giờ tối.",
           ].map((t) => (
-            <p key={t} className="rounded-xl bg-white/[.08] p-3 text-[13px] leading-relaxed">
+            <div key={t} className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
               {t}
-            </p>
+            </div>
           ))}
+          <div className="mt-auto flex gap-2">
+            <Link href="/admin/maintenance" className="flex h-10 flex-1 items-center justify-center rounded-[10px] bg-white text-[13px] font-semibold text-ink">
+              Tạo lịch bảo trì
+            </Link>
+            <button type="button" className="h-10 flex-1 rounded-[10px] border border-white/30 text-[13px] font-semibold">
+              Bỏ qua
+            </button>
+          </div>
         </section>
       </div>
     </AdminShell>

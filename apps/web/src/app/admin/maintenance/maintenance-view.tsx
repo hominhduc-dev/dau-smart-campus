@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Check, Plus, Sparkles } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
-import { FutureTag } from "@/components/future/future-tag";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { MAINT_AI, MAINT_PLANS, MAINT_WEEK, type MaintKind } from "@/lib/future-data";
@@ -26,7 +25,7 @@ export function MaintenanceView() {
       title="Bảo trì định kỳ"
       subtitle={
         <>
-          Tuần 07–13/12/2026 · 8 công việc · Nhắc lịch tự động qua BullMQ <FutureTag className="ml-1 align-middle" />
+          Tuần 07–13/12/2026 · 14 công việc · Nhắc lịch tự động qua BullMQ
         </>
       }
       actions={

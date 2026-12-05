@@ -6,9 +6,12 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, Switch } from "@/components/ui/primitives";
+import { cn } from "@/lib/cn";
 import { userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
+/** Sự cố cũ đã lưu trữ, không nạp vào bản demo */
+const ARCHIVED = 4;
 const ROLE_LABEL = { STUDENT: "Sinh viên", LECTURER: "Giảng viên", TECHNICIAN: "Kỹ thuật viên", MANAGER: "Quản lý" } as const;
 
 export function ProfileView() {
@@ -18,6 +21,7 @@ export function ProfileView() {
   const incidents = useApp((s) => s.incidents);
   const user = userById(userId);
   const [push, setPush] = useState(true);
+  const [sound, setSound] = useState(true);
   const reported = incidents.filter((i) => i.reporterId === userId);
   const open = reported.filter((i) => i.status !== "RESOLVED").length;
 
@@ -35,18 +39,16 @@ export function ProfileView() {
           </div>
         </div>
         <div className="mt-4 flex rounded-[14px] bg-canvas py-3 text-center">
-          <div className="flex-1">
-            <div className="text-lg font-bold">{reported.length}</div>
-            <div className="text-[11.5px] text-muted">Sự cố đã báo</div>
-          </div>
-          <div className="flex-1 border-x border-line">
-            <div className="text-lg font-bold">{open}</div>
-            <div className="text-[11.5px] text-muted">Đang xử lý</div>
-          </div>
-          <div className="flex-1">
-            <div className="text-lg font-bold">4,8</div>
-            <div className="text-[11.5px] text-muted">Điểm đánh giá TB</div>
-          </div>
+          {[
+            [String(reported.length + ARCHIVED), "Sự cố đã báo"],
+            ["9", "Sự kiện"],
+            ["94%", "Chuyên cần"],
+          ].map(([v, l], i) => (
+            <div key={l} className={cn("flex-1", i === 1 && "border-x border-line")}>
+              <div className="text-lg font-bold">{v}</div>
+              <div className="text-[11.5px] text-muted">{l}</div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -54,18 +56,18 @@ export function ProfileView() {
         <section>
           <h2 className="mb-1.5 ml-1 text-[12.5px] font-semibold text-muted">HOẠT ĐỘNG CỦA TÔI</h2>
           <div className="overflow-hidden rounded-card border border-line bg-white">
+            <Link href="/incidents" className="flex min-h-[50px] items-center gap-3 border-b border-[#eef1f4] px-3.5 text-sm">
+              Báo cáo & yêu cầu
+              <span className="ml-auto rounded-full bg-warn-soft px-2 py-0.5 text-[11.5px] font-semibold text-accent-ink">{open + 2} đang mở</span>
+            </Link>
             {[
-              ["/incidents", "Báo cáo sự cố của tôi"],
-              ["/offline", "Hàng đợi ngoại tuyến"],
-              ["/map", "Sơ đồ toà nhà"],
-              ["/messages", "Tin nhắn"],
-              ["/attendance", "Điểm danh"],
-              ["/booking", "Đặt phòng của tôi"],
+              ["/booking", "Lịch đặt phòng"],
               ["/events", "Sự kiện đã đăng ký"],
+              ["/attendance", "Lịch sử điểm danh"],
             ].map(([href, label]) => (
               <Link key={href} href={href} className="flex min-h-[50px] items-center border-b border-[#eef1f4] px-3.5 text-sm last:border-b-0">
                 <span className="flex-1">{label}</span>
-                <ChevronRight className="h-4 w-4 text-subtle" />
+                <ChevronRight className="h-4 w-4 text-subtle" aria-hidden />
               </Link>
             ))}
           </div>
@@ -78,11 +80,12 @@ export function ProfileView() {
               <Switch checked={push} onChange={setPush} label="Thông báo đẩy" />
             </div>
             <div className="flex min-h-[50px] items-center gap-3 border-b border-[#eef1f4] px-3.5 text-sm">
-              <span className="flex-1">
-                Cảnh báo khẩn cấp
-                <span className="block text-[11.5px] text-muted">Luôn bật, không thể tắt</span>
-              </span>
-              <Switch checked onChange={() => {}} label="Cảnh báo khẩn cấp" className="opacity-60" />
+              <span className="flex-1">Cảnh báo khẩn cấp (luôn bật âm thanh)</span>
+              <Switch checked={sound} onChange={setSound} label="Cảnh báo khẩn cấp (luôn bật âm thanh)" />
+            </div>
+            <div className="flex min-h-[50px] items-center gap-3 border-b border-[#eef1f4] px-3.5 text-sm">
+              Ngôn ngữ
+              <span className="ml-auto text-[13px] text-muted">Tiếng Việt</span>
             </div>
             <button type="button" className="flex min-h-[50px] w-full items-center border-b border-[#eef1f4] px-3.5 text-left text-sm font-semibold text-brand">
               Cài ứng dụng lên màn hình chính

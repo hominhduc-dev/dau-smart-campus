@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { MonitorUp } from "lucide-react";
-import { FutureTag } from "@/components/future/future-tag";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { QrCode } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
@@ -32,7 +31,6 @@ export function SessionView() {
     <MobileShell>
       <PageHeader title="Phiên điểm danh" subtitle="Workshop thiết kế kiến trúc · P.308" back="/attendance" />
       <div className="flex flex-1 flex-col gap-3 p-4">
-        <FutureTag className="self-start" />
         <section className="flex flex-col items-center gap-3 rounded-[20px] border border-line bg-white p-[18px]">
           <QrCode value={`https://dau.edu.vn/a/WS-0512?r=${round}`} size={210} className={ended ? "opacity-20" : undefined} />
           <div className="flex items-center gap-2.5">

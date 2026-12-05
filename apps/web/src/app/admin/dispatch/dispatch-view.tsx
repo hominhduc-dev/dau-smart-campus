@@ -2,31 +2,49 @@
 
 import { useState } from "react";
 import { AdminShell, Panel } from "@/components/admin/shell";
-import { PriorityBadge } from "@/components/incident-bits";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { STAFF, WEIGHTS, scoreCandidates, vn } from "@/lib/dispatch";
-import { categoryByCode, roomByCode } from "@/lib/mock-data";
+import { PRIORITY } from "@/lib/labels";
+import { roomByCode } from "@/lib/mock-data";
+import type { CategoryCode, Priority } from "@/lib/types";
 import { useApp } from "@/lib/store";
 import { locate } from "@/lib/floorplan";
+
+/** Nhóm kỹ năng cần, theo AdminDispatch.dc.html */
+const SKILL: Record<CategoryCode, string> = {
+  ELECTRIC: "Điện",
+  WATER: "Điện nước",
+  AV: "Âm thanh – hình ảnh",
+  HVAC: "Điện lạnh",
+  IT: "Mạng",
+  SAFETY: "An toàn",
+  FACILITY: "Nội thất",
+};
+const P_TEXT: Record<Priority, string> = { EMERGENCY: "text-danger", HIGH: "text-accent-ink", MEDIUM: "text-[#92400e]", LOW: "text-[#334155]" };
+const shortLoc = (code: string) => {
+  const r = roomByCode(code);
+  return r && code.startsWith("P.") ? `${code} · T${r.floor}` : code;
+};
 
 export function DispatchView() {
   const incidents = useApp((s) => s.incidents);
   const assign = useApp((s) => s.assign);
-  const queue = incidents.filter((i) => ["NEW", "OVERDUE"].includes(i.status));
+  // Sự cố mới chờ phân công; sự cố vừa phân công trong phiên vẫn hiện để xem lại bảng điểm
+  const [touched, setTouched] = useState<string[]>([]);
+  const queue = incidents.filter((i) => i.status === "NEW" || touched.includes(i.id));
   const [selId, setSelId] = useState<string | undefined>(queue[0]?.id);
   const sel = incidents.find((i) => i.id === selId) ?? queue[0];
 
   const floor = sel ? (roomByCode(sel.roomCode)?.floor ?? locate(sel.roomCode)?.floor ?? 1) : 1;
   const rows = sel ? scoreCandidates(sel.category, floor).slice(0, 4) : [];
-  const formula = `Điểm = ${vn(WEIGHTS.skill)}·Chuyên môn + ${vn(WEIGHTS.load)}·(1 − Tải việc) + ${vn(WEIGHTS.distance)}·Khoảng cách + ${vn(WEIGHTS.speed)}·Tốc độ`;
+  const formula = `Điểm = ${vn(WEIGHTS.skill)}·Chuyên môn + ${vn(WEIGHTS.load)}·(1 − Tải việc) + ${vn(WEIGHTS.distance)}·Khoảng cách + ${vn(WEIGHTS.speed)}·Tốc độ xử lý`;
 
   return (
     <AdminShell
       active="dispatch"
       title="Điều phối nhân viên"
-      subtitle="Gợi ý phân công bằng thuật toán chấm điểm có trọng số · người điều phối quyết định cuối cùng"
+      subtitle="Gợi ý phân công bằng thuật toán chấm điểm có trọng số · Người điều phối là người quyết định cuối cùng"
     >
       {queue.length === 0 ? (
         <Panel>
@@ -43,11 +61,12 @@ export function DispatchView() {
               className={cn("rounded-[14px] bg-white p-3.5 text-left", sel?.id === q.id ? "border-2 border-brand" : "border border-line")}
             >
               <span className="flex justify-between text-xs text-muted">
-                #{q.id} <PriorityBadge p={q.priority} />
+                <span>#{q.id}</span>
+                <span className={cn("font-semibold", P_TEXT[q.priority])}>{PRIORITY[q.priority].label}</span>
               </span>
               <span className="mt-1 block text-sm font-semibold">{q.title}</span>
               <span className="mt-0.5 block text-xs text-muted">
-                {q.roomCode} · cần: {categoryByCode(q.category)?.name}
+                {shortLoc(q.roomCode)} · cần: {SKILL[q.category]}
               </span>
             </button>
           ))}
@@ -76,7 +95,6 @@ export function DispatchView() {
                       <tr key={r.staff.id} className="text-[13px] tabular-nums">
                         <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3">
                           <b>{r.staff.name}</b>
-                          {k === 0 && <span className="ml-1.5 rounded bg-success-soft px-1.5 py-px text-[10.5px] font-semibold text-success-ink">Đề xuất</span>}
                           <div className="text-[11.5px] text-muted">{r.staff.team}</div>
                         </td>
                         <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.skill)}</td>
@@ -92,14 +110,20 @@ export function DispatchView() {
                           </div>
                         </td>
                         <td className="border-b border-[#eef1f4] px-3 py-3">
-                          <Button
-                            size="sm"
-                            variant={mine ? "soft" : k === 0 ? "primary" : "outline"}
+                          <button
+                            type="button"
                             disabled={mine}
-                            onClick={() => assign(sel.id, r.staff.id, r.staff.name, vn(r.score))}
+                            onClick={() => {
+                              setTouched((t) => [...t, sel.id]);
+                              assign(sel.id, r.staff.id, r.staff.name, vn(r.score));
+                            }}
+                            className={cn(
+                              "h-[34px] whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold",
+                              mine ? "bg-success-soft text-success-ink" : k === 0 ? "bg-brand text-white" : "border border-line-strong bg-white",
+                            )}
                           >
-                            {mine ? "Đã giao" : "Phân công"}
-                          </Button>
+                            {mine ? "Đã phân công" : k === 0 ? "Phân công (đề xuất)" : "Phân công"}
+                          </button>
                         </td>
                       </tr>
                     );
@@ -134,7 +158,7 @@ export function DispatchView() {
               </div>
             </Panel>
             <section className="rounded-card bg-ink p-5 text-white">
-              <h2 className="text-[15px] font-bold">So với phân công tuần tự (mô phỏng 30 ngày)</h2>
+              <h2 className="text-[15px] font-bold">So với phân công tuần tự (30 ngày)</h2>
               <div className="mt-3 flex gap-4">
                 <div className="flex-1">
                   <div className="text-[26px] font-bold">−27%</div>
@@ -145,7 +169,7 @@ export function DispatchView() {
                   <div className="text-xs text-[#b8c2d3]">Sự cố quá hạn SLA</div>
                 </div>
               </div>
-              <p className="mt-2.5 text-[11.5px] text-[#9aa6b8]">Số liệu minh hoạ – thay bằng kết quả chạy trình mô phỏng ở giai đoạn đánh giá (RQ3).</p>
+              <p className="mt-2.5 text-[11.5px] text-[#9aa6b8]">Số liệu mô phỏng để minh hoạ cách đo hiệu quả thuật toán.</p>
             </section>
           </div>
         </div>

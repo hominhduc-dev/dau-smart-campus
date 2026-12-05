@@ -145,7 +145,7 @@ Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. W
 Ở màn đăng nhập, mục **Đăng nhập nhanh khi demo** cho phép chọn vai trò. Mở thẳng URL `/tech…` hoặc `/admin…` cũng tự chuyển vai trò.
 
 1. **Sinh viên báo sự cố:** Trang chủ → Quét QR → chọn “Máy chiếu TB-P302-01” → Gửi báo cáo → Mở trao đổi.
-2. **Mất mạng (RQ1):** chạy bản production (`pnpm build:web && pnpm --filter web start`), mở `/home` một lần để Service Worker cài đặt. Tắt mạng thật (DevTools → Network → Offline, hoặc chế độ máy bay) → báo sự cố → tải lại trang vẫn còn trong `/offline` → bật mạng → tự gửi, nhận mã `SC-05xx` → bấm “Thử gửi lại báo cáo này” để thấy máy chủ trả về bản trùng thay vì tạo mới. Nút “Mô phỏng mất mạng” vẫn dùng được khi không tiện tắt mạng thật.
+2. **Mất mạng (RQ1)** – có thể kiểm chứng chống gửi trùng bằng `pnpm test:api` (20 request cùng khoá → 1 sự cố): chạy bản production (`pnpm build:web && pnpm --filter web start`), mở `/home` một lần để Service Worker cài đặt. Tắt mạng thật (DevTools → Network → Offline, hoặc chế độ máy bay) → báo sự cố → tải lại trang vẫn còn trong `/offline` → bật mạng → tự gửi, nhận mã `SC-05xx`  Nút “Mô phỏng mất mạng” vẫn dùng được khi không tiện tắt mạng thật.
 3. **Điều phối:** `/admin/dispatch` → chọn sự cố → xem bảng điểm → Phân công.
 4. **Kỹ thuật viên:** `/tech` → #SC-0128 → Nhận việc → Quét QR xác nhận có mặt → Báo kết quả.
 5. **Xác nhận:** `/incidents` → Xác nhận đã sửa xong → chấm sao.
@@ -163,13 +163,13 @@ Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. W
 | `/scan` | Quét QR | Tất cả |
 | `/rooms/[slug]` | Phòng sau khi quét QR | SV / GV |
 | `/report/[target]` | Báo cáo sự cố (phòng hoặc mã thiết bị) | SV / GV |
-| `/incidents`, `/incidents/[id]` | Sự cố của tôi, trao đổi theo sự cố | SV / GV / KTV |
+| `/incidents`, `/incidents/[id]` | Báo cáo & yêu cầu của tôi, chat theo sự cố | SV / GV / KTV |
 | `/notifications` | Thông báo theo phạm vi | SV / GV |
 | `/emergency` | Cảnh báo khẩn cấp | Tất cả |
 | `/offline` | Hàng đợi ngoại tuyến | Tất cả |
 | `/map` | Sơ đồ mặt bằng 8 tầng | Tất cả |
 | `/profile` | Cá nhân | SV / GV |
-| `/messages` | Tin nhắn | SV / GV |
+| `/messages` | Tin nhắn (tab Chat) | SV / GV |
 | `/tech`, `/tech/[id]`, `/tech/[id]/complete` | Việc của tôi, chi tiết, báo kết quả | KTV |
 | `/admin` | Tổng quan vận hành | Quản lý |
 | `/admin/incidents` | Quản lý sự cố | Quản lý |
@@ -180,7 +180,7 @@ Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. W
 | `/admin/users` | Tài khoản & ma trận phân quyền | Quản lý |
 | `/admin/audit` | Nhật ký hệ thống & domain events | Quản lý |
 
-**Hướng phát triển** (gắn nhãn tím trên giao diện, không thuộc phạm vi đồ án):
+**Hướng phát triển** (giao diện trình diễn, không thuộc phạm vi đồ án):
 
 | Route | Màn hình |
 | --- | --- |

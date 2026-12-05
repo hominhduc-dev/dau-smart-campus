@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Plus, Search } from "lucide-react";
-import { FutureTag } from "@/components/future/future-tag";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { Button } from "@/components/ui/button";
@@ -17,7 +16,7 @@ export function LostFoundView() {
 
   return (
     <MobileShell>
-      <PageHeader title="Đồ thất lạc" back="/home" right={<FutureTag className="mr-1" />} />
+      <PageHeader title="Đồ thất lạc" back="/home" />
       <div className="flex flex-col gap-3 border-b border-line bg-white px-4 pb-3 pt-2">
         <div role="tablist" className="flex rounded-control bg-[#f1f3f6] p-1">
           {[`Nhặt được (${FOUND_ITEMS.length})`, `Đang tìm (${SEEKING_ITEMS.length})`].map((label, i) => (

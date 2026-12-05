@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
-import { FutureTag } from "@/components/future/future-tag";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -28,7 +27,7 @@ export function BookingsView() {
       title="Duyệt đặt phòng & tài nguyên"
       subtitle={
         <>
-          Thứ 7, 05/12/2026 · Trùng lịch được chặn bằng transaction ở tầng cơ sở dữ liệu <FutureTag className="ml-1 align-middle" />
+          Thứ 7, 05/12/2026 · Trùng lịch được chặn bằng transaction ở tầng cơ sở dữ liệu
         </>
       }
       actions={

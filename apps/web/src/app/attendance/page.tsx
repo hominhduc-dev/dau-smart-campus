@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { QrCode } from "lucide-react";
-import { FutureTag } from "@/components/future/future-tag";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge, Card, SectionTitle } from "@/components/ui/primitives";
@@ -26,7 +25,6 @@ export default function AttendancePage() {
         }
       />
       <div className="flex flex-col gap-3.5 p-4">
-        <FutureTag className="self-start" />
         <div className="flex items-center gap-4 rounded-[18px] bg-ink p-4 text-white">
           <div
             className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full"

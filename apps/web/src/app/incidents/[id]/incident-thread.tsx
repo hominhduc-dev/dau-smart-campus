@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImageIcon, MapPin, SendHorizontal, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ChevronLeft, ImageIcon, MapPin, SendHorizontal, Sparkles } from "lucide-react";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder, ProgressBar, StatusBadge } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { userById } from "@/lib/mock-data";
+import { equipmentByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
 export function IncidentThread({ id }: { id: string }) {
@@ -34,48 +35,47 @@ export function IncidentThread({ id }: { id: string }) {
     );
   }
 
+  const equipment = equipmentByCode(incident.equipmentCode);
   const inProgress = ["ACCEPTED", "IN_PROGRESS", "ON_HOLD"].includes(incident.status);
   const showSuggestion = incident.id === "SC-0128" && inProgress;
 
   return (
     <MobileShell className="h-dvh">
-      <PageHeader
-        back={role === "TECHNICIAN" ? `/tech/${incident.id}` : "/incidents"}
-        subtitle={`#${incident.id} · ${incident.roomCode}`}
-        title={incident.title}
-        right={<StatusBadge s={incident.status} className="mr-1" />}
-      />
-      <div className="border-b border-line bg-white px-4 pb-3">
-        <ProgressBar s={incident.status} />
-      </div>
+      <header className="sticky top-0 z-20 border-b border-line bg-white px-3 pb-2.5 pt-3.5">
+        <div className="flex items-center gap-1.5">
+          <Link href={role === "TECHNICIAN" ? `/tech/${incident.id}` : "/messages"} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control hover:bg-canvas">
+            <ChevronLeft className="h-5 w-5" aria-hidden />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[15.5px] font-bold">
+              #{incident.id} · {equipment ? `${equipment.name.split(" ").slice(0, 2).join(" ")} ${incident.roomCode}` : incident.title}
+            </h1>
+            <div className="text-[11.5px] text-muted">{incident.assigneeId ? "3 thành viên · Sinh viên, KTV, Điều phối" : "2 thành viên · Người báo, Điều phối"}</div>
+          </div>
+          <StatusBadge s={incident.status} className="shrink-0" />
+        </div>
+        <div className="mx-1 mt-2.5">
+          <ProgressBar s={incident.status} />
+        </div>
+      </header>
 
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 py-3">
-        {incident.ai && (
-          <div className="self-stretch rounded-[14px] border border-[#ddd6fe] bg-[#f5f3ff] px-3 py-2.5 text-[12.5px] leading-snug text-[#4c1d95]">
-            <span className="mb-0.5 flex items-center gap-1.5 font-bold">
-              <Sparkles className="h-3.5 w-3.5" />
-              {incident.ai.source === "LLM" ? "AI phân loại" : "Phân loại theo luật dự phòng"} · độ tin cậy {incident.ai.confidence.toFixed(2).replace(".", ",")}
-            </span>
-            {incident.ai.note}
-          </div>
-        )}
-
         {incident.messages.map((m) => {
           if (m.kind === "system")
             return (
-              <div key={m.id} className="self-center rounded-[10px] bg-[#e8ecf1] px-2.5 py-1 text-center text-[11.5px] leading-snug text-muted">
+              <div key={m.id} className="self-center max-w-[88%] rounded-[10px] bg-[#e8ecf1] px-2.5 py-[5px] text-center text-[11.5px] leading-[1.4] text-muted">
                 {m.text} · {m.at}
               </div>
             );
           const mine = m.authorId === userId;
           const author = userById(m.authorId);
           return (
-            <div key={m.id} className={cn("flex max-w-[82%] flex-col gap-1", mine ? "items-end self-end" : "self-start")}>
-              {!mine && <div className="ml-1 text-[11px] text-muted">{m.authorLabel ?? author?.name}</div>}
+            <div key={m.id} className={cn("flex flex-col gap-1", mine ? "max-w-[78%] items-end self-end" : "max-w-[84%] self-start")}>
+              {!mine && <div className="mb-0.5 ml-1 text-[11px] text-muted">{m.authorLabel ?? (author?.role === "TECHNICIAN" ? `KTV ${author.name}` : author?.name)}</div>}
               {m.photo && <PhotoPlaceholder label="Ảnh sự cố" className="h-24 w-[150px]" />}
               <div
                 className={cn(
-                  "px-3 py-2 text-[13.5px] leading-snug",
+                  "px-3 py-[9px] text-[13.5px] leading-[1.45]",
                   mine ? "rounded-[16px_16px_4px_16px] bg-brand text-white" : "rounded-[16px_16px_16px_4px] border border-line bg-white",
                 )}
               >
@@ -91,11 +91,11 @@ export function IncidentThread({ id }: { id: string }) {
               <Sparkles className="h-4 w-4" /> Hệ thống đề xuất phòng thay thế
             </div>
             <div className="flex justify-between text-[13px]">
-              <b>P.308 · Tầng 3</b>
+              <b>Phòng P.308 · Tầng 3</b>
               <span className="text-muted">Trống 14:00–17:00 · 60 chỗ</span>
             </div>
             {changed ? (
-              <div className="rounded-[10px] bg-success-soft px-2.5 py-2 text-[12.5px] text-success-ink">Đã đổi sang {changed} · đã báo 42 người tham gia</div>
+              <div className="rounded-[10px] bg-success-soft px-2.5 py-2 text-[12.5px] text-success-ink">Đã đổi sang {changed} · Đã gửi thông báo đến 42 người tham gia</div>
             ) : role === "STUDENT" || role === "LECTURER" ? (
               <Button size="md" onClick={() => confirmRoomChange(incident.id, "P.308")}>
                 Giảng viên xác nhận đổi phòng

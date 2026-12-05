@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Siren } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -41,10 +41,10 @@ export function NotificationsView() {
       <div className="flex flex-col gap-2 p-4">
         {emergency && (
           <Link href="/emergency" className="flex items-center gap-3 rounded-[14px] bg-danger px-3.5 py-3 text-white">
-            <Siren className="h-6 w-6 shrink-0" />
+            <TriangleAlert className="h-6 w-6 shrink-0" strokeWidth={1.8} aria-hidden />
             <span className="flex-1">
-              <span className="block text-[11px] font-bold tracking-wide">CẢNH BÁO KHẨN · {EMERGENCY.zone.toUpperCase()}</span>
-              <span className="block text-[13.5px] font-semibold">Phát hiện khói – sơ tán khu xưởng</span>
+              <span className="block text-[11px] font-bold tracking-wide">CẢNH BÁO KHẨN · KHU XƯỞNG</span>
+              <span className="block text-[13.5px] font-semibold">Phát hiện khói tại Xưởng điêu khắc 2</span>
             </span>
             <span className="text-[11.5px] opacity-90">{EMERGENCY.at}</span>
           </Link>

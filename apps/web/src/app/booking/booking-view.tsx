@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { CheckCircle2, DoorOpen, Monitor, Printer, TriangleAlert } from "lucide-react";
-import { FutureTag } from "@/components/future/future-tag";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { Button } from "@/components/ui/button";
 import { Badge, ChipGroup } from "@/components/ui/primitives";
@@ -55,7 +54,6 @@ export function BookingView() {
       </div>
 
       <div className="flex flex-1 flex-col gap-2.5 p-4">
-        <FutureTag className="self-start" />
         {list.map((r) => {
           const st = RESOURCE_STATE[r.state];
           const Icon = ICON[r.kind];

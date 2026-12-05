@@ -63,7 +63,9 @@ export function LoginForm() {
         <Button type="submit" size="lg" disabled={isSubmitting}>
           Đăng nhập
         </Button>
-        <p className="text-center text-xs text-muted">Thử mật khẩu “sai123” để xem trạng thái lỗi</p>
+        <button type="button" onClick={() => setAuthError((v) => !v)} className="min-h-9 text-[12.5px] font-medium text-muted">
+          {authError ? "Ẩn trạng thái lỗi" : "Xem trạng thái lỗi đăng nhập"}
+        </button>
       </form>
 
       <div className="mt-auto pt-6">

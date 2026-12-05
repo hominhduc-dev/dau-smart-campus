@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Plus, Sparkles } from "lucide-react";
 import { AdminShell, Kpi, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
-import { FutureTag } from "@/components/future/future-tag";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -22,7 +21,7 @@ export function AdminEventsView() {
       title="Quản lý sự kiện"
       subtitle={
         <>
-          Workshop, triển lãm, hội thảo và cuộc thi của trường, khoa, CLB <FutureTag className="ml-1 align-middle" />
+          Workshop, triển lãm, hội thảo và cuộc thi của trường, khoa, CLB
         </>
       }
       actions={

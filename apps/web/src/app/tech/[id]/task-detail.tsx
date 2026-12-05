@@ -71,11 +71,11 @@ export function TechTaskDetail({ id }: { id: string }) {
           <Link href={room ? `/rooms/${room.slug}` : "/map"} className="flex items-center gap-2.5">
             <MapPin className="h-[18px] w-[18px] shrink-0 text-brand" />
             <span className="text-[13.5px]">
-              <b>{incident.roomCode}</b>
-              {room ? ` · Tầng ${room.floor}, ${room.block}, ${room.side}` : ""}
+              <b>{incident.roomCode.startsWith("P.") ? `Phòng ${incident.roomCode}` : incident.roomCode}</b>
+              {room ? ` · Tầng ${room.floor}, ${room.block.charAt(0).toLowerCase()}${room.block.slice(1)}` : ""}
               {eq && (
                 <span className="block text-xs text-muted">
-                  {eq.code} · {eq.name} · hỏng {eq.failures90d} lần/90 ngày
+                  Thiết bị {eq.code} · {eq.name.split(" ").slice(2).join(" ") || eq.name} · hỏng {eq.failures90d} lần/90 ngày
                 </span>
               )}
             </span>
@@ -93,7 +93,7 @@ export function TechTaskDetail({ id }: { id: string }) {
           {incident.ai && (
             <p className="rounded-[10px] bg-[#f5f3ff] px-2.5 py-2 text-[12.5px] leading-snug text-[#4c1d95]">
               <Sparkles className="mr-1 inline h-3.5 w-3.5" />
-              <b>AI gợi ý:</b> {incident.ai.note}
+              <b>AI gợi ý:</b> {incident.ai.hint ?? incident.ai.note}
             </p>
           )}
         </Card>

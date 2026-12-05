@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MessageCircle, PenSquare, Search } from "lucide-react";
-import { MobileShell, PageHeader, TabBar } from "@/components/mobile/shell";
+import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { CHATS, CHAT_TAG_TONE, type ChatTag } from "@/lib/future-data";
@@ -25,18 +25,15 @@ export function MessagesView() {
   );
 
   return (
-    <MobileShell nav={<TabBar active="incidents" />} className="bg-white">
-      <PageHeader
-        title="Tin nhắn"
-        back="/home"
-        right={
+    <MobileShell nav={<TabBar active="chat" />} className="bg-white">
+      <div className="flex flex-col gap-3 px-5 pb-2.5 pt-5">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold tracking-[-0.02em]">Tin nhắn</h1>
           <button type="button" aria-label="Cuộc trò chuyện mới" className="flex h-11 w-11 items-center justify-center rounded-control bg-brand-soft text-brand">
-            <PenSquare size={19} aria-hidden />
+            <PenSquare size={20} aria-hidden />
           </button>
-        }
-      />
-      <div className="flex flex-col gap-3 px-4 pb-2 pt-3">
-        <label className="flex h-11 items-center gap-2 rounded-control bg-[#f1f3f6] px-3 text-muted">
+        </div>
+        <label className="flex h-[42px] items-center gap-2 rounded-control bg-[#f1f3f6] px-3 text-muted">
           <Search size={18} aria-hidden />
           <span className="sr-only">Tìm cuộc trò chuyện</span>
           <input
@@ -56,7 +53,7 @@ export function MessagesView() {
             const body = (
               <>
                 <span className={cn("flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[14px] text-[13px] font-bold", AVATAR[c.tag])}>{c.av}</span>
-                <span className="min-w-0 flex-1 border-b border-[#eef1f4] pb-3">
+                <span className="min-w-0 flex-1 border-b border-[#eef1f4] pb-[11px]">
                   <span className="flex justify-between gap-2">
                     <span className="truncate text-sm font-semibold">{c.title}</span>
                     <span className="shrink-0 text-[11.5px] text-muted">{c.time}</span>
@@ -79,11 +76,11 @@ export function MessagesView() {
             return (
               <li key={c.title}>
                 {c.href ? (
-                  <Link href={c.href} className="flex items-center gap-3 px-4 pt-3 hover:bg-canvas">
+                  <Link href={c.href} className="flex items-center gap-3 px-5 pt-[11px] hover:bg-canvas">
                     {body}
                   </Link>
                 ) : (
-                  <div className="flex items-center gap-3 px-4 pt-3">{body}</div>
+                  <div className="flex items-center gap-3 px-5 pt-[11px]">{body}</div>
                 )}
               </li>
             );

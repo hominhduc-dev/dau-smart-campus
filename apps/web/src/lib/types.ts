@@ -62,6 +62,8 @@ export interface AiAnalysis {
   confidence: number;
   note: string;
   source: "LLM" | "RULE_FALLBACK";
+  /** Gợi ý xử lý cho kỹ thuật viên */
+  hint?: string;
 }
 
 export interface StatusEvent {

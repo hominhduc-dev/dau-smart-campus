@@ -18,10 +18,21 @@ export const CHATS: { av: string; title: string; last: string; time: string; unr
   { av: "SC", title: "#SC-0128 · Máy chiếu P.302", last: "KTV: Đề xuất chuyển lớp sang P.308", time: "14:20", unread: 2, tag: "Sự cố", href: "/incidents/SC-0128" },
   { av: "KT2", title: "Lớp 23KT2", last: "Lớp trưởng: Nộp bản vẽ trước 17h nhé", time: "13:40", unread: 5, tag: "Lớp & khoa" },
   { av: "WS", title: "Workshop thiết kế kiến trúc", last: "BTC: Đổi sang phòng P.308, mọi người lưu ý", time: "14:26", unread: 0, tag: "Sự kiện", href: "/events/workshop-thiet-ke" },
-  { av: "SC", title: "#SC-0127 · Rò nước P.203", last: "Hệ thống: Đang chờ phân công", time: "13:52", unread: 0, tag: "Sự cố", href: "/incidents/SC-0127" },
   { av: "KT", title: "Khoa Kiến trúc", last: "Đã ghim: Lịch bảo vệ đồ án đợt 1", time: "Hôm qua", unread: 0, tag: "Lớp & khoa" },
   { av: "QT", title: "Phòng Quản trị thiết bị", last: "Yêu cầu mượn máy chiếu đã được duyệt", time: "T5", unread: 0, tag: "Hỗ trợ" },
   { av: "DAU", title: "Toàn trường", last: "Lịch nghỉ Tết Dương lịch 2027", time: "T4", unread: 0, tag: "Toàn trường", href: "/notifications" },
+];
+
+/* ---------- Yêu cầu khác (màn "Báo cáo & yêu cầu của tôi") ---------- */
+export const OTHER_REQUESTS: { id: string; kind: string; status: string; tone: Tone; title: string; meta: string; href?: string }[] = [
+  { id: "BK-2412-031", kind: "Đặt phòng", status: "Chờ duyệt", tone: "brand", title: "P. Studio · 14:00–16:00 · 5 người", meta: "Gửi qua Trợ lý AI · Thứ 7, 05/12", href: "/booking" },
+  { id: "YC-0412", kind: "Hành chính", status: "Đã tiếp nhận", tone: "violet", title: "Xin giấy xác nhận sinh viên", meta: "Phòng Đào tạo · Dự kiến trả kết quả 08/12" },
+];
+export const CLOSED_REQUESTS = [
+  { id: "#SC-0102 · Vệ sinh", t: "Thùng rác đầy – sảnh tầng 1", d: "28/11" },
+  { id: "BK-2411-087 · Đặt phòng", t: "P.205 · 3 giờ", d: "25/11" },
+  { id: "#SC-0094 · Điện", t: "Ổ cắm hỏng – P. Studio", d: "20/11" },
+  { id: "YC-0388 · Hành chính", t: "Đăng ký mượn máy chiếu", d: "14/11" },
 ];
 
 /* ---------- Điểm danh ---------- */

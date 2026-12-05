@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Camera, X, Zap } from "lucide-react";
+import { ImageIcon, X, Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -20,7 +20,7 @@ export function resolveQr(text: string): string | null {
 const RECENT = [
   { code: "PH", title: "Phòng P.302", sub: "QR phòng học · 2 phút trước", href: "/rooms/p302", cls: "bg-[rgba(96,165,250,.15)] text-[#93c5fd]" },
   { code: "TB", title: "Máy chiếu TB-P302-01", sub: "QR thiết bị · 5 phút trước", href: "/report/TB-P302-01", cls: "bg-[rgba(251,146,60,.15)] text-[#fdba74]" },
-  { code: "PH", title: "Phòng P.203", sub: "QR phòng học · Hôm qua", href: "/rooms/p203", cls: "bg-[rgba(96,165,250,.15)] text-[#93c5fd]" },
+  { code: "SK", title: "Workshop thiết kế kiến trúc", sub: "QR sự kiện · Hôm qua", href: "/events/workshop-thiet-ke", cls: "bg-[rgba(167,139,250,.15)] text-[#c4b5fd]" },
 ];
 
 export function ScanView() {
@@ -28,6 +28,22 @@ export function ScanView() {
   const [camera, setCamera] = useState<"idle" | "starting" | "on" | "denied">("idle");
   const [torch, setTorch] = useState(false);
   const scannerRef = useRef<{ stop: () => Promise<void> } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [fileError, setFileError] = useState(false);
+
+  /** Quét mã QR từ ảnh có sẵn trong máy */
+  async function scanImage(file: File) {
+    setFileError(false);
+    try {
+      const { Html5Qrcode } = await import("html5-qrcode");
+      const text = await new Html5Qrcode("qr-file").scanFile(file, false);
+      const target = resolveQr(text);
+      if (target) router.push(target);
+      else setFileError(true);
+    } catch {
+      setFileError(true);
+    }
+  }
 
   useEffect(() => {
     return () => {
@@ -79,34 +95,43 @@ export function ScanView() {
           </button>
         </div>
 
-        <div className="relative mt-6 flex justify-center">
+        <div className="relative mt-9 flex justify-center">
           <div className="relative h-[250px] w-[250px]">
             <div id="qr-region" className="absolute inset-0 overflow-hidden rounded-2xl [&_video]:h-full [&_video]:w-full [&_video]:object-cover" />
             {(["left-0 top-0 border-l-4 border-t-4 rounded-tl-[14px]", "right-0 top-0 border-r-4 border-t-4 rounded-tr-[14px]", "bottom-0 left-0 border-b-4 border-l-4 rounded-bl-[14px]", "bottom-0 right-0 border-b-4 border-r-4 rounded-br-[14px]"] as const).map((c) => (
               <span key={c} className={cn("absolute h-[34px] w-[34px] border-white", c)} />
             ))}
             {camera !== "on" && (
-              <button
-                type="button"
-                onClick={startCamera}
-                disabled={camera === "starting"}
-                className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-[#d6deea]"
-              >
-                <Camera className="h-8 w-8" />
-                {camera === "starting" ? "Đang mở camera…" : camera === "denied" ? "Không mở được camera – dùng mục bên dưới" : "Chạm để bật camera"}
-              </button>
+              <button type="button" onClick={startCamera} disabled={camera === "starting"} aria-label="Bật camera để quét" className="absolute inset-0" />
             )}
-            <span className="absolute inset-x-[18px] top-[118px] h-0.5 bg-[#60a5fa] shadow-[0_0_14px_#60a5fa]" />
+            <span className="pointer-events-none absolute inset-x-[18px] top-[118px] h-0.5 bg-[#60a5fa] shadow-[0_0_14px_#60a5fa]" />
+            <span className="absolute inset-x-0 -bottom-[34px] text-center text-[11.5px] text-[#93a3bc]">
+              {camera === "starting" ? "Đang mở camera…" : camera === "denied" ? "Không mở được camera – chọn ảnh hoặc mục bên dưới" : camera === "on" ? "Đang quét…" : "Chạm khung để bật camera"}
+            </span>
           </div>
         </div>
-        <p className="relative mx-8 mt-8 text-center text-sm leading-relaxed text-[#d6deea]">
-          Đưa mã QR trên phòng học hoặc thiết bị vào khung hình
-        </p>
+        <p className="relative mx-8 mt-14 text-center text-sm leading-normal text-[#d6deea]">Đưa mã QR trên phòng học, thiết bị hoặc sự kiện vào khung hình</p>
+        <div className="relative mt-5 flex justify-center gap-2">
+          {["Phòng học", "Thiết bị", "Sự kiện", "Điểm danh"].map((k) => (
+            <span key={k} className="rounded-full border border-white/[.18] px-2.5 py-1 text-[11.5px] text-[#d6deea]">
+              {k}
+            </span>
+          ))}
+        </div>
 
-        <div className="relative mt-auto rounded-t-3xl bg-[#121b2d] px-5 pb-7 pt-4">
-          <h2 className="mb-1 text-sm font-semibold">Quét gần đây · mô phỏng khi demo</h2>
+        <div className="relative mt-auto rounded-t-3xl bg-[#121b2d] px-5 pb-7 pt-[18px]">
+          <div className="mb-1 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Quét gần đây</h2>
+            <button type="button" onClick={() => fileRef.current?.click()} className="flex min-h-11 items-center gap-1.5 text-[12.5px] font-medium text-[#93c5fd]">
+              <ImageIcon className="h-4 w-4" aria-hidden />
+              Chọn ảnh
+            </button>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && scanImage(e.target.files[0])} />
+            <div id="qr-file" className="hidden" />
+          </div>
+          {fileError && <p role="alert" className="mb-1 text-xs text-[#fca5a5]">Không đọc được mã QR của trường trong ảnh này.</p>}
           {RECENT.map((r, idx) => (
-            <Link key={r.href} href={r.href} className={cn("flex items-center gap-3 py-2.5", idx < RECENT.length - 1 && "border-b border-white/10")}>
+            <Link key={r.href} href={r.href} className={cn("flex items-center gap-3 py-2.5", idx < RECENT.length - 1 && "border-b border-white/[.08]")}>
               <span className={cn("flex h-[38px] w-[38px] items-center justify-center rounded-[10px] text-[11px] font-bold", r.cls)}>{r.code}</span>
               <span className="flex-1">
                 <span className="block text-[13.5px] font-semibold">{r.title}</span>

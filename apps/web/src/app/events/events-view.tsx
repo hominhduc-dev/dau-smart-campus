@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
-import { FutureTag } from "@/components/future/future-tag";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { Badge, ChipGroup } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -27,7 +26,6 @@ export function EventsView() {
         <ChipGroup options={CATS} value={cat} onChange={setCat} />
       </div>
       <div className="flex flex-col gap-3 p-4">
-        <FutureTag className="self-start" />
         <Link href={`/events/${featured.slug}`} className="relative block overflow-hidden rounded-[18px] bg-brand-ink p-4 text-white">
           <span
             aria-hidden

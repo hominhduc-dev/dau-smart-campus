@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronLeft, SendHorizontal, Sparkles } from "lucide-react";
-import { FutureTag } from "@/components/future/future-tag";
 import { MobileShell } from "@/components/mobile/shell";
 
 type Msg = { me: boolean; node: React.ReactNode };
@@ -121,7 +120,6 @@ export function AssistantView() {
             Truy xuất dữ liệu phòng, sự cố, sự kiện
           </div>
         </div>
-        <FutureTag className="mr-1" />
       </header>
 
       <div className="flex flex-1 flex-col gap-3 bg-canvas px-4 py-4" aria-live="polite">

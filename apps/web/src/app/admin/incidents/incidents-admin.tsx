@@ -2,44 +2,100 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
-import { AdminShell, Panel } from "@/components/admin/shell";
-import { PhotoPlaceholder, PriorityBadge, SlaCountdown, StatusBadge } from "@/components/incident-bits";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { AdminShell } from "@/components/admin/shell";
+import { Table, Td } from "@/components/admin/table";
+import { PhotoPlaceholder } from "@/components/incident-bits";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { STATUS } from "@/lib/labels";
-import { categoryByCode, userById } from "@/lib/mock-data";
+import { PRIORITY } from "@/lib/labels";
+import { categoryByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
-import type { IncidentStatus } from "@/lib/types";
+import type { Incident, IncidentStatus, Priority } from "@/lib/types";
 
-const LIFECYCLE: IncidentStatus[] = ["NEW", "ASSIGNED", "IN_PROGRESS", "AWAITING_CONFIRMATION", "RESOLVED"];
-const FILTERS = ["Tất cả", "Đang mở", "Quá hạn", "Đã đóng"] as const;
+/** Nhãn và màu trạng thái theo AdminIncidents.dc.html */
+const S_LABEL: Record<IncidentStatus, string> = {
+  NEW: "Mới",
+  ASSIGNED: "Đã phân công",
+  ACCEPTED: "Đã phân công",
+  IN_PROGRESS: "Đang xử lý",
+  ON_HOLD: "Đang xử lý",
+  AWAITING_CONFIRMATION: "Chờ xác nhận",
+  RESOLVED: "Hoàn thành",
+  OVERDUE: "Quá hạn",
+};
+const S_CLS: Record<string, string> = {
+  "Mới": "bg-brand-soft text-brand-ink",
+  "Đã phân công": "bg-violet-soft text-violet",
+  "Đang xử lý": "bg-warn-soft text-accent-ink",
+  "Chờ xác nhận": "bg-[#e3f4ee] text-[#065f46]",
+  "Quá hạn": "bg-danger text-white",
+  "Hoàn thành": "bg-success-soft text-success-ink",
+};
+const P_CLS: Record<Priority, string> = {
+  EMERGENCY: "bg-danger text-white",
+  HIGH: "bg-accent-soft text-accent-ink",
+  MEDIUM: "bg-warn-soft text-[#92400e]",
+  LOW: "bg-[#f1f3f6] text-[#334155]",
+};
+const ORDER = ["Mới", "Đã phân công", "Đang xử lý", "Chờ xác nhận", "Hoàn thành"];
+const STATUS_FILTERS = ["Mọi trạng thái", "Mới", "Đã phân công", "Đang xử lý", "Chờ xác nhận", "Quá hạn", "Hoàn thành"];
+const PRIORITY_FILTERS = ["Mọi mức ưu tiên", "Khẩn cấp", "Cao", "Trung bình", "Thấp"];
+const AREA_FILTERS = ["Mọi khu vực", "Khối nhà số 1", "Khối nhà số 2", "Khu xưởng", "Tầng 8"];
+const selCls = "h-10 rounded-[10px] border border-line-strong bg-white px-3 text-[13px] font-medium";
+
+const locOf = (code: string) => {
+  const r = roomByCode(code);
+  return r && code.startsWith("P.") ? `${code} · Tầng ${r.floor}` : code;
+};
+const areaOf = (code: string) => {
+  if (code.startsWith("Xưởng")) return "Khu xưởng";
+  if (code === "Phòng Lab" || code === "Thư viện") return "Tầng 8";
+  return roomByCode(code)?.block ?? "Khối nhà số 1";
+};
+const fmtSla = (i: Incident) => {
+  if (i.status === "RESOLVED" || i.status === "AWAITING_CONFIRMATION") return "—";
+  const m = Math.abs(i.slaRemainingMin);
+  return `${i.slaRemainingMin < 0 ? "−" : ""}${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+};
+const catLabel = (i: Incident) => (i.category === "AV" ? "Thiết bị trình chiếu" : (categoryByCode(i.category)?.name ?? ""));
 
 export function IncidentsAdmin() {
   const incidents = useApp((s) => s.incidents);
-  const transition = useApp((s) => s.transition);
   const [sel, setSel] = useState("SC-0128");
-  const [f, setF] = useState<(typeof FILTERS)[number]>("Tất cả");
   const [q, setQ] = useState("");
+  const [fs, setFs] = useState(STATUS_FILTERS[0]);
+  const [fp, setFp] = useState(PRIORITY_FILTERS[0]);
+  const [fa, setFa] = useState(AREA_FILTERS[0]);
 
+  const openCount = incidents.filter((i) => i.status !== "RESOLVED").length;
+  const overdue = incidents.filter((i) => i.status === "OVERDUE").length;
   const list = incidents.filter((i) => {
-    const okF =
-      f === "Tất cả" ||
-      (f === "Đang mở" && i.status !== "RESOLVED") ||
-      (f === "Quá hạn" && i.status === "OVERDUE") ||
-      (f === "Đã đóng" && i.status === "RESOLVED");
+    const label = S_LABEL[i.status];
+    const okS = fs === STATUS_FILTERS[0] ? i.status !== "RESOLVED" : label === fs;
+    const okP = fp === PRIORITY_FILTERS[0] || PRIORITY[i.priority].label === fp;
+    const okA = fa === AREA_FILTERS[0] || areaOf(i.roomCode) === fa;
     const okQ = !q || `${i.id} ${i.title} ${i.roomCode}`.toLowerCase().includes(q.toLowerCase());
-    return okF && okQ;
+    return okS && okP && okA && okQ;
   });
   const d = incidents.find((i) => i.id === sel) ?? list[0];
-  const idx = d ? (d.status === "OVERDUE" ? 2 : LIFECYCLE.indexOf(d.status === "ACCEPTED" ? "ASSIGNED" : d.status === "ON_HOLD" ? "IN_PROGRESS" : d.status)) : 0;
+  const dLabel = d ? S_LABEL[d.status] : "";
+  const idx = d ? (d.status === "OVERDUE" ? 2 : ORDER.indexOf(dLabel)) : 0;
 
   return (
     <AdminShell
       active="incidents"
       title="Quản lý sự cố"
-      subtitle={`${incidents.filter((i) => i.status !== "RESOLVED").length} sự cố đang mở · ${incidents.filter((i) => i.status === "OVERDUE").length} quá hạn SLA`}
-      actions={<Button variant="outline">Xuất báo cáo</Button>}
+      subtitle={`${openCount} sự cố đang mở · ${overdue} quá hạn SLA · Dữ liệu giả lập`}
+      actions={
+        <>
+          <Button variant="outline" className="h-[42px] rounded-[10px] text-[13px]">
+            Xuất báo cáo
+          </Button>
+          <Link href="/scan" className="flex h-[42px] items-center rounded-[10px] bg-brand px-4 text-[13px] font-semibold text-white">
+            Tạo sự cố
+          </Link>
+        </>
+      }
     >
       <div className="flex flex-wrap gap-2">
         <label htmlFor="q" className="sr-only">
@@ -52,123 +108,112 @@ export function IncidentsAdmin() {
           placeholder="Tìm theo mã, mô tả, phòng…"
           className="h-10 flex-[1_1_240px] rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
         />
-        {FILTERS.map((x) => (
-          <button
-            key={x}
-            type="button"
-            aria-pressed={f === x}
-            onClick={() => setF(x)}
-            className={cn("h-10 rounded-[10px] border px-3.5 text-[13px] font-medium", f === x ? "border-ink bg-ink text-white" : "border-line-strong bg-white")}
-          >
-            {x}
-          </button>
-        ))}
+        <select aria-label="Trạng thái" value={fs} onChange={(e) => setFs(e.target.value)} className={selCls}>
+          {STATUS_FILTERS.map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
+        <select aria-label="Ưu tiên" value={fp} onChange={(e) => setFp(e.target.value)} className={selCls}>
+          {PRIORITY_FILTERS.map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
+        <select aria-label="Khu vực" value={fa} onChange={(e) => setFa(e.target.value)} className={selCls}>
+          {AREA_FILTERS.map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
-        <Panel className="flex-[3_1_560px] p-2">
-          <div className="overflow-x-auto">
-            <table className="w-full border-separate border-spacing-0">
-              <thead>
-                <tr className="text-left text-xs text-muted">
-                  {["Mã", "Sự cố", "Vị trí", "Ưu tiên", "Trạng thái", "Phụ trách", "SLA"].map((h) => (
-                    <th key={h} className="whitespace-nowrap border-b border-line px-3 py-2.5 font-semibold">
-                      {h}
-                    </th>
-                  ))}
+        <section className="min-w-0 flex-[3_1_560px] rounded-card border border-line bg-white p-2">
+          <Table head={["Mã", "Sự cố", "Vị trí", "Ưu tiên", "Trạng thái", "Phụ trách", "SLA"]}>
+            {list.map((i) => {
+              const label = S_LABEL[i.status];
+              return (
+                <tr key={i.id} onClick={() => setSel(i.id)} className={cn("cursor-pointer", d?.id === i.id && "bg-[#f5f7ff]")}>
+                  <Td className="whitespace-nowrap">
+                    <button type="button" onClick={() => setSel(i.id)} className="text-[13px] font-semibold text-brand">
+                      #{i.id}
+                    </button>
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {i.title}
+                    {i.duplicates > 0 && <span className="ml-1.5 rounded-[5px] bg-violet-soft px-1.5 py-px text-[10.5px] text-violet">+{i.duplicates} trùng</span>}
+                  </Td>
+                  <Td className="whitespace-nowrap text-muted">{locOf(i.roomCode)}</Td>
+                  <Td>
+                    <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", P_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
+                  </Td>
+                  <Td>
+                    <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[label])}>{label}</span>
+                  </Td>
+                  <Td className="whitespace-nowrap">{userById(i.assigneeId)?.name ?? "—"}</Td>
+                  <Td
+                    className={cn(
+                      "whitespace-nowrap tabular-nums",
+                      i.status === "OVERDUE" ? "font-bold text-danger" : i.slaRemainingMin < 60 && !["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status) && "font-semibold text-accent-ink",
+                    )}
+                  >
+                    {fmtSla(i)}
+                  </Td>
                 </tr>
-              </thead>
-              <tbody>
-                {list.map((i) => (
-                  <tr key={i.id} onClick={() => setSel(i.id)} className={cn("cursor-pointer text-[13px]", d?.id === i.id && "bg-[#f5f7ff]")}>
-                    <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3">
-                      <button type="button" onClick={() => setSel(i.id)} className="font-semibold text-brand">
-                        #{i.id}
-                      </button>
-                    </td>
-                    <td className="min-w-[190px] border-b border-[#eef1f4] px-3 py-3">
-                      {i.title}
-                      {i.duplicates > 0 && <span className="ml-1.5 rounded bg-violet-soft px-1.5 py-px text-[10.5px] text-violet">+{i.duplicates} trùng</span>}
-                    </td>
-                    <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3 text-muted">{i.roomCode}</td>
-                    <td className="border-b border-[#eef1f4] px-3 py-3">
-                      <PriorityBadge p={i.priority} />
-                    </td>
-                    <td className="border-b border-[#eef1f4] px-3 py-3">
-                      <StatusBadge s={i.status} />
-                    </td>
-                    <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3">{userById(i.assigneeId)?.name ?? "—"}</td>
-                    <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3">{i.status === "RESOLVED" ? "—" : <SlaCountdown minutes={i.slaRemainingMin} />}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
+              );
+            })}
+          </Table>
+          {list.length === 0 && <p className="px-3 py-8 text-center text-[13px] text-muted">Không có sự cố khớp bộ lọc.</p>}
+        </section>
 
         {d && (
           <aside className="flex min-w-0 flex-[2_1_340px] flex-col gap-3.5 rounded-card border border-line bg-white p-5">
-            <div className="flex justify-between gap-2 text-[12.5px] text-muted">
-              <span>
-                #{d.id} · báo lúc {d.createdAt} bởi {userById(d.reporterId)?.name}
+            <div className="flex justify-between gap-2">
+              <span className="text-[12.5px] text-muted">
+                #{d.id} · báo lúc {d.createdAt}
               </span>
-              <StatusBadge s={d.status} />
+              <span className={cn("rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[dLabel])}>{dLabel}</span>
             </div>
-            <h2 className="text-[19px] font-bold leading-snug">{d.title}</h2>
-            <p className="text-[13px] text-[#334155]">{d.description}</p>
-            {d.photos > 0 && (
-              <div className="flex gap-2">
-                {Array.from({ length: Math.min(d.photos, 3) }).map((_, k) => (
-                  <PhotoPlaceholder key={k} className="h-[76px] flex-1" />
-                ))}
-              </div>
-            )}
+            <h2 className="text-[19px] font-bold leading-[1.3]">{d.title}</h2>
+            <div className="flex gap-2">
+              <PhotoPlaceholder className="h-[86px] flex-1 rounded-[10px]" />
+              <PhotoPlaceholder className="h-[86px] flex-1 rounded-[10px]" />
+              <div className="flex h-[86px] flex-1 items-center justify-center rounded-[10px] bg-[#f1f3f6] text-xs text-muted">+{Math.max(d.photos - 2, 1)} ảnh</div>
+            </div>
             {d.ai && (
-              <div className="flex flex-col gap-1.5 rounded-xl border border-[#ddd6fe] bg-[#f5f3ff] p-3">
-                <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-violet">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {d.ai.source === "LLM" ? "Phân tích AI" : "Luật dự phòng"} · độ tin cậy {d.ai.confidence.toFixed(2).replace(".", ",")}
+              <div className="flex flex-col gap-1.5 rounded-control border border-[#ddd6fe] bg-[#f5f3ff] p-3">
+                <div className="text-[12.5px] font-bold text-violet">Phân tích AI · độ tin cậy {d.ai.confidence.toFixed(2).replace(".", ",")}</div>
+                <div className="text-[13px] leading-normal">
+                  Loại: <b>{catLabel(d)}</b> · Mức độ: <b>{PRIORITY[d.ai.priority].label}</b>
+                  <br />
+                  {d.ai.note}
                 </div>
-                <div className="text-[13px]">
-                  Loại: <b>{categoryByCode(d.ai.category)?.name}</b> · Mức độ: <PriorityBadge p={d.ai.priority} />
+                <div className="mt-1 flex gap-2">
+                  <button type="button" className="h-[34px] rounded-lg bg-violet px-3 text-[12.5px] font-semibold text-white">
+                    Chấp nhận
+                  </button>
+                  <button type="button" className="h-[34px] rounded-lg border border-[#c4b5fd] bg-white px-3 text-[12.5px] font-semibold text-violet">
+                    Sửa phân loại
+                  </button>
                 </div>
-                <div className="text-[13px] leading-relaxed">{d.ai.note}</div>
               </div>
             )}
             <div>
               <div className="mb-2 text-[12.5px] font-semibold text-muted">Vòng đời sự cố</div>
               <div className="flex gap-1">
-                {LIFECYCLE.map((s, k) => (
-                  <div key={s} className="flex-1">
-                    <div className={cn("h-[5px] rounded-full", k < idx ? "bg-success" : k === idx ? (d.status === "OVERDUE" ? "bg-danger" : "bg-[#b45309]") : "bg-line")} />
-                    <div className="mt-1 text-[10.5px] text-muted">{STATUS[s].label}</div>
+                {ORDER.map((l, k) => (
+                  <div key={l} className="flex-1">
+                    <div className={cn("h-[5px] rounded-[3px]", k < idx ? "bg-success" : k === idx ? "bg-[#b45309]" : "bg-line")} />
+                    <div className="mt-1 text-[10.5px] text-muted">{l}</div>
                   </div>
                 ))}
               </div>
             </div>
-            <ol className="flex flex-col gap-1 border-t border-[#eef1f4] pt-3 text-xs text-muted">
-              {d.history.map((h, k) => (
-                <li key={k}>
-                  <b className="text-ink">{h.at}</b> · {STATUS[h.status].label} · {h.by}
-                  {h.note ? ` · ${h.note}` : ""}
-                </li>
-              ))}
-            </ol>
             <div className="flex flex-wrap gap-2">
-              {["NEW", "OVERDUE"].includes(d.status) ? (
-                <Link href="/admin/dispatch" className={buttonVariants({ className: "flex-[1_1_140px]" })}>
-                  Điều phối nhân viên
-                </Link>
-              ) : (
-                <Link href={`/incidents/${d.id}`} className={buttonVariants({ variant: "outline", className: "flex-[1_1_140px]" })}>
-                  Mở luồng trao đổi
-                </Link>
-              )}
-              {d.status === "AWAITING_CONFIRMATION" && (
-                <Button variant="success" className="flex-[1_1_120px]" onClick={() => transition(d.id, "RESOLVED", "Quản lý đóng thay người báo")}>
-                  Đóng sự cố
-                </Button>
-              )}
+              <Link href="/admin/dispatch" className="flex h-[42px] flex-[1_1_140px] items-center justify-center rounded-[10px] bg-brand text-[13px] font-semibold text-white">
+                Điều phối nhân viên
+              </Link>
+              <button type="button" className="h-[42px] flex-[1_1_120px] rounded-[10px] border border-line-strong bg-white text-[13px] font-semibold">
+                Chuyển cấp
+              </button>
             </div>
           </aside>
         )}
