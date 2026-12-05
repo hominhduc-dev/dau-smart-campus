@@ -1,0 +1,250 @@
+// Mô hình dữ liệu DAU Smart Campus – phạm vi đồ án (sự cố, điều phối, SLA, outbox, audit).
+// Prisma 7: URL kết nối nằm ở prisma.config.ts, client sinh vào src/generated/prisma.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  LECTURER
+  TECHNICIAN
+  MANAGER
+}
+
+enum Priority {
+  EMERGENCY
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum IncidentStatus {
+  NEW
+  ASSIGNED
+  ACCEPTED
+  IN_PROGRESS
+  ON_HOLD
+  AWAITING_CONFIRMATION
+  RESOLVED
+  OVERDUE
+}
+
+enum CategoryCode {
+  ELECTRIC
+  WATER
+  AV
+  HVAC
+  IT
+  SAFETY
+  FACILITY
+}
+
+enum EquipmentStatus {
+  OK
+  BROKEN
+  MAINTENANCE
+}
+
+enum AiSource {
+  LLM
+  RULE_FALLBACK
+}
+
+enum MessageKind {
+  USER
+  SYSTEM
+  SUGGESTION
+}
+
+model User {
+  id           String   @id
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  role         Role
+  unit         String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  staff     Staff?
+  reported  Incident[] @relation("reporter")
+  assigned  Incident[] @relation("assignee")
+  messages  Message[]
+
+  @@map("users")
+}
+
+/// Hồ sơ kỹ thuật viên dùng cho thuật toán điều phối (RQ3)
+model Staff {
+  userId   String  @id @map("user_id")
+  user     User    @relation(fields: [userId], references: [id])
+  team     String
+  /// { "AV": 1, "IT": 0.5 } – mức thành thạo 0..1 theo danh mục
+  skills   Json
+  capacity Int     @default(4)
+  floor    Int     @default(1)
+  /// 0..1, từ thời gian xử lý trung bình lịch sử
+  speed    Float   @default(0.7)
+  onShift  Boolean @default(true) @map("on_shift")
+
+  @@map("staff")
+}
+
+model Room {
+  code     String  @id
+  slug     String  @unique
+  floor    Int
+  block    String
+  side     String
+  kind     String
+  capacity Int?
+
+  equipment Equipment[]
+  incidents Incident[]
+
+  @@map("rooms")
+}
+
+model Equipment {
+  code        String          @id
+  name        String
+  roomCode    String          @map("room_code")
+  room        Room            @relation(fields: [roomCode], references: [code])
+  status      EquipmentStatus @default(OK)
+  incidents   Incident[]
+
+  @@index([roomCode])
+  @@map("equipment")
+}
+
+model Category {
+  code            CategoryCode @id
+  name            String
+  team            String
+  defaultPriority Priority     @map("default_priority")
+  keywords        String[]
+
+  @@map("categories")
+}
+
+model SlaPolicy {
+  priority Priority @id
+  minutes  Int
+
+  @@map("sla_policies")
+}
+
+model Incident {
+  id            String         @id
+  /// Số thứ tự để sinh mã SC-xxxx
+  seq           Int            @unique @default(autoincrement())
+  title         String
+  description   String
+  roomCode      String         @map("room_code")
+  room          Room           @relation(fields: [roomCode], references: [code])
+  equipmentCode String?        @map("equipment_code")
+  equipment     Equipment?     @relation(fields: [equipmentCode], references: [code])
+  reporterId    String         @map("reporter_id")
+  reporter      User           @relation("reporter", fields: [reporterId], references: [id])
+  assigneeId    String?        @map("assignee_id")
+  assignee      User?          @relation("assignee", fields: [assigneeId], references: [id])
+  category      CategoryCode
+  priority      Priority
+  status        IncidentStatus @default(NEW)
+  aiSource      AiSource       @map("ai_source")
+  aiConfidence  Float          @map("ai_confidence")
+  aiNote        String         @map("ai_note")
+  photos        Int            @default(0)
+  slaDeadline   DateTime       @map("sla_deadline")
+  rating        Int?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  resolvedAt    DateTime?      @map("resolved_at")
+  /// Tăng mỗi lần đổi trạng thái – chống ghi đè đồng thời (optimistic locking)
+  version       Int            @default(0)
+
+  history  IncidentStatusEvent[]
+  messages Message[]
+
+  @@index([status, priority])
+  @@index([reporterId])
+  @@index([assigneeId])
+  @@map("incidents")
+}
+
+model IncidentStatusEvent {
+  id         BigInt          @id @default(autoincrement())
+  incidentId String          @map("incident_id")
+  incident   Incident        @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  from       IncidentStatus?
+  to         IncidentStatus
+  actorId    String?         @map("actor_id")
+  actorLabel String          @map("actor_label")
+  note       String?
+  at         DateTime        @default(now())
+
+  @@index([incidentId, at])
+  @@map("incident_status_events")
+}
+
+model Message {
+  id         BigInt      @id @default(autoincrement())
+  incidentId String      @map("incident_id")
+  incident   Incident    @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  kind       MessageKind @default(USER)
+  authorId   String?     @map("author_id")
+  author     User?       @relation(fields: [authorId], references: [id])
+  text       String
+  at         DateTime    @default(now())
+
+  @@index([incidentId, at])
+  @@map("messages")
+}
+
+/// Khoá idempotency của request ghi (RQ1): cùng khoá + cùng người gửi → trả kết quả cũ
+model IdempotencyKey {
+  key        String   @id
+  userId     String   @map("user_id")
+  scope      String
+  resourceId String   @map("resource_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("idempotency_keys")
+}
+
+/// Transactional outbox: ghi cùng transaction với dữ liệu nghiệp vụ, relay đọc và phát đi (RQ1)
+model OutboxEvent {
+  id          BigInt    @id @default(autoincrement())
+  type        String
+  aggregateId String    @map("aggregate_id")
+  payload     Json
+  createdAt   DateTime  @default(now()) @map("created_at")
+  publishedAt DateTime? @map("published_at")
+  attempts    Int       @default(0)
+  lastError   String?   @map("last_error")
+
+  @@index([publishedAt, id])
+  @@map("outbox_events")
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @map("actor_id")
+  actorLabel String   @map("actor_label")
+  action     String
+  objectType String   @map("object_type")
+  objectId   String   @map("object_id")
+  diff       Json?
+  at         DateTime @default(now())
+
+  @@index([objectType, objectId])
+  @@index([at])
+  @@map("audit_logs")
+}

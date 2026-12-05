@@ -16,7 +16,7 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 | T11 | Màn Tin nhắn + các màn Hướng phát triển (mobile + Admin) | xong | claude | claude/feat/admin-screens | apps/web/src/app/{messages,attendance,events,booking,assistant,lost-found,admin/maintenance,admin/bookings,admin/events}/** | Gắn nhãn FutureTag; dữ liệu ở lib/future-data.ts |
 | T07 | PWA: manifest, Service Worker, Background Sync | xong | claude | claude/feat/pwa-offline | apps/web/src/app/manifest.ts, apps/web/public/** | Serwist; hàng đợi offline thật bằng idb |
 | T08 | Tách packages/shared-types và packages/validation | chờ | | | packages/**, apps/web/src/lib/types.ts | Làm trước backend |
-| T09 | Dựng apps/backend NestJS + Prisma (Supabase) | chờ | | | apps/backend/** | Hỏi chủ dự án trước khi bắt đầu |
+| T09 | Dựng apps/backend NestJS + Prisma (Supabase) | đang làm | claude | claude/feat/api-core | apps/backend/** | Hỏi chủ dự án trước khi bắt đầu |
 | T10 | Kiểm thử E2E Playwright cho 7 kịch bản demo | chờ | | | apps/web/e2e/** | Kịch bản ở README |
 
 Thêm task mới: tăng ID, trạng thái `chờ`, ghi rõ phạm vi file để agent khác tránh.
