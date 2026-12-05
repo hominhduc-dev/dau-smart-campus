@@ -51,7 +51,7 @@
 | Nhóm | Tính năng | Trạng thái |
 | --- | --- | --- |
 | Báo sự cố | Quét QR phòng/thiết bị, ảnh, phân loại, cảnh báo báo cáo trùng | ✅ Giao diện |
-| Ngoại tuyến | Hàng đợi báo cáo khi mất mạng, tự gửi lại với Idempotency-Key | ✅ Giao diện (mô phỏng) |
+| Ngoại tuyến (PWA) | Cài lên màn hình chính, mở được khi mất mạng, hàng đợi IndexedDB, Background Sync, chống gửi trùng bằng Idempotency-Key | ✅ Chạy thật |
 | Theo dõi | Tiến trình 4 bước, chat theo sự cố, xác nhận và chấm sao | ✅ Giao diện |
 | Kỹ thuật viên | Việc của tôi, nhận việc, xác nhận có mặt bằng QR, báo kết quả | ✅ Giao diện |
 | Điều phối | Weighted Scoring, khối lượng công việc, phân công | ✅ Giao diện + thuật toán |
@@ -131,7 +131,7 @@ Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. W
 Ở màn đăng nhập, mục **Đăng nhập nhanh khi demo** cho phép chọn vai trò. Mở thẳng URL `/tech…` hoặc `/admin…` cũng tự chuyển vai trò.
 
 1. **Sinh viên báo sự cố:** Trang chủ → Quét QR → chọn “Máy chiếu TB-P302-01” → Gửi báo cáo → Mở trao đổi.
-2. **Mất mạng:** `/offline` → Mô phỏng mất mạng → báo cáo mới vào hàng đợi → Mô phỏng có mạng trở lại → tự gửi.
+2. **Mất mạng (RQ1):** chạy bản production (`pnpm build:web && pnpm --filter web start`), mở `/home` một lần để Service Worker cài đặt. Tắt mạng thật (DevTools → Network → Offline, hoặc chế độ máy bay) → báo sự cố → tải lại trang vẫn còn trong `/offline` → bật mạng → tự gửi, nhận mã `SC-05xx` → bấm “Thử gửi lại báo cáo này” để thấy máy chủ trả về bản trùng thay vì tạo mới. Nút “Mô phỏng mất mạng” vẫn dùng được khi không tiện tắt mạng thật.
 3. **Điều phối:** `/admin/dispatch` → chọn sự cố → xem bảng điểm → Phân công.
 4. **Kỹ thuật viên:** `/tech` → #SC-0128 → Nhận việc → Quét QR xác nhận có mặt → Báo kết quả.
 5. **Xác nhận:** `/incidents` → Xác nhận đã sửa xong → chấm sao.
@@ -227,7 +227,7 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 - [x] Thiết kế giao diện (canvas Claude Design) và design system
 - [x] Giao diện đợt 1: luồng sinh viên, kỹ thuật viên, Admin cốt lõi
 - [x] Giao diện đợt 2: 5 màn Admin còn lại, Tin nhắn, toàn bộ màn hướng phát triển
-- [ ] PWA: manifest, Service Worker, Background Sync
+- [x] PWA: manifest, Service Worker, IndexedDB, Background Sync, endpoint idempotent
 - [ ] Backend NestJS: auth + RBAC, incidents, assignments, SLA engine, outbox, Socket.IO
 - [ ] Tích hợp AI phân loại + luật dự phòng
 - [ ] Kiểm thử: Jest, Playwright, k6; thí nghiệm RQ1–RQ3

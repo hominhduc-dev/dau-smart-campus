@@ -1,0 +1,139 @@
+/* DAU Smart Campus – Service Worker
+ * 1. Cache app shell để mở được ứng dụng khi mất mạng.
+ * 2. Background Sync "report-queue": gửi lại báo cáo trong IndexedDB kể cả khi đã đóng tab.
+ * Schema IndexedDB phải khớp src/lib/offline-queue.ts.
+ */
+const VERSION = "v3";
+const SHELL = `dau-shell-${VERSION}`;
+const STATIC = `dau-static-${VERSION}`;
+const SHELL_URLS = ["/", "/home", "/scan", "/offline", "/incidents", "/notifications", "/map", "/emergency", "/dau-logo.png"];
+
+/** Cache trang shell kèm các file JS/CSS mà trang đó tham chiếu, để mở được ngay cả khi chưa từng ghé */
+async function precache() {
+  const shell = await caches.open(SHELL);
+  const stat = await caches.open(STATIC);
+  const assets = new Set();
+  await Promise.allSettled(
+    SHELL_URLS.map(async (u) => {
+      const res = await fetch(u, { cache: "reload" });
+      if (!res.ok) return;
+      await shell.put(u, res.clone());
+      if ((res.headers.get("content-type") || "").includes("text/html")) {
+        const html = await res.text();
+        for (const m of html.matchAll(/\/_next\/static\/[^"'\s)]+/g)) assets.add(m[0]);
+      }
+    }),
+  );
+  await Promise.allSettled([...assets].map((a) => stat.add(a)));
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(precache().then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("dau-") && k !== SHELL && k !== STATIC).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+
+  // Tài nguyên build có hash trong tên: cache-first
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/_next/image")) {
+    event.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const copy = res.clone(); // clone ngay, trước khi trình duyệt đọc body
+              caches.open(STATIC).then((c) => c.put(req, copy));
+            }
+            return res;
+          }),
+      ),
+    );
+    return;
+  }
+
+  // Điều hướng trang: network-first, mất mạng thì lấy bản đã cache, cuối cùng là /offline
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match("/offline"))),
+    );
+  }
+});
+
+/* ---------- Background Sync ---------- */
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open("dau-smart-campus", 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains("queue")) d.createObjectStore("queue", { keyPath: "idempotencyKey" });
+      if (!d.objectStoreNames.contains("sent")) d.createObjectStore("sent", { keyPath: "idempotencyKey" });
+    };
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+function getAll(db, store) {
+  return new Promise((resolve, reject) => {
+    const r = db.transaction(store).objectStore(store).getAll();
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+function moveToSent(db, rec, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["queue", "sent"], "readwrite");
+    tx.objectStore("sent").put({ ...rec, sentAs: id });
+    tx.objectStore("queue").delete(rec.idempotencyKey);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function flushQueue() {
+  const db = await openDb();
+  const pending = await getAll(db, "queue");
+  const results = [];
+  for (const r of pending) {
+    // Lỗi mạng ném ra ngoài → trình duyệt tự lên lịch sync lại
+    const res = await fetch("/api/incidents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": r.idempotencyKey },
+      body: JSON.stringify({ title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, photos: r.photos }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    await moveToSent(db, r, data.id);
+    results.push({ idempotencyKey: r.idempotencyKey, id: data.id, duplicate: data.duplicate });
+  }
+  if (results.length) {
+    const clients = await self.clients.matchAll({ includeUncontrolled: true });
+    clients.forEach((c) => c.postMessage({ type: "QUEUE_SYNCED", results }));
+  }
+}
+
+self.addEventListener("sync", (event) => {
+  if (event.tag === "report-queue") event.waitUntil(flushQueue());
+});

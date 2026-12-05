@@ -132,4 +132,7 @@ export interface QueuedReport {
   sizeMb: number;
   createdAt: string;
   sentAs?: string;
+  /** Payload đầy đủ để gửi lại lên server */
+  description?: string;
+  equipmentCode?: string;
 }

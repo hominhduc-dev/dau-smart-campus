@@ -1,15 +1,33 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, EmptyState } from "@/components/ui/primitives";
+import { postReport } from "@/lib/offline-queue";
 import { useApp } from "@/lib/store";
 
 export function OfflineView() {
   const queue = useApp((s) => s.queue);
   const online = useApp((s) => s.online);
   const setOnline = useApp((s) => s.setOnline);
+  const flushQueue = useApp((s) => s.flushQueue);
+  const pending = queue.filter((q) => !q.sentAs).length;
+  const [replay, setReplay] = useState<Record<string, string>>({});
+
+  /** Demo RQ1: gửi lại đúng báo cáo đã gửi – server phải trả về bản cũ, không tạo sự cố mới */
+  const resend = async (key: string) => {
+    const q = queue.find((x) => x.idempotencyKey === key);
+    if (!q) return;
+    try {
+      const r = await postReport(q);
+      setReplay((m) => ({ ...m, [key]: r.duplicate ? `Máy chủ nhận ra bản trùng, trả lại #${r.id}, không tạo sự cố mới` : `Máy chủ tạo mới #${r.id}` }));
+    } catch {
+      setReplay((m) => ({ ...m, [key]: "Không gửi được – đang mất mạng" }));
+    }
+  };
 
   return (
     <MobileShell>
@@ -35,7 +53,18 @@ export function OfflineView() {
                 "lưu trên máy"
               )}
             </div>
-            <div className="mt-1 font-mono text-[11px] text-muted">Idempotency-Key: {q.idempotencyKey}</div>
+            <div className="mt-1 break-all font-mono text-[11px] text-muted">Idempotency-Key: {q.idempotencyKey}</div>
+            {q.sentAs && online && (
+              <button type="button" onClick={() => resend(q.idempotencyKey)} className="mt-2 flex min-h-9 items-center gap-1.5 text-xs font-semibold text-brand">
+                <RotateCcw size={14} aria-hidden />
+                Thử gửi lại báo cáo này
+              </button>
+            )}
+            {replay[q.idempotencyKey] && (
+              <p role="status" className="mt-1 rounded-lg bg-success-soft px-2.5 py-1.5 text-xs text-success-ink">
+                {replay[q.idempotencyKey]}
+              </p>
+            )}
           </Card>
         ))}
 
@@ -50,10 +79,15 @@ export function OfflineView() {
         </Card>
       </div>
       <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-white px-4 pb-6 pt-3">
+        {online && pending > 0 && (
+          <Button size="lg" onClick={() => void flushQueue()}>
+            Gửi lại {pending} báo cáo ngay
+          </Button>
+        )}
         <Button variant={online ? "outline" : "primary"} size="lg" onClick={() => setOnline(!online)}>
           {online ? "Mô phỏng mất mạng" : "Mô phỏng có mạng trở lại"}
         </Button>
-        <p className="text-center text-[11.5px] text-muted">Nút mô phỏng dùng khi demo trước hội đồng</p>
+        <p className="text-center text-[11.5px] text-muted">Nút mô phỏng dùng khi demo. Tắt mạng thật (chế độ máy bay) cũng hoạt động tương tự.</p>
       </div>
     </MobileShell>
   );

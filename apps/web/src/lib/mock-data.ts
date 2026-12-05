@@ -200,5 +200,5 @@ export const EMERGENCY: EmergencyAlert = {
 };
 
 export const SEED_QUEUE: QueuedReport[] = [
-  { idempotencyKey: "a3f1-…-77c2", title: "Máy cắt laser không khởi động", roomCode: "Xưởng điêu khắc 1", photos: 2, sizeMb: 3.4, createdAt: "14:41" },
+  { idempotencyKey: "a3f1c9e2-5b7d-4e11-9a0c-2f6d8b1477c2", title: "Máy cắt laser không khởi động", roomCode: "Xưởng điêu khắc 1", photos: 2, sizeMb: 3.4, createdAt: "14:41" },
 ];

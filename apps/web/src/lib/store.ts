@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { classifyByRules } from "./ai";
+import { enqueue, markSent, postReport, requestBackgroundSync, type SendResult } from "./offline-queue";
 import { EMERGENCY, INCIDENTS, NOTIFICATIONS, SEED_QUEUE, SLA_HOURS } from "./mock-data";
 import type {
   AppNotification,
@@ -27,6 +28,7 @@ const ROLE_USER: Record<Role, string> = {
 
 let seq = 129;
 let msgSeq = 100;
+let flushing = false;
 const nextMsgId = () => `m${++msgSeq}`;
 const DEMO_TIME = "14:24";
 
@@ -56,8 +58,14 @@ interface AppState {
   setRole: (r: Role) => void;
   /** POST /incidents (Idempotency-Key) → incident.created */
   submitReport: (r: NewReport) => { queued: boolean; id?: string };
-  /** Service Worker Background Sync → gửi lại hàng đợi */
+  /** Mạng đổi trạng thái (sự kiện online/offline hoặc nút mô phỏng) – có mạng thì gửi lại hàng đợi */
   setOnline: (v: boolean) => void;
+  /** POST /incidents cho từng báo cáo chờ, header Idempotency-Key → incident.created (bản trùng bị server bỏ qua) */
+  flushQueue: () => Promise<void>;
+  /** Kết quả gửi từ Service Worker (Background Sync) hoặc từ vòng gửi của client */
+  applySent: (results: SendResult[]) => void;
+  /** Nạp hàng đợi còn lưu trong IndexedDB khi mở lại ứng dụng */
+  hydrateQueue: (pending: QueuedReport[], sent: QueuedReport[]) => void;
   setRealtime: (s: RealtimeState) => void;
   /** POST /incidents/:id/messages → chat.message.sent */
   sendMessage: (id: string, text: string) => void;
@@ -87,14 +95,20 @@ export const useApp = create<AppState>((set, get) => ({
   setRole: (r) => set({ role: r, userId: ROLE_USER[r] }),
 
   submitReport: (r) => {
-    const key = `${r.roomCode}-${r.title}`.toLowerCase().replace(/\s+/g, "-").slice(0, 24);
     if (!get().online) {
-      set((s) => ({
-        queue: [
-          ...s.queue,
-          { idempotencyKey: key, title: r.title, roomCode: r.roomCode, photos: r.photos, sizeMb: +(r.photos * 1.6).toFixed(1), createdAt: DEMO_TIME },
-        ],
-      }));
+      // Khoá idempotency sinh một lần khi tạo báo cáo, đi theo báo cáo qua mọi lần gửi lại
+      const rec: QueuedReport = {
+        idempotencyKey: crypto.randomUUID(),
+        title: r.title,
+        description: r.description,
+        roomCode: r.roomCode,
+        equipmentCode: r.equipmentCode,
+        photos: r.photos,
+        sizeMb: +(r.photos * 1.6).toFixed(1),
+        createdAt: DEMO_TIME,
+      };
+      set((s) => ({ queue: [...s.queue, rec] }));
+      void enqueue(rec).then(requestBackgroundSync);
       return { queued: true };
     }
     const id = createIncident(set, get, r);
@@ -102,18 +116,52 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   setOnline: (v) => {
+    if (get().online === v) return;
     set({ online: v, realtime: v ? "reconnecting" : "offline" });
     if (v) {
-      // Gửi lại hàng đợi, server dùng idempotencyKey để bỏ bản trùng
-      const pending = get().queue.filter((q) => !q.sentAs);
-      for (const q of pending) {
-        const id = createIncident(set, get, { title: q.title, description: q.title, roomCode: q.roomCode, photos: q.photos });
-        set((s) => ({ queue: s.queue.map((x) => (x.idempotencyKey === q.idempotencyKey ? { ...x, sentAs: id } : x)) }));
-      }
+      void get().flushQueue();
       // Socket.IO kết nối lại và đồng bộ sự kiện bị lỡ
       setTimeout(() => set({ realtime: "connected" }), 1500);
     }
   },
+
+  flushQueue: async () => {
+    if (flushing) return;
+    flushing = true;
+    try {
+      for (const q of get().queue.filter((x) => !x.sentAs)) {
+        if (!get().online) break;
+        let res: SendResult;
+        try {
+          res = await postReport(q);
+        } catch {
+          break; // vẫn mất mạng – giữ nguyên hàng đợi, lần sau gửi tiếp
+        }
+        get().applySent([res]);
+        await markSent(q.idempotencyKey, res.id).catch(() => {});
+      }
+    } finally {
+      flushing = false;
+    }
+  },
+
+  applySent: (results) => {
+    for (const r of results) {
+      const q = get().queue.find((x) => x.idempotencyKey === r.idempotencyKey);
+      if (!q || q.sentAs) continue;
+      // Idempotent cả ở client: chỉ tạo sự cố nếu id này chưa có
+      if (!get().incidents.some((i) => i.id === r.id)) {
+        createIncident(set, get, { title: q.title, description: q.description ?? q.title, roomCode: q.roomCode, equipmentCode: q.equipmentCode, photos: q.photos }, r.id);
+      }
+      set((s) => ({ queue: s.queue.map((x) => (x.idempotencyKey === r.idempotencyKey ? { ...x, sentAs: r.id } : x)) }));
+    }
+  },
+
+  hydrateQueue: (pending, sent) =>
+    set((s) => {
+      const known = new Set(s.queue.map((q) => q.idempotencyKey));
+      return { queue: [...s.queue, ...[...sent, ...pending].filter((q) => !known.has(q.idempotencyKey))] };
+    }),
 
   setRealtime: (s) => set({ realtime: s }),
 
@@ -184,8 +232,9 @@ function createIncident(
   set: (fn: (s: AppState) => Partial<AppState>) => void,
   get: () => AppState,
   r: NewReport,
+  serverId?: string,
 ): string {
-  const id = `SC-0${seq++}`;
+  const id = serverId ?? `SC-0${seq++}`;
   const ai = classifyByRules(`${r.title} ${r.description}`, r.categoryHint);
   const slaMin = Math.round(SLA_HOURS[ai.priority] * 60);
   const incident: Incident = {
