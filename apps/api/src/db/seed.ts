@@ -368,7 +368,7 @@ async function insertIncidents(tx: Tx, now: number) {
       await tx.insert(s.auditLogs).values({
         actorId: name ? who : null,
         actorLabel: name ?? who,
-        action: to === "NEW" ? "incident.create" : to === "ASSIGNED" ? "incident.assign" : to === "OVERDUE" ? "sla.breach" : "incident.status",
+        action: to === "NEW" ? "incident.create" : to === "ASSIGNED" ? "incident.assign" : to === "OVERDUE" ? "sla.breach" : "incident.status_change",
         objectType: "incident",
         objectId: i.id,
         diff: to === "NEW" ? { roomCode: i.roomCode, category: i.category, priority: i.priority } : to === "ASSIGNED" ? { assigneeId: [null, i.assigneeId] } : { status: [prev, to] },

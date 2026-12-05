@@ -1,0 +1,368 @@
+# Đặc tả yêu cầu phần mềm (SRS) – DAU Smart Campus
+
+> Phiên bản 1.0 · 05/12/2026 · khớp với commit hiện tại trên `main`.
+> Cấu trúc theo IEEE 830, rút gọn cho đồ án một người làm.
+> Tài liệu đi kèm: [`system-design.md`](system-design.md) (phân tích thiết kế), [`design-system.md`](design-system.md) (giao diện), [`../AGENTS.md`](../AGENTS.md) (luật cho agent).
+
+## Cách dùng tài liệu này (cho người và agent)
+
+- Mỗi yêu cầu có **mã duy nhất**: `FR-<nhóm>-<số>` cho chức năng, `NFR-<số>` cho phi chức năng. Commit, test và PR nhắc yêu cầu bằng mã này.
+- Cột **Trạng thái** cho biết yêu cầu đã chạy thật chưa:
+
+  | Ký hiệu | Nghĩa |
+  | --- | --- |
+  | ✅ | Đã hiện thực ở cả API và web, có test |
+  | 🟡 | Một phần, hoặc chỉ có giao diện / dữ liệu giả lập |
+  | ⬜ | Chưa làm |
+  | ⛔ | Ngoài phạm vi, chỉ có giao diện trình diễn (D07) |
+
+- Cột **Hiện thực** trỏ tới file hoặc endpoint; cột **Kiểm chứng** trỏ tới test hoặc script.
+- Agent nhận việc: chọn yêu cầu 🟡 hoặc ⬜, đọc **tiêu chí chấp nhận**, làm, viết test, đổi trạng thái thành ✅ trong cùng commit. Thêm hoặc đổi yêu cầu thì tăng phiên bản ở đầu file và ghi lý do vào `.agents/DECISIONS.md`.
+- Mức ưu tiên theo MoSCoW: **M** bắt buộc cho bảo vệ · **S** nên có · **C** có thì tốt.
+
+---
+
+## 1. Giới thiệu
+
+### 1.1 Mục đích
+
+Hệ thống tiếp nhận, phân loại, điều phối và theo dõi sự cố cơ sở vật chất **theo thời gian thực** cho Trường Đại học Kiến trúc Đà Nẵng (DAU). Sinh viên, giảng viên quét QR tại phòng để báo sự cố; hệ thống đề xuất phân loại và nhân viên xử lý; kỹ thuật viên nhận việc trên điện thoại; Phòng Quản trị theo dõi SLA, phát thông báo khu vực và cảnh báo khẩn.
+
+### 1.2 Câu hỏi nghiên cứu (định hướng yêu cầu phi chức năng)
+
+| Mã | Câu hỏi | Yêu cầu liên quan |
+| --- | --- | --- |
+| RQ1 | Kiến trúc hướng sự kiện (outbox, idempotency, hàng đợi offline) có bảo đảm **không mất, không trùng** báo cáo và sự kiện khi mạng chập chờn hoặc tiến trình chết không? | NFR-01 → NFR-05 |
+| RQ2 | Độ trễ từ lúc phát sự kiện tới lúc người dùng nhận qua Socket.IO là bao nhiêu khi số kết nối tăng? | NFR-06, NFR-07 |
+| RQ3 | Điều phối chấm điểm có trọng số có rút ngắn thời gian xử lý và cân bằng tải hơn phân công tuần tự không? | FR-DIS-01 → 04, NFR-08 |
+
+### 1.3 Phạm vi
+
+**Trong phạm vi:** QR phòng và thiết bị, báo sự cố (có offline), AI phân loại + luật dự phòng, vòng đời sự cố, SLA và chuyển cấp, điều phối nhân viên, chat theo sự cố, thông báo theo khu vực, cảnh báo khẩn, dashboard, nhật ký hệ thống, cấu hình SLA, tài khoản.
+
+**Ngoài phạm vi** (chỉ giao diện trình diễn, không nối backend – D07): điểm danh, đặt phòng, sự kiện, trợ lý AI chat, đồ thất lạc, bảo trì định kỳ. Không làm: học phí, tín chỉ, điểm số.
+
+### 1.4 Thuật ngữ
+
+| Thuật ngữ | Nghĩa |
+| --- | --- |
+| Sự cố | Một báo cáo hư hỏng/nguy cơ tại một phòng (có thể gắn thiết bị). Mã dạng `SC-0128`. |
+| Người báo | Sinh viên hoặc giảng viên tạo sự cố. |
+| KTV | Kỹ thuật viên thuộc một tổ (AV, điện nước, điện lạnh, CNTT…). |
+| Điều phối / Quản lý | Phòng Quản trị: phân công, theo dõi, phát thông báo. |
+| SLA | Thời hạn xử lý theo mức ưu tiên. |
+| Chuyển cấp | Báo lên cấp cao hơn khi chậm xử lý (bậc 1: trưởng tổ, bậc 2: Phòng Quản trị). |
+| Outbox | Bảng sự kiện ghi cùng transaction với dữ liệu nghiệp vụ, relay đọc rồi phát đi. |
+| Idempotency-Key | Khoá do client sinh cho mỗi yêu cầu ghi; gửi lại cùng khoá không tạo bản ghi mới. |
+| Chế độ demo / API | Web chạy bằng dữ liệu giả lập (không đặt `NEXT_PUBLIC_API_URL`) hoặc gọi API thật (D14). |
+
+### 1.5 Tài liệu tham chiếu
+
+- Thiết kế giao diện: canvas "DAU Smart Campus – UI Design" (artifact), `docs/design-system.md`.
+- Quyết định kỹ thuật: `.agents/DECISIONS.md` (D01–D17).
+- Endpoint chi tiết: `apps/api/README.md`.
+
+---
+
+## 2. Mô tả tổng quát
+
+### 2.1 Bối cảnh sản phẩm
+
+Hệ thống gồm hai ứng dụng trong một monorepo:
+- `apps/web`: Next.js 16 PWA, gồm giao diện mobile cho SV/GV/KTV và Web Admin cho quản lý.
+- `apps/api`: NestJS 12, PostgreSQL 16 (Drizzle ORM), Redis 7 (BullMQ), Socket.IO.
+
+Kiến trúc chi tiết ở `system-design.md`.
+
+### 2.2 Tác nhân
+
+| Tác nhân | Vai trò hệ thống (`role`) | Mục tiêu chính |
+| --- | --- | --- |
+| Sinh viên | `STUDENT` | Báo sự cố nhanh, kể cả khi mất mạng; theo dõi và xác nhận kết quả. |
+| Giảng viên | `LECTURER` | Như sinh viên; sự cố trong giờ dạy được ưu tiên cao hơn. |
+| Kỹ thuật viên | `TECHNICIAN` | Nhận việc, cập nhật tiến độ, trao đổi với người báo. |
+| Quản lý / Điều phối | `MANAGER` | Phân công, theo dõi SLA, phát thông báo và cảnh báo khẩn, cấu hình, xem nhật ký. |
+| SLA engine | hệ thống (`actorLabel = "SLA engine"`) | Nhắc, đặt quá hạn, chuyển cấp đúng giờ. |
+| Dịch vụ AI | hệ thống | Đề xuất danh mục, mức ưu tiên, gợi ý xử lý. Chỉ đề xuất, không tự quyết. |
+
+### 2.3 Ràng buộc
+
+- **C-01** Một người làm, hạn dưới 3 tháng. Ưu tiên chiều sâu cho realtime và độ tin cậy hơn số lượng tính năng.
+- **C-02** Stack cố định: Next.js 16, NestJS 12, Drizzle, PostgreSQL 16, Redis 7, Socket.IO. Đổi stack phải hỏi chủ dự án.
+- **C-03** Giao diện bám 100% canvas thiết kế ở khổ điện thoại và desktop Admin (D13).
+- **C-04** Tiếng Việt có dấu trong giao diện; số thập phân dùng dấu phẩy.
+- **C-05** Mã phòng theo sơ đồ thật (`P.302`, `Khối nhà số 1`…), không dùng "A302 / Nhà A".
+- **C-06** Repo public: không commit `.env`, khoá API, MSSV, số điện thoại, dữ liệu cá nhân thật.
+- **C-07** AI chỉ đề xuất. Cảnh báo khẩn luôn cần người có thẩm quyền xác nhận.
+
+### 2.4 Giả định
+
+- Mỗi phòng và thiết bị có mã QR dẫn tới `/rooms/<slug>`.
+- Người dùng có tài khoản trường (email `@dau.edu.vn` hoặc `@st.dau.edu.vn`). Đăng nhập SSO của trường **chưa có**; hiện dùng email + mật khẩu.
+- KTV dùng điện thoại có trình duyệt hỗ trợ Service Worker.
+
+---
+
+## 3. Yêu cầu chức năng
+
+### 3.1 Xác thực và phân quyền (AUTH)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-AUTH-01 | Đăng nhập bằng email + mật khẩu, nhận JWT (mặc định 8 giờ). Sai thông tin trả 401, thời gian phản hồi không lộ email có tồn tại hay không. | M | ✅ | `POST /auth/login`, `auth.module.ts` (bcrypt + DUMMY_HASH) | `api.e2e.test.ts` |
+| FR-AUTH-02 | Mọi route mặc định cần đăng nhập; route công khai đánh dấu `@Public`. | M | ✅ | `AuthGuard` toàn cục | e2e |
+| FR-AUTH-03 | Phân quyền theo vai trò (`@Roles`) và theo quan hệ với sự cố (người báo / người được giao). Người không liên quan nhận 404, không phải 403, để không lộ sự tồn tại. | M | ✅ | `auth.ts`, `incidents.service.ts#getVisible` | e2e |
+| FR-AUTH-04 | Web lưu phiên, tự khôi phục khi mở lại; token hết hạn → xoá phiên, về màn đăng nhập; trang Admin chặn vai trò khác. | M | ✅ | `lib/api.ts`, `components/ensure-role.tsx` | `scripts/e2e-realtime.mjs` |
+| FR-AUTH-05 | Màn Tài khoản liệt kê người dùng, không trả mật khẩu. | S | ✅ | `GET /users` | e2e |
+| FR-AUTH-06 | Thêm, khoá tài khoản và sửa ma trận quyền từ giao diện. | C | ⬜ | Màn có sẵn, chưa có API | — |
+| FR-AUTH-07 | Đăng nhập SSO tài khoản trường. | C | ⬜ | — | — |
+
+### 3.2 QR, phòng và thiết bị (ROOM)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-ROOM-01 | Quét QR bằng camera hoặc chọn ảnh có QR, mở trang phòng/thiết bị. | M | ✅ | `app/scan`, html5-qrcode | thủ công |
+| FR-ROOM-02 | Trang phòng hiện thông tin phòng, thiết bị, sự cố đang mở; công khai, không cần đăng nhập. | M | ✅ | `GET /rooms`, `GET /rooms/:slug`, `app/rooms/[slug]` | e2e |
+| FR-ROOM-03 | Sơ đồ toà nhà 8 tầng số hoá từ mặt bằng thật, tô màu phòng có sự cố. | S | 🟡 | `app/map`, `lib/floorplan.ts` (dữ liệu tĩnh, sự cố lấy từ store) | thủ công |
+| FR-ROOM-04 | Quản lý phòng và thiết bị (thêm, sửa, đổi trạng thái thiết bị) kèm nhật ký. | S | ⬜ | Màn `admin/facilities` đang dùng dữ liệu giả lập (T18) | — |
+| FR-ROOM-05 | In nhãn QR hàng loạt cho phòng/thiết bị. | S | 🟡 | `components/qr-code.tsx` (sinh QR thật); chưa có trang in (T18) | — |
+
+### 3.3 Báo sự cố (REP)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-REP-01 | Báo sự cố từ trang phòng/thiết bị: mô tả (bắt buộc), loại gợi ý (Điện, Thiết bị, Nước, Vệ sinh, An toàn), số ảnh. Phòng và thiết bị điền sẵn từ QR. | M | ✅ | `app/report/[target]`, `POST /incidents` | e2e |
+| FR-REP-02 | Mọi yêu cầu tạo sự cố **bắt buộc** header `Idempotency-Key`. Gửi lại cùng khoá trả `200 + duplicate: true` và sự cố cũ; khoá đã dùng cho yêu cầu khác trả 409. | M | ✅ | `incidents.service.ts#create`, bảng `idempotency_keys` | e2e: 20 request song song chỉ tạo 1 |
+| FR-REP-03 | Mất mạng khi gửi: báo cáo vào hàng đợi IndexedDB, hiện "Đã lưu vào hàng đợi"; có mạng lại thì tự gửi (Background Sync hoặc khi trang mở). Không mất, không trùng. | M | ✅ | `lib/offline-queue.ts`, `public/sw.js` | `scripts/e2e-realtime.mjs` |
+| FR-REP-04 | Màn Hàng đợi offline hiện các báo cáo chờ gửi và đã gửi. | S | ✅ | `app/offline` | thủ công |
+| FR-REP-05 | Mã sự cố tăng dần dạng `SC-0128`, cấp trong transaction. | M | ✅ | `nextval(seq)` | e2e |
+| FR-REP-06 | Phòng không tồn tại hoặc thiết bị không thuộc phòng → 422. | M | ✅ | `create` | e2e |
+| FR-REP-07 | Gộp báo cáo trùng (cùng phòng/thiết bị trong khoảng thời gian ngắn) và hiện số báo cáo trùng. | S | 🟡 | Cột `duplicates` có sẵn và hiển thị; **chưa có logic tự gộp** | — |
+| FR-REP-08 | Tải ảnh thật lên lưu trữ. | C | ⬜ | Hiện chỉ lưu số ảnh (`photos`) | — |
+
+### 3.4 Phân loại bằng AI (AI)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-AI-01 | Đề xuất danh mục, mức ưu tiên, độ tin cậy, ghi chú cho điều phối và gợi ý cho KTV từ mô tả sự cố. | M | 🟡 | Mới có luật dự phòng `domain/classify.ts`; LLM là T14 | `domain.test.ts` |
+| FR-AI-02 | LLM lỗi, quá thời gian (mặc định 3 s) hoặc trả sai schema → tự dùng luật từ khoá, ghi `ai_source = RULE_FALLBACK`. | M | 🟡 | Luật có; chưa có nhánh LLM | — |
+| FR-AI-03 | Câu có "đang học / đang diễn ra / lớp đang" nâng mức MEDIUM/LOW lên HIGH. | S | ✅ | `classifyByRules` | `domain.test.ts` |
+| FR-AI-04 | Điều phối viên chấp nhận hoặc sửa phân loại AI; lần sửa được ghi nhật ký. | S | 🟡 | Nút có ở `admin/incidents`; chưa có API sửa phân loại | — |
+| FR-AI-05 | Gợi ý tối ưu trên Dashboard (thiết bị hỏng lặp lại, khu vực nhiều sự cố) và phân tích AI ở màn cảnh báo khẩn. | C | 🟡 | Đang là văn bản giả lập | — |
+
+### 3.5 Vòng đời sự cố (LIFE)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-LIFE-01 | Trạng thái: `NEW → ASSIGNED → ACCEPTED → IN_PROGRESS (⇄ ON_HOLD) → AWAITING_CONFIRMATION → RESOLVED`; `OVERDUE` do SLA engine đặt. Bảng chuyển đổi và người được phép ở `system-design.md` §5. | M | ✅ | `domain/lifecycle.ts` | `domain.test.ts`, e2e |
+| FR-LIFE-02 | Chuyển trạng thái sai thứ tự → 409; đúng thứ tự nhưng sai người → 403. | M | ✅ | `checkTransition` | e2e |
+| FR-LIFE-03 | Khoá lạc quan: client gửi `version` đang thấy; đã bị người khác đổi → 409 "tải lại". | M | ✅ | cột `version`, `FOR UPDATE` | e2e |
+| FR-LIFE-04 | Mỗi lần đổi trạng thái ghi lịch sử (`incident_status_events`), tin hệ thống trong luồng chat, sự kiện outbox, nhật ký – trong cùng transaction. | M | ✅ | `transition` | e2e |
+| FR-LIFE-05 | Người báo xác nhận hoàn thành (`AWAITING_CONFIRMATION → RESOLVED`) hoặc trả lại (`→ IN_PROGRESS`). | M | ✅ | | e2e |
+| FR-LIFE-06 | Người báo chấm 1–5 sao khi sự cố đã hoàn thành; chấm lại được. | S | ✅ | `POST /incidents/:id/rating` | e2e |
+| FR-LIFE-07 | KTV xác nhận có mặt tại phòng bằng quét QR trước khi bắt đầu xử lý. | S | 🟡 | Giao diện có bước quét QR; API chưa kiểm tra mã QR khi chuyển `IN_PROGRESS` | — |
+| FR-LIFE-08 | KTV báo kết quả kèm ảnh, vật tư, ghi chú. | S | 🟡 | `app/tech/[id]/complete` (ghi chú đi kèm chuyển trạng thái; vật tư/ảnh chưa lưu) | — |
+
+### 3.6 Điều phối (DIS)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-DIS-01 | Với mỗi sự cố, tính điểm mọi KTV đang trong ca: `Điểm = 0,35·Chuyên môn + 0,25·(1 − Tải) + 0,20·Khoảng cách + 0,20·Tốc độ`. Định nghĩa từng thành phần ở `system-design.md` §6. | M | ✅ | `domain/dispatch.ts`, `GET /incidents/:id/candidates` | `domain.test.ts` |
+| FR-DIS-02 | Quản lý phân công (thường chọn điểm cao nhất) từ các trạng thái `NEW`, `ASSIGNED`, `ACCEPTED`, `OVERDUE`; ghi điểm vào lịch sử và tin hệ thống. | M | ✅ | `POST /incidents/:id/assign` | e2e |
+| FR-DIS-03 | Màn Điều phối: hàng đợi sự cố chưa phân công, bảng điểm 4 ứng viên đầu, khối lượng công việc từng KTV. | M | ✅ | `admin/dispatch` (khối lượng công việc vẫn giả lập) | `scripts/e2e-realtime.mjs` |
+| FR-DIS-04 | Đổi trọng số công thức phải ghi DECISIONS (ảnh hưởng RQ3) và hỏi chủ dự án. | M | ✅ | quy trình | — |
+| FR-DIS-05 | Tự động phân công khi độ tin cậy cao. | C | ⬜ | — | — |
+
+### 3.7 SLA và chuyển cấp (SLA)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-SLA-01 | Hạn SLA = thời điểm tạo + thời hạn theo mức ưu tiên (mặc định EMERGENCY 30 phút · HIGH 4 giờ · MEDIUM 24 giờ · LOW 72 giờ), đọc từ `sla_policies` lúc tạo. | M | ✅ | `create` | e2e |
+| FR-SLA-02 | Đạt 75% thời hạn → nhắc KTV và điều phối (một lần). | M | ✅ | `sla.module.ts`, `domain/sla.ts` | e2e + domain |
+| FR-SLA-03 | Quá hạn → `OVERDUE`, chuyển cấp bậc 1 (trưởng tổ). Quá hạn thêm 2 giờ → bậc 2 (Phòng Quản trị). | M | ✅ | như trên | e2e |
+| FR-SLA-04 | `ON_HOLD` dừng đồng hồ; tiếp tục thì hạn cộng đúng thời gian đã dừng. `AWAITING_CONFIRMATION` không chạy đồng hồ. | M | ✅ | `resumeDeadline` | e2e |
+| FR-SLA-05 | Mỗi bước SLA idempotent: chạy lặp, chạy trễ, job cũ của hạn đã đổi đều không gây tác dụng phụ. | M | ✅ | `SlaService.run` (khoá dòng + kiểm tra lại) | e2e |
+| FR-SLA-06 | Quản lý sửa thời hạn theo mức ưu tiên (15 phút – 14 ngày); áp dụng cho sự cố mới; ghi nhật ký. | S | ✅ | `GET/PUT /sla-policies`, `admin/sla` | e2e + `scripts/e2e-admin.mjs` |
+| FR-SLA-07 | Tuỳ chọn chỉ tính giờ làm việc (07:00–21:00, trừ Chủ nhật, ngày lễ). | C | 🟡 | Công tắc có trên giao diện, engine chưa hỗ trợ | — |
+
+### 3.8 Trao đổi và thông báo cá nhân (CHAT)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-CHAT-01 | Mỗi sự cố có một luồng trao đổi giữa người báo, KTV, điều phối; có tin hệ thống cho mỗi thay đổi. | M | ✅ | `POST /incidents/:id/messages`, `app/incidents/[id]` | e2e |
+| FR-CHAT-02 | Người liên quan nhận tin mới và thay đổi trạng thái theo thời gian thực, không cần tải lại. | M | ✅ | Socket.IO, `lib/realtime.ts` | `scripts/e2e-realtime.mjs` |
+| FR-CHAT-03 | Thông báo cá nhân sinh từ sự kiện (đã tiếp nhận, đã phân công, được giao việc, quá hạn, tin nhắn mới); giữ qua lần tải lại trang. | S | ✅ | `lib/remote.ts#notificationOf` | e2e |
+| FR-CHAT-04 | Màn Tin nhắn liệt kê hội thoại theo sự cố. | S | 🟡 | `app/messages` dùng dữ liệu trình diễn | — |
+
+### 3.9 Thông báo khu vực và cảnh báo khẩn (ALERT)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-ALERT-01 | Quản lý gửi thông báo theo phạm vi (toàn trường, khoa, lớp, khu vực, cá nhân) và mức độ; bắt buộc `Idempotency-Key`. | M | ✅ | `POST /alerts`, `admin/alerts` | e2e |
+| FR-ALERT-02 | Cảnh báo khẩn (`EMERGENCY`) **bắt buộc** người phát xác nhận (`confirm: true`); lưu người xác nhận. | M | ✅ | `CreateAlertBody` | e2e |
+| FR-ALERT-03 | Mọi người dùng đang kết nối nhận thông báo/cảnh báo ngay; người mất kết nối nhận bù khi kết nối lại. | M | ✅ | outbox `broadcast: true`, `sync` | e2e + `scripts/e2e-admin.mjs` |
+| FR-ALERT-04 | Người nhận báo "an toàn" hoặc "cần hỗ trợ"; mở cảnh báo hoặc đánh dấu đã đọc ghi "đã xem". "Đã xem" không ghi đè hai trạng thái kia. | M | ✅ | `POST /alerts/:id/ack` | e2e |
+| FR-ALERT-05 | Quản lý theo dõi số đã gửi / đã xem / an toàn / cần hỗ trợ gần thời gian thực và kết thúc cảnh báo. | M | ✅ | `GET /alerts/:id/stats`, `POST /alerts/:id/resolve` | e2e |
+| FR-ALERT-06 | Chỉ gửi tới người trong khu vực được chọn; số người nhận theo khu vực. | S | 🟡 | Hiện gửi mọi người, `recipients` = số tài khoản hoạt động | — |
+| FR-ALERT-07 | Đẩy thông báo hệ điều hành (Web Push/FCM) khi ứng dụng đóng. | C | ⬜ | — | — |
+
+### 3.10 Quản trị: dashboard và nhật ký (ADM)
+
+| Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- | --- |
+| FR-ADM-01 | Dashboard theo 7 ngày / 30 ngày / học kỳ: tổng sự cố, tỷ lệ xử lý, thời gian xử lý trung bình, điểm hài lòng, so với kỳ liền trước, sự cố theo khu vực, hàng đợi cần điều phối. | M | ✅ | `GET /stats`, `admin/dashboard-view.tsx` | e2e |
+| FR-ADM-02 | Danh sách sự cố cho quản lý: lọc theo trạng thái, ưu tiên, khu vực; xem chi tiết. | M | ✅ | `GET /incidents`, `admin/incidents` | thủ công |
+| FR-ADM-03 | Nhật ký mọi thay đổi dữ liệu (ai, lúc nào, đối tượng, thay đổi); tìm kiếm phía server; xuất CSV. | M | ✅ | `audit_logs`, `GET /audit-logs`, `admin/audit` | e2e |
+| FR-ADM-04 | Xem chuỗi domain event (outbox) của một sự cố. | S | ✅ | `GET /audit-logs/events` | e2e |
+| FR-ADM-05 | Danh mục sự cố kèm số sự cố 30 ngày; thêm/sửa danh mục và từ khoá. | S | 🟡 | Xem: `GET /categories`; sửa: chưa có | e2e |
+| FR-ADM-06 | Tỷ lệ sử dụng tài nguyên (phòng, studio). | C | ⛔ | Thuộc module đặt phòng ngoài phạm vi | — |
+
+### 3.11 Màn ngoài phạm vi (OUT)
+
+| Mã | Màn | Trạng thái |
+| --- | --- | --- |
+| FR-OUT-01 | Điểm danh QR (`/attendance`, `/attendance/session`) | ⛔ |
+| FR-OUT-02 | Sự kiện (`/events`, `/admin/events`) | ⛔ |
+| FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ⛔ |
+| FR-OUT-04 | Trợ lý AI (`/assistant`) | ⛔ |
+| FR-OUT-05 | Đồ thất lạc (`/lost-found`) | ⛔ |
+| FR-OUT-06 | Bảo trì định kỳ (`/admin/maintenance`) | ⛔ |
+
+**Không nối backend cho các màn này.** Đổi phạm vi phải hỏi chủ dự án.
+
+---
+
+## 4. Yêu cầu phi chức năng
+
+| Mã | Nhóm | Yêu cầu (đo được) | Trạng thái | Cách kiểm chứng |
+| --- | --- | --- | --- | --- |
+| NFR-01 | Độ tin cậy (RQ1) | 0 báo cáo bị mất và 0 bị trùng khi gửi lúc offline rồi online lại, với N ≥ 100 báo cáo. | 🟡 đã chạy với số nhỏ | T19 `bench/rq1` |
+| NFR-02 | Độ tin cậy | M ≥ 20 request song song cùng `Idempotency-Key` tạo đúng 1 bản ghi. | ✅ | e2e (20 song song) |
+| NFR-03 | Độ tin cậy | Thay đổi nghiệp vụ, sự kiện outbox và nhật ký nằm trong cùng một transaction; tiến trình chết sau commit thì sự kiện vẫn được phát sau khi khởi động lại. | 🟡 thiết kế + test phát lại; chưa đo kịch bản kill | T19 |
+| NFR-04 | Độ tin cậy | Relay outbox chạy nhiều instance không phát trùng (`FOR UPDATE SKIP LOCKED`). | ✅ thiết kế | T19 |
+| NFR-05 | Độ tin cậy | Mốc SLA không bị sót khi Redis mất job hoặc API tắt đúng lúc: vòng quét đối soát bắt trễ tối đa một chu kỳ (`SLA_SWEEP_MS`, mặc định 60 s). | ✅ | e2e (sweep) |
+| NFR-06 | Hiệu năng (RQ2) | Độ trễ phát sự kiện tới client p95 ≤ 1 s với 200 kết nối đồng thời trên máy chủ 2 vCPU. Mục tiêu sẽ chốt sau khi đo. | ⬜ | T15 `bench/rq2` (k6) |
+| NFR-07 | Hiệu năng | Client mất kết nối nhận bù đủ sự kiện qua `sync` (tối đa 500 sự kiện mỗi lần). | ✅ | e2e |
+| NFR-08 | Điều phối (RQ3) | So với phân công tuần tự, điều phối chấm điểm giảm thời gian xử lý trung bình và độ lệch tải trên cùng bộ dữ liệu mô phỏng. | ⬜ | T20 `bench/rq3` |
+| NFR-09 | Khả dụng offline | Các màn chính mở được khi offline (shell đã cache); điều hướng lỗi mạng rơi về `/offline`. | ✅ | `public/sw.js` |
+| NFR-10 | Bảo mật | Mật khẩu băm bcrypt; JWT ký bằng `JWT_SECRET`; CORS và Socket.IO chỉ nhận `WEB_ORIGIN`; validate mọi input bằng zod; không lộ sự cố của người khác. | ✅ | e2e |
+| NFR-11 | Bảo mật | Giới hạn tần suất đăng nhập và tạo sự cố. | ⬜ | — |
+| NFR-12 | Truy vết | Mọi thay đổi dữ liệu nghiệp vụ có dòng `audit_logs`. | ✅ | e2e |
+| NFR-13 | Khả năng truy cập | Phần tử bấm được ≥ 44 px, nút chỉ có icon có `aria-label`, `text-subtle` chỉ dùng cho icon/placeholder (tương phản ≥ 3:1). | ✅ | rà soát + `design-system.md` |
+| NFR-14 | Responsive | Không màn nào tràn ngang ở 360 / 768 / 1024 / 1440 px; Admin dưới 1024 px dùng menu ngăn kéo. | ✅ | `scripts/check-responsive.mjs` |
+| NFR-15 | Bảo trì | API: typecheck + test + build xanh; Web: typegen + tsc + eslint + build xanh ở cả chế độ demo và API; CI chạy trên mỗi push. | ✅ | `.github/workflows/ci.yml` |
+| NFR-16 | Triển khai | Chạy được bằng Docker Compose (api, web, PostgreSQL, Redis, Nginx có WebSocket) với HTTPS. | ⬜ | T21 |
+| NFR-17 | Ngôn ngữ | Toàn bộ giao diện tiếng Việt có dấu; múi giờ hiển thị Asia/Ho_Chi_Minh. | ✅ | rà soát |
+
+---
+
+## 5. Use case chính
+
+Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4. Dưới đây là đặc tả rút gọn.
+
+### UC-01 Báo sự cố bằng QR
+
+- **Tác nhân:** sinh viên / giảng viên.
+- **Tiền điều kiện:** đã đăng nhập; phòng có mã QR.
+- **Luồng chính:**
+  1. Quét QR → trang phòng.
+  2. Chọn "Báo cáo sự cố".
+  3. Nhập mô tả, chọn loại gợi ý, chụp ảnh.
+  4. Gửi. Client sinh `Idempotency-Key`.
+  5. API tạo sự cố, phân loại sơ bộ, tính hạn SLA, ghi outbox.
+  6. Màn kết quả hiện mã `SC-xxxx` và tiến trình 4 bước.
+  7. Điều phối thấy sự cố mới ngay lập tức.
+- **Luồng thay thế:**
+  - 4a. Mất mạng → vào hàng đợi IndexedDB, hiện "Đã lưu vào hàng đợi". Có mạng lại thì Service Worker hoặc trang tự gửi cùng khoá cũ.
+  - 5a. Phòng không tồn tại → 422, form báo lỗi.
+  - 5b. Gửi lại cùng khoá → 200 `duplicate: true`, không tạo thêm.
+- **Hậu điều kiện:** sự cố `NEW` có hạn SLA; SLA engine đã đặt các mốc.
+- **Yêu cầu:** FR-REP-01..06, FR-AI-01, FR-SLA-01, NFR-01, NFR-02.
+
+### UC-02 Điều phối và phân công
+
+- **Tác nhân:** quản lý.
+- **Luồng chính:**
+  1. Màn Điều phối hiện hàng đợi.
+  2. Chọn sự cố → hệ thống tính bảng điểm ứng viên.
+  3. Bấm "Phân công (đề xuất)".
+  4. API kiểm tra trạng thái cho phép phân công, khoá dòng, cập nhật, ghi outbox.
+  5. KTV thấy việc mới; người báo nhận thông báo "đã phân công".
+- **Luồng thay thế:**
+  - 4a. Sự cố đã ở trạng thái không phân công được → 409.
+  - 4b. Nhân viên không trong ca → 422.
+- **Yêu cầu:** FR-DIS-01..03, FR-CHAT-02, FR-CHAT-03.
+
+### UC-03 Xử lý sự cố (KTV)
+
+- **Tác nhân:** kỹ thuật viên.
+- **Luồng chính:**
+  1. Mở "Việc của tôi".
+  2. Bấm "Nhận việc" (`ACCEPTED`, gửi kèm `version`).
+  3. Tới phòng, quét QR xác nhận có mặt (`IN_PROGRESS`).
+  4. Xử lý.
+  5. Báo kết quả (`AWAITING_CONFIRMATION`).
+  6. Người báo xác nhận (`RESOLVED`) và chấm sao.
+- **Luồng thay thế:**
+  - 4a. Chờ linh kiện → `ON_HOLD`, SLA dừng; tiếp tục → `IN_PROGRESS`, hạn lùi tương ứng.
+  - 2a. Người khác vừa cập nhật → 409, giao diện tải lại trạng thái thật.
+  - 6a. Người báo chưa hài lòng → trả về `IN_PROGRESS`.
+- **Yêu cầu:** FR-LIFE-01..08, FR-SLA-04.
+
+### UC-04 SLA quá hạn và chuyển cấp
+
+- **Tác nhân:** SLA engine.
+- **Luồng chính:**
+  1. Job BullMQ đến hạn (hoặc vòng quét tìm thấy).
+  2. Khoá dòng, kiểm tra lại bước đến hạn.
+  3. Ghi `OVERDUE` / bậc chuyển cấp, lịch sử, tin hệ thống, outbox, nhật ký.
+  4. KTV và điều phối nhận thông báo; màn hình đổi sang "Quá hạn".
+- **Yêu cầu:** FR-SLA-02..05, NFR-05.
+
+### UC-05 Phát cảnh báo khẩn
+
+- **Tác nhân:** quản lý; người nhận là mọi người dùng.
+- **Luồng chính:**
+  1. Chọn loại "Khẩn cấp", khu vực, mức độ, nội dung.
+  2. Bấm "Tôi xác nhận & phát cảnh báo".
+  3. API lưu cảnh báo với người xác nhận, ghi outbox `broadcast`.
+  4. Mọi người dùng thấy banner đỏ ngay; mở màn cảnh báo → "đã xem".
+  5. Người nhận bấm "Tôi đã an toàn" hoặc "Tôi cần hỗ trợ".
+  6. Quản lý theo dõi số liệu.
+  7. Kết thúc cảnh báo.
+- **Luồng thay thế:** 2a. Thiếu xác nhận → 400.
+- **Yêu cầu:** FR-ALERT-01..05, C-07.
+
+---
+
+## 6. Yêu cầu giao diện ngoài
+
+- **Người dùng:** 34 route (bảng ở `system-design.md` §9). Thiết kế chuẩn trong canvas; quy tắc ở `design-system.md`.
+- **Phần mềm:**
+  - REST JSON qua HTTPS.
+  - Socket.IO, bắt tay bằng JWT, sự kiện `event`, lệnh `sync`.
+  - PostgreSQL 16; Redis 7.
+  - Nhà cung cấp LLM (T14, chưa chọn).
+- **Phần cứng:** camera điện thoại để quét QR (có phương án chọn ảnh).
+
+---
+
+## 7. Ma trận truy vết rút gọn
+
+| Câu hỏi nghiên cứu | Yêu cầu | Bằng chứng khi bảo vệ |
+| --- | --- | --- |
+| RQ1 | FR-REP-02, FR-REP-03, FR-LIFE-03, FR-LIFE-04, FR-SLA-05, NFR-01..05 | `api.e2e.test.ts`, `scripts/e2e-realtime.mjs`, `bench/rq1` (T19) |
+| RQ2 | FR-CHAT-02, FR-ALERT-03, NFR-06, NFR-07 | `scripts/e2e-*.mjs` (độ trễ đơn lẻ), `bench/rq2` (T15) |
+| RQ3 | FR-DIS-01..04, NFR-08 | `domain.test.ts`, `bench/rq3` (T20) |
+
+## 8. Việc mở theo yêu cầu (cho agent)
+
+| Yêu cầu | Task | Ghi chú |
+| --- | --- | --- |
+| FR-AI-01, 02, 04, 05 | T14 | Hỏi chủ dự án nhà cung cấp LLM + API key trước |
+| FR-ROOM-04, 05 | T18 | |
+| NFR-01, NFR-03 | T19 | |
+| NFR-06 | T15 | |
+| NFR-08 | T20 | Không đổi trọng số |
+| NFR-16 | T21 | Hỏi chủ dự án nơi triển khai |
+| FR-REP-07, FR-LIFE-07, FR-LIFE-08, FR-ALERT-06, FR-SLA-07, NFR-11 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |

@@ -2,6 +2,7 @@
 
 > Tài liệu cho agent nhận phần việc còn lại (Claude Code hoặc agent khác).
 > Viết ngày 05/12/2026, tại commit `ad27c33` trên `main`. Đọc cùng `AGENTS.md` (luật chung, bắt buộc) và mục mới nhất của `HANDOFF.md`.
+> Yêu cầu chi tiết (mã FR/NFR, tiêu chí, trạng thái): `docs/srs.md` §8 liệt kê yêu cầu còn mở theo task. Kiến trúc và hướng dẫn mở rộng: `docs/system-design.md` §14.
 
 ## 1. Dự án đang ở đâu
 

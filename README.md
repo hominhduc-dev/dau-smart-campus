@@ -15,6 +15,15 @@
 
 ---
 
+## Tài liệu
+
+| Tài liệu | Nội dung |
+| --- | --- |
+| [`docs/srs.md`](docs/srs.md) | Đặc tả yêu cầu: FR/NFR có mã, use case, trạng thái hiện thực, truy vết RQ1–RQ3 |
+| [`docs/system-design.md`](docs/system-design.md) | Phân tích thiết kế: kiến trúc, sơ đồ tuần tự, máy trạng thái, ERD, API, sự kiện realtime, điều phối, SLA |
+| [`docs/design-system.md`](docs/design-system.md) | Hệ thống thiết kế giao diện, responsive |
+| [`apps/api/README.md`](apps/api/README.md) | Chạy API, endpoint, độ tin cậy |
+
 ## Giới thiệu
 
 Ở trường đại học, hư hỏng cơ sở vật chất (máy chiếu, điện, nước, điều hoà…) thường được báo qua lời nói hoặc tin nhắn cá nhân: dễ thất lạc, không theo dõi được tiến độ, phân công theo cảm tính và thông báo không đến đúng người.
