@@ -23,6 +23,7 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 | T13 | Nối web với API: đăng nhập thật, TanStack Query, Socket.IO + sync, bỏ /api/incidents giả lập | xong | claude | claude/feat/web-api | apps/web/src/lib/**, apps/web/src/app/** | Giữ hợp đồng D10 |
 | T14 | AI phân loại bằng LLM có timeout, rơi về luật dự phòng | chờ | | | apps/api/src/ai/** | Ghi ai_source vào DB |
 | T16 | Nối Quản trị + thông báo với API: alerts/cảnh báo khẩn, stats, audit, SLA, users | xong | claude | claude/feat/admin-api | apps/api/src/{alerts,admin}/**, apps/web/src/app/admin/**, apps/web/src/app/{notifications,emergency}/** | Bảo trì/đặt phòng/sự kiện vẫn là trình diễn (D07) |
+| T17 | Responsive mọi màn (mobile giãn theo --app-w, Admin menu ngăn kéo < 1024 px) | xong | claude | claude/feat/responsive | apps/web/src/components/{mobile,admin}/**, globals.css | scripts/check-responsive.mjs |
 | T15 | Thí nghiệm RQ2: k6 đo độ trễ phát cảnh báo / sự kiện qua Socket.IO | chờ | | | bench/** | |
 
 Thêm task mới: tăng ID, trạng thái `chờ`, ghi rõ phạm vi file để agent khác tránh.

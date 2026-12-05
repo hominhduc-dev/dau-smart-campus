@@ -63,7 +63,8 @@
     "tabbar": { "$type": "dimension", "$value": "80px" },
     "fab-qr": { "$type": "dimension", "$value": "60px" },
     "mobile-max": { "$type": "dimension", "$value": "430px" },
-    "admin-sidebar": { "$type": "dimension", "$value": "220px" }
+    "mobile-max-tablet": { "$type": "dimension", "$value": "640px", "$description": "--app-w từ 768 px trở lên" },
+    "admin-sidebar": { "$type": "dimension", "$value": "260px", "$description": "Hiện từ 1024 px; nhỏ hơn dùng thanh trên + menu ngăn kéo" }
   },
   "space": {
     "1": { "$type": "dimension", "$value": "4px" },

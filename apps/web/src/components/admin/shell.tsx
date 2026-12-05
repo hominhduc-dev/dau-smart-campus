@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { EnsureRole } from "@/components/ensure-role";
+import { AdminTopBar } from "./top-bar";
 
 export type AdminSection =
   | "dashboard"
@@ -16,7 +17,7 @@ export type AdminSection =
   | "events";
 
 /** Thứ tự và nhãn theo AdminNav.dc.html */
-const NAV: { key: AdminSection; label: string; href: string; badge?: string }[] = [
+export const NAV: { key: AdminSection; label: string; href: string; badge?: string }[] = [
   { key: "dashboard", label: "Tổng quan vận hành", href: "/admin" },
   { key: "incidents", label: "Quản lý sự cố", href: "/admin/incidents", badge: "7" },
   { key: "dispatch", label: "Điều phối nhân viên", href: "/admin/dispatch", badge: "3" },
@@ -30,7 +31,11 @@ const NAV: { key: AdminSection; label: string; href: string; badge?: string }[] 
   { key: "audit", label: "Nhật ký hệ thống", href: "/admin/audit" },
 ];
 
-/** Khung Web Admin: menu trái, nội dung phải; trên điện thoại menu xếp lên trên */
+/**
+ * Khung Web Admin.
+ * ≥ 1024 px: menu trái cố định, nội dung phải (đúng thiết kế desktop).
+ * < 1024 px: thanh trên cùng + nút mở menu dạng ngăn kéo, nội dung chiếm toàn bộ chiều ngang.
+ */
 export function AdminShell({
   active,
   title,
@@ -45,9 +50,10 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-wrap bg-canvas">
+    <div className="min-h-dvh bg-canvas lg:flex">
       <EnsureRole role="MANAGER" />
-      <nav aria-label="Quản trị" className="flex max-w-full flex-[1_1_220px] flex-col gap-1 bg-ink px-4 py-6 lg:sticky lg:top-0 lg:h-dvh lg:max-w-[260px]">
+      <AdminTopBar active={active} />
+      <nav aria-label="Quản trị" className="sticky top-0 hidden h-dvh w-[260px] shrink-0 flex-col gap-1 overflow-y-auto bg-ink px-4 py-6 lg:flex">
         <Link href="/admin" className="flex items-center gap-2.5 px-2 pb-6">
           <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -59,7 +65,8 @@ export function AdminShell({
           </span>
         </Link>
         {NAV.map((n) => navLink(n, active))}
-        <div className="mt-auto flex items-center gap-2.5 border-t border-white/10 px-2 pt-4">
+        <div className="min-h-4 flex-1" />
+        <div className="flex items-center gap-2.5 border-t border-white/10 px-2 pt-4">
           <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#334155] text-xs font-semibold text-white">QL</span>
           <span className="text-[13px] text-white">
             Phòng Quản trị
@@ -67,10 +74,10 @@ export function AdminShell({
           </span>
         </div>
       </nav>
-      <main className="flex min-w-0 max-w-[1240px] flex-[999_1_560px] flex-col gap-[18px] px-5 py-7 md:px-8">
+      <main className="flex min-w-0 max-w-[1240px] flex-1 flex-col gap-[18px] px-4 py-5 sm:px-5 md:px-8 md:py-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-[26px] font-bold tracking-tight">{title}</h1>
+          <div className="min-w-0">
+            <h1 className="text-[22px] font-bold tracking-tight md:text-[26px]">{title}</h1>
             {subtitle && <p className="mt-1 text-[13px] text-muted">{subtitle}</p>}
           </div>
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -105,14 +112,15 @@ export function Kpi({ label, value, hint, hintClass }: { label: string; value: s
   );
 }
 
-function navLink(n: (typeof NAV)[number], active: AdminSection) {
+export function navLink(n: (typeof NAV)[number], active: AdminSection, onClick?: () => void) {
   return (
           <Link
             key={n.key}
             href={n.href}
             aria-current={n.key === active ? "page" : undefined}
+            onClick={onClick}
             className={cn(
-              "flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm",
+              "flex min-h-[42px] shrink-0 items-center gap-2.5 rounded-[10px] px-3 text-sm",
               n.key === active ? "bg-white/[.12] font-semibold text-white" : "text-[#c9d1de] hover:bg-white/[.06]",
             )}
           >

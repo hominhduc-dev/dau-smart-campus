@@ -15,7 +15,7 @@ export function EmergencyView() {
 
   return (
     <div className="min-h-dvh bg-[#991b1b]">
-      <main className="mx-auto flex min-h-dvh max-w-[430px] flex-col px-5 pb-7 pt-5 text-white">
+      <main className="mx-auto flex min-h-dvh max-w-(--app-w) flex-col px-5 pb-7 pt-5 text-white">
         <div className="flex items-center justify-between">
           <Link href="/notifications" aria-label="Thu nhỏ" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/15">
             <ChevronDown className="h-5 w-5" />

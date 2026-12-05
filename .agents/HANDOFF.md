@@ -15,6 +15,16 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-05 22:40 · claude · T17
+
+**Đã làm:** responsive cho toàn bộ 34 route. Khung mobile theo `--app-w`; Admin có `AdminTopBar` (menu ngăn kéo, Esc/chạm nền để đóng) dưới 1024 px; hàng SLA xuống dòng trên điện thoại. Thêm `scripts/check-responsive.mjs`, mục Responsive trong `docs/design-system.md`.
+
+**Kiểm tra:** typegen, tsc, eslint, build. Đo 34 route × 4 khổ (360/768/1024/1440): không màn nào tràn ngang; chụp ảnh đối chiếu từng khổ; thử menu ngăn kéo bằng Playwright.
+
+**Tiếp theo:** T14 AI LLM (chờ anh Đức chọn nhà cung cấp + API key).
+
+---
+
 ## 2026-12-05 22:10 · claude · T16
 
 **Đã làm:**

@@ -174,7 +174,7 @@ export function IncidentsView() {
       {!isTech && (
         <Link
           href="/scan"
-          className="fixed bottom-7 right-[max(20px,calc(50vw-195px))] flex h-[52px] items-center gap-2 rounded-2xl bg-accent px-[18px] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(194,65,12,.3)]"
+          className="fixed bottom-7 right-[max(20px,calc(50vw-var(--app-w)/2+20px))] flex h-[52px] items-center gap-2 rounded-2xl bg-accent px-[18px] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(194,65,12,.3)]"
         >
           <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden /> Tạo yêu cầu
         </Link>

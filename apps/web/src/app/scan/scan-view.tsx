@@ -77,7 +77,7 @@ export function ScanView() {
 
   return (
     <div className="min-h-dvh bg-[#0b1220]">
-      <div className="relative mx-auto flex min-h-dvh max-w-[430px] flex-col bg-[#0b1220] text-white">
+      <div className="relative mx-auto flex min-h-dvh max-w-(--app-w) flex-col bg-[#0b1220] text-white">
         <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,.025)_0_1px,transparent_1px_32px),repeating-linear-gradient(90deg,rgba(255,255,255,.025)_0_1px,transparent_1px_32px)]" />
         <div className="relative flex items-center justify-between p-4">
           <Link href="/home" aria-label="Đóng" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/10">

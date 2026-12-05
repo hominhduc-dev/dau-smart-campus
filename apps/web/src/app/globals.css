@@ -38,6 +38,16 @@
   --radius-control: 12px;
 }
 
+/* Bề rộng khung ứng dụng mobile (SV/GV/KTV): đúng thiết kế ở điện thoại, giãn ra trên máy tính bảng/desktop */
+:root {
+  --app-w: 430px;
+}
+@media (min-width: 768px) {
+  :root {
+    --app-w: 640px;
+  }
+}
+
 html,
 body {
   background: var(--color-canvas);

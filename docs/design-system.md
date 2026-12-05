@@ -161,7 +161,7 @@ Trạng thái dùng badge **tròn**, ưu tiên dùng badge **góc vuông 6 px** 
 
 | Mẫu | Cấu trúc |
 | --- | --- |
-| Mobile chuẩn | `MobileShell` (tối đa 430 px) → `PageHeader` (nút quay lại 44 px) → nội dung → thanh hành động dính đáy |
+| Mobile chuẩn | `MobileShell` (rộng tối đa `--app-w`: 430 px trên điện thoại, 640 px từ 768 px trở lên) → `PageHeader` (nút quay lại 44 px) → nội dung → thanh hành động dính đáy |
 | Màn sau khi quét QR | Header tối `ink` với mã phòng cỡ Display → card nổi chứa nút “Báo sự cố” |
 | Form báo cáo | Vị trí tự điền (nền `brand-soft`) → cảnh báo trùng (nền tím) → ảnh → loại → tiêu đề/mô tả → đánh giá sơ bộ → nút gửi đáy |
 | Kết quả hành động | Icon tròn 64 px (xanh lá thành công, cam khi vào hàng đợi) → tiêu đề → 1 câu giải thích → 2 nút |
@@ -186,3 +186,15 @@ Trạng thái dùng badge **tròn**, ưu tiên dùng badge **góc vuông 6 px** 
 - Đặt hai nút chính cùng cấp ở đáy màn hình.
 - Viết số liệu không có đơn vị (“3,2” → “3,2 giờ”).
 - Dùng dấu chấm thập phân kiểu Anh trong giao diện tiếng Việt (dùng “0,86”, không dùng “0.86”).
+
+## Responsive
+
+| Khổ | Màn SV/GV/KTV | Web Admin |
+| --- | --- | --- |
+| < 768 px | Đúng thiết kế điện thoại, khung 430 px | Thanh trên cùng + menu ngăn kéo (Esc hoặc chạm nền để đóng), bảng cuộn ngang |
+| 768–1023 px | Khung giãn tới 640 px, căn giữa | Như trên, nội dung chia cột theo `flex-wrap` |
+| ≥ 1024 px | Khung 640 px, căn giữa | Menu trái cố định 260 px (đúng thiết kế desktop) |
+
+- Không dùng bề rộng cố định cho khung mobile – dùng `max-w-(--app-w)`; phần tử `fixed` (tab bar, FAB) căn theo `--app-w`.
+- Bảng Admin luôn bọc trong `Table` (có `overflow-x-auto`). Hàng nhiều thành phần dùng `flex-wrap` để xuống dòng trên điện thoại.
+- Kiểm tra: `scripts/check-responsive.mjs` đo tràn ngang mọi route ở 360/768/1024/1440 px.

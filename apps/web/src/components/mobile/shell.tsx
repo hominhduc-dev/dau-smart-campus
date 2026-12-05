@@ -5,7 +5,7 @@ import { ChevronLeft, Home, ListChecks, MessageCircle, Bell, QrCode, User, WifiO
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
 
-/** Khung mobile: căn giữa tối đa 430px để xem tốt cả trên desktop */
+/** Khung mobile: căn giữa, rộng tối đa --app-w (430 px trên điện thoại, 640 px từ máy tính bảng trở lên) */
 export function MobileShell({
   children,
   className,
@@ -20,7 +20,7 @@ export function MobileShell({
 }) {
   return (
     <div className="min-h-dvh bg-[#e9edf2]">
-      <div className={cn("relative mx-auto flex min-h-dvh max-w-[430px] flex-col bg-canvas", nav && "pb-24", className)}>
+      <div className={cn("relative mx-auto flex min-h-dvh max-w-(--app-w) flex-col bg-canvas", nav && "pb-24", className)}>
         {banner && <ConnectionBanner />}
         {children}
         {nav}
@@ -78,7 +78,7 @@ export function TabBar({ active }: { active?: "home" | "chat" | "notif" | "me" }
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed bottom-0 left-1/2 z-30 flex h-20 w-full max-w-[430px] -translate-x-1/2 items-start justify-around border-t border-line bg-white pt-2"
+      className="fixed bottom-0 left-1/2 z-30 flex h-20 w-full max-w-(--app-w) -translate-x-1/2 items-start justify-around border-t border-line bg-white pt-2"
     >
       {item("home", "/home", "Trang chủ", Home)}
       {item("chat", "/messages", "Chat", MessageCircle, 3)}
@@ -100,7 +100,7 @@ export function TechNav({ active }: { active: "tasks" | "chat" }) {
   return (
     <nav
       aria-label="Điều hướng kỹ thuật viên"
-      className="fixed bottom-0 left-1/2 z-30 flex h-20 w-full max-w-[430px] -translate-x-1/2 items-start justify-around border-t border-line bg-white pt-2"
+      className="fixed bottom-0 left-1/2 z-30 flex h-20 w-full max-w-(--app-w) -translate-x-1/2 items-start justify-around border-t border-line bg-white pt-2"
     >
       <Link href="/tech" className={cn("flex min-w-[64px] flex-col items-center gap-1 py-1.5 text-[11px]", active === "tasks" ? "font-semibold text-success" : "text-muted")}>
         <ListChecks className="h-[22px] w-[22px]" strokeWidth={1.8} />

@@ -87,9 +87,11 @@ export function SlaView() {
         <Panel title="Thời hạn xử lý theo mức ưu tiên" className="flex-[1_1_380px]">
           <div className="flex flex-col">
             {ORDER.map(({ p, ex }) => (
-              <div key={p} className="flex items-center gap-3 border-b border-[#eef1f4] py-3 first:pt-0">
+              <div key={p} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[#eef1f4] py-3 first:pt-0">
                 <PriorityBadge p={p} className="w-[92px] justify-center" />
-                <span className="flex-1 text-[12.5px] text-muted">{ex}</span>
+                {/* Điện thoại: mô tả xuống dòng dưới, nút +/- ở cùng dòng với mức ưu tiên */}
+                <span className="order-last basis-full text-[12.5px] text-muted sm:order-none sm:basis-0 sm:flex-1">{ex}</span>
+                <span className="flex-1 sm:hidden" />
                 <button
                   type="button"
                   aria-label={`Giảm thời hạn ${PRIORITY[p].label}`}

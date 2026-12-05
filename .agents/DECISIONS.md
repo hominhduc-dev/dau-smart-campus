@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D17 · 2026-12-05 · Responsive: khung mobile 430 → 640 px, Admin dùng menu ngăn kéo dưới 1024 px · claude
+**Bối cảnh:** chủ dự án cần mọi màn dùng tốt trên mọi khổ; thiết kế chỉ có khổ điện thoại và desktop Admin.
+**Quyết định:** biến `--app-w` (430 px, từ 768 px là 640 px) cho mọi khung mobile và phần tử fixed. Admin < 1024 px: thanh trên + menu ngăn kéo thay cho menu trái xếp chồng. Giữ nguyên thiết kế ở khổ điện thoại và desktop Admin.
+**Hệ quả:** token mới `size.mobile-max-tablet`; `admin-sidebar` ghi đúng 260 px.
+
 ## D16 · 2026-12-05 · Thông báo/cảnh báo khẩn qua outbox với cờ broadcast · claude
 **Bối cảnh:** thông báo khu vực và cảnh báo khẩn phải đến mọi người dùng, không gắn với một sự cố; cảnh báo khẩn cần người có thẩm quyền xác nhận.
 **Quyết định:** bảng `alerts` + `alert_acks` (migration 0003). Sự kiện outbox mang `broadcast: true` → `audienceOf` phát cho mọi vai trò, `sync` trả cả sự kiện broadcast. `POST /alerts` kiểu `EMERGENCY` bắt buộc `confirm: true` (người phát là người xác nhận). Ack "đã xem" không ghi đè "an toàn"/"cần hỗ trợ".
