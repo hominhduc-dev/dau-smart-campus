@@ -21,7 +21,7 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 
 | T12 | SLA engine: BullMQ delayed job 75% / quá hạn / +2h, đặt OVERDUE, chuyển cấp | xong | claude | claude/feat/sla-engine | apps/api/src/sla/** | Redis đã có trong docker-compose |
 | T13 | Nối web với API: đăng nhập thật, TanStack Query, Socket.IO + sync, bỏ /api/incidents giả lập | xong | claude | claude/feat/web-api | apps/web/src/lib/**, apps/web/src/app/** | Giữ hợp đồng D10 |
-| T14 | AI phân loại bằng LLM có timeout, rơi về luật dự phòng | chờ | | | apps/api/src/ai/**, apps/web/src/app/admin/{dashboard-view.tsx,alerts/**} | **Hỏi anh Đức nhà cung cấp + API key trước**; xem NEXT-PHASES.md giai đoạn A |
+| T14 | AI phân loại bằng LLM có timeout, rơi về luật dự phòng | đang làm | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/ai/**, apps/web/src/app/admin/{dashboard-view.tsx,alerts/**} | **Hỏi anh Đức nhà cung cấp + API key trước**; xem NEXT-PHASES.md giai đoạn A |
 | T16 | Nối Quản trị + thông báo với API: alerts/cảnh báo khẩn, stats, audit, SLA, users | xong | claude | claude/feat/admin-api | apps/api/src/{alerts,admin}/**, apps/web/src/app/admin/**, apps/web/src/app/{notifications,emergency}/** | Bảo trì/đặt phòng/sự kiện vẫn là trình diễn (D07) |
 | T17 | Responsive mọi màn (mobile giãn theo --app-w, Admin menu ngăn kéo < 1024 px) | xong | claude | claude/feat/responsive | apps/web/src/components/{mobile,admin}/**, globals.css | scripts/check-responsive.mjs |
 | T15 | Thí nghiệm RQ2: k6 đo độ trễ phát cảnh báo / sự kiện qua Socket.IO | chờ | | | bench/rq2/** | p50/p95/p99 ở 50/200/500 client |
