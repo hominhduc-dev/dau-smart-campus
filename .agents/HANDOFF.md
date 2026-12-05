@@ -15,6 +15,21 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-05 23:03 · claude · T23 (FR-AI-04)
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, đã merge `main` 134ad26)
+- API: `POST /incidents/:id/classification/confirm` và `PATCH /incidents/:id/classification` (QL). So khớp `expected` thay vì `version` (D19). Sửa tay: nguồn `MANUAL`, hạn SLA dời theo mức (`domain/sla.ts#reprioritize`), hạn mới đã qua → `409 SLA_DEADLINE_PAST` cho tới khi đồng ý; hạ mức khi OVERDUE → quay về trạng thái trước (`domain/lifecycle.ts#overdueRevertTarget`). Sự kiện `incident.classification_confirmed`, `incident.reclassified`; audit `incident.classification_confirm`, `incident.reclassify`. Job AI không ghi đè phân loại đã duyệt. Migration 0004.
+- Web: `admin/incidents/classification-box.tsx` (Chấp nhận / Sửa phân loại, form RHF + Zod, cảnh báo hạn quá khứ → "Vẫn lưu", gợi ý phân công lại khi đổi danh mục), action store `confirmClassification` / `reclassify` (chế độ demo áp cùng luật), thông báo cho KTV/người báo khi đổi mức. Phụ đề `/admin/incidents` đúng theo chế độ + "Đang tải sự cố…". Nhãn nhật ký cho `ai.classify` và hai hành động mới.
+- Docs: `srs.md` FR-AI-01/02/04/05 → ✅; `system-design.md` §7, §8, §8.1–8.3, §9.2, §9.3; README API; D19; T23.
+
+**Kiểm tra:** API typecheck + 73 test (13 mới) + build; migration 0004 chạy trên DB sạch và DB dev. Web typegen, tsc, eslint, build cả hai chế độ. `e2e-admin.mjs` (thêm bước chấp nhận SC-0127, sửa SC-0122 có cảnh báo hạn quá khứ, thấy dòng nhật ký), `e2e-realtime.mjs`, `check-responsive.mjs` qua; thử tay chế độ giả lập.
+
+**Dở dang:** không.
+
+**Tiếp theo:** anh Đức xem lại T14 + T23 rồi merge nhánh vào `main`; sau đó T18.
+
+---
+
 ## 2026-12-05 23:00 · claude · tài liệu SRS + thiết kế hệ thống
 
 **Đã làm:**

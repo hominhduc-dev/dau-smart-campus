@@ -17,7 +17,7 @@ Không có Supabase: `docker compose up -d` ở gốc repo (PostgreSQL 16 + Redi
 | --- | --- |
 | `pnpm db:generate` | Sinh migration SQL sau khi sửa `src/db/schema.ts` |
 | `pnpm db:studio` | Xem dữ liệu bằng Drizzle Studio |
-| `pnpm test` | 60 bài test: domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
+| `pnpm test` | 73 bài test: domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
 | `pnpm typecheck` / `pnpm build` | Kiểm tra kiểu / build ra `dist/` |
 
 ## Tài khoản demo
@@ -55,6 +55,8 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | GET | `/audit-logs?q=&limit=` · `/audit-logs/events?aggregateId=` | quản lý | Nhật ký hệ thống · chuỗi domain event của một sự cố |
 | GET/PUT | `/sla-policies` | quản lý | Thời hạn theo mức ưu tiên (phút), áp dụng cho sự cố mới, ghi audit |
 | GET | `/categories` · `/users` | quản lý | Danh mục kèm số sự cố 30 ngày · tài khoản (không có mật khẩu) |
+| POST | `/incidents/:id/classification/confirm` | quản lý | `{ expected: { category, priority, aiSource } }` – chấp nhận phân loại; phân loại khác `expected` → `409 CLASSIFICATION_CHANGED`; đã duyệt → 200, không ghi thêm |
+| PATCH | `/incidents/:id/classification` | quản lý | `{ category, priority, expected, acknowledgePastDeadline? }` – sửa tay, nguồn `MANUAL`, hạn SLA dời theo mức; hạn mới đã qua → `409 SLA_DEADLINE_PAST`; trả `reassignSuggested` |
 | GET | `/ai/insights` | quản lý | Đề xuất tối ưu từ thống kê (thiết bị hỏng lặp lại, danh mục hay trễ SLA, khu vực nhiều sự cố) + phân tích báo cáo khẩn mới nhất |
 | GET | `/health` | công khai | Kết nối DB + số sự kiện outbox chờ phát + chế độ SLA (`bullmq` / `sweep`) + AI (`provider`, `mode`: `bullmq` / `inline` / `off`) |
 
@@ -68,7 +70,7 @@ socket.on("connect", async () => {
 });
 ```
 
-Sự kiện: `alert.sent`, `alert.emergency`, `alert.resolved` (phát cho mọi người – cờ `broadcast`), `alert.ack`, `sla.policy_updated` (chỉ quản lý), `incident.created`, `incident.assigned`, `incident.status_changed`, `incident.sla_warning`, `incident.escalated`, `incident.classified`, `incident.rated`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
+Sự kiện: `alert.sent`, `alert.emergency`, `alert.resolved` (phát cho mọi người – cờ `broadcast`), `alert.ack`, `sla.policy_updated` (chỉ quản lý), `incident.created`, `incident.assigned`, `incident.status_changed`, `incident.sla_warning`, `incident.escalated`, `incident.classified`, `incident.classification_confirmed`, `incident.reclassified`, `incident.rated`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
 
 ## Độ tin cậy (RQ1)
 

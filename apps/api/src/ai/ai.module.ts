@@ -5,13 +5,13 @@ import { and, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { Roles } from "../auth/auth.js";
 import { AREA } from "../admin/admin.module.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { auditLogs, categories, equipment, incidents, messages, outboxEvents, rooms, slaPolicies, type CategoryCode, type Priority } from "../db/schema.js";
+import { auditLogs, categories, equipment, incidents, messages, outboxEvents, rooms, slaPolicies, type CategoryCode } from "../db/schema.js";
 import { OutboxRelay, RealtimeModule } from "../realtime/realtime.module.js";
+import { PRIORITY_VI } from "../domain/labels.js";
 import { classify, DEFAULT_TIMEOUT_MS, type AiResult, type RoomInfo } from "./classify.js";
 import { GeminiClient, type LlmClient } from "./gemini.js";
 
 const ACTOR = "AI phân loại";
-const PRIORITY_VI: Record<Priority, string> = { EMERGENCY: "Khẩn cấp", HIGH: "Cao", MEDIUM: "Trung bình", LOW: "Thấp" };
 
 /** Dựng client từ biến môi trường. AI_PROVIDER trống → null: hệ thống chỉ dùng luật dự phòng */
 function clientFromEnv(log: Logger): LlmClient | null {
@@ -79,7 +79,8 @@ export class AiService {
       .innerJoin(rooms, eq(rooms.code, incidents.roomCode))
       .where(eq(incidents.id, id))
       .limit(1);
-    if (!row || row.inc.status !== "NEW" || row.inc.aiSource === "LLM") return "skipped";
+    // Đã có kết quả LLM hoặc quản lý đã duyệt (FR-AI-04) → không phân loại lại
+    if (!row || row.inc.status !== "NEW" || row.inc.aiSource !== "RULE_FALLBACK" || row.inc.classificationReviewedAt) return "skipped";
     const { inc, room } = row;
     const cats = await this.db.select().from(categories);
     const r = await this.classifier.classify(`${inc.title}\n${inc.description}`, room, cats);
@@ -94,8 +95,9 @@ export class AiService {
         return "fallback";
       }
       const [cur] = await tx.select().from(incidents).where(eq(incidents.id, id)).limit(1).for("update");
-      if (!cur || cur.status !== "NEW" || cur.version !== inc.version) {
-        await audit({ ...meta, applied: false, error: "Sự cố đã thay đổi trong lúc AI phân tích", suggested: { category: r.category, priority: r.priority } });
+      if (!cur || cur.status !== "NEW" || cur.version !== inc.version || cur.classificationReviewedAt) {
+        const reason = cur?.classificationReviewedAt ? "Quản lý đã duyệt phân loại trong lúc AI phân tích" : "Sự cố đã thay đổi trong lúc AI phân tích";
+        await audit({ ...meta, applied: false, error: reason, suggested: { category: r.category, priority: r.priority } });
         return "stale";
       }
 

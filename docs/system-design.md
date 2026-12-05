@@ -322,6 +322,7 @@ Nguồn: `apps/api/src/domain/sla.ts` (hàm thuần) và `apps/api/src/sla/sla.m
   Không có `REDIS_URL` thì chỉ chạy lớp 2. `/health` báo chế độ (`bullmq` hoặc `sweep`).
 - **Idempotent:** `SlaService.run(id)` khoá dòng rồi gọi `dueStep` để xác định lại bước đến hạn. Job lặp, job của hạn cũ hay job chạy trễ đều không gây tác dụng phụ.
 - Thời hạn theo mức ưu tiên đọc từ `sla_policies` lúc tạo sự cố. Sửa qua `PUT /sla-policies` chỉ ảnh hưởng sự cố mới.
+- **Đổi mức ưu tiên** (AI áp kết quả hoặc QL sửa tay – FR-AI-04, `reprioritize`): `deadline += phút(mức mới) − phút(mức cũ)`, giữ phần đã cộng khi tạm hoãn. Hạn lùi xa hơn và mốc 75% mới còn ở tương lai → xoá `sla_warned_at`. Hạn mới đã qua khi đồng hồ đang chạy → 409 `SLA_DEADLINE_PAST`, QL đồng ý thì lưu và SLA engine đặt `OVERDUE` ngay. Đang `OVERDUE` mà hạn mới còn ở tương lai → quay về trạng thái trước khi quá hạn (`overdueRevertTarget`), `escalation_level = 0`.
 
 ## 8. Dữ liệu
 
@@ -333,6 +334,7 @@ Nguồn chuẩn: `apps/api/src/db/schema.ts`. Migration ở `apps/api/drizzle/`:
 | 0001_ai_hint_duplicates | Thêm `ai_hint`, `duplicates` |
 | 0002_sla_engine | Thêm cột cho SLA engine |
 | 0003_alerts | Thêm `alerts`, `alert_acks` |
+| 0004_classification_review | `ai_source` thêm `MANUAL`; thêm `classification_reviewed_at`, `classification_reviewed_by` |
 
 ### 8.1 ERD
 
@@ -416,6 +418,8 @@ erDiagram
     float ai_confidence
     text ai_note
     text ai_hint
+    timestamptz classification_reviewed_at
+    text classification_reviewed_by
     int duplicates
     int photos
     timestamptz sla_deadline
@@ -504,7 +508,7 @@ erDiagram
 | `incident_status` | NEW, ASSIGNED, ACCEPTED, IN_PROGRESS, ON_HOLD, AWAITING_CONFIRMATION, RESOLVED, OVERDUE |
 | `category_code` | ELECTRIC, WATER, AV, HVAC, IT, SAFETY, FACILITY |
 | `equipment_status` | OK, BROKEN, MAINTENANCE |
-| `ai_source` | LLM, RULE_FALLBACK |
+| `ai_source` | LLM, RULE_FALLBACK, MANUAL (quản lý sửa tay) |
 | `message_kind` | USER, SYSTEM, SUGGESTION |
 | `alert_kind` | CAMPUS, FACULTY, CLASS, AREA, PERSONAL, EMERGENCY |
 | `alert_level` | CRITICAL, WARNING, INFO |
@@ -518,7 +522,8 @@ erDiagram
 | `incidents.version` | Tăng mỗi lần đổi trạng thái hoặc phân công; khoá lạc quan |
 | `incidents.sla_deadline` | Hạn xử lý; với sự cố đã xong thì bằng `resolved_at` (dữ liệu seed) |
 | `incidents.escalation_level` | 0 chưa, 1 quá hạn → trưởng tổ, 2 quá 2 giờ → Phòng Quản trị |
-| `incidents.ai_*` | Kết quả phân loại; `ai_note` rỗng nghĩa là giao diện không hiện hộp AI |
+| `incidents.ai_*` | Kết quả phân loại; `ai_note` rỗng nghĩa là giao diện không hiện hộp AI. `ai_source = MANUAL` khi quản lý sửa tay (`ai_confidence = 1`) |
+| `incidents.classification_reviewed_*` | Quản lý đã chấp nhận hoặc sửa phân loại (thời điểm, tên người duyệt); khác rỗng thì job AI không ghi đè |
 | `incident_status_events.actor_label` | Tên hiển thị, kể cả tác nhân hệ thống ("SLA engine", "Hệ thống điều phối") |
 | `idempotency_keys.scope` | `incident.create` / `alert.create`; khoá dùng lại cho scope hoặc người khác → 409 |
 | `outbox_events.payload.broadcast` | `true` → phát cho mọi vai trò (thông báo, cảnh báo) |
@@ -551,6 +556,8 @@ erDiagram
 | POST | `/incidents/:id/assign` `{staffId}` | QL | FR-DIS-02 |
 | POST | `/incidents/:id/messages` `{text}` | người liên quan, QL | FR-CHAT-01 |
 | POST | `/incidents/:id/rating` `{stars}` | người báo | FR-LIFE-06 |
+| POST | `/incidents/:id/classification/confirm` `{expected}` | QL | FR-AI-04 |
+| PATCH | `/incidents/:id/classification` `{category, priority, expected, acknowledgePastDeadline?}` | QL | FR-AI-04 |
 | POST | `/alerts` | QL + Idempotency-Key | FR-ALERT-01, 02 |
 | GET | `/alerts` | đăng nhập | FR-ALERT-03 |
 | POST | `/alerts/:id/ack` `{status}` | đăng nhập | FR-ALERT-04 |
@@ -562,6 +569,7 @@ erDiagram
 | GET/PUT | `/sla-policies` | QL | FR-SLA-06 |
 | GET | `/categories` | QL | FR-ADM-05 |
 | GET | `/users` | QL | FR-AUTH-05 |
+| GET | `/ai/insights` | QL | FR-AI-05 |
 | GET | `/health` | công khai | NFR-05 |
 
 ### 9.3 Socket.IO
@@ -578,6 +586,9 @@ erDiagram
 | `incident.status_changed` | đổi trạng thái (kể cả OVERDUE) | from, to, reporterId, assigneeId, version, escalationLevel? |
 | `incident.sla_warning` | mốc 75% | assigneeId, slaDeadline |
 | `incident.escalated` | bậc 2 | reporterId, assigneeId, escalationLevel |
+| `incident.classified` | job AI áp kết quả LLM | category, priority, previous, aiSource, confidence, slaDeadline, version |
+| `incident.classification_confirmed` | QL chấp nhận phân loại | category, priority, aiSource, reviewedBy |
+| `incident.reclassified` | QL sửa phân loại | category, priority, previous, slaDeadline, version, reassignSuggested |
 | `incident.rated` | chấm sao | rating, reporterId, assigneeId |
 | `chat.message_sent` | tin nhắn | messageId, authorId, authorName, text, reporterId, assigneeId |
 | `alert.sent` / `alert.emergency` | phát thông báo | broadcast, kind, level, area, title, requireAck |

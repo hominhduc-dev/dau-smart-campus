@@ -2,11 +2,12 @@
 
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { classifyByRules } from "./ai";
-import { API_URL, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
+import { API_URL, ApiError, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
 import { connectRealtime, disconnectRealtime } from "./realtime";
 import * as remote from "./remote";
 import { enqueue, markSent, postReport, requestBackgroundSync, saveSwConfig, type SendResult } from "./offline-queue";
-import { EMERGENCY, INCIDENTS, NOTIFICATIONS, SEED_QUEUE, SLA_HOURS } from "./mock-data";
+import { categoryByCode, EMERGENCY, INCIDENTS, NOTIFICATIONS, SEED_QUEUE, SLA_HOURS } from "./mock-data";
+import { PRIORITY } from "./labels";
 import type {
   AppNotification,
   CategoryCode,
@@ -14,6 +15,7 @@ import type {
   EmergencyAlert,
   Incident,
   IncidentStatus,
+  Priority,
   QueuedReport,
   Role,
 } from "./types";
@@ -38,6 +40,8 @@ let msgSeq = 100;
 let flushing = false;
 const nextMsgId = () => `m${++msgSeq}`;
 const DEMO_TIME = "14:24";
+/** Trạng thái mà đồng hồ SLA đang chạy (khớp apps/api/src/domain/sla.ts#SLA_RUNNING) */
+const SLA_RUNNING_DEMO: IncidentStatus[] = ["NEW", "ASSIGNED", "ACCEPTED", "IN_PROGRESS"];
 
 export interface NewReport {
   title: string;
@@ -97,6 +101,13 @@ export interface AppState {
   /** POST /incidents/:id/assignments → incident.assigned */
   assign: (id: string, staffId: string, staffName: string, score: string) => void;
   rate: (id: string, stars: number) => void;
+  /** POST /incidents/:id/classification/confirm → incident.classification_confirmed */
+  confirmClassification: (id: string) => Promise<void>;
+  /**
+   * PATCH /incidents/:id/classification → incident.reclassified.
+   * Hạn SLA mới đã qua mà chưa đồng ý → ApiError code SLA_DEADLINE_PAST (không lưu gì).
+   */
+  reclassify: (id: string, category: CategoryCode, priority: Priority, acknowledgePastDeadline?: boolean) => Promise<{ reassignSuggested: boolean }>;
   markAllRead: () => void;
   /** POST /alerts/:id/ack { SAFE | HELP } → alert.ack */
   ackEmergency: (v: "safe" | "help") => void;
@@ -296,6 +307,59 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
           : i,
       ),
     })),
+
+  confirmClassification: async (id) => {
+    if (apiMode) return remote.confirmClassification(useApp, id);
+    set((s) => ({
+      incidents: s.incidents.map((i) => (i.id === id && !i.classificationReviewed ? { ...i, classificationReviewed: { by: "Phòng Quản trị", at: DEMO_TIME } } : i)),
+    }));
+  },
+
+  // Chế độ demo áp cùng luật với API (incidents.service.ts#reclassify) trên số phút SLA còn lại
+  reclassify: async (id, category, priority, acknowledgePastDeadline) => {
+    if (apiMode) return remote.reclassify(useApp, id, category, priority, acknowledgePastDeadline);
+    const cur = get().incidents.find((i) => i.id === id);
+    if (!cur) return { reassignSuggested: false };
+    const running = SLA_RUNNING_DEMO.includes(cur.status);
+    const remaining = cur.slaRemainingMin + Math.round((SLA_HOURS[priority] - SLA_HOURS[cur.priority]) * 60);
+    if (running && remaining <= 0 && !acknowledgePastDeadline) {
+      throw new ApiError(409, `Hạn SLA mới đã qua ${-remaining} phút – sự cố sẽ chuyển Quá hạn ngay khi lưu`, "SLA_DEADLINE_PAST");
+    }
+    // Đang quá hạn mà hạn mới còn ở tương lai → quay về trạng thái ngay trước OVERDUE
+    let status = cur.status;
+    if (cur.status === "OVERDUE" && remaining > 0) {
+      const at = cur.history.findLastIndex((h) => h.status === "OVERDUE");
+      const prev = at > 0 ? cur.history[at - 1].status : undefined;
+      if (!prev || !SLA_RUNNING_DEMO.includes(prev)) throw new ApiError(409, "Phân công lại trước khi hạ mức ưu tiên của sự cố quá hạn", "REASSIGN_FIRST");
+      status = prev;
+    } else if (running && remaining <= 0) status = "OVERDUE";
+    const name = (c: CategoryCode) => categoryByCode(c)?.name ?? c;
+    set((s) => ({
+      incidents: s.incidents.map((i) =>
+        i.id !== id
+          ? i
+          : {
+              ...i,
+              category,
+              priority,
+              status,
+              slaRemainingMin: remaining,
+              ai: {
+                category,
+                priority,
+                confidence: 1,
+                source: "MANUAL",
+                note: `Sửa tay bởi Phòng Quản trị. Trước đó: ${name(i.category)} · ${PRIORITY[i.priority].label}.`,
+                hint: i.ai?.hint,
+              },
+              classificationReviewed: { by: "Phòng Quản trị", at: DEMO_TIME },
+              history: status !== i.status ? [...i.history, { status, at: DEMO_TIME, by: "Phòng Quản trị", note: "Đổi mức ưu tiên" }] : i.history,
+              messages: [...i.messages, { id: nextMsgId(), kind: "system", text: `Phòng Quản trị sửa phân loại: ${name(category)} · mức ${PRIORITY[priority].label}`, at: DEMO_TIME }],
+            },
+      ),
+    }));
+    return { reassignSuggested: !!cur.assigneeId && category !== cur.category };
+  },
 
   rate: (id, stars) =>
     apiMode ? void remote.rate(useApp, id, stars).catch(() => {}) : set((s) => ({ incidents: s.incidents.map((i) => (i.id === id ? { ...i, rating: stars } : i)) })),

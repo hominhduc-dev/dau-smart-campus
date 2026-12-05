@@ -59,6 +59,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Mã lỗi nghiệp vụ trong body (ví dụ CLASSIFICATION_CHANGED, SLA_DEADLINE_PAST) */
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -82,10 +84,10 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
   if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+    const data = (await res.json().catch(() => null)) as { message?: string | string[]; code?: string } | null;
     const msg = Array.isArray(data?.message) ? data.message.join(", ") : (data?.message ?? `HTTP ${res.status}`);
     if (res.status === 401 && token) onUnauthorized?.();
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, msg, data?.code);
   }
   return (await res.json()) as T;
 }
@@ -111,6 +113,8 @@ export interface ApiIncident {
   aiConfidence: number;
   aiNote: string;
   aiHint: string | null;
+  classificationReviewedAt: string | null;
+  classificationReviewedBy: string | null;
   duplicates: number;
   photos: number;
   slaDeadline: string;
@@ -199,6 +203,7 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
     status: r.status,
     category: r.category,
     ai,
+    classificationReviewed: r.classificationReviewedAt ? { by: r.classificationReviewedBy ?? "", at: whenLabel(r.classificationReviewedAt, now) } : undefined,
     createdAt: whenLabel(r.createdAt, now),
     slaDeadline: done ? "—" : deadlineLabel(r.slaDeadline, now),
     slaRemainingMin: done ? 0 : remainingMin(r.slaDeadline, now),

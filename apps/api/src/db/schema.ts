@@ -31,7 +31,8 @@ export const statusEnum = pgEnum("incident_status", [
 ]);
 export const categoryEnum = pgEnum("category_code", ["ELECTRIC", "WATER", "AV", "HVAC", "IT", "SAFETY", "FACILITY"]);
 export const equipmentStatusEnum = pgEnum("equipment_status", ["OK", "BROKEN", "MAINTENANCE"]);
-export const aiSourceEnum = pgEnum("ai_source", ["LLM", "RULE_FALLBACK"]);
+/** Nguồn phân loại: LLM, luật từ khoá dự phòng, hoặc quản lý sửa tay (FR-AI-04) */
+export const aiSourceEnum = pgEnum("ai_source", ["LLM", "RULE_FALLBACK", "MANUAL"]);
 export const messageKindEnum = pgEnum("message_kind", ["USER", "SYSTEM", "SUGGESTION"]);
 export const alertKindEnum = pgEnum("alert_kind", ["CAMPUS", "FACULTY", "CLASS", "AREA", "PERSONAL", "EMERGENCY"]);
 export const alertLevelEnum = pgEnum("alert_level", ["CRITICAL", "WARNING", "INFO"]);
@@ -125,6 +126,10 @@ export const incidents = pgTable(
     aiNote: text("ai_note").notNull(),
     /** Gợi ý xử lý cho kỹ thuật viên (có thể trống) */
     aiHint: text("ai_hint"),
+    /** Quản lý đã duyệt phân loại (chấp nhận hoặc sửa tay) – AI không ghi đè nữa */
+    classificationReviewedAt: timestamp("classification_reviewed_at", { withTimezone: true }),
+    /** Tên người duyệt phân loại */
+    classificationReviewedBy: text("classification_reviewed_by"),
     /** Số báo cáo trùng đã gộp vào sự cố này */
     duplicates: integer("duplicates").notNull().default(0),
     photos: integer("photos").notNull().default(0),

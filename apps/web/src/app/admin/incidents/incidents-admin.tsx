@@ -6,11 +6,13 @@ import { AdminShell } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
+import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { PRIORITY } from "@/lib/labels";
 import { categoryByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 import type { Incident, IncidentStatus, Priority } from "@/lib/types";
+import { ClassificationBox } from "./classification-box";
 
 /** Nhãn và màu trạng thái theo AdminIncidents.dc.html */
 const S_LABEL: Record<IncidentStatus, string> = {
@@ -61,6 +63,7 @@ const catLabel = (i: Incident) => (i.category === "AV" ? "Thiết bị trình ch
 
 export function IncidentsAdmin() {
   const incidents = useApp((s) => s.incidents);
+  const loaded = useApp((s) => s.loaded);
   const [sel, setSel] = useState("SC-0128");
   const [q, setQ] = useState("");
   const [fs, setFs] = useState(STATUS_FILTERS[0]);
@@ -85,7 +88,7 @@ export function IncidentsAdmin() {
     <AdminShell
       active="incidents"
       title="Quản lý sự cố"
-      subtitle={`${openCount} sự cố đang mở · ${overdue} quá hạn SLA · Dữ liệu giả lập`}
+      subtitle={`${loaded ? `${openCount} sự cố đang mở · ${overdue} quá hạn SLA` : "Đang tải sự cố…"} · ${apiMode ? "Dữ liệu trực tiếp từ hệ thống" : "Dữ liệu giả lập"}`}
       actions={
         <>
           <Button variant="outline" className="h-[42px] rounded-[10px] text-[13px]">
@@ -178,32 +181,7 @@ export function IncidentsAdmin() {
               <PhotoPlaceholder className="h-[86px] flex-1 rounded-[10px]" />
               <div className="flex h-[86px] flex-1 items-center justify-center rounded-[10px] bg-[#f1f3f6] text-xs text-muted">+{Math.max(d.photos - 2, 1)} ảnh</div>
             </div>
-            {d.ai && (
-              <div className="flex flex-col gap-1.5 rounded-control border border-[#ddd6fe] bg-[#f5f3ff] p-3">
-                <div className="text-[12.5px] font-bold text-violet">
-                  {d.ai.source === "LLM" ? "Phân tích AI (LLM)" : "Phân loại theo luật từ khoá (dự phòng)"} · độ tin cậy {d.ai.confidence.toFixed(2).replace(".", ",")}
-                </div>
-                <div className="text-[13px] leading-normal">
-                  Loại: <b>{catLabel(d)}</b> · Mức độ: <b>{PRIORITY[d.ai.priority].label}</b>
-                  <br />
-                  {d.ai.note}
-                  {d.ai.hint && (
-                    <>
-                      <br />
-                      Gợi ý cho KTV: {d.ai.hint}
-                    </>
-                  )}
-                </div>
-                <div className="mt-1 flex gap-2">
-                  <button type="button" className="h-[34px] rounded-lg bg-violet px-3 text-[12.5px] font-semibold text-white">
-                    Chấp nhận
-                  </button>
-                  <button type="button" className="h-[34px] rounded-lg border border-[#c4b5fd] bg-white px-3 text-[12.5px] font-semibold text-violet">
-                    Sửa phân loại
-                  </button>
-                </div>
-              </div>
-            )}
+            <ClassificationBox key={d.id} incident={d} categoryLabel={catLabel(d)} />
             <div>
               <div className="mb-2 text-[12.5px] font-semibold text-muted">Vòng đời sự cố</div>
               <div className="flex gap-1">

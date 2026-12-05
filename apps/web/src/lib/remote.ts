@@ -5,7 +5,7 @@
 import type { StoreApi } from "zustand";
 import { alertNotification, api, ApiError, clockOf, remainingMin, toEmergency, toIncident, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
 import { PRIORITY, STATUS } from "./labels";
-import type { AppNotification, Incident, IncidentStatus, Priority } from "./types";
+import type { AppNotification, CategoryCode, Incident, IncidentStatus, Priority } from "./types";
 import type { AppState, NewReport } from "./store";
 
 type App = Pick<StoreApi<AppState>, "getState" | "setState">;
@@ -65,6 +65,32 @@ export async function assign(app: App, id: string, staffId: string) {
   }
 }
 
+/** Phân loại mà quản lý đang thấy – server so khớp để không duyệt nhầm kết quả AI vừa đổi */
+const expectedOf = (i: Incident | undefined) => (i?.ai ? { category: i.category, priority: i.priority, aiSource: i.ai.source } : undefined);
+
+/** POST /incidents/:id/classification/confirm → incident.classification_confirmed */
+export async function confirmClassification(app: App, id: string) {
+  try {
+    await api(`/incidents/${id}/classification/confirm`, { body: { expected: expectedOf(app.getState().incidents.find((i) => i.id === id)) } });
+  } finally {
+    await refresh(app, id);
+  }
+}
+
+/** PATCH /incidents/:id/classification → incident.reclassified (đổi mức thì hạn SLA dời theo) */
+export async function reclassify(app: App, id: string, category: CategoryCode, priority: Priority, acknowledgePastDeadline?: boolean) {
+  const expected = expectedOf(app.getState().incidents.find((i) => i.id === id));
+  try {
+    const r = await api<{ reassignSuggested: boolean }>(`/incidents/${id}/classification`, {
+      method: "PATCH",
+      body: { category, priority, expected, ...(acknowledgePastDeadline ? { acknowledgePastDeadline: true } : {}) },
+    });
+    return { reassignSuggested: r.reassignSuggested };
+  } finally {
+    await refresh(app, id);
+  }
+}
+
 /** POST /incidents/:id/messages → chat.message_sent */
 export async function sendMessage(app: App, id: string, text: string) {
   await api(`/incidents/${id}/messages`, { body: { text } });
@@ -110,6 +136,15 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
       // AI đổi mức ưu tiên → báo điều phối (hạn SLA đã tính lại theo mức mới)
       return manager && p.priority && p.previous?.priority && p.priority !== p.previous.priority
         ? { ...base, scope: "Khu vực", href: "/admin/incidents", title: `AI đổi mức sự cố #${e.incidentId}: ${PRIORITY[p.previous.priority].label} → ${PRIORITY[p.priority].label}` }
+        : null;
+    case "incident.reclassified":
+      // Quản lý đổi mức ưu tiên → báo KTV được giao và người báo
+      return !manager && (p.assigneeId === me || p.reporterId === me) && p.priority && p.previous?.priority && p.priority !== p.previous.priority
+        ? {
+            ...base,
+            href: p.assigneeId === me ? `/tech/${e.incidentId}` : `/incidents/${e.incidentId}`,
+            title: `Sự cố #${e.incidentId} đổi mức ưu tiên: ${PRIORITY[p.previous.priority].label} → ${PRIORITY[p.priority].label}`,
+          }
         : null;
     case "chat.message_sent":
       return p.authorId !== me ? { ...base, title: `Tin nhắn mới ở sự cố #${e.incidentId}` } : null;

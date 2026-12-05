@@ -52,3 +52,22 @@ export function dueStep(s: SlaState, now: Date): SlaStep | null {
   if (!s.slaWarnedAt && now >= plan.warn) return "warn";
   return null;
 }
+
+export interface Reprioritized {
+  /** Hạn mới = hạn cũ + chênh lệch thời hạn giữa hai mức (giữ phần đã cộng thêm khi ON_HOLD) */
+  deadline: Date;
+  /** Hạn lùi xa hơn và mốc 75% mới còn ở tương lai → được nhắc lại */
+  resetWarn: boolean;
+  /** Đồng hồ đang chạy mà hạn mới đã qua → SLA engine sẽ đặt OVERDUE ngay */
+  pastDue: boolean;
+}
+
+/** Đổi mức ưu tiên (quản lý sửa phân loại – FR-AI-04): tính lại hạn SLA */
+export function reprioritize(s: Omit<SlaState, "escalationLevel">, oldMinutes: number, newMinutes: number, now: Date): Reprioritized {
+  const deadline = new Date(s.slaDeadline.getTime() + (newMinutes - oldMinutes) * 60_000);
+  return {
+    deadline,
+    resetWarn: s.slaWarnedAt !== null && deadline > s.slaDeadline && planSla(s.createdAt, deadline).warn > now,
+    pastDue: SLA_RUNNING.includes(s.status) && deadline <= now,
+  };
+}

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "../src/db/seed.js";
 import { classifyByRules } from "../src/domain/classify.js";
 import { WEIGHTS, scoreCandidates } from "../src/domain/dispatch.js";
-import { checkTransition } from "../src/domain/lifecycle.js";
-import { dueStep, planSla, resumeDeadline } from "../src/domain/sla.js";
+import { checkTransition, overdueRevertTarget } from "../src/domain/lifecycle.js";
+import { dueStep, planSla, reprioritize, resumeDeadline } from "../src/domain/sla.js";
 
 const cats = CATEGORIES.map((c) => ({ ...c, keywords: [...c.keywords] }));
 
@@ -95,5 +95,32 @@ describe("SLA", () => {
 
   it("tiếp tục sau tạm hoãn: hạn cộng đúng khoảng đã dừng", () => {
     expect(resumeDeadline(deadline, at(60), at(105)).toISOString()).toBe("2026-12-05T11:45:00.000Z");
+  });
+
+  it("đổi mức ưu tiên: hạn dời đúng chênh lệch thời hạn, giữ phần đã cộng khi tạm hoãn", () => {
+    // HIGH 240 → MEDIUM 1440: +20 giờ, kể cả khi hạn cũ đã được cộng 45 phút tạm hoãn
+    const paused = { ...base, slaDeadline: new Date("2026-12-05T11:45:00Z") };
+    expect(reprioritize(paused, 240, 1440, at(60)).deadline.toISOString()).toBe("2026-12-06T07:45:00.000Z");
+  });
+
+  it("nâng mức làm hạn rơi vào quá khứ → pastDue (chỉ khi đồng hồ đang chạy)", () => {
+    // HIGH 240 → EMERGENCY 30: hạn 07:30, lúc 08:00 đã qua
+    expect(reprioritize(base, 240, 30, at(60))).toMatchObject({ pastDue: true, resetWarn: false });
+    expect(reprioritize({ ...base, status: "ON_HOLD" }, 240, 30, at(60)).pastDue).toBe(false);
+    expect(reprioritize(base, 240, 30, at(10)).pastDue).toBe(false);
+  });
+
+  it("hạn lùi xa hơn và mốc 75% mới còn ở tương lai → nhắc lại; nâng mức thì giữ dấu đã nhắc", () => {
+    const warned = { ...base, slaWarnedAt: at(180) };
+    expect(reprioritize(warned, 240, 4320, at(200)).resetWarn).toBe(true);
+    expect(reprioritize(warned, 240, 30, at(200)).resetWarn).toBe(false);
+    expect(reprioritize(base, 240, 4320, at(200)).resetWarn).toBe(false); // chưa từng nhắc
+  });
+
+  it("thoát OVERDUE chỉ về trạng thái mà đồng hồ SLA đang chạy", () => {
+    expect(overdueRevertTarget("ASSIGNED")).toBe("ASSIGNED");
+    expect(overdueRevertTarget("IN_PROGRESS")).toBe("IN_PROGRESS");
+    expect(overdueRevertTarget("ON_HOLD")).toBeNull();
+    expect(overdueRevertTarget(null)).toBeNull();
   });
 });

@@ -40,9 +40,35 @@ await ql.locator("div", { hasText: /^1Báo an toàn$/ }).first().waitFor({ timeo
 step(`QL thấy "Báo an toàn: 1" sau ${Date.now() - t1} ms`);
 await ql.screenshot({ path: "/tmp/a3-alert-stats.png" });
 
+// Duyệt phân loại (FR-AI-04): chấp nhận SC-0127, sửa SC-0122 (LOW → Cao làm hạn rơi vào quá khứ → cảnh báo trước khi lưu)
+await ql.goto(W + "/admin/incidents");
+await ql.getByText(/Dữ liệu trực tiếp từ hệ thống/).waitFor();
+const pick = async (id) => {
+  await ql.getByRole("button", { name: new RegExp(id) }).first().click();
+  await ql.getByText(new RegExp(`#${id} · báo lúc`)).waitFor();
+};
+await pick("SC-0127");
+await ql.getByRole("button", { name: "Chấp nhận" }).click();
+await ql.getByText(/Đã xác nhận bởi Phòng Quản trị/).waitFor();
+step("QL chấp nhận phân loại SC-0127");
+await pick("SC-0122");
+await ql.getByRole("button", { name: "Sửa phân loại" }).click();
+await ql.getByLabel("Mức ưu tiên").selectOption("HIGH");
+await ql.getByRole("button", { name: "Lưu phân loại" }).click();
+await ql.getByRole("alert").filter({ hasText: /Hạn SLA mới .* đã qua/ }).waitFor();
+step("Nâng mức làm hạn rơi vào quá khứ → cảnh báo trước khi lưu");
+await ql.screenshot({ path: "/tmp/a6-reclassify-warn.png" });
+await ql.getByRole("button", { name: "Vẫn lưu" }).click();
+await ql.getByText(/Đã sửa bởi Phòng Quản trị/).waitFor();
+await ql.getByText(/Phòng Quản trị sửa phân loại/).first().waitFor().catch(() => {});
+step("QL sửa phân loại SC-0122 → Cao (nguồn: quản lý sửa)");
+
 await ql.goto(W + "/admin/audit");
 await ql.getByText("Phát cảnh báo khẩn").first().waitFor();
 step("Nhật ký có dòng 'Phát cảnh báo khẩn'");
+await ql.getByText("Sửa phân loại").first().waitFor();
+await ql.getByText("Xác nhận phân loại").first().waitFor();
+step("Nhật ký có dòng 'Sửa phân loại' và 'Xác nhận phân loại'");
 await ql.screenshot({ path: "/tmp/a4-audit.png" });
 
 await ql.goto(W + "/admin/sla");

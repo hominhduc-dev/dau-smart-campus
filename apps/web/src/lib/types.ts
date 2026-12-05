@@ -61,7 +61,8 @@ export interface AiAnalysis {
   priority: Priority;
   confidence: number;
   note: string;
-  source: "LLM" | "RULE_FALLBACK";
+  /** LLM · luật từ khoá dự phòng · quản lý sửa tay (FR-AI-04) */
+  source: "LLM" | "RULE_FALLBACK" | "MANUAL";
   /** Gợi ý xử lý cho kỹ thuật viên */
   hint?: string;
 }
@@ -105,6 +106,8 @@ export interface Incident {
   rating?: number;
   /** Chế độ API: hạn SLA dạng ISO để tính lại số phút còn lại theo thời gian thực */
   slaDeadlineAt?: string;
+  /** Quản lý đã duyệt phân loại (chấp nhận hoặc sửa tay) – AI không ghi đè nữa */
+  classificationReviewed?: { by: string; at: string };
   /** Chế độ API: phiên bản bản ghi – gửi kèm khi đổi trạng thái (optimistic locking) */
   version?: number;
 }

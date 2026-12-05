@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { categoryEnum, statusEnum } from "../db/schema.js";
+import { aiSourceEnum, categoryEnum, priorityEnum, statusEnum } from "../db/schema.js";
 
 export const CreateIncidentBody = z.object({
   title: z.string().trim().min(3).max(200),
@@ -21,6 +21,24 @@ export const TransitionBody = z.object({
 export const AssignBody = z.object({ staffId: z.string().min(1).max(40) });
 export const RatingBody = z.object({ stars: z.number().int().min(1).max(5) });
 export const MessageBody = z.object({ text: z.string().trim().min(1).max(2000) });
+
+/** Phân loại mà quản lý đang thấy – server so với bản hiện tại để không duyệt nhầm kết quả AI vừa đổi */
+const ClassificationRef = z.object({
+  category: z.enum(categoryEnum.enumValues),
+  priority: z.enum(priorityEnum.enumValues),
+  aiSource: z.enum(aiSourceEnum.enumValues),
+});
+export type ClassificationRef = z.infer<typeof ClassificationRef>;
+
+export const ConfirmClassificationBody = z.object({ expected: ClassificationRef });
+export const ReclassifyBody = z.object({
+  category: z.enum(categoryEnum.enumValues),
+  priority: z.enum(priorityEnum.enumValues),
+  expected: ClassificationRef,
+  /** Đồng ý lưu dù hạn SLA mới đã qua (sự cố sẽ chuyển Quá hạn ngay) */
+  acknowledgePastDeadline: z.boolean().optional(),
+});
+export type Reclassify = z.infer<typeof ReclassifyBody>;
 
 export const ListQuery = z.object({
   status: z

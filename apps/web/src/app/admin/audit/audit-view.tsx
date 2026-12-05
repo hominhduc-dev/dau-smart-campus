@@ -43,6 +43,9 @@ const ACTION: Record<string, [string, Tone]> = {
   "incident.assign": ["Phân công", "violet"],
   "incident.status_change": ["Cập nhật trạng thái", "warn"],
   "incident.rate": ["Đánh giá", "success"],
+  "incident.classification_confirm": ["Xác nhận phân loại", "violet"],
+  "incident.reclassify": ["Sửa phân loại", "violet"],
+  "ai.classify": ["AI phân loại", "violet"],
   "sla.warn": ["Nhắc SLA 75%", "warn"],
   "sla.breach": ["Quá hạn SLA", "danger"],
   "sla.escalate": ["Chuyển cấp", "danger"],
@@ -59,7 +62,7 @@ const fmtDiff = (d: Record<string, unknown> | null) =>
 const toRow = (r: ApiAuditRow) => {
   const [act, tone] = ACTION[r.action] ?? [r.action, "neutral" as Tone];
   const system = r.actorId === null;
-  return { at: clockSec(r.at), who: r.actorLabel, via: system ? `Worker · ${r.actorLabel === "SLA engine" ? "SLA engine" : "hệ thống"}` : "Web / PWA", act, tone, obj: r.objectId, diff: fmtDiff(r.diff) };
+  return { at: clockSec(r.at), who: r.actorLabel, via: system ? `Worker · ${r.actorLabel === "SLA engine" || r.actorLabel === "AI phân loại" ? r.actorLabel : "hệ thống"}` : "Web / PWA", act, tone, obj: r.objectId, diff: fmtDiff(r.diff) };
 };
 
 /** Tải các dòng đang hiển thị thành CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt) */

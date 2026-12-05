@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D19 · 2026-12-05 · Duyệt phân loại: nguồn MANUAL, so khớp phân loại thay vì version · claude
+**Bối cảnh:** FR-AI-04 – quản lý chấp nhận hoặc sửa phân loại AI. Phải tránh duyệt nhầm khi AI vừa đổi kết quả, nhưng không được chặn oan vì KTV đổi trạng thái (cũng tăng `version`).
+**Quyết định:** `ai_source` thêm `MANUAL`; cột `classification_reviewed_at/by` (đã duyệt → job AI không ghi đè). Client gửi `expected { category, priority, aiSource }`, server so với bản hiện tại → khác thì `409 CLASSIFICATION_CHANGED`. Chấp nhận không tăng `version`; sửa tay tăng. Đổi mức: hạn dời đúng chênh lệch thời hạn (`domain/sla.ts#reprioritize`); hạn mới đã qua → `409 SLA_DEADLINE_PAST` để giao diện cảnh báo, gửi lại kèm `acknowledgePastDeadline` thì lưu và SLA engine đặt OVERDUE ngay; đang OVERDUE mà hạn mới còn ở tương lai → quay về trạng thái trước khi quá hạn (`overdueRevertTarget`), bậc chuyển cấp về 0.
+**Hệ quả:** thống kê "AI đúng" (cho báo cáo) = số `incident.classification_confirm` / (confirm + `incident.reclassify` có `previousSource = LLM`) trong `audit_logs`. Migration 0004 chỉ `ADD VALUE` + `ADD COLUMN`, không dùng `'MANUAL'` trong cùng file.
+
 ## D18 · 2026-12-05 · AI phân loại: Gemini qua REST, chạy sau theo sự kiện · claude
 **Bối cảnh:** T14 cần LLM phân loại sự cố nhưng không được làm chậm hay làm hỏng `POST /incidents` (RQ1), và phải chạy được khi không có khoá (CI, demo).
 **Quyết định:** chủ dự án chọn **Gemini**. Gọi `generateContent` bằng `fetch` (không thêm SDK), ép JSON bằng `responseJsonSchema`, kiểm lại bằng zod; model mặc định `gemini-flash-latest`, đổi qua `AI_MODEL`. Theo cách (b) của NEXT-PHASES: tạo sự cố bằng luật, job BullMQ `ai-classify` cập nhật sau và phát `incident.classified`; chỉ ghi đè khi sự cố còn `NEW` và chưa ai sửa (`version`). Che email/SĐT/dãy số dài trước khi gửi; không gửi tên hay ID người báo.

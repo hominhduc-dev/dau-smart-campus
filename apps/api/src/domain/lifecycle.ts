@@ -4,6 +4,7 @@
  * OVERDUE do SLA engine đặt; từ OVERDUE vẫn xử lý tiếp hoặc phân công lại.
  */
 import type { IncidentStatus, Role } from "../db/schema.js";
+import { SLA_RUNNING } from "./sla.js";
 
 /** Người liên quan tới sự cố – quyết định quyền ngoài vai trò */
 export type Relation = "reporter" | "assignee" | "other";
@@ -35,6 +36,15 @@ export function checkTransition(from: IncidentStatus, to: IncidentStatus, actor:
   const rule = TRANSITIONS[from]?.[to];
   if (!rule) return { ok: false, reason: "INVALID_TRANSITION" };
   return rule(actor) ? { ok: true } : { ok: false, reason: "FORBIDDEN" };
+}
+
+/**
+ * Thoát OVERDUE khi quản lý hạ mức ưu tiên và hạn mới còn ở tương lai: quay về trạng thái ngay trước
+ * khi quá hạn (lấy từ lịch sử). Chỉ chấp nhận trạng thái mà đồng hồ SLA đang chạy; null = không quay về được
+ * (khi đó phải phân công lại trước).
+ */
+export function overdueRevertTarget(prev: IncidentStatus | null | undefined): IncidentStatus | null {
+  return prev && SLA_RUNNING.includes(prev) ? prev : null;
 }
 
 /** Câu thông báo hệ thống ghi vào luồng chat khi đổi trạng thái */

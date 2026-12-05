@@ -144,11 +144,11 @@ Kiến trúc chi tiết ở `system-design.md`.
 
 | Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
 | --- | --- | --- | --- | --- | --- |
-| FR-AI-01 | Đề xuất danh mục, mức ưu tiên, độ tin cậy, ghi chú cho điều phối và gợi ý cho KTV từ mô tả sự cố. | M | 🟡 | Mới có luật dự phòng `domain/classify.ts`; LLM là T14 | `domain.test.ts` |
-| FR-AI-02 | LLM lỗi, quá thời gian (mặc định 3 s) hoặc trả sai schema → tự dùng luật từ khoá, ghi `ai_source = RULE_FALLBACK`. | M | 🟡 | Luật có; chưa có nhánh LLM | — |
+| FR-AI-01 | Đề xuất danh mục, mức ưu tiên, độ tin cậy, ghi chú cho điều phối và gợi ý cho KTV từ mô tả sự cố. | M | ✅ | Gemini (`src/ai/`, D18): job `ai-classify` sau `incident.created` → `incident.classified`; tạo sự cố vẫn phân loại ngay bằng luật | `ai.test.ts`, `api.e2e.test.ts` (AI phân loại) |
+| FR-AI-02 | LLM lỗi, quá thời gian (mặc định 3 s) hoặc trả sai schema → tự dùng luật từ khoá, ghi `ai_source = RULE_FALLBACK`. | M | ✅ | `src/ai/classify.ts` (`AI_TIMEOUT_MS`, zod); audit `ai.classify` ghi lý do | `ai.test.ts` |
 | FR-AI-03 | Câu có "đang học / đang diễn ra / lớp đang" nâng mức MEDIUM/LOW lên HIGH. | S | ✅ | `classifyByRules` | `domain.test.ts` |
-| FR-AI-04 | Điều phối viên chấp nhận hoặc sửa phân loại AI; lần sửa được ghi nhật ký. | S | 🟡 | Nút có ở `admin/incidents`; chưa có API sửa phân loại | — |
-| FR-AI-05 | Gợi ý tối ưu trên Dashboard (thiết bị hỏng lặp lại, khu vực nhiều sự cố) và phân tích AI ở màn cảnh báo khẩn. | C | 🟡 | Đang là văn bản giả lập | — |
+| FR-AI-04 | Điều phối viên chấp nhận hoặc sửa phân loại AI; lần sửa được ghi nhật ký. | S | ✅ | `POST /incidents/:id/classification/confirm`, `PATCH /incidents/:id/classification` (D19); `admin/incidents/classification-box.tsx` | `api.e2e.test.ts` (Duyệt phân loại), `domain.test.ts`, `scripts/e2e-admin.mjs` |
+| FR-AI-05 | Gợi ý tối ưu trên Dashboard (thiết bị hỏng lặp lại, khu vực nhiều sự cố) và phân tích AI ở màn cảnh báo khẩn. | C | ✅ | `GET /ai/insights` (thống kê, không gọi LLM); Dashboard + `admin/alerts` | `api.e2e.test.ts` (insights) |
 
 ### 3.5 Vòng đời sự cố (LIFE)
 
@@ -359,7 +359,6 @@ Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4
 
 | Yêu cầu | Task | Ghi chú |
 | --- | --- | --- |
-| FR-AI-01, 02, 04, 05 | T14 | Hỏi chủ dự án nhà cung cấp LLM + API key trước |
 | FR-ROOM-04, 05 | T18 | |
 | NFR-01, NFR-03 | T19 | |
 | NFR-06 | T15 | |

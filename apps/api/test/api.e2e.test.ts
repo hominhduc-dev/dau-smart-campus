@@ -529,3 +529,145 @@ describe("AI phân loại bằng LLM (T14)", () => {
     expect(r.body.emergency).toMatchObject({ id: expect.stringMatching(/^SC-/), source: expect.any(String), related: expect.any(Number) });
   });
 });
+
+describe("Duyệt phân loại (FR-AI-04)", () => {
+  const sql = (q: string, p: unknown[] = []) => pool.query(q, p);
+  const row = async (id: string) =>
+    (
+      await sql(
+        "SELECT status, category, priority, ai_source, ai_confidence, ai_note, version, escalation_level, sla_deadline, sla_warned_at, classification_reviewed_at, classification_reviewed_by FROM incidents WHERE id = $1",
+        [id],
+      )
+    ).rows[0];
+  const ref = async (id: string) => {
+    const r = await row(id);
+    return { category: r.category, priority: r.priority, aiSource: r.ai_source };
+  };
+  const create = async (title: string) =>
+    (await http().post("/incidents").set(as("student")).set("Idempotency-Key", randomUUID()).send(report({ title, description: "Vòi nước rò rỉ" })).expect(201)).body.id as string;
+  const events = async (id: string, type: string) => count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = $1 AND type = $2", [id, type]);
+  const audits = async (id: string, action: string) => count("SELECT count(*) n FROM audit_logs WHERE object_id = $1 AND action = $2", [id, action]);
+  const confirm = (id: string, expected: unknown) => http().post(`/incidents/${id}/classification/confirm`).set(as("manager")).send({ expected });
+  const patch = (id: string, body: Record<string, unknown>) => http().patch(`/incidents/${id}/classification`).set(as("manager")).send(body);
+  /** Đặt mức ưu tiên + đồng hồ: tạo cách đây `ago` phút, hạn còn `left` phút */
+  const setSla = (id: string, priority: string, ago: number, left: number, warned = false) =>
+    sql(
+      `UPDATE incidents SET priority = $2, created_at = now() - make_interval(mins => $3), sla_deadline = now() + make_interval(mins => $4),
+       sla_warned_at = ${warned ? "now()" : "NULL"} WHERE id = $1`,
+      [id, priority, ago, left],
+    );
+
+  afterEach(() => app.get(AiClassifier).useClient(null));
+
+  it("chỉ quản lý được duyệt; dữ liệu sai → 400", async () => {
+    const id = await create("Quyền duyệt");
+    await http().post(`/incidents/${id}/classification/confirm`).set(as("student")).send({ expected: await ref(id) }).expect(403);
+    await patch(id, { category: "XYZ", priority: "LOW", expected: await ref(id) }).expect(400);
+    await confirm(id, { category: "WATER" }).expect(400);
+  });
+
+  it("chấp nhận: ghi người duyệt, gọi lặp không ghi thêm, AI không ghi đè nữa", async () => {
+    const id = await create("Chấp nhận phân loại");
+    const before = await row(id);
+    const r = await confirm(id, await ref(id)).expect(200);
+    expect(r.body.classificationReviewedBy).toBe("Phòng Quản trị");
+    const after = await row(id);
+    expect(after.classification_reviewed_at).toBeTruthy();
+    expect(after.classification_reviewed_by).toBeTruthy();
+    expect(after.version).toBe(before.version); // phân loại không đổi → không tăng version
+
+    await confirm(id, await ref(id)).expect(200);
+    expect(await events(id, "incident.classification_confirmed")).toBe(1);
+    expect(await audits(id, "incident.classification_confirm")).toBe(1);
+
+    app.get(AiClassifier).useClient({ label: "fake/e2e", complete: async () => JSON.stringify({ category: "SAFETY", priority: "EMERGENCY", confidence: 0.9, note: "x", hint: "" }) });
+    expect(await app.get(AiService).run(id)).toBe("skipped");
+    expect((await row(id)).ai_source).toBe("RULE_FALLBACK");
+  });
+
+  it("KTV đổi trạng thái (version tăng) nhưng phân loại giữ nguyên → vẫn chấp nhận được", async () => {
+    const id = await create("Version đổi do KTV");
+    const seen = await ref(id);
+    await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
+    await http().patch(`/incidents/${id}/status`).set(as("techWater")).send({ to: "ACCEPTED" }).expect(200);
+    await confirm(id, seen).expect(200);
+  });
+
+  it("AI vừa phân loại lại khác bản quản lý đang thấy → 409 CLASSIFICATION_CHANGED", async () => {
+    const id = await create("AI đổi giữa chừng");
+    const seen = await ref(id);
+    app.get(AiClassifier).useClient({ label: "fake/e2e", complete: async () => JSON.stringify({ category: "SAFETY", priority: "EMERGENCY", confidence: 0.9, note: "Khói", hint: "" }) });
+    expect(await app.get(AiService).run(id)).toBe("applied");
+    const r = await confirm(id, seen).expect(409);
+    expect(r.body.code).toBe("CLASSIFICATION_CHANGED");
+    const p = await patch(id, { category: "WATER", priority: "LOW", expected: seen }).expect(409);
+    expect(p.body.code).toBe("CLASSIFICATION_CHANGED");
+    expect((await row(id)).classification_reviewed_at).toBeNull();
+  });
+
+  it("sửa tay: nguồn MANUAL, tin hệ thống, outbox incident.reclassified, audit incident.reclassify", async () => {
+    const id = await create("Sửa tay");
+    await setSla(id, "MEDIUM", 60, 1380);
+    const before = await row(id);
+    const r = await patch(id, { category: "FACILITY", priority: "LOW", expected: await ref(id) }).expect(200);
+    expect(r.body.reassignSuggested).toBe(false);
+    const after = await row(id);
+    expect(after).toMatchObject({ category: "FACILITY", priority: "LOW", ai_source: "MANUAL", ai_confidence: 1, version: before.version + 1 });
+    expect(after.ai_note).toMatch(/^Sửa tay bởi .+\. Trước đó: /);
+    // MEDIUM 1440 → LOW 4320: hạn lùi đúng 2880 phút
+    expect(Math.round((after.sla_deadline.getTime() - before.sla_deadline.getTime()) / 60_000)).toBe(2880);
+    expect(await events(id, "incident.reclassified")).toBe(1);
+    const [a] = (await sql("SELECT diff FROM audit_logs WHERE object_id = $1 AND action = 'incident.reclassify'", [id])).rows;
+    expect(a.diff).toMatchObject({ priority: ["MEDIUM", "LOW"], previousSource: "RULE_FALLBACK" });
+    const d = await http().get(`/incidents/${id}`).set(as("student")).expect(200);
+    expect(JSON.stringify(d.body.messages)).toContain("sửa phân loại");
+  });
+
+  it("nâng mức làm hạn rơi vào quá khứ → 409 SLA_DEADLINE_PAST, đồng ý thì lưu và SLA engine đặt quá hạn", async () => {
+    const id = await create("Hạn rơi vào quá khứ");
+    await setSla(id, "MEDIUM", 60, 1380); // MEDIUM → EMERGENCY: hạn mới = tạo + 30 phút = 30 phút trước
+    const before = await row(id);
+    const body = { category: "SAFETY", priority: "EMERGENCY", expected: await ref(id) };
+    const r = await patch(id, body).expect(409);
+    expect(r.body.code).toBe("SLA_DEADLINE_PAST");
+    expect(Date.parse(r.body.slaDeadline)).toBeLessThan(Date.now());
+    expect(await row(id)).toMatchObject({ priority: "MEDIUM", version: before.version });
+    expect(await events(id, "incident.reclassified")).toBe(0);
+
+    await patch(id, { ...body, acknowledgePastDeadline: true }).expect(200);
+    expect(await app.get(SlaService).run(id)).toBe("breach");
+    expect((await row(id)).status).toBe("OVERDUE");
+  });
+
+  it("hạ mức làm hạn lùi xa hơn → được nhắc 75% lại", async () => {
+    const id = await create("Nhắc lại SLA");
+    await setSla(id, "HIGH", 200, 40, true);
+    expect((await row(id)).sla_warned_at).toBeTruthy();
+    await patch(id, { category: "WATER", priority: "LOW", expected: await ref(id) }).expect(200);
+    expect((await row(id)).sla_warned_at).toBeNull();
+  });
+
+  it("hạ mức khi đang OVERDUE và hạn mới còn ở tương lai → quay về trạng thái trước, xoá bậc chuyển cấp", async () => {
+    const id = await create("Thoát quá hạn");
+    await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
+    await setSla(id, "HIGH", 300, -5);
+    expect(await app.get(SlaService).run(id)).toBe("breach");
+    expect(await row(id)).toMatchObject({ status: "OVERDUE", escalation_level: 1 });
+
+    const r = await patch(id, { category: "FACILITY", priority: "LOW", expected: await ref(id) }).expect(200);
+    expect(r.body.reassignSuggested).toBe(true); // đã có KTV, đổi danh mục
+    expect(await row(id)).toMatchObject({ status: "ASSIGNED", escalation_level: 0, priority: "LOW" });
+    const last = (await sql("SELECT type, payload FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.status_changed' ORDER BY id DESC LIMIT 1", [id])).rows[0];
+    expect(last.payload).toMatchObject({ from: "OVERDUE", to: "ASSIGNED", escalationLevel: 0 });
+    const [a] = (await sql("SELECT diff FROM audit_logs WHERE object_id = $1 AND action = 'incident.reclassify'", [id])).rows;
+    expect(a.diff).toMatchObject({ status: ["OVERDUE", "ASSIGNED"], escalationLevel: [1, 0] });
+    expect(await app.get(SlaService).run(id)).toBeNull(); // hạn mới còn xa
+  });
+
+  it("sự cố đã hoàn thành → 409", async () => {
+    const [{ id }] = (await sql("SELECT id FROM incidents WHERE status = 'RESOLVED' LIMIT 1")).rows;
+    const expected = await ref(id);
+    await confirm(id, expected).expect(409);
+    await patch(id, { category: "WATER", priority: "LOW", expected }).expect(409);
+  });
+});

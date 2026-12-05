@@ -19,9 +19,10 @@ import {
 import type { AuthUser } from "../auth/auth.js";
 import { classifyByRules } from "../domain/classify.js";
 import { scoreCandidates } from "../domain/dispatch.js";
-import { resumeDeadline } from "../domain/sla.js";
-import { ASSIGNABLE, OPEN_STATUSES, SYSTEM_TEXT, checkTransition, type Relation } from "../domain/lifecycle.js";
-import type { CreateIncident } from "./incidents.schemas.js";
+import { reprioritize, resumeDeadline } from "../domain/sla.js";
+import { AI_SOURCE_VI, PRIORITY_VI } from "../domain/labels.js";
+import { ASSIGNABLE, OPEN_STATUSES, SYSTEM_TEXT, checkTransition, overdueRevertTarget, type Relation } from "../domain/lifecycle.js";
+import type { ClassificationRef, CreateIncident, Reclassify } from "./incidents.schemas.js";
 
 type IncidentRow = typeof incidents.$inferSelect;
 
@@ -31,6 +32,19 @@ async function emit(tx: Tx, type: string, incidentId: string, payload: Record<st
 }
 
 const formatId = (seq: number) => `SC-${String(seq).padStart(4, "0")}`;
+const clock = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Ho_Chi_Minh" });
+
+/** Duyệt phân loại: sự cố đã xong thì thôi; phân loại khác bản quản lý đang thấy (AI vừa đổi) → 409 */
+function assertReviewable(inc: IncidentRow, expected?: ClassificationRef) {
+  if (inc.status === "RESOLVED") throw new ConflictException("Sự cố đã hoàn thành – không duyệt phân loại nữa");
+  if (expected && (inc.category !== expected.category || inc.priority !== expected.priority || inc.aiSource !== expected.aiSource)) {
+    throw new ConflictException({
+      statusCode: 409,
+      code: "CLASSIFICATION_CHANGED",
+      message: "Phân loại vừa thay đổi (AI hoặc người khác vừa cập nhật) – xem lại trước khi duyệt",
+    });
+  }
+}
 
 @Injectable()
 export class IncidentsService {
@@ -265,6 +279,149 @@ export class IncidentsService {
         diff: { assignee: [inc.assigneeId, staffId], score: pick.score },
       });
       return updated;
+    });
+  }
+
+  /**
+   * POST /incidents/:id/classification/confirm – quản lý chấp nhận phân loại hiện tại (FR-AI-04).
+   * So khớp phân loại (không dùng version: KTV đổi trạng thái không làm việc duyệt bị từ chối).
+   * Đã duyệt rồi → trả về luôn, không ghi gì thêm. Không tăng version vì phân loại không đổi.
+   */
+  async confirmClassification(user: AuthUser, id: string, expected: ClassificationRef) {
+    return this.db.transaction(async (tx) => {
+      const inc = await this.getVisible(tx, user, id, true);
+      assertReviewable(inc);
+      if (inc.classificationReviewedAt) return inc;
+      assertReviewable(inc, expected);
+      const [updated] = await tx
+        .update(incidents)
+        .set({ classificationReviewedAt: new Date(), classificationReviewedBy: user.name })
+        .where(eq(incidents.id, id))
+        .returning();
+      await emit(tx, "incident.classification_confirmed", id, {
+        reporterId: inc.reporterId,
+        assigneeId: inc.assigneeId,
+        category: inc.category,
+        priority: inc.priority,
+        aiSource: inc.aiSource,
+        reviewedBy: user.name,
+      });
+      await tx.insert(auditLogs).values({
+        actorId: user.id,
+        actorLabel: user.name,
+        action: "incident.classification_confirm",
+        objectType: "incident",
+        objectId: id,
+        diff: { source: inc.aiSource, category: inc.category, priority: inc.priority, confidence: inc.aiConfidence },
+      });
+      return updated;
+    });
+  }
+
+  /**
+   * PATCH /incidents/:id/classification – quản lý sửa danh mục / mức ưu tiên (FR-AI-04).
+   * Đổi mức → hạn SLA dời đúng chênh lệch thời hạn giữa hai mức (domain/sla.ts#reprioritize):
+   * - hạn mới đã qua khi đồng hồ đang chạy → 409 SLA_DEADLINE_PAST, trừ khi acknowledgePastDeadline;
+   * - đang OVERDUE mà hạn mới còn ở tương lai → quay về trạng thái trước khi quá hạn, xoá bậc chuyển cấp;
+   * - hạn lùi xa hơn và mốc 75% còn ở tương lai → được nhắc lại.
+   */
+  async reclassify(user: AuthUser, id: string, body: Reclassify) {
+    return this.db.transaction(async (tx) => {
+      const inc = await this.getVisible(tx, user, id, true);
+      assertReviewable(inc, body.expected);
+      const now = new Date();
+      const cats = await tx.select().from(categories);
+      const nameOf = (code: string) => cats.find((c) => c.code === code)?.name ?? code;
+
+      let { slaDeadline, slaWarnedAt, status, escalationLevel } = inc;
+      if (body.priority !== inc.priority) {
+        const policies = await tx.select().from(slaPolicies);
+        const minutes = (p: string) => policies.find((x) => x.priority === p)?.minutes ?? 1440;
+        const r = reprioritize(inc, minutes(inc.priority), minutes(body.priority), now);
+        if (r.pastDue && !body.acknowledgePastDeadline) {
+          throw new ConflictException({
+            statusCode: 409,
+            code: "SLA_DEADLINE_PAST",
+            message: `Hạn SLA mới (${clock.format(r.deadline)}) đã qua – sự cố sẽ chuyển Quá hạn ngay khi lưu`,
+            slaDeadline: r.deadline.toISOString(),
+          });
+        }
+        slaDeadline = r.deadline;
+        if (r.resetWarn) slaWarnedAt = null;
+        if (inc.status === "OVERDUE" && r.deadline > now) {
+          const [last] = await tx
+            .select({ from: incidentStatusEvents.from })
+            .from(incidentStatusEvents)
+            .where(and(eq(incidentStatusEvents.incidentId, id), eq(incidentStatusEvents.to, "OVERDUE")))
+            .orderBy(desc(incidentStatusEvents.at), desc(incidentStatusEvents.id))
+            .limit(1);
+          const target = overdueRevertTarget(last?.from);
+          if (!target) {
+            throw new ConflictException({ statusCode: 409, code: "REASSIGN_FIRST", message: "Phân công lại trước khi hạ mức ưu tiên của sự cố quá hạn" });
+          }
+          status = target;
+          escalationLevel = 0;
+        }
+      }
+
+      const [updated] = await tx
+        .update(incidents)
+        .set({
+          category: body.category,
+          priority: body.priority,
+          aiSource: "MANUAL",
+          aiConfidence: 1,
+          aiNote: `Sửa tay bởi ${user.name}. Trước đó: ${nameOf(inc.category)} · ${PRIORITY_VI[inc.priority]} (${AI_SOURCE_VI[inc.aiSource]}).`,
+          classificationReviewedAt: now,
+          classificationReviewedBy: user.name,
+          slaDeadline,
+          slaWarnedAt,
+          status,
+          escalationLevel,
+          version: inc.version + 1,
+          updatedAt: now,
+        })
+        .where(eq(incidents.id, id))
+        .returning();
+
+      const who = { reporterId: inc.reporterId, assigneeId: inc.assigneeId };
+      if (status !== inc.status) {
+        await tx.insert(incidentStatusEvents).values({
+          incidentId: id,
+          from: inc.status,
+          to: status,
+          actorId: user.id,
+          actorLabel: user.name,
+          note: `Hạ mức ưu tiên – hạn SLA mới ${clock.format(slaDeadline)}`,
+        });
+        await emit(tx, "incident.status_changed", id, { from: inc.status, to: status, ...who, version: updated.version, escalationLevel: 0 });
+      }
+      await tx.insert(messages).values({ incidentId: id, kind: "SYSTEM", text: `${user.name} sửa phân loại: ${nameOf(body.category)} · mức ${PRIORITY_VI[body.priority]}` });
+      const reassignSuggested = !!inc.assigneeId && body.category !== inc.category;
+      await emit(tx, "incident.reclassified", id, {
+        ...who,
+        category: body.category,
+        priority: body.priority,
+        previous: { category: inc.category, priority: inc.priority, aiSource: inc.aiSource },
+        slaDeadline: slaDeadline.toISOString(),
+        version: updated.version,
+        reassignSuggested,
+      });
+      await tx.insert(auditLogs).values({
+        actorId: user.id,
+        actorLabel: user.name,
+        action: "incident.reclassify",
+        objectType: "incident",
+        objectId: id,
+        diff: {
+          category: [inc.category, body.category],
+          priority: [inc.priority, body.priority],
+          previousSource: inc.aiSource,
+          ...(slaDeadline.getTime() !== inc.slaDeadline.getTime() ? { slaDeadline: [inc.slaDeadline.toISOString(), slaDeadline.toISOString()] } : {}),
+          ...(status !== inc.status ? { status: [inc.status, status], escalationLevel: [inc.escalationLevel, 0] } : {}),
+        },
+      });
+      return { ...updated, reassignSuggested };
     });
   }
 

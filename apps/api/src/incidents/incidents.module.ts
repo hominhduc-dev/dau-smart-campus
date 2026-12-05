@@ -3,7 +3,17 @@ import type { Response } from "express";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { IncidentsService } from "./incidents.service.js";
-import { AssignBody, CreateIncidentBody, IdempotencyKey, ListQuery, MessageBody, RatingBody, TransitionBody } from "./incidents.schemas.js";
+import {
+  AssignBody,
+  ConfirmClassificationBody,
+  CreateIncidentBody,
+  IdempotencyKey,
+  ListQuery,
+  MessageBody,
+  RatingBody,
+  ReclassifyBody,
+  TransitionBody,
+} from "./incidents.schemas.js";
 
 const IdParam = z.string().regex(/^SC-\d{4,}$/, "Mã sự cố dạng SC-0128");
 
@@ -62,6 +72,29 @@ export class IncidentsController {
     @Body({ schema: AssignBody }) body: z.infer<typeof AssignBody>,
   ) {
     return this.incidents.assign(user, id, body.staffId);
+  }
+
+  /** Chấp nhận phân loại hiện tại (AI hoặc luật) – FR-AI-04 */
+  @Roles("MANAGER")
+  @Post(":id/classification/confirm")
+  @HttpCode(200)
+  confirmClassification(
+    @CurrentUser() user: AuthUser,
+    @Param("id", { schema: IdParam }) id: string,
+    @Body({ schema: ConfirmClassificationBody }) body: z.infer<typeof ConfirmClassificationBody>,
+  ) {
+    return this.incidents.confirmClassification(user, id, body.expected);
+  }
+
+  /** Sửa tay danh mục / mức ưu tiên – tính lại hạn SLA (FR-AI-04) */
+  @Roles("MANAGER")
+  @Patch(":id/classification")
+  reclassify(
+    @CurrentUser() user: AuthUser,
+    @Param("id", { schema: IdParam }) id: string,
+    @Body({ schema: ReclassifyBody }) body: z.infer<typeof ReclassifyBody>,
+  ) {
+    return this.incidents.reclassify(user, id, body);
   }
 
   @Post(":id/messages")
