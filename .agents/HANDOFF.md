@@ -15,6 +15,23 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-05 17:30 · claude · T02–T06, T11
+
+**Đã làm:**
+- 5 màn Admin theo thiết kế: `/admin/sla`, `/admin/alerts`, `/admin/facilities` (cây 8 tầng từ floorplan, QR thật), `/admin/users` (ma trận quyền bấm được), `/admin/audit` (tìm kiếm + luồng domain event). Bỏ route khung `/admin/[section]`.
+- Màn `/messages` và toàn bộ màn hướng phát triển (điểm danh SV/GV, sự kiện + chi tiết, đặt phòng, trợ lý AI, đồ thất lạc, Admin bảo trì/duyệt đặt phòng/sự kiện). Lối vào ở Trang chủ (mục "Tiện ích khác") và Cá nhân.
+- Thêm `components/admin/table.tsx`, `components/qr-code.tsx`, `components/future/future-tag.tsx`, `lib/future-data.ts`; export type `Tone` từ `lib/labels.ts`.
+
+**Kiểm tra:** typegen, tsc, eslint, build qua; Playwright chụp 17 màn mới (390×844 và 1440×1000) – không có lỗi console.
+
+**Dở dang:** không. Mã phòng trong thiết kế (A302/Nhà A/khu C) đã đổi sang mã thật P.xxx theo D05.
+
+**Tiếp theo:** T07 (PWA) hoặc T08 (tách shared-types) trước khi dựng backend.
+
+**Câu hỏi cho chủ dự án:** TabBar giữ tab "Sự cố" thay vì "Chat" như bản thiết kế (Tin nhắn mở từ Trang chủ) – anh có muốn đổi theo thiết kế không?
+
+---
+
 ## 2026-12-05 16:40 · claude · T01
 
 **Đã làm:**

@@ -11,7 +11,7 @@ Luận điểm chính khi bảo vệ: **realtime và độ tin cậy** (kiến t
 Trạng thái hiện tại: giao diện `apps/web` chạy bằng dữ liệu giả lập; backend NestJS chưa có. Xem việc đang làm ở `.agents/TASKS.md`.
 
 **Trong phạm vi:** QR phòng/thiết bị, báo sự cố, AI phân loại + luật dự phòng, vòng đời sự cố + SLA + chuyển cấp, điều phối nhân viên, chat theo sự cố, thông báo theo khu vực, cảnh báo khẩn, dashboard, audit log.
-**Ngoài phạm vi (không code nếu chưa được yêu cầu):** điểm danh, đặt phòng, sự kiện, trợ lý AI chat, đồ thất lạc, học phí, tín chỉ, điểm số.
+**Ngoài phạm vi:** điểm danh, đặt phòng, sự kiện, trợ lý AI chat, đồ thất lạc – chỉ có giao diện trình diễn (D07), không nối backend; học phí, tín chỉ, điểm số – không làm.
 
 ## 2. Lệnh
 

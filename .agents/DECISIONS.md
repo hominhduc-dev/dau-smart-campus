@@ -11,6 +11,16 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D08 · 2026-12-05 · Thêm thư viện uqr để sinh mã QR · claude
+**Bối cảnh:** Thiết kế vẽ QR giả bằng ô ngẫu nhiên; màn CSVC và phiên điểm danh cần mã quét được khi demo.
+**Quyết định:** dùng `uqr` (không phụ thuộc, chạy đồng bộ, render được khi prerender) qua `components/qr-code.tsx`.
+**Hệ quả:** mọi QR trong giao diện dùng `<QrCode value=… />`, không tự vẽ.
+
+## D07 · 2026-12-05 · Code giao diện cả các màn "Hướng phát triển" · duc
+**Bối cảnh:** Chủ dự án yêu cầu hoàn thiện toàn bộ giao diện như bản thiết kế, gồm cả màn ngoài phạm vi D01.
+**Quyết định:** code làm bản trình diễn: dữ liệu tĩnh ở `lib/future-data.ts`, không thêm action vào store, gắn `<FutureTag />` trên mỗi màn và gom riêng nhóm "Hướng phát triển" trong menu Admin.
+**Hệ quả:** không nối các màn này vào backend khi chưa có yêu cầu mới; D01 vẫn là phạm vi bảo vệ.
+
 ## D06 · 2026-12-05 · Một file hướng dẫn chung cho mọi agent · claude
 **Bối cảnh:** Repo dùng chung cho Codex, Claude Code, Antigravity; hướng dẫn tách rời dễ lệch nhau.
 **Quyết định:** `AGENTS.md` là nguồn chuẩn; `CLAUDE.md` chỉ import `@AGENTS.md` + phần riêng; `.agents/rules/` chỉ chứa quy tắc chuyên sâu theo ngữ cảnh.
