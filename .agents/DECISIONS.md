@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D14 · 2026-12-05 · Web hai chế độ: giả lập và API thật · claude
+**Bối cảnh:** T13 nối web với API, nhưng vẫn cần chạy giao diện khi không có backend (trình diễn, CI, chụp ảnh).
+**Quyết định:** `NEXT_PUBLIC_API_URL` quyết định chế độ. Store Zustand vẫn là bộ nhớ đệm duy nhất; ở chế độ API mỗi action gọi REST (`lib/remote.ts`) rồi tải lại sự cố bị ảnh hưởng, Socket.IO (`lib/realtime.ts`) báo thay đổi của người khác. Thêm cột `ai_hint`, `duplicates` (migration 0001) và `POST /incidents/:id/rating`. Token cho Service Worker lưu trong IndexedDB `meta` (DB phiên bản 2).
+**Hệ quả:** màn hình không đổi cách đọc dữ liệu. Danh sách tải chi tiết từng sự cố (đủ cho quy mô một trường); khi dữ liệu lớn cần endpoint gộp. Thông báo realtime lưu ở localStorage theo tài khoản.
+
 ## D13 · 2026-12-05 · Giao diện bám 100% canvas thiết kế · duc
 **Bối cảnh:** So sánh cạnh nhau cho thấy app lệch thiết kế ở Trang chủ, Phòng, Báo cáo, Yêu cầu, thanh tab, Dashboard.
 **Quyết định:** chủ dự án yêu cầu bám đúng 100% canvas "DAU Smart Campus – UI Design". Thanh tab có Chat (`/messages`), Trang chủ lưới 9 ô, form báo cáo chỉ có Mô tả + khối AI sơ bộ, bỏ nhãn "Hướng phát triển" (thay phần đó của D07), bỏ nút thử gửi trùng ở `/offline` (RQ1 chứng minh bằng test API).

@@ -17,6 +17,7 @@ const ROLE_LABEL = { STUDENT: "Sinh viên", LECTURER: "Giảng viên", TECHNICIA
 export function ProfileView() {
   const router = useRouter();
   const role = useApp((s) => s.role);
+  const signOut = useApp((s) => s.signOut);
   const userId = useApp((s) => s.userId);
   const incidents = useApp((s) => s.incidents);
   const user = userById(userId);
@@ -90,7 +91,11 @@ export function ProfileView() {
             <button type="button" className="flex min-h-[50px] w-full items-center border-b border-[#eef1f4] px-3.5 text-left text-sm font-semibold text-brand">
               Cài ứng dụng lên màn hình chính
             </button>
-            <button type="button" onClick={() => router.push("/")} className="flex min-h-[50px] w-full items-center px-3.5 text-left text-sm font-semibold text-danger">
+            <button type="button" onClick={() => {
+                signOut();
+                router.push("/");
+              }}
+              className="flex min-h-[50px] w-full items-center px-3.5 text-left text-sm font-semibold text-danger">
               Đăng xuất
             </button>
           </div>

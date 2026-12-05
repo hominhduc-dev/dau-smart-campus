@@ -13,6 +13,8 @@ import { useApp } from "@/lib/store";
 
 export function IncidentThread({ id }: { id: string }) {
   const incident = useApp((s) => s.incidents.find((i) => i.id === id));
+  // Chế độ API: mở thẳng đường dẫn thì chờ tải danh sách xong mới kết luận "không tìm thấy"
+  const loaded = useApp((s) => s.loaded);
   const userId = useApp((s) => s.userId);
   const role = useApp((s) => s.role);
   const sendMessage = useApp((s) => s.sendMessage);
@@ -25,6 +27,15 @@ export function IncidentThread({ id }: { id: string }) {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [count]);
+
+  if (!incident && !loaded) {
+    return (
+      <MobileShell>
+        <PageHeader back="/incidents" title={`#${id}`} />
+        <EmptyState title="Đang tải…" />
+      </MobileShell>
+    );
+  }
 
   if (!incident) {
     return (

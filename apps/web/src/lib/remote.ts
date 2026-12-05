@@ -1,0 +1,119 @@
+/**
+ * Chế độ API: các thao tác của store gọi REST thật, rồi tải lại sự cố bị ảnh hưởng.
+ * Store vẫn là bộ nhớ đệm duy nhất phía client nên các màn hình không phải đổi cách đọc dữ liệu.
+ */
+import type { StoreApi } from "zustand";
+import { api, ApiError, clockOf, remainingMin, toIncident, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
+import { STATUS } from "./labels";
+import type { AppNotification, Incident, IncidentStatus } from "./types";
+import type { AppState, NewReport } from "./store";
+
+type App = Pick<StoreApi<AppState>, "getState" | "setState">;
+
+function upsert(app: App, inc: Incident) {
+  app.setState((s) => {
+    const has = s.incidents.some((i) => i.id === inc.id);
+    return { incidents: has ? s.incidents.map((i) => (i.id === inc.id ? inc : i)) : [inc, ...s.incidents] };
+  });
+}
+
+/** GET /incidents rồi GET /incidents/:id cho từng sự cố (quy mô một trường: vài chục sự cố đang mở) */
+export async function loadIncidents(app: App) {
+  const rows = await api<ApiIncident[]>("/incidents");
+  const details = await Promise.all(rows.map((r) => api<ApiIncidentDetail>(`/incidents/${r.id}`).catch(() => r)));
+  const now = Date.now();
+  app.setState({ incidents: details.map((d) => toIncident(d, undefined, now)), loaded: true });
+}
+
+/** Tải lại một sự cố; không còn quyền xem (ví dụ bị phân công lại cho người khác) thì bỏ khỏi danh sách */
+export async function refresh(app: App, id: string) {
+  try {
+    const d = await api<ApiIncidentDetail>(`/incidents/${id}`);
+    upsert(app, toIncident(d, app.getState().incidents.find((i) => i.id === id)));
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) app.setState((s) => ({ incidents: s.incidents.filter((i) => i.id !== id) }));
+    else throw e;
+  }
+}
+
+/** POST /incidents với Idempotency-Key → incident.created */
+export async function submit(app: App, r: NewReport, key: string) {
+  const res = await api<{ id: string; duplicate: boolean }>("/incidents", {
+    body: { title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, categoryHint: r.categoryHint, photos: r.photos },
+    headers: { "Idempotency-Key": key },
+  });
+  await refresh(app, res.id);
+  return res.id;
+}
+
+/** PATCH /incidents/:id/status kèm version → incident.status_changed. Xung đột 409 → tải lại để thấy trạng thái thật */
+export async function transition(app: App, id: string, to: IncidentStatus, note?: string) {
+  const cur = app.getState().incidents.find((i) => i.id === id);
+  try {
+    await api(`/incidents/${id}/status`, { method: "PATCH", body: { to, note, version: cur?.version } });
+  } finally {
+    await refresh(app, id);
+  }
+}
+
+/** POST /incidents/:id/assign → incident.assigned */
+export async function assign(app: App, id: string, staffId: string) {
+  try {
+    await api(`/incidents/${id}/assign`, { body: { staffId } });
+  } finally {
+    await refresh(app, id);
+  }
+}
+
+/** POST /incidents/:id/messages → chat.message_sent */
+export async function sendMessage(app: App, id: string, text: string) {
+  await api(`/incidents/${id}/messages`, { body: { text } });
+  await refresh(app, id);
+}
+
+/** POST /incidents/:id/rating → incident.rated */
+export async function rate(app: App, id: string, stars: number) {
+  await api(`/incidents/${id}/rating`, { body: { stars } });
+  await refresh(app, id);
+}
+
+/** Thông báo cá nhân sinh từ sự kiện realtime */
+function notificationOf(e: RealtimeEvent, me: string): AppNotification | null {
+  const p = e.payload as { reporterId?: string; assigneeId?: string; authorId?: string; to?: IncidentStatus };
+  const base = { id: `e${e.id}`, scope: "Cá nhân" as const, day: "Hôm nay" as const, time: clockOf(e.createdAt), href: `/incidents/${e.incidentId}`, unread: true };
+  switch (e.type) {
+    case "incident.created":
+      return p.reporterId === me ? { ...base, title: `Đã tiếp nhận sự cố #${e.incidentId}` } : { ...base, scope: "Khu vực", title: `Sự cố mới #${e.incidentId} cần điều phối` };
+    case "incident.assigned":
+      if (p.assigneeId === me) return { ...base, href: `/tech/${e.incidentId}`, title: `Bạn được giao sự cố #${e.incidentId}` };
+      return p.reporterId === me ? { ...base, title: `Sự cố #${e.incidentId} đã được phân công kỹ thuật viên` } : null;
+    case "incident.status_changed":
+      return p.reporterId === me && p.to ? { ...base, title: `Sự cố #${e.incidentId}: ${STATUS[p.to].label.toLowerCase()}` } : null;
+    case "chat.message_sent":
+      return p.authorId !== me ? { ...base, title: `Tin nhắn mới ở sự cố #${e.incidentId}` } : null;
+    default:
+      return null;
+  }
+}
+
+/** Sự kiện realtime (hoặc bù khi kết nối lại) → thông báo + tải lại các sự cố liên quan */
+export async function applyEvents(app: App, events: RealtimeEvent[], silent: boolean) {
+  if (silent) return; // lần đầu thiết bị này kết nối: dữ liệu vừa tải đủ, chỉ ghi mốc sự kiện
+  const me = app.getState().userId;
+  const fresh = events.map((e) => notificationOf(e, me)).filter((n): n is AppNotification => n !== null);
+  if (fresh.length) {
+    app.setState((s) => {
+      const known = new Set(s.notifications.map((n) => n.id));
+      return { notifications: [...fresh.filter((n) => !known.has(n.id)).reverse(), ...s.notifications] };
+    });
+  }
+  await Promise.all([...new Set(events.map((e) => e.incidentId))].map((id) => refresh(app, id).catch(() => {})));
+}
+
+/** Đếm ngược SLA theo đồng hồ thật (gọi định kỳ trong useEffect, không gọi khi render) */
+export function tickSla(app: App) {
+  const now = Date.now();
+  app.setState((s) => ({
+    incidents: s.incidents.map((i) => (i.slaDeadlineAt && i.status !== "RESOLVED" ? { ...i, slaRemainingMin: remainingMin(i.slaDeadlineAt, now) } : i)),
+  }));
+}

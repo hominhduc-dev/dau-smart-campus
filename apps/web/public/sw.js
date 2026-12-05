@@ -3,7 +3,7 @@
  * 2. Background Sync "report-queue": gửi lại báo cáo trong IndexedDB kể cả khi đã đóng tab.
  * Schema IndexedDB phải khớp src/lib/offline-queue.ts.
  */
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL = `dau-shell-${VERSION}`;
 const STATIC = `dau-static-${VERSION}`;
 const SHELL_URLS = ["/", "/home", "/scan", "/offline", "/incidents", "/notifications", "/map", "/emergency", "/dau-logo.png"];
@@ -83,9 +83,10 @@ self.addEventListener("fetch", (event) => {
 /* ---------- Background Sync ---------- */
 function openDb() {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open("dau-smart-campus", 1);
+    const r = indexedDB.open("dau-smart-campus", 2);
     r.onupgradeneeded = () => {
       const d = r.result;
+      if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta");
       if (!d.objectStoreNames.contains("queue")) d.createObjectStore("queue", { keyPath: "idempotencyKey" });
       if (!d.objectStoreNames.contains("sent")) d.createObjectStore("sent", { keyPath: "idempotencyKey" });
     };
@@ -102,6 +103,14 @@ function getAll(db, store) {
   });
 }
 
+function getConfig(db) {
+  return new Promise((resolve) => {
+    const r = db.transaction("meta").objectStore("meta").get("config");
+    r.onsuccess = () => resolve(r.result || null);
+    r.onerror = () => resolve(null);
+  });
+}
+
 function moveToSent(db, rec, id) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(["queue", "sent"], "readwrite");
@@ -115,12 +124,16 @@ function moveToSent(db, rec, id) {
 async function flushQueue() {
   const db = await openDb();
   const pending = await getAll(db, "queue");
+  // Chế độ API: client lưu địa chỉ API + token khi đăng nhập; không có thì dùng endpoint giả lập
+  const cfg = await getConfig(db);
+  const target = cfg ? `${cfg.apiUrl}/incidents` : "/api/incidents";
+  const auth = cfg ? { Authorization: `Bearer ${cfg.token}` } : {};
   const results = [];
   for (const r of pending) {
     // Lỗi mạng ném ra ngoài → trình duyệt tự lên lịch sync lại
-    const res = await fetch("/api/incidents", {
+    const res = await fetch(target, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Idempotency-Key": r.idempotencyKey },
+      headers: { "Content-Type": "application/json", "Idempotency-Key": r.idempotencyKey, ...auth },
       body: JSON.stringify({ title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, photos: r.photos }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

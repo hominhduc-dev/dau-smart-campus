@@ -1,18 +1,29 @@
 "use client";
 
 import { useEffect } from "react";
+import { apiMode } from "@/lib/api";
 import { loadAll, type SendResult } from "@/lib/offline-queue";
-import { useApp } from "@/lib/store";
+import { restoreSession, useApp } from "@/lib/store";
 
 /**
  * Nối ứng dụng với môi trường thật của trình duyệt:
  * - đăng ký Service Worker (chỉ bản production, tránh cache khi đang dev),
  * - nạp hàng đợi còn lưu trong IndexedDB,
- * - nghe sự kiện online/offline và kết quả Background Sync từ Service Worker.
+ * - nghe sự kiện online/offline và kết quả Background Sync từ Service Worker,
+ * - chế độ API: khôi phục phiên đăng nhập (tải sự cố + mở Socket.IO), đếm ngược SLA.
  */
 export function Pwa() {
   useEffect(() => {
-    const { hydrateQueue, setOnline, applySent, flushQueue } = useApp.getState();
+    const { hydrateQueue, setOnline, applySent, flushQueue, startSession, tickSla } = useApp.getState();
+
+    let slaTimer: ReturnType<typeof setInterval> | undefined;
+    if (apiMode) {
+      const saved = restoreSession();
+      const path = window.location.pathname;
+      if (saved) startSession(saved);
+      else if (path !== "/" && path !== "/offline") window.location.replace("/");
+      slaTimer = setInterval(tickSla, 30_000);
+    }
 
     void loadAll().then(({ pending, sent }) => {
       hydrateQueue(pending, sent);
@@ -36,6 +47,7 @@ export function Pwa() {
     }
 
     return () => {
+      clearInterval(slaTimer);
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
       navigator.serviceWorker?.removeEventListener("message", onMsg);

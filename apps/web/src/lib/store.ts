@@ -1,8 +1,11 @@
 "use client";
 
-import { create } from "zustand";
+import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { classifyByRules } from "./ai";
-import { enqueue, markSent, postReport, requestBackgroundSync, type SendResult } from "./offline-queue";
+import { API_URL, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type Session } from "./api";
+import { connectRealtime, disconnectRealtime } from "./realtime";
+import * as remote from "./remote";
+import { enqueue, markSent, postReport, requestBackgroundSync, saveSwConfig, type SendResult } from "./offline-queue";
 import { EMERGENCY, INCIDENTS, NOTIFICATIONS, SEED_QUEUE, SLA_HOURS } from "./mock-data";
 import type {
   AppNotification,
@@ -15,8 +18,11 @@ import type {
 } from "./types";
 
 /**
- * Store phía client cho bản demo không có backend.
- * Mỗi action tương ứng một API/domain event của NestJS sau này (ghi chú bên cạnh).
+ * Store phía client – bộ nhớ đệm duy nhất mà các màn hình đọc.
+ * Hai chế độ (lib/api.ts):
+ * - demo (không đặt NEXT_PUBLIC_API_URL): action tự cập nhật dữ liệu giả lập;
+ * - API: action gọi REST của apps/api (lib/remote.ts), Socket.IO đẩy thay đổi của người khác về.
+ * Mỗi action tương ứng một API/domain event (ghi chú bên cạnh).
  */
 
 const ROLE_USER: Record<Role, string> = {
@@ -43,9 +49,13 @@ export interface NewReport {
 
 export type RealtimeState = "connected" | "reconnecting" | "offline";
 
-interface AppState {
+export interface AppState {
   role: Role;
   userId: string;
+  /** Chế độ API: phiên đăng nhập (JWT) */
+  session: Session | null;
+  /** Chế độ API: đã tải xong danh sách sự cố lần đầu */
+  loaded: boolean;
   incidents: Incident[];
   notifications: AppNotification[];
   queue: QueuedReport[];
@@ -56,8 +66,15 @@ interface AppState {
   roomChange: Record<string, string>; // incidentId -> phòng mới
 
   setRole: (r: Role) => void;
+  /** POST /auth/login → bắt đầu phiên: tải sự cố, mở Socket.IO. Trả về trang chủ theo vai trò */
+  signIn: (email: string, password: string) => Promise<string>;
+  /** Đăng nhập nhanh bằng tài khoản demo của vai trò (chế độ API) */
+  signInAs: (r: Role) => Promise<string>;
+  /** Mở lại ứng dụng khi còn phiên đã lưu */
+  startSession: (s: Session) => void;
+  signOut: () => void;
   /** POST /incidents (Idempotency-Key) → incident.created */
-  submitReport: (r: NewReport) => { queued: boolean; id?: string };
+  submitReport: (r: NewReport) => Promise<{ queued: boolean; id?: string }>;
   /** Mạng đổi trạng thái (sự kiện online/offline hoặc nút mô phỏng) – có mạng thì gửi lại hàng đợi */
   setOnline: (v: boolean) => void;
   /** POST /incidents cho từng báo cáo chờ, header Idempotency-Key → incident.created (bản trùng bị server bỏ qua) */
@@ -78,14 +95,18 @@ interface AppState {
   markAllRead: () => void;
   ackEmergency: (v: "safe" | "help") => void;
   triggerEmergency: () => void;
+  /** Đếm ngược SLA theo đồng hồ thật (chế độ API) */
+  tickSla: () => void;
 }
 
-export const useApp = create<AppState>((set, get) => ({
+export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, get) => ({
   role: "STUDENT",
   userId: ROLE_USER.STUDENT,
-  incidents: INCIDENTS,
+  session: null,
+  loaded: !apiMode,
+  incidents: apiMode ? [] : INCIDENTS,
   notifications: NOTIFICATIONS,
-  queue: SEED_QUEUE,
+  queue: apiMode ? [] : SEED_QUEUE,
   online: true,
   realtime: "connected",
   emergencyActive: true,
@@ -94,8 +115,38 @@ export const useApp = create<AppState>((set, get) => ({
 
   setRole: (r) => set({ role: r, userId: ROLE_USER[r] }),
 
-  submitReport: (r) => {
-    if (!get().online) {
+  signIn: async (email, password) => {
+    const s = await login(email, password);
+    saveSession(s);
+    // Lượt đăng nhập mới: bỏ dữ liệu của phiên trước
+    set({ incidents: [], loaded: false, queue: [] });
+    get().startSession(s);
+    return homeOf(s.user.role);
+  },
+
+  signInAs: (r) => get().signIn(DEMO_ACCOUNTS[r], DEMO_PASSWORD),
+
+  startSession: (session) => {
+    set({ session, role: session.user.role, userId: session.user.id, notifications: loadNotifications(session.user.id) });
+    void saveSwConfig({ apiUrl: API_URL, token: session.token }).catch(() => {});
+    void remote.loadIncidents(useApp).catch(() => set({ loaded: true }));
+    connectRealtime(session.token, session.user.id, {
+      onEvents: (events, silent) => void remote.applyEvents(useApp, events, silent),
+      onStatus: (st) => set({ realtime: st }),
+      onAuthError: () => get().signOut(),
+    });
+  },
+
+  signOut: () => {
+    if (!apiMode) return; // demo: không có phiên, giữ nguyên dữ liệu giả lập
+    disconnectRealtime();
+    saveSession(null);
+    void saveSwConfig(null).catch(() => {});
+    set({ session: null, incidents: [], loaded: false, queue: [] });
+  },
+
+  submitReport: async (r) => {
+    const queueIt = () => {
       // Khoá idempotency sinh một lần khi tạo báo cáo, đi theo báo cáo qua mọi lần gửi lại
       const rec: QueuedReport = {
         idempotencyKey: crypto.randomUUID(),
@@ -110,9 +161,16 @@ export const useApp = create<AppState>((set, get) => ({
       set((s) => ({ queue: [...s.queue, rec] }));
       void enqueue(rec).then(requestBackgroundSync);
       return { queued: true };
+    };
+    if (!get().online) return queueIt();
+    if (!apiMode) return { queued: false, id: createIncident(set, get, r) };
+    try {
+      return { queued: false, id: await remote.submit(useApp, r, crypto.randomUUID()) };
+    } catch (e) {
+      // Mất mạng giữa chừng (fetch ném TypeError) → vào hàng đợi, gửi lại sau với khoá mới của hàng đợi
+      if (e instanceof TypeError) return queueIt();
+      throw e;
     }
-    const id = createIncident(set, get, r);
-    return { queued: false, id };
   },
 
   setOnline: (v) => {
@@ -120,8 +178,8 @@ export const useApp = create<AppState>((set, get) => ({
     set({ online: v, realtime: v ? "reconnecting" : "offline" });
     if (v) {
       void get().flushQueue();
-      // Socket.IO kết nối lại và đồng bộ sự kiện bị lỡ
-      setTimeout(() => set({ realtime: "connected" }), 1500);
+      // Chế độ API: Socket.IO tự kết nối lại, báo "connected" sau khi đồng bộ bù sự kiện bị lỡ
+      if (!apiMode) setTimeout(() => set({ realtime: "connected" }), 1500);
     }
   },
 
@@ -149,8 +207,10 @@ export const useApp = create<AppState>((set, get) => ({
     for (const r of results) {
       const q = get().queue.find((x) => x.idempotencyKey === r.idempotencyKey);
       if (!q || q.sentAs) continue;
+      // Chế độ API: lấy bản ghi thật từ server
+      if (apiMode) void remote.refresh(useApp, r.id).catch(() => {});
       // Idempotent cả ở client: chỉ tạo sự cố nếu id này chưa có
-      if (!get().incidents.some((i) => i.id === r.id)) {
+      else if (!get().incidents.some((i) => i.id === r.id)) {
         createIncident(set, get, { title: q.title, description: q.description ?? q.title, roomCode: q.roomCode, equipmentCode: q.equipmentCode, photos: q.photos }, r.id);
       }
       set((s) => ({ queue: s.queue.map((x) => (x.idempotencyKey === r.idempotencyKey ? { ...x, sentAs: r.id } : x)) }));
@@ -166,7 +226,9 @@ export const useApp = create<AppState>((set, get) => ({
   setRealtime: (s) => set({ realtime: s }),
 
   sendMessage: (id, text) =>
-    set((s) => ({
+    apiMode
+      ? void remote.sendMessage(useApp, id, text).catch(() => {})
+      : set((s) => ({
       incidents: s.incidents.map((i) =>
         i.id === id
           ? { ...i, messages: [...i.messages, { id: nextMsgId(), kind: "user", authorId: s.userId, text, at: DEMO_TIME }] }
@@ -175,7 +237,9 @@ export const useApp = create<AppState>((set, get) => ({
     })),
 
   transition: (id, to, note) =>
-    set((s) => {
+    apiMode
+      ? void remote.transition(useApp, id, to, note).catch(() => {})
+      : set((s) => {
       const actor = s.role === "TECHNICIAN" ? "Trần Văn B" : s.role === "MANAGER" ? "Phòng Quản trị" : "Nguyễn Minh Anh";
       const sysText: Partial<Record<IncidentStatus, string>> = {
         ACCEPTED: "KTV Trần Văn B đã nhận việc",
@@ -206,7 +270,9 @@ export const useApp = create<AppState>((set, get) => ({
     })),
 
   assign: (id, staffId, staffName, score) =>
-    set((s) => ({
+    apiMode
+      ? void remote.assign(useApp, id, staffId).catch(() => {})
+      : set((s) => ({
       incidents: s.incidents.map((i) =>
         i.id === id
           ? {
@@ -220,13 +286,44 @@ export const useApp = create<AppState>((set, get) => ({
       ),
     })),
 
-  rate: (id, stars) => set((s) => ({ incidents: s.incidents.map((i) => (i.id === id ? { ...i, rating: stars } : i)) })),
+  rate: (id, stars) =>
+    apiMode ? void remote.rate(useApp, id, stars).catch(() => {}) : set((s) => ({ incidents: s.incidents.map((i) => (i.id === id ? { ...i, rating: stars } : i)) })),
 
   markAllRead: () => set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, unread: false })) })),
 
   ackEmergency: (v) => set({ emergencyAck: v }),
   triggerEmergency: () => set({ emergencyActive: true, emergencyAck: "none" }),
+  tickSla: () => remote.tickSla(useApp),
 }));
+
+// Token hết hạn hoặc bị thu hồi → xoá phiên, về màn đăng nhập
+setUnauthorizedHandler(() => {
+  useApp.getState().signOut();
+  if (typeof window !== "undefined" && window.location.pathname !== "/") window.location.replace("/");
+});
+
+/** Chế độ API: thông báo sinh từ sự kiện realtime được giữ qua lần tải lại trang (mỗi tài khoản một danh sách) */
+const notifKey = (userId: string) => `dau.notifications.${userId}`;
+function loadNotifications(userId: string): AppNotification[] {
+  try {
+    const raw = localStorage.getItem(notifKey(userId));
+    return raw ? (JSON.parse(raw) as AppNotification[]) : NOTIFICATIONS;
+  } catch {
+    return NOTIFICATIONS;
+  }
+}
+if (apiMode && typeof window !== "undefined") {
+  useApp.subscribe((s, prev) => {
+    if (!s.session || s.notifications === prev.notifications) return;
+    try {
+      localStorage.setItem(notifKey(s.session.user.id), JSON.stringify(s.notifications.slice(0, 50)));
+    } catch {
+      // hết dung lượng / chế độ riêng tư – chỉ mất lịch sử thông báo cũ
+    }
+  });
+}
+
+export const restoreSession = () => (apiMode ? loadSession() : null);
 
 function createIncident(
   set: (fn: (s: AppState) => Partial<AppState>) => void,

@@ -119,6 +119,10 @@ export const incidents = pgTable(
     aiSource: aiSourceEnum("ai_source").notNull(),
     aiConfidence: doublePrecision("ai_confidence").notNull(),
     aiNote: text("ai_note").notNull(),
+    /** Gợi ý xử lý cho kỹ thuật viên (có thể trống) */
+    aiHint: text("ai_hint"),
+    /** Số báo cáo trùng đã gộp vào sự cố này */
+    duplicates: integer("duplicates").notNull().default(0),
     photos: integer("photos").notNull().default(0),
     slaDeadline: timestamp("sla_deadline", { withTimezone: true }).notNull(),
     rating: integer("rating"),

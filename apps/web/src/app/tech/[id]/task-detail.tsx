@@ -16,7 +16,18 @@ const STEPS = ["Được phân công", "Nhận việc", "Có mặt tại phòng"
 
 export function TechTaskDetail({ id }: { id: string }) {
   const incident = useApp((s) => s.incidents.find((i) => i.id === id));
+  // Chế độ API: mở thẳng đường dẫn thì chờ tải danh sách xong mới kết luận "không tìm thấy"
+  const loaded = useApp((s) => s.loaded);
   const transition = useApp((s) => s.transition);
+
+  if (!incident && !loaded) {
+    return (
+      <MobileShell>
+        <PageHeader back="/tech" title={`#${id}`} />
+        <EmptyState title="Đang tải…" />
+      </MobileShell>
+    );
+  }
 
   if (!incident) {
     return (

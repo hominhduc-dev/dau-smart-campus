@@ -41,6 +41,7 @@ const ROOMS = [
   { code: "Hội trường P.101", slug: "hoi-truong-101", floor: 1, block: "Khối nhà số 2", side: "dãy phía cổng", kind: "Hội trường", capacity: 300 },
   { code: "Xưởng điêu khắc 1", slug: "xuong-dieu-khac-1", floor: 1, block: "Khối nhà số 1", side: "dãy phía sau", kind: "Xưởng thực hành", capacity: null },
   { code: "Xưởng điêu khắc 2", slug: "xuong-dieu-khac-2", floor: 1, block: "Khối nhà số 2", side: "dãy phía sau", kind: "Xưởng thực hành", capacity: null },
+  { code: "Phòng Lab", slug: "phong-lab", floor: 4, block: "Khối nhà số 1", side: "dãy phía sau", kind: "Phòng máy tính", capacity: 40 },
   { code: "Thư viện", slug: "thu-vien", floor: 8, block: "Khối nhà số 2", side: "dãy phía cổng", kind: "Thư viện", capacity: null },
 ];
 
@@ -69,6 +70,309 @@ const SLA = [
   { priority: "LOW", minutes: 4320 },
 ] as const;
 
+type Tx = Parameters<Parameters<ReturnType<typeof drizzle<typeof s>>["transaction"]>[0]>[0];
+type Status = (typeof s.statusEnum.enumValues)[number];
+type Cat = (typeof s.categoryEnum.enumValues)[number];
+type Prio = (typeof s.priorityEnum.enumValues)[number];
+
+/** [trạng thái, cách đây (phút), người thực hiện (id hoặc nhãn), ghi chú] */
+type Step = [Status, number, string, string?];
+/** [id người gửi hoặc null = tin hệ thống, nội dung, cách đây (phút)] */
+type Msg = [string | null, string, number];
+
+interface SeedIncident {
+  id: string;
+  title: string;
+  description?: string;
+  roomCode: string;
+  equipmentCode?: string;
+  reporterId: string;
+  assigneeId?: string;
+  priority: Prio;
+  status: Status;
+  category: Cat;
+  /** Phân tích AI hiển thị ở web; bỏ trống = sự cố cũ không có hộp AI */
+  ai?: { confidence: number; note: string; hint?: string };
+  /** Tạo cách đây bao nhiêu phút */
+  ago: number;
+  /** Còn bao nhiêu phút tới hạn SLA (âm = đã quá hạn) */
+  slaLeft: number;
+  duplicates?: number;
+  photos?: number;
+  rating?: number;
+  history: Step[];
+  messages?: Msg[];
+}
+
+const DAY = 24 * 60;
+const SYS = "Hệ thống điều phối";
+
+/** Cùng kịch bản với apps/web/src/lib/mock-data.ts – thời điểm tính lùi từ lúc chạy seed */
+const INCIDENTS: SeedIncident[] = [
+  {
+    id: "SC-0128",
+    title: "Máy chiếu không lên hình",
+    description: "Máy chiếu không lên hình, đèn báo nhấp nháy đỏ. Lớp workshop đang diễn ra.",
+    roomCode: "P.302",
+    equipmentCode: "TB-P302-01",
+    reporterId: "u-sv1",
+    assigneeId: "u-ktv1",
+    priority: "HIGH",
+    status: "ASSIGNED",
+    category: "AV",
+    ai: {
+      confidence: 0.91,
+      note: "Thiết bị hỏng 5 lần/3 tháng — đề xuất thay thế. Đã gộp 2 báo cáo trùng.",
+      hint: "đèn đỏ nhấp nháy thường do bóng đèn hết tuổi thọ. Mang theo bóng thay thế ELPLP97.",
+    },
+    ago: 18,
+    slaLeft: 42,
+    duplicates: 2,
+    photos: 2,
+    history: [
+      ["NEW", 18, "u-sv1"],
+      ["ASSIGNED", 17, SYS, "Trần Văn B · điểm 0,86"],
+    ],
+    messages: [
+      [null, "Hệ thống đã tạo luồng trao đổi cho sự cố #SC-0128", 18],
+      ["u-sv1", "Máy chiếu không lên hình, lớp đang workshop ạ.", 18],
+      ["u-ql1", "Đã phân công KTV Trần Văn B, dự kiến có mặt trong 15 phút.", 17],
+    ],
+  },
+  {
+    id: "SC-0127",
+    title: "Rò nước trần hành lang",
+    description: "Nước nhỏ giọt từ trần hành lang gần WC, sàn trơn.",
+    roomCode: "P.203",
+    reporterId: "u-gv1",
+    priority: "HIGH",
+    status: "NEW",
+    category: "WATER",
+    ai: { confidence: 0.88, note: "Gần ổ điện hành lang — cần ngắt điện khu vực trước khi xử lý." },
+    ago: 32,
+    slaLeft: 75,
+    photos: 1,
+    history: [["NEW", 32, "u-gv1"]],
+    messages: [[null, "Hệ thống đã tạo luồng trao đổi cho sự cố #SC-0127", 32]],
+  },
+  {
+    id: "SC-0126",
+    title: "Ổ cắm cháy xém",
+    description: "Ổ cắm dãy bàn cuối cháy xém, có mùi khét nhẹ.",
+    roomCode: "Phòng Lab",
+    reporterId: "u-gv1",
+    assigneeId: "s-d",
+    priority: "HIGH",
+    status: "OVERDUE",
+    category: "ELECTRIC",
+    ai: { confidence: 0.94, note: "Quá hạn SLA 20 phút — đã tự động chuyển cấp cho trưởng tổ điện." },
+    ago: 314,
+    slaLeft: -20,
+    photos: 1,
+    history: [
+      ["NEW", 314, "u-gv1"],
+      ["ASSIGNED", 312, SYS, "Lê Văn D"],
+      ["OVERDUE", 20, "SLA engine", "Chuyển cấp bậc 2"],
+    ],
+  },
+  {
+    id: "SC-0124",
+    title: "Bóng đèn nhấp nháy",
+    description: "Hai bóng đèn dãy giữa nhấp nháy liên tục.",
+    roomCode: "Thư viện",
+    reporterId: "u-gv1",
+    assigneeId: "u-ktv1",
+    priority: "LOW",
+    status: "AWAITING_CONFIRMATION",
+    category: "ELECTRIC",
+    ago: 354,
+    slaLeft: 1086,
+    duplicates: 1,
+    photos: 1,
+    history: [
+      ["NEW", 354, "u-gv1"],
+      ["ASSIGNED", 352, SYS],
+      ["IN_PROGRESS", 104, "u-ktv1"],
+      ["AWAITING_CONFIRMATION", 74, "u-ktv1", "Đã thay 2 bóng LED"],
+    ],
+  },
+  {
+    id: "SC-0119",
+    title: "Vòi nước rò – WC tầng 2",
+    description: "Vòi nước bồn rửa rò liên tục.",
+    roomCode: "P.203",
+    reporterId: "u-sv1",
+    assigneeId: "u-ktv2",
+    priority: "MEDIUM",
+    status: "RESOLVED",
+    category: "WATER",
+    ago: DAY + 300,
+    slaLeft: 0,
+    photos: 1,
+    history: [
+      ["NEW", DAY + 300, "u-sv1"],
+      ["RESOLVED", DAY + 60, "u-ktv2"],
+    ],
+  },
+  {
+    id: "SC-0133",
+    title: "Micro không dây rè tiếng",
+    description: "Micro không dây số 2 rè và mất tiếng từng lúc.",
+    roomCode: "Hội trường P.101",
+    reporterId: "u-gv1",
+    assigneeId: "u-ktv1",
+    priority: "MEDIUM",
+    status: "IN_PROGRESS",
+    category: "AV",
+    ago: 184,
+    slaLeft: 185,
+    photos: 0,
+    history: [
+      ["NEW", 184, "u-gv1"],
+      ["ASSIGNED", 182, SYS],
+      ["IN_PROGRESS", 39, "u-ktv1"],
+    ],
+  },
+  {
+    id: "SC-0125",
+    title: "Điều hoà kêu to",
+    description: "Điều hoà phòng Studio kêu to bất thường khi chạy.",
+    roomCode: "P. Studio",
+    reporterId: "u-gv1",
+    assigneeId: "s-c",
+    priority: "MEDIUM",
+    status: "ASSIGNED",
+    category: "HVAC",
+    ai: { confidence: 0.82, note: "Lịch bảo trì định kỳ dự kiến 09/12 — có thể gộp xử lý." },
+    ago: 164,
+    slaLeft: 210,
+    photos: 1,
+    history: [
+      ["NEW", 164, "u-gv1"],
+      ["ASSIGNED", 162, SYS, "Ngô Văn C"],
+    ],
+  },
+  {
+    id: "SC-0122",
+    title: "Bàn vẽ gãy chân",
+    description: "Một bàn vẽ trong studio gãy chân, không dùng được.",
+    roomCode: "P. Studio",
+    reporterId: "u-gv1",
+    priority: "LOW",
+    status: "NEW",
+    category: "FACILITY",
+    ai: { confidence: 0.77, note: "Ưu tiên thấp, có thể xếp vào đợt sửa chữa nội thất cuối tuần." },
+    ago: DAY + 120,
+    slaLeft: 1320,
+    photos: 1,
+    history: [["NEW", DAY + 120, "u-gv1"]],
+  },
+  {
+    id: "SC-0121",
+    title: "Máy in 3D kẹt sợi",
+    description: "Máy in 3D số 02 kẹt sợi nhựa giữa chừng.",
+    roomCode: "Xưởng điêu khắc 1",
+    reporterId: "u-gv1",
+    assigneeId: "s-e",
+    priority: "LOW",
+    status: "IN_PROGRESS",
+    category: "FACILITY",
+    ai: { confidence: 0.85, note: "Đã tự khoá lịch đặt thiết bị; 2 người đặt đã được thông báo." },
+    ago: DAY + 240,
+    slaLeft: 365,
+    photos: 1,
+    history: [
+      ["NEW", DAY + 240, "u-gv1"],
+      ["ASSIGNED", DAY + 230, SYS, "Phạm Văn E"],
+      ["IN_PROGRESS", 304, "s-e"],
+    ],
+  },
+  // Việc KTV Trần Văn B đã xong hôm nay (màn "Đã xong hôm nay")
+  ...(
+    [
+      ["SC-0120", "Loa trợ giảng mất tiếng", "P.203", "MEDIUM", "AV", 374, 5],
+      ["SC-0118", "Máy chiếu lệch màu", "P. Studio", "LOW", "AV", 344, 5],
+      ["SC-0116", "Ổ cắm bục lỏng", "P.304", "MEDIUM", "ELECTRIC", 294, 4],
+      ["SC-0113", "Mất tín hiệu HDMI", "P.308", "MEDIUM", "AV", 249, 5],
+      ["SC-0110", "Đèn bàn giảng viên không sáng", "P.203", "LOW", "ELECTRIC", 204, 5],
+    ] as const
+  ).map(
+    ([id, title, roomCode, priority, category, doneAgo, rating]): SeedIncident => ({
+      id,
+      title,
+      roomCode,
+      reporterId: "u-gv1",
+      assigneeId: "u-ktv1",
+      priority,
+      status: "RESOLVED",
+      category,
+      ago: doneAgo + 60,
+      slaLeft: 0,
+      photos: 1,
+      rating,
+      history: [
+        ["NEW", doneAgo + 60, "u-gv1"],
+        ["RESOLVED", doneAgo, "u-ktv1"],
+      ],
+    }),
+  ),
+];
+
+async function insertIncidents(tx: Tx, now: number) {
+  const at = (ago: number) => new Date(now - ago * 60_000);
+  const nameOf = (idOrLabel: string) => SEED_USERS.find((u) => u.id === idOrLabel)?.name;
+  for (const i of INCIDENTS) {
+    const created = at(i.ago);
+    const resolved = i.status === "RESOLVED" ? at(i.history.at(-1)![1]) : null;
+    await tx.insert(s.incidents).values({
+      id: i.id,
+      seq: Number(i.id.slice(3)),
+      title: i.title,
+      description: i.description ?? i.title,
+      roomCode: i.roomCode,
+      equipmentCode: i.equipmentCode,
+      reporterId: i.reporterId,
+      assigneeId: i.assigneeId,
+      category: i.category,
+      priority: i.priority,
+      status: i.status,
+      aiSource: "LLM",
+      aiConfidence: i.ai?.confidence ?? 0,
+      aiNote: i.ai?.note ?? "",
+      aiHint: i.ai?.hint,
+      duplicates: i.duplicates ?? 0,
+      photos: i.photos ?? 0,
+      rating: i.rating,
+      createdAt: created,
+      updatedAt: at(i.history.at(-1)![1]),
+      resolvedAt: resolved,
+      slaDeadline: resolved ?? new Date(now + i.slaLeft * 60_000),
+      version: i.history.length - 1,
+    });
+    let prev: Status | null = null;
+    for (const [to, ago, who, note] of i.history) {
+      const name = nameOf(who);
+      await tx.insert(s.incidentStatusEvents).values({
+        incidentId: i.id,
+        from: prev,
+        to,
+        actorId: name ? who : null,
+        actorLabel: name ?? who,
+        note,
+        at: at(ago),
+      });
+      prev = to;
+    }
+    if (i.messages?.length) {
+      await tx.insert(s.messages).values(
+        i.messages.map(([author, text, ago]) => ({ incidentId: i.id, kind: author ? ("USER" as const) : ("SYSTEM" as const), authorId: author, text, at: at(ago) })),
+      );
+    }
+  }
+  const maxSeq = Math.max(...INCIDENTS.map((i) => Number(i.id.slice(3))));
+  await tx.execute(sql`SELECT setval(pg_get_serial_sequence('incidents', 'seq'), ${maxSeq})`);
+}
+
 export async function seed(url?: string) {
   const pool = createPool(url);
   const db = drizzle(pool, { schema: s });
@@ -85,59 +389,7 @@ export async function seed(url?: string) {
       await tx.insert(s.categories).values(CATEGORIES.map((c) => ({ ...c, keywords: [...c.keywords] })));
       await tx.insert(s.slaPolicies).values([...SLA]);
 
-      const now = Date.now();
-      const minutesAgo = (m: number) => new Date(now - m * 60_000);
-      await tx.insert(s.incidents).values([
-        {
-          id: "SC-0128",
-          seq: 128,
-          title: "Máy chiếu không lên hình",
-          description: "Máy chiếu không lên hình, đèn báo nhấp nháy đỏ. Lớp workshop đang diễn ra.",
-          roomCode: "P.302",
-          equipmentCode: "TB-P302-01",
-          reporterId: "u-sv1",
-          assigneeId: "u-ktv1",
-          category: "AV",
-          priority: "HIGH",
-          status: "ASSIGNED",
-          aiSource: "LLM",
-          aiConfidence: 0.91,
-          aiNote: "Đèn đỏ nhấp nháy thường do bóng đèn hết tuổi thọ. Thiết bị hỏng 5 lần/90 ngày – đề xuất thay thế.",
-          photos: 2,
-          createdAt: minutesAgo(18),
-          slaDeadline: new Date(now - 18 * 60_000 + 240 * 60_000),
-          version: 1,
-        },
-        {
-          id: "SC-0127",
-          seq: 127,
-          title: "Rò nước trần hành lang",
-          description: "Nước nhỏ giọt từ trần hành lang gần WC, sàn trơn.",
-          roomCode: "P.203",
-          reporterId: "u-gv1",
-          category: "WATER",
-          priority: "HIGH",
-          status: "NEW",
-          aiSource: "LLM",
-          aiConfidence: 0.88,
-          aiNote: "Gần ổ điện hành lang – nên ngắt điện khu vực trước khi xử lý.",
-          photos: 1,
-          createdAt: minutesAgo(32),
-          slaDeadline: new Date(now - 32 * 60_000 + 240 * 60_000),
-        },
-      ]);
-      await tx.execute(sql`SELECT setval(pg_get_serial_sequence('incidents', 'seq'), 128)`);
-      await tx.insert(s.incidentStatusEvents).values([
-        { incidentId: "SC-0128", to: "NEW", actorId: "u-sv1", actorLabel: "Nguyễn Minh Anh", at: minutesAgo(18) },
-        { incidentId: "SC-0128", from: "NEW", to: "ASSIGNED", actorId: "u-ql1", actorLabel: "Phòng Quản trị", note: "Trần Văn B · điểm 0,86", at: minutesAgo(17) },
-        { incidentId: "SC-0127", to: "NEW", actorId: "u-gv1", actorLabel: "TS. Đỗ Thanh Tùng", at: minutesAgo(32) },
-      ]);
-      await tx.insert(s.messages).values([
-        { incidentId: "SC-0128", kind: "SYSTEM", text: "Hệ thống đã tạo luồng trao đổi cho sự cố #SC-0128", at: minutesAgo(18) },
-        { incidentId: "SC-0128", kind: "USER", authorId: "u-sv1", text: "Máy chiếu không lên hình, lớp đang workshop ạ.", at: minutesAgo(18) },
-        { incidentId: "SC-0128", kind: "USER", authorId: "u-ql1", text: "Đã phân công KTV Trần Văn B, dự kiến có mặt trong 15 phút.", at: minutesAgo(17) },
-        { incidentId: "SC-0127", kind: "SYSTEM", text: "Hệ thống đã tạo luồng trao đổi cho sự cố #SC-0127", at: minutesAgo(32) },
-      ]);
+      await insertIncidents(tx, Date.now());
     });
   } finally {
     await pool.end();

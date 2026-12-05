@@ -15,6 +15,22 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-05 21:10 · claude · T13
+
+**Đã làm:**
+- Web hai chế độ (D14): `lib/api.ts` (fetch + phiên JWT + chuyển đổi dữ liệu), `lib/remote.ts` (REST), `lib/realtime.ts` (Socket.IO, `sync` bù sự kiện lỡ); store gọi API cho báo cáo, đổi trạng thái (kèm `version`), phân công, chat, đánh giá; màn Điều phối lấy bảng điểm từ `GET /incidents/:id/candidates`.
+- Đăng nhập thật + nút demo đăng nhập tài khoản seed; `EnsureRole` thành guard; Đăng xuất xoá phiên; trang chi tiết có trạng thái "Đang tải…".
+- Hàng đợi offline và Service Worker gửi lại lên API thật (token trong IndexedDB `meta`, SW v4).
+- API: seed khớp đủ kịch bản web (SC-0110…SC-0133, Phòng Lab), cột `ai_hint`/`duplicates` (migration 0001), `POST /incidents/:id/rating`; 27 test.
+
+**Kiểm tra:** API typecheck + 27 test + build; web typegen, tsc, eslint, build (cả hai chế độ). `scripts/e2e-realtime.mjs` qua hết: SV báo → QL thấy sau ≈ 0,3 s → phân công → KTV thấy → SV có thông báo → offline vào hàng đợi, có mạng tự gửi → gửi lại cùng khoá trả `duplicate` → KTV nhận việc → SV thấy realtime → chat hai chiều.
+
+**Dở dang:** thông báo khu vực/khẩn cấp, đổi phòng, bảng tải việc ở Điều phối vẫn là dữ liệu giả lập. `/api/incidents` giả lập giữ lại cho chế độ demo.
+
+**Tiếp theo:** T12 SLA engine (BullMQ) đặt OVERDUE + chuyển cấp; hoặc T08 tách shared-types. Chạy thử: `pnpm db:seed && pnpm dev:api`, rồi `NEXT_PUBLIC_API_URL=http://localhost:4000 pnpm dev:web`.
+
+---
+
 ## 2026-12-05 20:30 · claude · Bám 100% thiết kế (D13)
 
 **Đã làm:**

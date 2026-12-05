@@ -127,7 +127,13 @@ pnpm dev:web            # http://localhost:3000
 cp apps/api/.env.example apps/api/.env   # điền DATABASE_URL
 pnpm db:migrate && pnpm db:seed
 pnpm dev:api            # http://localhost:4000
+
+# Web dùng API thật (đăng nhập JWT, realtime Socket.IO)
+echo "NEXT_PUBLIC_API_URL=http://localhost:4000" > apps/web/.env.local
+pnpm dev:web
 ```
+
+Giao diện có **hai chế độ**: không đặt `NEXT_PUBLIC_API_URL` thì chạy bằng dữ liệu giả lập (không cần backend, tiện trình diễn giao diện); đặt địa chỉ API thì đăng nhập thật, mọi thao tác gọi REST và thay đổi của người khác đẩy về qua Socket.IO.
 
 | Lệnh | Mô tả |
 | --- | --- |
@@ -142,7 +148,9 @@ Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. W
 
 ## Kịch bản demo
 
-Ở màn đăng nhập, mục **Đăng nhập nhanh khi demo** cho phép chọn vai trò. Mở thẳng URL `/tech…` hoặc `/admin…` cũng tự chuyển vai trò.
+Ở màn đăng nhập, mục **Đăng nhập nhanh khi demo** cho phép chọn vai trò. Chế độ giả lập: mở thẳng URL `/tech…` hoặc `/admin…` tự chuyển vai trò. Chế độ API: nút này đăng nhập bằng tài khoản demo do seed tạo (mật khẩu `demo1234`); mở trang sai vai trò sẽ về màn đăng nhập.
+
+**Realtime với API thật:** mở 3 cửa sổ ẩn danh – Sinh viên, Quản lý (`/admin/dispatch`), Kỹ thuật viên (`/tech`). Sinh viên gửi báo cáo → sự cố hiện ngay ở màn Điều phối (≈ 0,3 s, không tải lại trang) → Phân công → hiện ở danh sách việc của KTV và thành thông báo của sinh viên. Kịch bản tự động: `scripts/e2e-realtime.mjs`.
 
 1. **Sinh viên báo sự cố:** Trang chủ → Quét QR → chọn “Máy chiếu TB-P302-01” → Gửi báo cáo → Mở trao đổi.
 2. **Mất mạng (RQ1)** – có thể kiểm chứng chống gửi trùng bằng `pnpm test:api` (20 request cùng khoá → 1 sự cố): chạy bản production (`pnpm build:web && pnpm --filter web start`), mở `/home` một lần để Service Worker cài đặt. Tắt mạng thật (DevTools → Network → Offline, hoặc chế độ máy bay) → báo sự cố → tải lại trang vẫn còn trong `/offline` → bật mạng → tự gửi, nhận mã `SC-05xx`  Nút “Mô phỏng mất mạng” vẫn dùng được khi không tiện tắt mạng thật.
@@ -152,7 +160,7 @@ Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. W
 6. **Cảnh báo khẩn:** banner đỏ ở trang chủ → `/emergency` → Tôi đã an toàn.
 7. **Sơ đồ toà nhà:** `/map` – chọn tầng, phòng có sự cố tô đỏ.
 
-> Dữ liệu demo là giả lập và nằm trong bộ nhớ trình duyệt (Zustand). Điều hướng bằng link trong app giữ dữ liệu; tải lại trang sẽ về dữ liệu gốc.
+> Chế độ giả lập: dữ liệu nằm trong bộ nhớ trình duyệt (Zustand), tải lại trang sẽ về dữ liệu gốc. Chế độ API: dữ liệu ở PostgreSQL, chạy lại `pnpm db:seed` để về kịch bản ban đầu.
 
 ## Bản đồ route
 
@@ -225,13 +233,16 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 | Violet | `#5B21B6` | AI, phân công |
 | Ink | `#0E1726` | Chữ chính |
 
-## Chuyển từ dữ liệu giả lập sang API
+## Web nối với API
 
-| File | Hiện tại | Khi có backend |
-| --- | --- | --- |
-| `src/lib/types.ts` | Domain types | Chuyển sang `packages/shared-types` |
-| `src/lib/mock-data.ts` | Dữ liệu demo | Thay bằng `fetch` + TanStack Query |
-| `src/lib/store.ts` | Mỗi action ứng với một API / domain event (có ghi chú) | Gọi REST, nhận cập nhật qua Socket.IO |
+| File | Vai trò |
+| --- | --- |
+| `src/lib/api.ts` | `fetch` tới `NEXT_PUBLIC_API_URL`, phiên JWT, chuyển bản ghi API sang kiểu `Incident` (giờ Việt Nam, SLA còn lại) |
+| `src/lib/store.ts` | Bộ nhớ đệm duy nhất các màn đọc; mỗi action gọi REST ở chế độ API, tự cập nhật ở chế độ giả lập |
+| `src/lib/remote.ts` | Các thao tác REST + tải lại sự cố bị ảnh hưởng; sự kiện realtime → thông báo |
+| `src/lib/realtime.ts` | Socket.IO: bắt tay JWT, lưu id sự kiện cuối, `sync` bù sự kiện lỡ khi kết nối lại |
+| `src/lib/offline-queue.ts`, `public/sw.js` | Hàng đợi IndexedDB gửi lại lên API thật (token lưu cho Service Worker) |
+| `src/lib/types.ts` | Domain types – sau chuyển sang `packages/shared-types` |
 | `src/lib/ai.ts` | Luật dự phòng phân loại | Chạy ở backend khi LLM lỗi |
 | `src/lib/dispatch.ts` | Thuật toán điều phối | Module `assignments` của NestJS |
 | `src/lib/floorplan.ts` | Sơ đồ 8 tầng | Dữ liệu seed cho bảng `Floor` / `Room` |
@@ -242,9 +253,9 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 - [x] Giao diện đợt 1: luồng sinh viên, kỹ thuật viên, Admin cốt lõi
 - [x] Giao diện đợt 2: 5 màn Admin còn lại, Tin nhắn, toàn bộ màn hướng phát triển
 - [x] PWA: manifest, Service Worker, IndexedDB, Background Sync, endpoint idempotent
-- [x] Backend lõi: auth + RBAC, incidents (idempotency, outbox, vòng đời), điều phối, chat, Socket.IO, 25 bài test
+- [x] Backend lõi: auth + RBAC, incidents (idempotency, outbox, vòng đời), điều phối, chat, Socket.IO, 27 bài test
 - [ ] SLA engine (BullMQ) + chuyển cấp
-- [ ] Nối giao diện với API thật
+- [x] Nối giao diện với API thật: đăng nhập JWT, REST, Socket.IO + bù sự kiện, hàng đợi offline gửi lên API
 - [ ] Tích hợp AI phân loại + luật dự phòng
 - [ ] Kiểm thử: Jest, Playwright, k6; thí nghiệm RQ1–RQ3
 - [x] CI GitHub Actions (test API trên PostgreSQL, build web)

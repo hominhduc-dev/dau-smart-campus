@@ -1,9 +1,9 @@
-import { BadRequestException, Body, Controller, Get, Headers, Module, Param, Patch, Post, Query, Res } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Module, Param, Patch, Post, Query, Res } from "@nestjs/common";
 import type { Response } from "express";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { IncidentsService } from "./incidents.service.js";
-import { AssignBody, CreateIncidentBody, IdempotencyKey, ListQuery, MessageBody, TransitionBody } from "./incidents.schemas.js";
+import { AssignBody, CreateIncidentBody, IdempotencyKey, ListQuery, MessageBody, RatingBody, TransitionBody } from "./incidents.schemas.js";
 
 const IdParam = z.string().regex(/^SC-\d{4,}$/, "Mã sự cố dạng SC-0128");
 
@@ -71,6 +71,16 @@ export class IncidentsController {
     @Body({ schema: MessageBody }) body: z.infer<typeof MessageBody>,
   ) {
     return this.incidents.postMessage(user, id, body.text);
+  }
+
+  @Post(":id/rating")
+  @HttpCode(200)
+  rate(
+    @CurrentUser() user: AuthUser,
+    @Param("id", { schema: IdParam }) id: string,
+    @Body({ schema: RatingBody }) body: z.infer<typeof RatingBody>,
+  ) {
+    return this.incidents.rate(user, id, body.stars);
   }
 }
 

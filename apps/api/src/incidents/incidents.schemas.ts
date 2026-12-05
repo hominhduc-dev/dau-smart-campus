@@ -19,6 +19,7 @@ export const TransitionBody = z.object({
 });
 
 export const AssignBody = z.object({ staffId: z.string().min(1).max(40) });
+export const RatingBody = z.object({ stars: z.number().int().min(1).max(5) });
 export const MessageBody = z.object({ text: z.string().trim().min(1).max(2000) });
 
 export const ListQuery = z.object({

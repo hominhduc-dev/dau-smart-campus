@@ -279,6 +279,26 @@ export class IncidentsService {
     });
   }
 
+  /** POST /incidents/:id/rating – người báo chấm sao sau khi sự cố đã hoàn thành (chấm lại được) */
+  async rate(user: AuthUser, id: string, stars: number) {
+    return this.db.transaction(async (tx) => {
+      const inc = await this.getVisible(tx, user, id, true);
+      if (inc.reporterId !== user.id) throw new ForbiddenException("Chỉ người báo sự cố được đánh giá");
+      if (inc.status !== "RESOLVED") throw new ConflictException("Chỉ đánh giá được sự cố đã hoàn thành");
+      const [updated] = await tx.update(incidents).set({ rating: stars, updatedAt: new Date() }).where(eq(incidents.id, id)).returning();
+      await emit(tx, "incident.rated", id, { rating: stars, reporterId: inc.reporterId, assigneeId: inc.assigneeId });
+      await tx.insert(auditLogs).values({
+        actorId: user.id,
+        actorLabel: user.name,
+        action: "incident.rate",
+        objectType: "incident",
+        objectId: id,
+        diff: { rating: [inc.rating, stars] },
+      });
+      return updated;
+    });
+  }
+
   /** Lấy sự cố nếu người dùng được xem; lock = SELECT … FOR UPDATE trong transaction */
   private async getVisible(q: Db | Tx, user: AuthUser, id: string, lock = false): Promise<IncidentRow> {
     const base = q.select().from(incidents).where(eq(incidents.id, id)).limit(1);

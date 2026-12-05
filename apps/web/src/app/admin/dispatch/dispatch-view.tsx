@@ -1,10 +1,12 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { STAFF, WEIGHTS, scoreCandidates, vn } from "@/lib/dispatch";
+import { api, apiMode, type ApiCandidate } from "@/lib/api";
+import { STAFF, WEIGHTS, scoreCandidates, vn, type ScoreRow } from "@/lib/dispatch";
 import { PRIORITY } from "@/lib/labels";
 import { roomByCode } from "@/lib/mock-data";
 import type { CategoryCode, Priority } from "@/lib/types";
@@ -37,7 +39,24 @@ export function DispatchView() {
   const sel = incidents.find((i) => i.id === selId) ?? queue[0];
 
   const floor = sel ? (roomByCode(sel.roomCode)?.floor ?? locate(sel.roomCode)?.floor ?? 1) : 1;
-  const rows = sel ? scoreCandidates(sel.category, floor).slice(0, 4) : [];
+  // Chế độ API: bảng điểm tính ở server (GET /incidents/:id/candidates) với tải việc thật của từng người
+  const remote = useQuery({
+    queryKey: ["candidates", sel?.id, sel?.version],
+    queryFn: () => api<{ candidates: ApiCandidate[] }>(`/incidents/${sel!.id}/candidates`),
+    enabled: apiMode && !!sel,
+  });
+  const rows: ScoreRow[] = apiMode
+    ? (remote.data?.candidates ?? []).slice(0, 4).map((c) => ({
+        staff: { id: c.userId, name: c.name, team: c.team, skills: {}, load: c.load, floor: 0, speed: c.speed, onShift: true },
+        skill: c.skill,
+        load: c.load,
+        distance: c.distance,
+        speed: c.speed,
+        score: c.score,
+      }))
+    : sel
+      ? scoreCandidates(sel.category, floor).slice(0, 4)
+      : [];
   const formula = `Điểm = ${vn(WEIGHTS.skill)}·Chuyên môn + ${vn(WEIGHTS.load)}·(1 − Tải việc) + ${vn(WEIGHTS.distance)}·Khoảng cách + ${vn(WEIGHTS.speed)}·Tốc độ xử lý`;
 
   return (

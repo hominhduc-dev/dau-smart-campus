@@ -48,6 +48,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors },
   } = useForm<Form>({
     resolver: zodResolver(schema),
@@ -58,8 +59,12 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
   const preview = description.trim().length > 8 ? classifyByRules(description, cat) : null;
   const team = preview ? categoryByCode(preview.category)?.team : undefined;
 
-  const onSubmit = (v: Form) => {
-    setResult(submitReport({ title: titleFrom(v.description), description: v.description, roomCode: room.code, equipmentCode: equipment?.code, categoryHint: cat, photos }));
+  const onSubmit = async (v: Form) => {
+    try {
+      setResult(await submitReport({ title: titleFrom(v.description), description: v.description, roomCode: room.code, equipmentCode: equipment?.code, categoryHint: cat, photos }));
+    } catch (e) {
+      setError("description", { message: `Chưa gửi được báo cáo: ${e instanceof Error ? e.message : "lỗi không xác định"}` });
+    }
   };
 
   if (result) return <SubmitResult result={result} />;

@@ -46,6 +46,7 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | GET | `/incidents/:id/candidates` | quản lý | Bảng điểm điều phối (RQ3) |
 | POST | `/incidents/:id/assign` | quản lý | `{ staffId }` |
 | POST | `/incidents/:id/messages` | người liên quan, quản lý | `{ text }` |
+| POST | `/incidents/:id/rating` | người báo | `{ stars: 1–5 }`, chỉ khi sự cố đã hoàn thành |
 | GET | `/health` | công khai | Kết nối DB + số sự kiện outbox chờ phát |
 
 ### Realtime (Socket.IO)

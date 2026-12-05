@@ -103,6 +103,10 @@ export interface Incident {
   history: StatusEvent[];
   messages: ChatMessage[];
   rating?: number;
+  /** Chế độ API: hạn SLA dạng ISO để tính lại số phút còn lại theo thời gian thực */
+  slaDeadlineAt?: string;
+  /** Chế độ API: phiên bản bản ghi – gửi kèm khi đổi trạng thái (optimistic locking) */
+  version?: number;
 }
 
 export type NotificationScope = "Cá nhân" | "Lớp" | "Khoa" | "Khu vực" | "Toàn trường";

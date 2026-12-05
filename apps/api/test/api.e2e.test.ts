@@ -82,6 +82,15 @@ describe("Xác thực & phân quyền", () => {
     expect(res.body.code).toBe("P.302");
     expect(res.body.equipment.length).toBeGreaterThan(0);
   });
+
+  it("dữ liệu demo khớp kịch bản của web: đủ sự cố, đúng phạm vi theo vai trò", async () => {
+    const all = await http().get("/incidents").set(as("manager")).expect(200);
+    expect(all.body.map((i: { id: string }) => i.id)).toEqual(expect.arrayContaining(["SC-0133", "SC-0128", "SC-0126", "SC-0110"]));
+    const mine = await http().get("/incidents").set(as("techAv")).expect(200);
+    expect(mine.body.every((i: { assigneeId: string; reporterId: string }) => i.assigneeId === "u-ktv1" || i.reporterId === "u-ktv1")).toBe(true);
+    const d = await http().get("/incidents/SC-0128").set(as("student")).expect(200);
+    expect(d.body).toMatchObject({ duplicates: 2, aiHint: expect.stringContaining("ELPLP97") });
+  });
 });
 
 describe("Idempotency khi tạo sự cố (RQ1)", () => {
@@ -160,6 +169,15 @@ describe("Vòng đời sự cố", () => {
     const d = await http().get("/incidents/SC-0128").set(as("student")).expect(200);
     expect(d.body.history.map((h: { to: string }) => h.to)).toEqual(["NEW", "ASSIGNED", "ACCEPTED", "IN_PROGRESS", "AWAITING_CONFIRMATION", "RESOLVED"]);
     expect(d.body.messages.some((m: { text: string }) => m.text.includes("Đã quét QR tại phòng"))).toBe(true);
+  });
+
+  it("chỉ người báo được đánh giá, và chỉ khi đã hoàn thành", async () => {
+    await http().post("/incidents/SC-0127/rating").set(as("lecturer")).send({ stars: 5 }).expect(409); // chưa xong
+    await http().post("/incidents/SC-0128/rating").set(as("techAv")).send({ stars: 5 }).expect(403);
+    await http().post("/incidents/SC-0128/rating").set(as("student")).send({ stars: 9 }).expect(400);
+    const r = await http().post("/incidents/SC-0128/rating").set(as("student")).send({ stars: 4 }).expect(200);
+    expect(r.body.rating).toBe(4);
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = 'SC-0128' AND type = 'incident.rated'")).toBe(1);
   });
 
   it("phiên bản cũ → 409 (hai người bấm cùng lúc)", async () => {

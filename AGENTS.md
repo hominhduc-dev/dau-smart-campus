@@ -8,7 +8,7 @@ File này là **nguồn chuẩn duy nhất**. File riêng của từng agent (`C
 Hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực cho Trường Đại học Kiến trúc Đà Nẵng (DAU) – đồ án tốt nghiệp, **một người làm, hạn dưới 3 tháng**.
 Luận điểm chính khi bảo vệ: **realtime và độ tin cậy** (kiến trúc hướng sự kiện, outbox, idempotency, offline) + thuật toán điều phối chấm điểm có trọng số.
 
-Trạng thái hiện tại: giao diện `apps/web` chạy bằng dữ liệu giả lập, PWA offline chạy thật với endpoint giả lập `app/api/incidents` (D10). Backend `apps/api` (NestJS 12 + Drizzle + PostgreSQL) đã có lõi sự cố, điều phối, outbox, Socket.IO – chưa nối với giao diện. Xem việc đang làm ở `.agents/TASKS.md`.
+Trạng thái hiện tại: giao diện `apps/web` chạy bằng dữ liệu giả lập, PWA offline chạy thật với endpoint giả lập `app/api/incidents` (D10). Backend `apps/api` (NestJS 12 + Drizzle + PostgreSQL) đã có lõi sự cố, điều phối, outbox, Socket.IO. Web chạy hai chế độ (D14): không đặt `NEXT_PUBLIC_API_URL` → dữ liệu giả lập; đặt → API thật qua `lib/api.ts`, `lib/remote.ts`, `lib/realtime.ts`. Xem việc đang làm ở `.agents/TASKS.md`.
 
 **Trong phạm vi:** QR phòng/thiết bị, báo sự cố, AI phân loại + luật dự phòng, vòng đời sự cố + SLA + chuyển cấp, điều phối nhân viên, chat theo sự cố, thông báo theo khu vực, cảnh báo khẩn, dashboard, audit log.
 **Ngoài phạm vi:** điểm danh, đặt phòng, sự kiện, trợ lý AI chat, đồ thất lạc – chỉ có giao diện trình diễn (D07), không nối backend; học phí, tín chỉ, điểm số – không làm.
@@ -43,7 +43,7 @@ apps/api/
 apps/web/src/
   app/          route App Router; page.tsx là server component mỏng, logic ở *-view.tsx ("use client")
   components/   ui/ (primitives), mobile/ (shell, tab bar), admin/ (shell), floor-plan, incident-bits
-  lib/          types · mock-data · store (Zustand) · ai · dispatch · floorplan · labels
+  lib/          types · mock-data · store (Zustand) · api · remote · realtime · offline-queue · ai · dispatch · floorplan · labels
 docs/           design-system.md, design-tokens.json, screenshots/
 .agents/        phối hợp giữa các agent: TASKS, HANDOFF, DECISIONS, rules/, workflows/
 ```
