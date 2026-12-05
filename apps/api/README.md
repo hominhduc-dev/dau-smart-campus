@@ -1,0 +1,81 @@
+# DAU Smart Campus – API
+
+NestJS 12 (ESM) · Drizzle ORM · PostgreSQL (Supabase) · Socket.IO · vitest.
+
+## Chạy
+
+```bash
+cp .env.example .env            # điền DATABASE_URL (Supabase: Session pooler, cổng 5432)
+pnpm db:migrate                 # áp dụng migration trong drizzle/
+pnpm db:seed                    # dữ liệu demo, mật khẩu chung demo1234
+pnpm dev                        # http://localhost:4000
+```
+
+Không có Supabase: `docker compose up -d` ở gốc repo (PostgreSQL 16 + Redis, tạo sẵn DB `dau_campus_test`).
+
+| Lệnh | Việc |
+| --- | --- |
+| `pnpm db:generate` | Sinh migration SQL sau khi sửa `src/db/schema.ts` |
+| `pnpm db:studio` | Xem dữ liệu bằng Drizzle Studio |
+| `pnpm test` | 25 bài test: domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
+| `pnpm typecheck` / `pnpm build` | Kiểm tra kiểu / build ra `dist/` |
+
+## Tài khoản demo
+
+| Email | Vai trò |
+| --- | --- |
+| `minhanh@st.dau.edu.vn` | Sinh viên |
+| `tung.dt@dau.edu.vn` | Giảng viên |
+| `b.tv@dau.edu.vn` | Kỹ thuật viên AV (được giao #SC-0128) |
+| `f.hv@dau.edu.vn` | Kỹ thuật viên điện nước |
+| `quantri@dau.edu.vn` | Quản lý (Phòng Quản trị) |
+
+## API
+
+Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “công khai”.
+
+| Method | Route | Ai | Ghi chú |
+| --- | --- | --- | --- |
+| POST | `/auth/login` | công khai | `{ email, password }` → `{ accessToken, user }` |
+| GET | `/auth/me` | đã đăng nhập | |
+| GET | `/rooms`, `/rooms/:slug` | công khai | Trang mở ra sau khi quét QR: thiết bị + sự cố đang mở |
+| POST | `/incidents` | đã đăng nhập | **Bắt buộc header `Idempotency-Key`** (UUID). `201` tạo mới · `200 + duplicate: true` khi gửi lại |
+| GET | `/incidents?status=NEW,ASSIGNED` | đã đăng nhập | SV/GV: sự cố mình báo · KTV: việc được giao · Quản lý: tất cả |
+| GET | `/incidents/:id` | người liên quan, quản lý | Kèm `history` và `messages` |
+| PATCH | `/incidents/:id/status` | theo máy trạng thái | `{ to, note?, version? }` – sai thứ tự `409`, sai quyền `403`, phiên bản cũ `409` |
+| GET | `/incidents/:id/candidates` | quản lý | Bảng điểm điều phối (RQ3) |
+| POST | `/incidents/:id/assign` | quản lý | `{ staffId }` |
+| POST | `/incidents/:id/messages` | người liên quan, quản lý | `{ text }` |
+| GET | `/health` | công khai | Kết nối DB + số sự kiện outbox chờ phát |
+
+### Realtime (Socket.IO)
+
+```ts
+const socket = io("http://localhost:4000", { auth: { token } });
+socket.on("event", (e) => { /* { id, type, incidentId, payload, createdAt } */ });
+socket.on("connect", async () => {
+  const missed = await socket.emitWithAck("sync", { afterId: lastEventId }); // bù sự kiện lỡ khi mất kết nối
+});
+```
+
+Sự kiện: `incident.created`, `incident.assigned`, `incident.status_changed`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
+
+## Độ tin cậy (RQ1)
+
+- **Idempotency:** khoá ghi vào bảng `idempotency_keys` trong cùng transaction với sự cố. Request trùng khoá chạy song song chờ ở ràng buộc unique rồi nhận lại kết quả cũ – test gửi 20 request cùng lúc chỉ tạo 1 sự cố.
+- **Transactional outbox:** sự cố, lịch sử, tin nhắn hệ thống, `outbox_events` và `audit_logs` cùng một transaction. `OutboxRelay` đọc bằng `FOR UPDATE SKIP LOCKED` (chạy nhiều instance không phát trùng), phát qua Socket.IO, rồi đánh dấu `published_at`. Tiến trình chết giữa chừng → transaction rollback → sự kiện được phát lại.
+- **Khoá lạc quan:** cột `version` tăng mỗi lần đổi trạng thái; client gửi `version` đang thấy để không ghi đè thay đổi của người khác.
+
+## Cấu trúc
+
+```
+src/
+  db/          schema.ts (Drizzle) · db.module.ts · migrate.ts · seed.ts
+  domain/      lifecycle (máy trạng thái) · classify (luật dự phòng) · dispatch (chấm điểm)
+  auth/        JWT + guard RBAC toàn cục (@Public, @Roles)
+  incidents/   controller · service · schemas (zod, Standard Schema của Nest 12)
+  realtime/    EventsGateway (Socket.IO) · OutboxRelay
+  rooms/ health/
+drizzle/       migration SQL – commit cùng code
+test/          domain.test.ts · api.e2e.test.ts
+```

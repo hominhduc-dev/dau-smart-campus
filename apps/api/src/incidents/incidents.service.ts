@@ -1,0 +1,296 @@
+import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { type Db, InjectDb, type Tx } from "../db/db.module.js";
+import {
+  auditLogs,
+  categories,
+  equipment,
+  idempotencyKeys,
+  incidentStatusEvents,
+  incidents,
+  messages,
+  outboxEvents,
+  rooms,
+  slaPolicies,
+  staff,
+  users,
+  type IncidentStatus,
+} from "../db/schema.js";
+import type { AuthUser } from "../auth/auth.js";
+import { classifyByRules } from "../domain/classify.js";
+import { scoreCandidates } from "../domain/dispatch.js";
+import { ASSIGNABLE, OPEN_STATUSES, SYSTEM_TEXT, checkTransition, type Relation } from "../domain/lifecycle.js";
+import type { CreateIncident } from "./incidents.schemas.js";
+
+type IncidentRow = typeof incidents.$inferSelect;
+
+/** Ghi một domain event vào outbox – luôn gọi bên trong transaction nghiệp vụ */
+async function emit(tx: Tx, type: string, incidentId: string, payload: Record<string, unknown>) {
+  await tx.insert(outboxEvents).values({ type, aggregateId: incidentId, payload: { incidentId, ...payload } });
+}
+
+const formatId = (seq: number) => `SC-${String(seq).padStart(4, "0")}`;
+
+@Injectable()
+export class IncidentsService {
+  constructor(@InjectDb() private readonly db: Db) {}
+
+  /**
+   * POST /incidents – tạo sự cố, idempotent theo Idempotency-Key.
+   * Khoá, sự cố, lịch sử, tin nhắn hệ thống, outbox và audit ghi trong CÙNG một transaction:
+   * hoặc tất cả cùng có, hoặc không có gì (RQ1 – không mất sự kiện, không tạo trùng).
+   */
+  async create(user: AuthUser, key: string, body: CreateIncident): Promise<{ incident: IncidentRow; duplicate: boolean }> {
+    return this.db.transaction(async (tx) => {
+      const [room] = await tx.select().from(rooms).where(eq(rooms.code, body.roomCode)).limit(1);
+      if (!room) throw new UnprocessableEntityException(`Không có phòng ${body.roomCode}`);
+      if (body.equipmentCode) {
+        const [eqp] = await tx.select().from(equipment).where(eq(equipment.code, body.equipmentCode)).limit(1);
+        if (!eqp || eqp.roomCode !== room.code) throw new UnprocessableEntityException("Thiết bị không thuộc phòng đã chọn");
+      }
+
+      // Cấp mã trước để ghi khoá idempotency. Request trùng khoá chạy song song sẽ chờ ở dòng INSERT
+      // (unique key) tới khi transaction đầu commit, rồi rơi vào nhánh "đã có".
+      const [{ seq }] = await tx.execute<{ seq: number }>(sql`SELECT nextval(pg_get_serial_sequence('incidents', 'seq'))::int AS seq`).then((r) => r.rows);
+      const id = formatId(seq);
+      const claimed = await tx
+        .insert(idempotencyKeys)
+        .values({ key, userId: user.id, scope: "incident.create", resourceId: id })
+        .onConflictDoNothing()
+        .returning();
+
+      if (claimed.length === 0) {
+        const [prev] = await tx.select().from(idempotencyKeys).where(eq(idempotencyKeys.key, key)).limit(1);
+        if (prev.userId !== user.id || prev.scope !== "incident.create") {
+          throw new ConflictException("Idempotency-Key đã được dùng cho một yêu cầu khác");
+        }
+        const [existing] = await tx.select().from(incidents).where(eq(incidents.id, prev.resourceId)).limit(1);
+        return { incident: existing, duplicate: true };
+      }
+
+      const cats = await tx.select().from(categories);
+      const ai = classifyByRules(`${body.title} ${body.description}`, cats, body.categoryHint);
+      const [policy] = await tx.select().from(slaPolicies).where(eq(slaPolicies.priority, ai.priority)).limit(1);
+      const slaDeadline = new Date(Date.now() + (policy?.minutes ?? 1440) * 60_000);
+
+      const [incident] = await tx
+        .insert(incidents)
+        .values({
+          id,
+          seq,
+          title: body.title,
+          description: body.description,
+          roomCode: room.code,
+          equipmentCode: body.equipmentCode,
+          reporterId: user.id,
+          category: ai.category,
+          priority: ai.priority,
+          aiSource: ai.source,
+          aiConfidence: ai.confidence,
+          aiNote: ai.note,
+          photos: body.photos,
+          slaDeadline,
+        })
+        .returning();
+
+      await tx.insert(incidentStatusEvents).values({ incidentId: id, to: "NEW", actorId: user.id, actorLabel: user.name });
+      await tx.insert(messages).values({ incidentId: id, kind: "SYSTEM", text: `Hệ thống đã tạo luồng trao đổi cho sự cố #${id}` });
+      await emit(tx, "incident.created", id, {
+        reporterId: user.id,
+        roomCode: room.code,
+        floor: room.floor,
+        category: ai.category,
+        priority: ai.priority,
+        slaDeadline: slaDeadline.toISOString(),
+      });
+      await tx.insert(auditLogs).values({
+        actorId: user.id,
+        actorLabel: user.name,
+        action: "incident.create",
+        objectType: "incident",
+        objectId: id,
+        diff: { roomCode: room.code, equipmentCode: body.equipmentCode ?? null, category: ai.category, priority: ai.priority, aiSource: ai.source },
+      });
+      return { incident, duplicate: false };
+    });
+  }
+
+  /** GET /incidents – SV/GV thấy sự cố mình báo, KTV thấy việc được giao, quản lý thấy tất cả */
+  async list(user: AuthUser, status?: IncidentStatus[]) {
+    const scope =
+      user.role === "MANAGER"
+        ? undefined
+        : user.role === "TECHNICIAN"
+          ? or(eq(incidents.assigneeId, user.id), eq(incidents.reporterId, user.id))
+          : eq(incidents.reporterId, user.id);
+    const filter = status?.length ? inArray(incidents.status, status) : undefined;
+    return this.db
+      .select()
+      .from(incidents)
+      .where(and(scope, filter))
+      .orderBy(desc(incidents.createdAt))
+      .limit(200);
+  }
+
+  /** GET /incidents/:id – kèm lịch sử trạng thái và tin nhắn */
+  async detail(user: AuthUser, id: string) {
+    const inc = await this.getVisible(this.db, user, id);
+    const [history, chat] = await Promise.all([
+      this.db.select().from(incidentStatusEvents).where(eq(incidentStatusEvents.incidentId, id)).orderBy(asc(incidentStatusEvents.at), asc(incidentStatusEvents.id)),
+      this.db
+        .select({ id: messages.id, kind: messages.kind, text: messages.text, at: messages.at, authorId: messages.authorId, authorName: users.name })
+        .from(messages)
+        .leftJoin(users, eq(users.id, messages.authorId))
+        .where(eq(messages.incidentId, id))
+        .orderBy(asc(messages.at), asc(messages.id)),
+    ]);
+    return { ...inc, history, messages: chat };
+  }
+
+  /**
+   * PATCH /incidents/:id/status – kiểm tra máy trạng thái và quyền,
+   * khoá dòng (FOR UPDATE) + so phiên bản để hai người bấm cùng lúc không ghi đè nhau.
+   */
+  async transition(user: AuthUser, id: string, to: IncidentStatus, note?: string, expectedVersion?: number) {
+    return this.db.transaction(async (tx) => {
+      const inc = await this.getVisible(tx, user, id, true);
+      if (expectedVersion !== undefined && inc.version !== expectedVersion) {
+        throw new ConflictException("Sự cố vừa được người khác cập nhật – tải lại để xem trạng thái mới");
+      }
+      const check = checkTransition(inc.status, to, { role: user.role, relation: relationOf(inc, user) });
+      if (!check.ok) {
+        if (check.reason === "FORBIDDEN") throw new ForbiddenException("Bạn không được chuyển sự cố sang trạng thái này");
+        throw new ConflictException(`Không thể chuyển từ ${inc.status} sang ${to}`);
+      }
+
+      const [updated] = await tx
+        .update(incidents)
+        .set({
+          status: to,
+          version: inc.version + 1,
+          updatedAt: new Date(),
+          resolvedAt: to === "RESOLVED" ? new Date() : inc.resolvedAt,
+        })
+        .where(and(eq(incidents.id, id), eq(incidents.version, inc.version)))
+        .returning();
+
+      await tx.insert(incidentStatusEvents).values({ incidentId: id, from: inc.status, to, actorId: user.id, actorLabel: user.name, note });
+      const text = SYSTEM_TEXT[to];
+      if (text) await tx.insert(messages).values({ incidentId: id, kind: "SYSTEM", text: note ? `${text}: ${note}` : text });
+      await emit(tx, "incident.status_changed", id, {
+        from: inc.status,
+        to,
+        reporterId: inc.reporterId,
+        assigneeId: inc.assigneeId,
+        version: updated.version,
+      });
+      await tx.insert(auditLogs).values({
+        actorId: user.id,
+        actorLabel: user.name,
+        action: "incident.status_change",
+        objectType: "incident",
+        objectId: id,
+        diff: { status: [inc.status, to], note: note ?? null },
+      });
+      return updated;
+    });
+  }
+
+  /** GET /incidents/:id/candidates – bảng điểm điều phối (RQ3) */
+  async candidates(id: string) {
+    const [inc] = await this.db
+      .select({ category: incidents.category, floor: rooms.floor })
+      .from(incidents)
+      .innerJoin(rooms, eq(rooms.code, incidents.roomCode))
+      .where(eq(incidents.id, id))
+      .limit(1);
+    if (!inc) throw new NotFoundException(`Không có sự cố ${id}`);
+    const pool = await this.db
+      .select({
+        userId: staff.userId,
+        name: users.name,
+        team: staff.team,
+        skills: staff.skills,
+        capacity: staff.capacity,
+        floor: staff.floor,
+        speed: staff.speed,
+        openTasks: sql<number>`(SELECT count(*)::int FROM ${incidents} WHERE ${incidents.assigneeId} = ${staff.userId} AND ${inArray(incidents.status, OPEN_STATUSES)})`,
+      })
+      .from(staff)
+      .innerJoin(users, eq(users.id, staff.userId))
+      .where(and(eq(staff.onShift, true), eq(users.active, true)));
+    return { category: inc.category, floor: inc.floor, candidates: scoreCandidates(inc.category, inc.floor, pool) };
+  }
+
+  /** POST /incidents/:id/assign – quản lý phân công (thường chọn người điểm cao nhất) */
+  async assign(user: AuthUser, id: string, staffId: string) {
+    const { candidates } = await this.candidates(id);
+    const pick = candidates.find((c) => c.userId === staffId);
+    if (!pick) throw new UnprocessableEntityException("Nhân viên không trong ca hoặc không tồn tại");
+
+    return this.db.transaction(async (tx) => {
+      const inc = await this.getVisible(tx, user, id, true);
+      if (!ASSIGNABLE.includes(inc.status)) throw new ConflictException(`Không thể phân công khi sự cố ở trạng thái ${inc.status}`);
+      const scoreText = pick.score.toFixed(2).replace(".", ",");
+      const [updated] = await tx
+        .update(incidents)
+        .set({ assigneeId: staffId, status: "ASSIGNED", version: inc.version + 1, updatedAt: new Date() })
+        .where(and(eq(incidents.id, id), eq(incidents.version, inc.version)))
+        .returning();
+      await tx
+        .insert(incidentStatusEvents)
+        .values({ incidentId: id, from: inc.status, to: "ASSIGNED", actorId: user.id, actorLabel: user.name, note: `${pick.name} · điểm ${scoreText}` });
+      await tx.insert(messages).values({ incidentId: id, kind: "SYSTEM", text: `Đã phân công ${pick.name} (điểm ${scoreText})` });
+      await emit(tx, "incident.assigned", id, {
+        from: inc.status,
+        to: "ASSIGNED",
+        reporterId: inc.reporterId,
+        assigneeId: staffId,
+        previousAssigneeId: inc.assigneeId,
+        score: pick.score,
+        version: updated.version,
+      });
+      await tx.insert(auditLogs).values({
+        actorId: user.id,
+        actorLabel: user.name,
+        action: "incident.assign",
+        objectType: "incident",
+        objectId: id,
+        diff: { assignee: [inc.assigneeId, staffId], score: pick.score },
+      });
+      return updated;
+    });
+  }
+
+  /** POST /incidents/:id/messages – chat theo sự cố */
+  async postMessage(user: AuthUser, id: string, text: string) {
+    return this.db.transaction(async (tx) => {
+      const inc = await this.getVisible(tx, user, id);
+      const [msg] = await tx.insert(messages).values({ incidentId: id, kind: "USER", authorId: user.id, text }).returning();
+      await emit(tx, "chat.message_sent", id, {
+        messageId: msg.id,
+        authorId: user.id,
+        authorName: user.name,
+        text,
+        reporterId: inc.reporterId,
+        assigneeId: inc.assigneeId,
+      });
+      return { ...msg, authorName: user.name };
+    });
+  }
+
+  /** Lấy sự cố nếu người dùng được xem; lock = SELECT … FOR UPDATE trong transaction */
+  private async getVisible(q: Db | Tx, user: AuthUser, id: string, lock = false): Promise<IncidentRow> {
+    const base = q.select().from(incidents).where(eq(incidents.id, id)).limit(1);
+    const [inc] = lock ? await base.for("update") : await base;
+    if (!inc) throw new NotFoundException(`Không có sự cố ${id}`);
+    if (user.role !== "MANAGER" && relationOf(inc, user) === "other") throw new NotFoundException(`Không có sự cố ${id}`);
+    return inc;
+  }
+}
+
+function relationOf(inc: IncidentRow, user: AuthUser): Relation {
+  if (inc.assigneeId === user.id) return "assignee";
+  if (inc.reporterId === user.id) return "reporter";
+  return "other";
+}

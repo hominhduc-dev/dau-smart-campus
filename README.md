@@ -60,7 +60,8 @@
 | Tin nhắn | Danh sách hội thoại theo sự cố, lớp, sự kiện | ✅ Giao diện |
 | Admin | Dashboard, quản lý sự cố, cơ sở vật chất & QR, thông báo khẩn, SLA, phân quyền, nhật ký | ✅ Giao diện |
 | Hướng phát triển | Điểm danh QR, sự kiện, đặt phòng, trợ lý AI, đồ thất lạc; Admin: bảo trì, duyệt đặt phòng, sự kiện | ✅ Giao diện trình diễn (ngoài phạm vi đồ án) |
-| Backend | NestJS, PostgreSQL (Supabase) + Prisma, Socket.IO, BullMQ, OpenAI | 🚧 Kế hoạch |
+| Backend lõi | NestJS 12: đăng nhập JWT + RBAC, sự cố (idempotency, outbox cùng transaction, vòng đời, khoá lạc quan), điều phối, chat, Socket.IO + bù sự kiện lỡ | ✅ Chạy thật, 25 bài test |
+| Backend tiếp theo | SLA engine (BullMQ), AI LLM, nối giao diện với API | 🚧 Đang làm |
 
 ## Kiến trúc
 
@@ -71,13 +72,14 @@
                 └──────────────┬───────────────┘
                      REST + Socket.IO
                 ┌──────────────▼───────────────┐
-                │  apps/backend (NestJS)       │  Modular Monolith, domain events
+                │  apps/api (NestJS 12)        │  Modular Monolith, domain events
                 │  incidents · assignments ·   │  outbox · SLA engine · RBAC · audit
                 │  facilities · notifications  │
                 └───┬──────────┬──────────┬────┘
                     │          │          │
               PostgreSQL     Redis     OpenAI API
-           (Supabase+Prisma) (BullMQ,  (phân loại,
+           (Supabase,      (BullMQ,  (phân loại,
+            Drizzle ORM)
                              Socket.IO  luật dự phòng
                               adapter)  khi lỗi)
 ```
@@ -87,6 +89,10 @@
 ```
 dau-smart-campus/
 ├── apps/
+│   ├── api/                      # NestJS 12 + Drizzle ORM + PostgreSQL – xem apps/api/README.md
+│   │   ├── src/                  # auth · incidents · rooms · realtime (outbox relay, Socket.IO) · domain
+│   │   ├── drizzle/              # migration SQL sinh từ src/db/schema.ts
+│   │   └── test/                 # vitest: domain + e2e trên PostgreSQL thật
 │   └── web/                      # Next.js 16 – Mobile PWA + Web Admin
 │       ├── public/               # logo trường
 │       └── src/
@@ -116,6 +122,11 @@ git clone https://github.com/hominhduc-dev/dau-smart-campus.git
 cd dau-smart-campus
 pnpm install
 pnpm dev:web            # http://localhost:3000
+
+# Backend (cần PostgreSQL – Supabase hoặc docker compose up -d)
+cp apps/api/.env.example apps/api/.env   # điền DATABASE_URL
+pnpm db:migrate && pnpm db:seed
+pnpm dev:api            # http://localhost:4000
 ```
 
 | Lệnh | Mô tả |
@@ -123,6 +134,9 @@ pnpm dev:web            # http://localhost:3000
 | `pnpm dev:web` | Chạy giao diện ở chế độ phát triển |
 | `pnpm build:web` | Build production |
 | `pnpm lint` | ESLint toàn bộ workspace |
+| `pnpm dev:api` | Chạy API NestJS (tự build lại khi sửa) |
+| `pnpm test:api` | Kiểm thử API (cần DB `dau_campus_test`) |
+| `pnpm db:migrate` / `pnpm db:seed` | Tạo bảng / nạp dữ liệu demo (mật khẩu chung `demo1234`) |
 
 Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. Web Admin xem ở màn hình rộng tại `/admin`.
 
@@ -188,7 +202,7 @@ Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. W
 | Biểu đồ | Recharts |
 | QR | html5-qrcode |
 | Realtime / offline | socket.io-client, idb (IndexedDB) |
-| Backend (kế hoạch) | NestJS, PostgreSQL trên Supabase + Prisma, Redis + BullMQ, Socket.IO, OpenAI API |
+| Backend | NestJS 12 (ESM), Drizzle ORM + PostgreSQL (Supabase), Socket.IO, vitest; sắp thêm Redis + BullMQ, OpenAI API |
 
 ### Lưu ý khi làm việc với Next.js 16 + Cache Components
 
@@ -228,10 +242,13 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 - [x] Giao diện đợt 1: luồng sinh viên, kỹ thuật viên, Admin cốt lõi
 - [x] Giao diện đợt 2: 5 màn Admin còn lại, Tin nhắn, toàn bộ màn hướng phát triển
 - [x] PWA: manifest, Service Worker, IndexedDB, Background Sync, endpoint idempotent
-- [ ] Backend NestJS: auth + RBAC, incidents, assignments, SLA engine, outbox, Socket.IO
+- [x] Backend lõi: auth + RBAC, incidents (idempotency, outbox, vòng đời), điều phối, chat, Socket.IO, 25 bài test
+- [ ] SLA engine (BullMQ) + chuyển cấp
+- [ ] Nối giao diện với API thật
 - [ ] Tích hợp AI phân loại + luật dự phòng
 - [ ] Kiểm thử: Jest, Playwright, k6; thí nghiệm RQ1–RQ3
-- [ ] Triển khai Docker + Nginx, CI GitHub Actions
+- [x] CI GitHub Actions (test API trên PostgreSQL, build web)
+- [ ] Triển khai Docker + Nginx
 
 ## Tác giả
 

@@ -1,0 +1,213 @@
+/**
+ * Mô hình dữ liệu DAU Smart Campus – phạm vi đồ án: sự cố, điều phối, SLA, outbox, audit.
+ * Sinh migration: `pnpm --filter api db:generate` → thư mục drizzle/.
+ */
+import {
+  bigserial,
+  boolean,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+export const roleEnum = pgEnum("role", ["STUDENT", "LECTURER", "TECHNICIAN", "MANAGER"]);
+export const priorityEnum = pgEnum("priority", ["EMERGENCY", "HIGH", "MEDIUM", "LOW"]);
+export const statusEnum = pgEnum("incident_status", [
+  "NEW",
+  "ASSIGNED",
+  "ACCEPTED",
+  "IN_PROGRESS",
+  "ON_HOLD",
+  "AWAITING_CONFIRMATION",
+  "RESOLVED",
+  "OVERDUE",
+]);
+export const categoryEnum = pgEnum("category_code", ["ELECTRIC", "WATER", "AV", "HVAC", "IT", "SAFETY", "FACILITY"]);
+export const equipmentStatusEnum = pgEnum("equipment_status", ["OK", "BROKEN", "MAINTENANCE"]);
+export const aiSourceEnum = pgEnum("ai_source", ["LLM", "RULE_FALLBACK"]);
+export const messageKindEnum = pgEnum("message_kind", ["USER", "SYSTEM", "SUGGESTION"]);
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  name: text("name").notNull(),
+  role: roleEnum("role").notNull(),
+  unit: text("unit").notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+/** Hồ sơ kỹ thuật viên cho thuật toán điều phối (RQ3) */
+export const staff = pgTable("staff", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  team: text("team").notNull(),
+  /** { "AV": 1, "IT": 0.5 } – mức thành thạo 0..1 theo danh mục */
+  skills: jsonb("skills").$type<Partial<Record<(typeof categoryEnum.enumValues)[number], number>>>().notNull(),
+  capacity: integer("capacity").notNull().default(4),
+  floor: integer("floor").notNull().default(1),
+  /** 0..1, từ thời gian xử lý trung bình lịch sử */
+  speed: doublePrecision("speed").notNull().default(0.7),
+  onShift: boolean("on_shift").notNull().default(true),
+});
+
+export const rooms = pgTable("rooms", {
+  code: text("code").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  floor: integer("floor").notNull(),
+  block: text("block").notNull(),
+  side: text("side").notNull(),
+  kind: text("kind").notNull(),
+  capacity: integer("capacity"),
+});
+
+export const equipment = pgTable(
+  "equipment",
+  {
+    code: text("code").primaryKey(),
+    name: text("name").notNull(),
+    roomCode: text("room_code")
+      .notNull()
+      .references(() => rooms.code),
+    status: equipmentStatusEnum("status").notNull().default("OK"),
+  },
+  (t) => [index("equipment_room_idx").on(t.roomCode)],
+);
+
+export const categories = pgTable("categories", {
+  code: categoryEnum("code").primaryKey(),
+  name: text("name").notNull(),
+  team: text("team").notNull(),
+  defaultPriority: priorityEnum("default_priority").notNull(),
+  keywords: text("keywords").array().notNull(),
+});
+
+export const slaPolicies = pgTable("sla_policies", {
+  priority: priorityEnum("priority").primaryKey(),
+  minutes: integer("minutes").notNull(),
+});
+
+export const incidents = pgTable(
+  "incidents",
+  {
+    id: text("id").primaryKey(),
+    /** Số thứ tự sinh mã SC-xxxx */
+    seq: serial("seq").notNull().unique(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    roomCode: text("room_code")
+      .notNull()
+      .references(() => rooms.code),
+    equipmentCode: text("equipment_code").references(() => equipment.code),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => users.id),
+    assigneeId: text("assignee_id").references(() => users.id),
+    category: categoryEnum("category").notNull(),
+    priority: priorityEnum("priority").notNull(),
+    status: statusEnum("status").notNull().default("NEW"),
+    aiSource: aiSourceEnum("ai_source").notNull(),
+    aiConfidence: doublePrecision("ai_confidence").notNull(),
+    aiNote: text("ai_note").notNull(),
+    photos: integer("photos").notNull().default(0),
+    slaDeadline: timestamp("sla_deadline", { withTimezone: true }).notNull(),
+    rating: integer("rating"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    /** Tăng mỗi lần đổi trạng thái – chống ghi đè đồng thời (optimistic locking) */
+    version: integer("version").notNull().default(0),
+  },
+  (t) => [
+    index("incidents_status_priority_idx").on(t.status, t.priority),
+    index("incidents_reporter_idx").on(t.reporterId),
+    index("incidents_assignee_idx").on(t.assigneeId),
+  ],
+);
+
+export const incidentStatusEvents = pgTable(
+  "incident_status_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    from: statusEnum("from"),
+    to: statusEnum("to").notNull(),
+    actorId: text("actor_id"),
+    actorLabel: text("actor_label").notNull(),
+    note: text("note"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("status_events_incident_idx").on(t.incidentId, t.at)],
+);
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    kind: messageKindEnum("kind").notNull().default("USER"),
+    authorId: text("author_id").references(() => users.id),
+    text: text("text").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("messages_incident_idx").on(t.incidentId, t.at)],
+);
+
+/** Khoá idempotency của request ghi (RQ1): cùng khoá → trả kết quả cũ, không tạo lại */
+export const idempotencyKeys = pgTable("idempotency_keys", {
+  key: text("key").primaryKey(),
+  userId: text("user_id").notNull(),
+  scope: text("scope").notNull(),
+  resourceId: text("resource_id").notNull(),
+  createdAt: createdAt(),
+});
+
+/** Transactional outbox: ghi cùng transaction với dữ liệu nghiệp vụ, relay đọc và phát đi (RQ1) */
+export const outboxEvents = pgTable(
+  "outbox_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    type: text("type").notNull(),
+    aggregateId: text("aggregate_id").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+  },
+  (t) => [index("outbox_unpublished_idx").on(t.publishedAt, t.id)],
+);
+
+export const auditLogs = pgTable(
+  "audit_logs",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    actorId: text("actor_id"),
+    actorLabel: text("actor_label").notNull(),
+    action: text("action").notNull(),
+    objectType: text("object_type").notNull(),
+    objectId: text("object_id").notNull(),
+    diff: jsonb("diff").$type<Record<string, unknown>>(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("audit_object_idx").on(t.objectType, t.objectId), index("audit_at_idx").on(t.at)],
+);
+
+export type Role = (typeof roleEnum.enumValues)[number];
+export type Priority = (typeof priorityEnum.enumValues)[number];
+export type IncidentStatus = (typeof statusEnum.enumValues)[number];
+export type CategoryCode = (typeof categoryEnum.enumValues)[number];

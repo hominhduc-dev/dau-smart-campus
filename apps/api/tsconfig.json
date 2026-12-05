@@ -18,5 +18,5 @@
     "rootDir": ".",
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "test", "prisma/seed.ts"]
+  "include": ["src", "test", "drizzle.config.ts", "vitest.config.ts"]
 }
