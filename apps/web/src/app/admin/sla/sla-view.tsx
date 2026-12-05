@@ -1,0 +1,131 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Minus, Plus } from "lucide-react";
+import { AdminShell, Panel } from "@/components/admin/shell";
+import { Table, Td } from "@/components/admin/table";
+import { PriorityBadge } from "@/components/incident-bits";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/primitives";
+import { cn } from "@/lib/cn";
+import { PRIORITY } from "@/lib/labels";
+import { CATEGORIES, SLA_HOURS } from "@/lib/mock-data";
+import type { Priority } from "@/lib/types";
+
+const STEPS = [0.5, 1, 2, 4, 8, 12, 24, 48, 72, 120];
+const ORDER: { p: Priority; ex: string }[] = [
+  { p: "EMERGENCY", ex: "Khói, cháy, nguy cơ mất an toàn" },
+  { p: "HIGH", ex: "Ảnh hưởng lớp đang học" },
+  { p: "MEDIUM", ex: "Hỏng nhưng còn dùng tạm được" },
+  { p: "LOW", ex: "Không ảnh hưởng hoạt động" },
+];
+const ESCALATION = [
+  { n: 1, title: "Đạt 75% thời hạn", text: "Nhắc kỹ thuật viên qua thông báo realtime", cls: "bg-warn-soft text-accent-ink" },
+  { n: 2, title: "Quá hạn", text: "Chuyển cho tổ trưởng, đánh dấu Quá hạn trên dashboard", cls: "bg-accent-soft text-accent-ink" },
+  { n: 3, title: "Quá hạn thêm 2 giờ", text: "Báo Phòng Quản trị, gợi ý phân công lại", cls: "bg-danger text-white" },
+];
+/** Số sự cố 30 ngày theo danh mục (giả lập) */
+const COUNT_30D: Record<string, number> = { ELECTRIC: 31, WATER: 18, AV: 27, HVAC: 14, IT: 22, SAFETY: 2, FACILITY: 14 };
+
+const fmt = (h: number) => (h < 1 ? `${Math.round(h * 60)} phút` : `${h} giờ`);
+
+export function SlaView() {
+  const [hours, setHours] = useState<Record<Priority, number>>({ ...SLA_HOURS });
+  const [workHours, setWorkHours] = useState(true);
+  const [saved, setSaved] = useState(true);
+
+  const step = (p: Priority, dir: 1 | -1) => {
+    const k = STEPS.indexOf(hours[p]);
+    const next = STEPS[Math.max(0, Math.min(STEPS.length - 1, k + dir))];
+    setHours({ ...hours, [p]: next });
+    setSaved(false);
+  };
+
+  return (
+    <AdminShell
+      active="sla"
+      title="Cấu hình SLA & danh mục sự cố"
+      subtitle="Thay đổi có hiệu lực cho sự cố mới · mọi lần sửa được ghi vào nhật ký hệ thống"
+      actions={
+        <Button onClick={() => setSaved(true)} disabled={saved}>
+          {saved ? <Check size={16} aria-hidden /> : null}
+          {saved ? "Đã lưu" : "Lưu cấu hình"}
+        </Button>
+      }
+    >
+      <div className="flex flex-wrap items-start gap-4">
+        <Panel title="Thời hạn xử lý theo mức ưu tiên" className="flex-[1_1_380px]">
+          <div className="flex flex-col">
+            {ORDER.map(({ p, ex }) => (
+              <div key={p} className="flex items-center gap-3 border-b border-[#eef1f4] py-3 first:pt-0">
+                <PriorityBadge p={p} className="w-[92px] justify-center" />
+                <span className="flex-1 text-[12.5px] text-muted">{ex}</span>
+                <button
+                  type="button"
+                  aria-label={`Giảm thời hạn ${PRIORITY[p].label}`}
+                  onClick={() => step(p, -1)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
+                >
+                  <Minus size={15} aria-hidden />
+                </button>
+                <b className="w-16 text-center text-[15px] tabular-nums" aria-live="polite">
+                  {fmt(hours[p])}
+                </b>
+                <button
+                  type="button"
+                  aria-label={`Tăng thời hạn ${PRIORITY[p].label}`}
+                  onClick={() => step(p, 1)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
+                >
+                  <Plus size={15} aria-hidden />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center gap-3 text-[13px]">
+            <Switch
+              checked={workHours}
+              onChange={(v) => {
+                setWorkHours(v);
+                setSaved(false);
+              }}
+              label="Chỉ tính giờ làm việc"
+            />
+            Chỉ tính giờ làm việc (07:00–21:00, trừ Chủ nhật và ngày lễ)
+          </div>
+        </Panel>
+
+        <Panel title="Chuyển cấp khi chậm xử lý" className="flex-[1_1_380px]">
+          <ol className="flex flex-col gap-3.5">
+            {ESCALATION.map((e) => (
+              <li key={e.n} className="flex items-start gap-3">
+                <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold", e.cls)}>{e.n}</span>
+                <div>
+                  <b className="text-[13.5px]">{e.title}</b>
+                  <div className="text-[12.5px] text-muted">{e.text}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 rounded-[10px] bg-canvas px-3 py-2.5 text-xs leading-relaxed text-muted">
+            Mỗi mốc là một delayed job trong BullMQ, tạo khi sự cố được phân công và huỷ khi sự cố chuyển trạng thái.
+          </p>
+        </Panel>
+      </div>
+
+      <Panel title="Danh mục sự cố" action={<Button variant="outline" size="sm">Thêm danh mục</Button>} className="px-2 pb-2">
+        <Table head={["Danh mục", "Tổ phụ trách", "Ưu tiên mặc định", "Từ khoá luật dự phòng (khi AI lỗi)", "Sự cố 30 ngày"]}>
+          {CATEGORIES.map((c) => (
+            <tr key={c.code}>
+              <Td className="whitespace-nowrap font-semibold">{c.name}</Td>
+              <Td className="whitespace-nowrap">{c.team}</Td>
+              <Td className="whitespace-nowrap">{PRIORITY[c.defaultPriority].label}</Td>
+              <Td className="text-muted">{c.keywords.join(", ")}</Td>
+              <Td className="tabular-nums">{COUNT_30D[c.code] ?? 0}</Td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
+    </AdminShell>
+  );
+}
