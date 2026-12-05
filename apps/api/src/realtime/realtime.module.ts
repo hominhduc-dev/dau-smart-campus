@@ -39,6 +39,8 @@ const toOutgoing = (e: OutboxRow): OutgoingEvent => ({
 
 /** Phòng Socket.IO nhận một sự kiện: quản lý + người báo + người được giao (cả người cũ khi phân công lại) */
 export function audienceOf(payload: Record<string, unknown>): string[] {
+  // Thông báo/cảnh báo phát cho mọi vai trò
+  if (payload.broadcast === true) return ["role:STUDENT", "role:LECTURER", "role:TECHNICIAN", "role:MANAGER"];
   const ids = [payload.reporterId, payload.assigneeId, payload.previousAssigneeId].filter((x): x is string => typeof x === "string");
   return ["role:MANAGER", ...new Set(ids.map((id) => `user:${id}`))];
 }
@@ -82,12 +84,15 @@ export class EventsGateway implements OnGatewayConnection {
     const visible =
       user.role === "MANAGER"
         ? undefined
-        : inArray(
-            outboxEvents.aggregateId,
-            this.db
-              .select({ id: incidents.id })
-              .from(incidents)
-              .where(or(eq(incidents.reporterId, user.id), eq(incidents.assigneeId, user.id))),
+        : or(
+            inArray(
+              outboxEvents.aggregateId,
+              this.db
+                .select({ id: incidents.id })
+                .from(incidents)
+                .where(or(eq(incidents.reporterId, user.id), eq(incidents.assigneeId, user.id))),
+            ),
+            sql`(${outboxEvents.payload}->>'broadcast') = 'true'`,
           );
     const rows = await this.db
       .select()

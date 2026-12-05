@@ -1,11 +1,13 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { AdminShell } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/primitives";
+import { api, apiMode, clockSec, type ApiAuditRow, type ApiDomainEvent } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 type Tone = "danger" | "brand" | "warn" | "violet" | "neutral" | "accent" | "success";
@@ -35,9 +37,64 @@ const EVENTS: [string, string][] = [
   ["alert.emergency.broadcast", "14:32:08"],
 ];
 
+/** Tên hành động trong audit_logs → nhãn + màu */
+const ACTION: Record<string, [string, Tone]> = {
+  "incident.create": ["Tạo báo cáo", "accent"],
+  "incident.assign": ["Phân công", "violet"],
+  "incident.status": ["Cập nhật trạng thái", "warn"],
+  "incident.rate": ["Đánh giá", "success"],
+  "sla.warn": ["Nhắc SLA 75%", "warn"],
+  "sla.breach": ["Quá hạn SLA", "danger"],
+  "sla.escalate": ["Chuyển cấp", "danger"],
+  "sla.update": ["Sửa cấu hình SLA", "neutral"],
+  "alert.send": ["Gửi thông báo", "success"],
+  "alert.emergency": ["Phát cảnh báo khẩn", "danger"],
+  "alert.resolve": ["Kết thúc cảnh báo", "neutral"],
+  "alert.help": ["Cần hỗ trợ", "danger"],
+};
+const val = (v: unknown) => (v === null || v === undefined ? "null" : typeof v === "object" ? JSON.stringify(v) : String(v));
+/** {"status":["NEW","ASSIGNED"],"photos":2} → "status: NEW → ASSIGNED · photos: 2" */
+const fmtDiff = (d: Record<string, unknown> | null) =>
+  d ? Object.entries(d).map(([k, v]) => `${k}: ${Array.isArray(v) && v.length === 2 ? `${val(v[0])} → ${val(v[1])}` : val(v)}`).join(" · ") : "—";
+const toRow = (r: ApiAuditRow) => {
+  const [act, tone] = ACTION[r.action] ?? [r.action, "neutral" as Tone];
+  const system = r.actorId === null;
+  return { at: clockSec(r.at), who: r.actorLabel, via: system ? `Worker · ${r.actorLabel === "SLA engine" ? "SLA engine" : "hệ thống"}` : "Web / PWA", act, tone, obj: r.objectId, diff: fmtDiff(r.diff) };
+};
+
+/** Tải các dòng đang hiển thị thành CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt) */
+function exportCsv(rows: { at: string; who: string; via: string; act: string; obj: string; diff: string }[]) {
+  const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
+  const lines = [["Thời gian", "Người thực hiện", "Nguồn", "Hành động", "Đối tượng", "Thay đổi"], ...rows.map((r) => [r.at, r.who, r.via, r.act, r.obj, r.diff])];
+  const blob = new Blob(["\ufeff" + lines.map((l) => l.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "nhat-ky-he-thong.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 export function AuditView() {
   const [q, setQ] = useState("");
-  const rows = LOG.filter((r) => !q || `${r.who} ${r.act} ${r.obj} ${r.diff}`.toLowerCase().includes(q.toLowerCase()));
+  // Chế độ API: GET /audit-logs?q=… – tìm phía server trong toàn bộ nhật ký
+  const live = useQuery({
+    queryKey: ["audit", q],
+    queryFn: () => api<ApiAuditRow[]>(`/audit-logs?limit=100${q ? `&q=${encodeURIComponent(q)}` : ""}`),
+    enabled: apiMode,
+    refetchInterval: 10_000,
+  });
+  // Luồng domain event của sự cố có sự kiện gần nhất
+  const events = useQuery({
+    queryKey: ["domain-events"],
+    queryFn: () => api<{ aggregateId: string | null; events: ApiDomainEvent[] }>("/audit-logs/events"),
+    enabled: apiMode,
+    refetchInterval: 10_000,
+  });
+  const focus = events.data?.aggregateId ?? "—";
+  const rows = apiMode
+    ? (live.data ?? []).map(toRow)
+    : LOG.filter((r) => !q || `${r.who} ${r.act} ${r.obj} ${r.diff}`.toLowerCase().includes(q.toLowerCase()));
+  const chain: [string, string][] = apiMode ? (events.data?.events ?? []).map((e) => [e.type, clockSec(e.createdAt).slice(0, 8)]) : EVENTS;
 
   return (
     <AdminShell
@@ -56,7 +113,7 @@ export function AuditView() {
             placeholder="Tìm người dùng, đối tượng, mã…"
             className="h-11 w-[260px] max-w-full rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
           />
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => exportCsv(rows)}>
             <Download size={16} aria-hidden />
             Xuất CSV
           </Button>
@@ -68,7 +125,7 @@ export function AuditView() {
           {rows.length ? (
             <Table head={["Thời gian", "Người thực hiện", "Hành động", "Đối tượng", "Thay đổi"]}>
               {rows.map((r) => (
-                <tr key={r.at + r.obj}>
+                <tr key={r.at + r.obj + r.act}>
                   <Td className="whitespace-nowrap font-mono text-xs tabular-nums">{r.at}</Td>
                   <Td className="whitespace-nowrap">
                     <b>{r.who}</b>
@@ -90,16 +147,16 @@ export function AuditView() {
         </section>
 
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-2 rounded-card bg-ink p-5 text-white">
-          <h2 className="text-[15px] font-bold">Domain events · luồng #SC-0128</h2>
+          <h2 className="text-[15px] font-bold">Domain events · luồng #{apiMode ? focus : "SC-0128"}</h2>
           <p className="mb-1.5 text-xs leading-relaxed text-[#9aa6b8]">
             Sự kiện được ghi vào bảng outbox cùng transaction, sau đó phát qua BullMQ và Socket.IO để các module tự đồng bộ.
           </p>
           <ol className="flex flex-col gap-1.5">
-            {EVENTS.map(([e, t]) => {
+            {chain.map(([e, t], k) => {
               const alert = e.startsWith("alert.");
               return (
                 <li
-                  key={e}
+                  key={e + k}
                   className={cn(
                     "flex items-center justify-between gap-2 rounded-lg px-3 py-2 font-mono text-xs",
                     alert ? "bg-danger/40" : "bg-white/[.06]",

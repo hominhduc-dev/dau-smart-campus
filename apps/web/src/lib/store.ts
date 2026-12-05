@@ -2,7 +2,7 @@
 
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { classifyByRules } from "./ai";
-import { API_URL, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type Session } from "./api";
+import { API_URL, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
 import { connectRealtime, disconnectRealtime } from "./realtime";
 import * as remote from "./remote";
 import { enqueue, markSent, postReport, requestBackgroundSync, saveSwConfig, type SendResult } from "./offline-queue";
@@ -11,6 +11,7 @@ import type {
   AppNotification,
   CategoryCode,
   ChatMessage,
+  EmergencyAlert,
   Incident,
   IncidentStatus,
   QueuedReport,
@@ -63,6 +64,10 @@ export interface AppState {
   realtime: RealtimeState;
   emergencyActive: boolean;
   emergencyAck: "none" | "safe" | "help";
+  /** Cảnh báo khẩn đang hiển thị (demo: dữ liệu giả lập; API: cảnh báo chưa kết thúc mới nhất) */
+  emergency: EmergencyAlert;
+  /** Chế độ API: thông báo gần đây từ GET /alerts */
+  alerts: ApiAlert[];
   roomChange: Record<string, string>; // incidentId -> phòng mới
 
   setRole: (r: Role) => void;
@@ -93,7 +98,10 @@ export interface AppState {
   assign: (id: string, staffId: string, staffName: string, score: string) => void;
   rate: (id: string, stars: number) => void;
   markAllRead: () => void;
+  /** POST /alerts/:id/ack { SAFE | HELP } → alert.ack */
   ackEmergency: (v: "safe" | "help") => void;
+  /** Mở màn cảnh báo khẩn → POST /alerts/:id/ack { SEEN } */
+  seenEmergency: () => void;
   triggerEmergency: () => void;
   /** Đếm ngược SLA theo đồng hồ thật (chế độ API) */
   tickSla: () => void;
@@ -109,8 +117,10 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
   queue: apiMode ? [] : SEED_QUEUE,
   online: true,
   realtime: "connected",
-  emergencyActive: true,
+  emergencyActive: !apiMode,
   emergencyAck: "none",
+  emergency: EMERGENCY,
+  alerts: [],
   roomChange: {},
 
   setRole: (r) => set({ role: r, userId: ROLE_USER[r] }),
@@ -130,6 +140,7 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     set({ session, role: session.user.role, userId: session.user.id, notifications: loadNotifications(session.user.id) });
     void saveSwConfig({ apiUrl: API_URL, token: session.token }).catch(() => {});
     void remote.loadIncidents(useApp).catch(() => set({ loaded: true }));
+    void remote.loadAlerts(useApp).catch(() => {});
     connectRealtime(session.token, session.user.id, {
       onEvents: (events, silent) => void remote.applyEvents(useApp, events, silent),
       onStatus: (st) => set({ realtime: st }),
@@ -142,7 +153,7 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     disconnectRealtime();
     saveSession(null);
     void saveSwConfig(null).catch(() => {});
-    set({ session: null, incidents: [], loaded: false, queue: [] });
+    set({ session: null, incidents: [], loaded: false, queue: [], alerts: [], notifications: [], emergencyActive: false });
   },
 
   submitReport: async (r) => {
@@ -289,9 +300,19 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
   rate: (id, stars) =>
     apiMode ? void remote.rate(useApp, id, stars).catch(() => {}) : set((s) => ({ incidents: s.incidents.map((i) => (i.id === id ? { ...i, rating: stars } : i)) })),
 
-  markAllRead: () => set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, unread: false })) })),
+  markAllRead: () => {
+    set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, unread: false })) }));
+    if (apiMode) void remote.markAlertsSeen(useApp);
+  },
 
-  ackEmergency: (v) => set({ emergencyAck: v }),
+  ackEmergency: (v) => {
+    set({ emergencyAck: v });
+    if (apiMode) void remote.ackAlert(useApp, get().emergency.id, v === "safe" ? "SAFE" : "HELP").catch(() => {});
+  },
+  seenEmergency: () => {
+    const { emergency, alerts } = get();
+    if (apiMode && alerts.some((a) => a.id === emergency.id && a.myAck === null)) void remote.ackAlert(useApp, emergency.id, "SEEN").catch(() => {});
+  },
   triggerEmergency: () => set({ emergencyActive: true, emergencyAck: "none" }),
   tickSla: () => remote.tickSla(useApp),
 }));
@@ -307,16 +328,16 @@ const notifKey = (userId: string) => `dau.notifications.${userId}`;
 function loadNotifications(userId: string): AppNotification[] {
   try {
     const raw = localStorage.getItem(notifKey(userId));
-    return raw ? (JSON.parse(raw) as AppNotification[]) : NOTIFICATIONS;
+    return raw ? (JSON.parse(raw) as AppNotification[]) : [];
   } catch {
-    return NOTIFICATIONS;
+    return [];
   }
 }
 if (apiMode && typeof window !== "undefined") {
   useApp.subscribe((s, prev) => {
     if (!s.session || s.notifications === prev.notifications) return;
     try {
-      localStorage.setItem(notifKey(s.session.user.id), JSON.stringify(s.notifications.slice(0, 50)));
+      localStorage.setItem(notifKey(s.session.user.id), JSON.stringify(s.notifications.filter((n) => !n.id.startsWith("a-")).slice(0, 50)));
     } catch {
       // hết dung lượng / chế độ riêng tư – chỉ mất lịch sử thông báo cũ
     }
@@ -363,4 +384,3 @@ function createIncident(
   return id;
 }
 
-export const EMERGENCY_ALERT = EMERGENCY;

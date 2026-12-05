@@ -332,3 +332,91 @@ describe("SLA engine (T12)", () => {
     expect(await count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.sla_warning'", [id])).toBe(1);
   });
 });
+
+describe("Thông báo & cảnh báo khẩn", () => {
+  const emergency = { kind: "EMERGENCY", level: "CRITICAL", area: "Xưởng điêu khắc 1 & 2 · Tầng 1", title: "Phát hiện khói tại Xưởng điêu khắc 2", body: "Di chuyển theo lối thoát hiểm gần nhất, không dùng thang máy." };
+
+  it("cảnh báo khẩn bắt buộc xác nhận, chỉ quản lý phát được, gửi lại cùng khoá không phát trùng", async () => {
+    await http().post("/alerts").set(as("manager")).set("Idempotency-Key", randomUUID()).send(emergency).expect(400);
+    await http().post("/alerts").set(as("student")).set("Idempotency-Key", randomUUID()).send({ ...emergency, confirm: true }).expect(403);
+    const key = randomUUID();
+    const a = await http().post("/alerts").set(as("manager")).set("Idempotency-Key", key).send({ ...emergency, confirm: true }).expect(201);
+    expect(a.body.alert).toMatchObject({ confirmedBy: "u-ql1", requireAck: true });
+    const again = await http().post("/alerts").set(as("manager")).set("Idempotency-Key", key).send({ ...emergency, confirm: true }).expect(200);
+    expect(again.body).toMatchObject({ id: a.body.id, duplicate: true });
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = $1 AND type = 'alert.emergency' AND payload->>'broadcast' = 'true'", [a.body.id])).toBe(1);
+  });
+
+  it("mọi người nhận qua Socket.IO; báo an toàn / cần hỗ trợ được thống kê; kết thúc cảnh báo", async () => {
+    await relay.tick(1000);
+    const s = io(url, { auth: { token: tokens.techWater }, transports: ["websocket"], forceNew: true });
+    await new Promise((r) => s.once("ready", r));
+    const got: OutgoingEvent[] = [];
+    s.on("event", (e: OutgoingEvent) => got.push(e));
+
+    const a = await http().post("/alerts").set(as("manager")).set("Idempotency-Key", randomUUID()).send({ ...emergency, confirm: true }).expect(201);
+    await relay.tick();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(got.map((e) => e.type)).toContain("alert.emergency");
+    s.close();
+
+    const list = await http().get("/alerts").set(as("student")).expect(200);
+    expect(list.body[0]).toMatchObject({ id: a.body.id, myAck: null });
+
+    await http().post(`/alerts/${a.body.id}/ack`).set(as("student")).send({ status: "SAFE" }).expect(200);
+    const seen = await http().post(`/alerts/${a.body.id}/ack`).set(as("student")).send({ status: "SEEN" }).expect(200);
+    expect(seen.body.status).toBe("SAFE"); // "đã xem" không xoá "an toàn"
+    await http().post(`/alerts/${a.body.id}/ack`).set(as("lecturer")).send({ status: "HELP" }).expect(200);
+    await http().post(`/alerts/${a.body.id}/ack`).set(as("techAv")).send({ status: "SEEN" }).expect(200);
+
+    const st = await http().get(`/alerts/${a.body.id}/stats`).set(as("manager")).expect(200);
+    expect(st.body).toMatchObject({ seen: 3, safe: 1, help: 1 });
+    await http().get(`/alerts/${a.body.id}/stats`).set(as("student")).expect(403);
+
+    await http().post(`/alerts/${a.body.id}/resolve`).set(as("manager")).expect(200);
+    await http().post(`/alerts/${a.body.id}/resolve`).set(as("manager")).expect(409);
+  });
+});
+
+describe("Quản trị: dashboard, nhật ký, SLA, tài khoản", () => {
+  it("chỉ quản lý được xem", async () => {
+    for (const path of ["/stats", "/audit-logs", "/sla-policies", "/categories", "/users"]) await http().get(path).set(as("student")).expect(403);
+  });
+
+  it("dashboard đếm từ dữ liệu thật, chia theo khu vực", async () => {
+    const r = await http().get("/stats?range=30d").set(as("manager")).expect(200);
+    expect(r.body.total).toBeGreaterThanOrEqual(14);
+    expect(r.body.closed).toBeGreaterThanOrEqual(6);
+    expect(r.body.areas["Khối 1"]).toBeGreaterThan(0);
+    expect(r.body.rating).toBeGreaterThan(4);
+    await http().get("/stats?range=1y").set(as("manager")).expect(400);
+  });
+
+  it("nhật ký tìm được theo mã; chuỗi domain event của một sự cố", async () => {
+    const r = await http().get("/audit-logs?q=SC-0128").set(as("manager")).expect(200);
+    expect(r.body.length).toBeGreaterThan(0);
+    expect(r.body.every((x: { objectId: string; diff: unknown }) => x.objectId === "SC-0128" || JSON.stringify(x.diff).includes("SC-0128"))).toBe(true);
+    const e = await http().get("/audit-logs/events?aggregateId=SC-0128").set(as("manager")).expect(200);
+    expect(e.body.events.map((x: { type: string }) => x.type)).toContain("incident.status_changed");
+    const latest = await http().get("/audit-logs/events").set(as("manager")).expect(200);
+    expect(latest.body.aggregateId).toMatch(/^SC-/);
+  });
+
+  it("sửa SLA có hiệu lực cho sự cố mới và được ghi nhật ký", async () => {
+    const cur = Object.fromEntries((await http().get("/sla-policies").set(as("manager")).expect(200)).body.map((p: { priority: string; minutes: number }) => [p.priority, p.minutes]));
+    await http().put("/sla-policies").set(as("manager")).send({ ...cur, LOW: 5 }).expect(400); // dưới 15 phút
+    await http().put("/sla-policies").set(as("manager")).send({ ...cur, MEDIUM: 120 }).expect(200);
+    const created = await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ title: "Bàn ghế lung lay", description: "Bàn ghế lung lay", categoryHint: "FACILITY" })).expect(201);
+    const i = created.body.incident;
+    if (i.priority === "MEDIUM") expect(Math.round((Date.parse(i.slaDeadline) - Date.parse(i.createdAt)) / 60_000)).toBe(120);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'sla.update'")).toBe(1);
+    await http().put("/sla-policies").set(as("manager")).send(cur).expect(200);
+  });
+
+  it("danh sách tài khoản không lộ mật khẩu", async () => {
+    const r = await http().get("/users").set(as("manager")).expect(200);
+    expect(r.body.length).toBeGreaterThanOrEqual(9);
+    expect(JSON.stringify(r.body)).not.toContain("password");
+    expect(r.body.find((u: { id: string }) => u.id === "u-ktv1")).toMatchObject({ team: expect.any(String), openTasks: expect.any(Number) });
+  });
+});

@@ -63,7 +63,8 @@
 | Backend lõi | NestJS 12: đăng nhập JWT + RBAC, sự cố (idempotency, outbox cùng transaction, vòng đời, khoá lạc quan), điều phối, chat, Socket.IO + bù sự kiện lỡ | ✅ Chạy thật |
 | Web ↔ API | Đăng nhập thật, REST, realtime Socket.IO, hàng đợi offline gửi lên API | ✅ Chạy thật |
 | SLA engine | BullMQ: nhắc ở 75% thời hạn, quá hạn → OVERDUE + chuyển cấp bậc 1, quá 2 giờ → bậc 2; vòng quét đối soát; tạm hoãn dừng đồng hồ | ✅ Chạy thật, 35 bài test API |
-| Backend tiếp theo | AI LLM phân loại, thông báo khu vực/khẩn cấp, dashboard số liệu thật | 🚧 Đang làm |
+| Quản trị ↔ API | Thông báo khu vực/toàn trường, cảnh báo khẩn có xác nhận + theo dõi an toàn/cần hỗ trợ realtime, Dashboard, Nhật ký (xuất CSV), cấu hình SLA, tài khoản | ✅ Chạy thật, 42 bài test API |
+| Backend tiếp theo | AI LLM phân loại, thí nghiệm RQ1–RQ3, triển khai | 🚧 Đang làm |
 
 ## Kiến trúc
 

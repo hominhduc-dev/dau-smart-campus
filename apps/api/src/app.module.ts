@@ -6,8 +6,10 @@ import { IncidentsModule } from "./incidents/incidents.module.js";
 import { RealtimeModule } from "./realtime/realtime.module.js";
 import { RoomsModule } from "./rooms/rooms.module.js";
 import { SlaModule } from "./sla/sla.module.js";
+import { AlertsModule } from "./alerts/alerts.module.js";
+import { AdminModule } from "./admin/admin.module.js";
 
 @Module({
-  imports: [DbModule, AuthModule, RoomsModule, IncidentsModule, RealtimeModule, SlaModule, HealthModule],
+  imports: [DbModule, AuthModule, RoomsModule, IncidentsModule, RealtimeModule, SlaModule, AlertsModule, AdminModule, HealthModule],
 })
 export class AppModule {}

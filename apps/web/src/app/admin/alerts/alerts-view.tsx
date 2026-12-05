@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
@@ -7,7 +8,9 @@ import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { api, apiMode, clockOf, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert } from "@/lib/api";
 import { EMERGENCY } from "@/lib/mock-data";
+import { useApp } from "@/lib/store";
 
 const TYPES = ["Toàn trường", "Theo khoa", "Theo lớp", "Theo khu vực", "Cá nhân", "Khẩn cấp"] as const;
 type AlertType = (typeof TYPES)[number];
@@ -18,6 +21,30 @@ const AREAS = [
   "Toà nhà chính · toàn bộ 8 tầng (≈ 6.480 người)",
 ];
 const LEVELS = ["Nghiêm trọng – sơ tán", "Cảnh báo", "Thông tin"];
+const TYPE_KIND: Record<AlertType, AlertKind> = {
+  "Toàn trường": "CAMPUS",
+  "Theo khoa": "FACULTY",
+  "Theo lớp": "CLASS",
+  "Theo khu vực": "AREA",
+  "Cá nhân": "PERSONAL",
+  "Khẩn cấp": "EMERGENCY",
+};
+const LEVEL_CODE: AlertLevel[] = ["CRITICAL", "WARNING", "INFO"];
+const KIND_BADGE: Record<AlertKind, { k: string; tone: "warn" | "violet" | "success" | "neutral" | "danger" | "brand" }> = {
+  AREA: { k: "KHU VỰC", tone: "warn" },
+  CLASS: { k: "LỚP", tone: "violet" },
+  FACULTY: { k: "KHOA", tone: "success" },
+  CAMPUS: { k: "TOÀN TRƯỜNG", tone: "neutral" },
+  PERSONAL: { k: "CÁ NHÂN", tone: "brand" },
+  EMERGENCY: { k: "KHẨN CẤP", tone: "danger" },
+};
+const vnNum = (n: number) => n.toLocaleString("vi-VN");
+/** Lịch sử từ API cùng dạng với dữ liệu giả lập */
+const historyOf = (a: ApiAlert) => ({
+  ...KIND_BADGE[a.kind],
+  t: a.title,
+  meta: `${whenLabel(a.createdAt) === "Hôm qua" ? "Hôm qua" : `Hôm nay ${clockOf(a.createdAt)}`} · ${vnNum(a.recipients)} người`,
+});
 const CHANNELS = ["Push (FCM)", "Realtime trong ứng dụng", "Email", "Yêu cầu xác nhận an toàn"] as const;
 
 const HISTORY = [
@@ -35,7 +62,63 @@ export function AlertsView() {
   const [body, setBody] = useState(EMERGENCY.steps.join(" "));
   const [channels, setChannels] = useState<Record<string, boolean>>({ "Push (FCM)": true, "Realtime trong ứng dụng": true, Email: true, "Yêu cầu xác nhận an toàn": true });
   const [sent, setSent] = useState(false);
+  const [area, setArea] = useState(AREAS[0]);
+  const [level, setLevel] = useState(LEVELS[0]);
+  /** Chế độ API: thông báo vừa phát + lỗi gửi */
+  const [sentAlert, setSentAlert] = useState<ApiAlert | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const alerts = useApp((s) => s.alerts);
   const emergency = type === "Khẩn cấp";
+  // Theo dõi realtime: số đã xem / an toàn / cần hỗ trợ cập nhật mỗi 2 giây
+  const stats = useQuery({
+    queryKey: ["alert-stats", sentAlert?.id],
+    queryFn: () => api<AlertStats>(`/alerts/${sentAlert!.id}/stats`),
+    enabled: apiMode && !!sentAlert,
+    refetchInterval: 2000,
+  });
+  const history = apiMode ? alerts.slice(0, 6).map(historyOf) : HISTORY;
+
+  /** POST /alerts (Idempotency-Key) → alert.sent / alert.emergency */
+  const send = async () => {
+    if (!apiMode) return setSent(true);
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<{ alert: ApiAlert }>("/alerts", {
+        body: {
+          kind: TYPE_KIND[type],
+          level: LEVEL_CODE[LEVELS.indexOf(level)],
+          area: area.replace(/\s*\(.*\)$/, ""),
+          title,
+          body,
+          requireAck: emergency || channels["Yêu cầu xác nhận an toàn"],
+          confirm: emergency,
+        },
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+      });
+      setSentAlert({ ...r.alert, confirmedByName: useApp.getState().session?.user.name ?? null, myAck: null });
+      setSent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không gửi được thông báo");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const figures: [string, string, string][] =
+    apiMode && sentAlert
+      ? [
+          [vnNum(stats.data?.recipients ?? sentAlert.recipients), "Đã gửi", ""],
+          [vnNum(stats.data?.seen ?? 0), "Đã xem", ""],
+          [vnNum(stats.data?.safe ?? 0), "Báo an toàn", "text-[#86efac]"],
+          [vnNum(stats.data?.help ?? 0), "Cần hỗ trợ", "text-[#fca5a5]"],
+        ]
+      : [
+          ["1.240", "Đã gửi", ""],
+          ["1.108", "Đã xem", ""],
+          ["612", "Báo an toàn", "text-[#86efac]"],
+          ["3", "Cần hỗ trợ", "text-[#fca5a5]"],
+        ];
 
   return (
     <AdminShell
@@ -71,7 +154,7 @@ export function AlertsView() {
           <div className="flex flex-wrap gap-3">
             <div className="flex-[1_1_220px]">
               <Label htmlFor="area">Khu vực nhận</Label>
-              <select id="area" className={selectCls}>
+              <select id="area" value={area} onChange={(e) => setArea(e.target.value)} className={selectCls}>
                 {AREAS.map((a) => (
                   <option key={a}>{a}</option>
                 ))}
@@ -79,7 +162,7 @@ export function AlertsView() {
             </div>
             <div className="flex-[1_1_200px]">
               <Label htmlFor="lv">Mức độ</Label>
-              <select id="lv" className={selectCls}>
+              <select id="lv" value={level} onChange={(e) => setLevel(e.target.value)} className={selectCls}>
                 {LEVELS.map((a) => (
                   <option key={a}>{a}</option>
                 ))}
@@ -121,7 +204,12 @@ export function AlertsView() {
 
           {!sent ? (
             <div className="flex flex-wrap gap-2.5">
-              <Button variant={emergency ? "danger" : "primary"} size="lg" className="flex-[2_1_220px]" onClick={() => setSent(true)}>
+              {error && (
+                <p role="alert" className="basis-full rounded-[10px] bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
+                  {error}
+                </p>
+              )}
+              <Button variant={emergency ? "danger" : "primary"} size="lg" className="flex-[2_1_220px]" onClick={() => void send()} disabled={busy}>
                 {emergency ? "Tôi xác nhận & phát cảnh báo" : "Gửi thông báo"}
               </Button>
               <Button variant="outline" size="lg" className="flex-[1_1_140px]">
@@ -130,19 +218,31 @@ export function AlertsView() {
             </div>
           ) : (
             <div role="status" className="flex flex-wrap gap-5 rounded-control bg-ink p-4 text-white">
-              <div className="basis-full text-[13px] text-[#b8c2d3]">Đã phát lúc {EMERGENCY.at} bởi {EMERGENCY.confirmedBy} · theo dõi realtime</div>
-              {[
-                ["1.240", "Đã gửi", ""],
-                ["1.108", "Đã xem", ""],
-                ["612", "Báo an toàn", "text-[#86efac]"],
-                ["3", "Cần hỗ trợ", "text-[#fca5a5]"],
-              ].map(([v, l, c]) => (
+              <div className="basis-full text-[13px] text-[#b8c2d3]">
+                Đã phát lúc {sentAlert ? clockOf(sentAlert.createdAt) : EMERGENCY.at} bởi {sentAlert?.confirmedByName ?? EMERGENCY.confirmedBy} · theo dõi realtime
+              </div>
+              {figures.map(([v, l, c]) => (
                 <div key={l}>
                   <div className={cn("text-2xl font-bold tabular-nums", c)}>{v}</div>
                   <div className="text-xs text-[#b8c2d3]">{l}</div>
                 </div>
               ))}
-              <button type="button" onClick={() => setSent(false)} className="ml-auto self-end text-xs text-[#b8c2d3] underline">
+              {sentAlert?.kind === "EMERGENCY" && !stats.data?.resolvedAt && (
+                <button
+                  type="button"
+                  onClick={() => void api(`/alerts/${sentAlert.id}/resolve`, { body: {} }).then(() => stats.refetch())}
+                  className="ml-auto self-end text-xs font-semibold text-white underline"
+                >
+                  Kết thúc cảnh báo
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSent(false);
+                  setSentAlert(null);
+                }}
+                className="ml-auto self-end text-xs text-[#b8c2d3] underline">
                 Soạn thông báo mới
               </button>
             </div>
@@ -170,7 +270,7 @@ export function AlertsView() {
           </Panel>
           <Panel title="Đã gửi gần đây">
             <ul className="flex flex-col">
-              {HISTORY.map((h) => (
+              {history.map((h) => (
                 <li key={h.t} className="flex items-start gap-2.5 border-b border-[#eef1f4] py-2.5 first:pt-0 last:border-0 last:pb-0">
                   <Badge tone={h.tone} pill={false} className="px-1.5 py-0.5 text-[10.5px]">
                     {h.k}

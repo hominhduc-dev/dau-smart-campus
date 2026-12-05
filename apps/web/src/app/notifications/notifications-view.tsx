@@ -6,7 +6,6 @@ import { TriangleAlert } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { EMERGENCY } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 import type { NotificationScope } from "@/lib/types";
 
@@ -23,6 +22,7 @@ export function NotificationsView() {
   const items = useApp((s) => s.notifications);
   const markAllRead = useApp((s) => s.markAllRead);
   const emergency = useApp((s) => s.emergencyActive);
+  const alert = useApp((s) => s.emergency);
   const [f, setF] = useState<(typeof FILTERS)[number]>("Tất cả");
   const list = items.filter((n) => f === "Tất cả" || n.scope === f);
 
@@ -43,10 +43,10 @@ export function NotificationsView() {
           <Link href="/emergency" className="flex items-center gap-3 rounded-[14px] bg-danger px-3.5 py-3 text-white">
             <TriangleAlert className="h-6 w-6 shrink-0" strokeWidth={1.8} aria-hidden />
             <span className="flex-1">
-              <span className="block text-[11px] font-bold tracking-wide">CẢNH BÁO KHẨN · KHU XƯỞNG</span>
-              <span className="block text-[13.5px] font-semibold">Phát hiện khói tại Xưởng điêu khắc 2</span>
+              <span className="block text-[11px] font-bold tracking-wide">CẢNH BÁO KHẨN · {alert.tag}</span>
+              <span className="block text-[13.5px] font-semibold">{alert.headline}</span>
             </span>
-            <span className="text-[11.5px] opacity-90">{EMERGENCY.at}</span>
+            <span className="text-[11.5px] opacity-90">{alert.at}</span>
           </Link>
         )}
         {list.length === 0 && <EmptyState title="Không có thông báo" hint="Thử chọn bộ lọc khác." />}

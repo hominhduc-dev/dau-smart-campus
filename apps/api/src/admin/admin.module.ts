@@ -1,0 +1,192 @@
+import { Body, Controller, Get, Injectable, Module, Put, Query } from "@nestjs/common";
+import { and, desc, eq, gte, ilike, lt, or, sql } from "drizzle-orm";
+import { z } from "zod";
+import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
+import { type Db, InjectDb } from "../db/db.module.js";
+import { auditLogs, categories, incidents, outboxEvents, rooms, slaPolicies, staff, users } from "../db/schema.js";
+
+const RANGE_DAYS = { "7d": 7, "30d": 30, semester: 120 } as const;
+export const StatsQuery = z.object({ range: z.enum(["7d", "30d", "semester"]).default("30d") });
+export const AuditQuery = z.object({
+  q: z.string().trim().max(80).optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+});
+export const EventsQuery = z.object({ aggregateId: z.string().regex(/^(SC|ALERT)-\d{4,}$/).optional() });
+const Minutes = z.number().int().min(15).max(14 * 24 * 60);
+export const SlaBody = z.object({ EMERGENCY: Minutes, HIGH: Minutes, MEDIUM: Minutes, LOW: Minutes });
+
+/** Khu vực trên Dashboard: xưởng tách riêng, còn lại theo khối nhà */
+const AREA = sql<string>`CASE WHEN ${rooms.kind} LIKE 'Xưởng%' THEN 'Khu xưởng'
+  WHEN ${rooms.block} = 'Khối nhà số 1' THEN 'Khối 1'
+  WHEN ${rooms.block} = 'Khối nhà số 2' THEN 'Khối 2'
+  WHEN ${rooms.block} = 'Khối nhà số 3' THEN 'Khối 3'
+  ELSE 'Khối nối' END`;
+
+@Injectable()
+export class AdminService {
+  constructor(@InjectDb() private readonly db: Db) {}
+
+  /** GET /stats – số liệu Dashboard trong khoảng thời gian và khoảng liền trước (để so sánh xu hướng) */
+  async stats(range: keyof typeof RANGE_DAYS, now = new Date()) {
+    const days = RANGE_DAYS[range];
+    const from = new Date(now.getTime() - days * 86_400_000);
+    const prevFrom = new Date(from.getTime() - days * 86_400_000);
+    const summary = async (a: Date, b: Date) => {
+      const [r] = await this.db
+        .select({
+          total: sql<number>`count(*)::int`,
+          closed: sql<number>`count(*) FILTER (WHERE ${incidents.status} = 'RESOLVED')::int`,
+          avgHours: sql<number | null>`avg(extract(epoch FROM ${incidents.resolvedAt} - ${incidents.createdAt}) / 3600) FILTER (WHERE ${incidents.resolvedAt} IS NOT NULL)`,
+          onTime: sql<number>`count(*) FILTER (WHERE ${incidents.resolvedAt} IS NOT NULL AND ${incidents.resolvedAt} <= ${incidents.slaDeadline})::int`,
+          rating: sql<number | null>`avg(${incidents.rating})`,
+          votes: sql<number>`count(${incidents.rating})::int`,
+        })
+        .from(incidents)
+        .where(and(gte(incidents.createdAt, a), lt(incidents.createdAt, b)));
+      return { ...r, avgHours: r.avgHours === null ? null : Number(r.avgHours), rating: r.rating === null ? null : Number(r.rating) };
+    };
+    const [cur, prev, areas, high] = await Promise.all([
+      summary(from, now),
+      summary(prevFrom, from),
+      this.db
+        .select({ area: AREA, n: sql<number>`count(*)::int` })
+        .from(incidents)
+        .innerJoin(rooms, eq(rooms.code, incidents.roomCode))
+        .where(gte(incidents.createdAt, from))
+        .groupBy(AREA),
+      this.db.select().from(slaPolicies).where(eq(slaPolicies.priority, "HIGH")).limit(1),
+    ]);
+    return {
+      range,
+      ...cur,
+      prev: { total: prev.total, avgHours: prev.avgHours },
+      areas: Object.fromEntries(areas.map((a) => [a.area, a.n])),
+      slaHighHours: (high[0]?.minutes ?? 240) / 60,
+    };
+  }
+
+  /** GET /audit-logs – mới nhất trước; tìm theo người, hành động, đối tượng */
+  audit(q: string | undefined, limit: number) {
+    const like = q ? `%${q}%` : undefined;
+    return this.db
+      .select()
+      .from(auditLogs)
+      .where(like ? or(ilike(auditLogs.actorLabel, like), ilike(auditLogs.action, like), ilike(auditLogs.objectId, like), sql`${auditLogs.diff}::text ILIKE ${like}`) : undefined)
+      .orderBy(desc(auditLogs.at), desc(auditLogs.id))
+      .limit(limit);
+  }
+
+  /** GET /audit-logs/events – chuỗi domain event (outbox) của một sự cố; không truyền mã → sự cố có sự kiện gần nhất */
+  async events(aggregateId?: string) {
+    const id =
+      aggregateId ??
+      (await this.db.select({ id: outboxEvents.aggregateId }).from(outboxEvents).where(ilike(outboxEvents.aggregateId, "SC-%")).orderBy(desc(outboxEvents.id)).limit(1))[0]?.id;
+    if (!id) return { aggregateId: null, events: [] };
+    const events = await this.db
+      .select({ id: outboxEvents.id, type: outboxEvents.type, createdAt: outboxEvents.createdAt, publishedAt: outboxEvents.publishedAt })
+      .from(outboxEvents)
+      .where(eq(outboxEvents.aggregateId, id))
+      .orderBy(outboxEvents.id)
+      .limit(50);
+    return { aggregateId: id, events };
+  }
+
+  slaPolicies() {
+    return this.db.select().from(slaPolicies);
+  }
+
+  /** PUT /sla-policies – áp dụng cho sự cố tạo sau thời điểm lưu; ghi audit + phát cho điều phối */
+  async saveSla(user: AuthUser, body: z.infer<typeof SlaBody>) {
+    return this.db.transaction(async (tx) => {
+      const before = Object.fromEntries((await tx.select().from(slaPolicies).for("update")).map((p) => [p.priority, p.minutes]));
+      const diff: Record<string, [number | undefined, number]> = {};
+      for (const [priority, minutes] of Object.entries(body) as [keyof typeof body, number][]) {
+        if (before[priority] === minutes) continue;
+        diff[priority] = [before[priority], minutes];
+        await tx.insert(slaPolicies).values({ priority, minutes }).onConflictDoUpdate({ target: slaPolicies.priority, set: { minutes } });
+      }
+      if (Object.keys(diff).length) {
+        await tx.insert(outboxEvents).values({ type: "sla.policy_updated", aggregateId: "SLA", payload: { diff } });
+        await tx.insert(auditLogs).values({ actorId: user.id, actorLabel: user.name, action: "sla.update", objectType: "sla_policy", objectId: "SLA", diff });
+      }
+      return tx.select().from(slaPolicies);
+    });
+  }
+
+  /** GET /categories – kèm số sự cố 30 ngày */
+  categories(now = new Date()) {
+    const from = new Date(now.getTime() - 30 * 86_400_000);
+    return this.db
+      .select({
+        code: categories.code,
+        name: categories.name,
+        team: categories.team,
+        defaultPriority: categories.defaultPriority,
+        keywords: categories.keywords,
+        count30d: sql<number>`(SELECT count(*)::int FROM incidents i WHERE i.category = ${categories.code} AND i.created_at >= ${from})`,
+      })
+      .from(categories);
+  }
+
+  /** GET /users – tài khoản (không trả mật khẩu) kèm tổ và số việc đang mở của nhân viên */
+  users() {
+    return this.db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        unit: users.unit,
+        active: users.active,
+        team: staff.team,
+        openTasks: sql<number>`(SELECT count(*)::int FROM incidents i WHERE i.assignee_id = ${users.id} AND i.status NOT IN ('RESOLVED','AWAITING_CONFIRMATION'))`,
+      })
+      .from(users)
+      .leftJoin(staff, eq(staff.userId, users.id))
+      .orderBy(users.role, users.name);
+  }
+}
+
+@Controller()
+@Roles("MANAGER")
+export class AdminController {
+  constructor(private readonly admin: AdminService) {}
+
+  @Get("stats")
+  stats(@Query({ schema: StatsQuery }) q: z.infer<typeof StatsQuery>) {
+    return this.admin.stats(q.range);
+  }
+
+  @Get("audit-logs")
+  audit(@Query({ schema: AuditQuery }) q: z.infer<typeof AuditQuery>) {
+    return this.admin.audit(q.q, q.limit);
+  }
+
+  @Get("audit-logs/events")
+  events(@Query({ schema: EventsQuery }) q: z.infer<typeof EventsQuery>) {
+    return this.admin.events(q.aggregateId);
+  }
+
+  @Get("sla-policies")
+  sla() {
+    return this.admin.slaPolicies();
+  }
+
+  @Put("sla-policies")
+  saveSla(@CurrentUser() user: AuthUser, @Body({ schema: SlaBody }) body: z.infer<typeof SlaBody>) {
+    return this.admin.saveSla(user, body);
+  }
+
+  @Get("categories")
+  categories() {
+    return this.admin.categories();
+  }
+
+  @Get("users")
+  users() {
+    return this.admin.users();
+  }
+}
+
+@Module({ controllers: [AdminController], providers: [AdminService] })
+export class AdminModule {}

@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { AlertTriangle, Check, ChevronDown, Map as MapIcon, Phone } from "lucide-react";
-import { EMERGENCY } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
 export function EmergencyView() {
   const ack = useApp((s) => s.emergencyAck);
   const ackEmergency = useApp((s) => s.ackEmergency);
+  const seenEmergency = useApp((s) => s.seenEmergency);
+  const EMERGENCY = useApp((s) => s.emergency);
+  // Chế độ API: mở màn này = đã xem cảnh báo (Phòng Quản trị thấy số "Đã xem" tăng)
+  useEffect(() => seenEmergency(), [seenEmergency, EMERGENCY.id]);
 
   return (
     <div className="min-h-dvh bg-[#991b1b]">

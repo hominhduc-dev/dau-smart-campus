@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check, Minus, Plus } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
@@ -7,6 +8,7 @@ import { Table, Td } from "@/components/admin/table";
 import { PriorityBadge } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/primitives";
+import { api, apiMode, type ApiCategory, type ApiSlaPolicy } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { PRIORITY } from "@/lib/labels";
 import { CATEGORIES, SLA_HOURS } from "@/lib/mock-data";
@@ -30,9 +32,32 @@ const COUNT_30D: Record<string, number> = { ELECTRIC: 31, WATER: 18, AV: 27, HVA
 const fmt = (h: number) => (h < 1 ? `${Math.round(h * 60)} phút` : `${h} giờ`);
 
 export function SlaView() {
-  const [hours, setHours] = useState<Record<Priority, number>>({ ...SLA_HOURS });
+  /** Bản đang sửa; null = hiển thị đúng giá trị đã lưu */
+  const [draft, setHours] = useState<Record<Priority, number> | null>(null);
   const [workHours, setWorkHours] = useState(true);
   const [saved, setSaved] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  // Chế độ API: thời hạn đọc từ bảng sla_policies, danh mục kèm số sự cố 30 ngày thật
+  const policies = useQuery({ queryKey: ["sla-policies"], queryFn: () => api<ApiSlaPolicy[]>("/sla-policies"), enabled: apiMode });
+  const cats = useQuery({ queryKey: ["categories"], queryFn: () => api<ApiCategory[]>("/categories"), enabled: apiMode });
+  const stored = policies.data ? (Object.fromEntries(policies.data.map((p) => [p.priority, p.minutes / 60])) as Record<Priority, number>) : SLA_HOURS;
+  const hours = draft ?? stored;
+  const categoryRows = apiMode && cats.data ? cats.data : CATEGORIES.map((c) => ({ ...c, count30d: COUNT_30D[c.code] ?? 0 }));
+
+  /** PUT /sla-policies → sla.policy_updated (áp dụng cho sự cố mới, ghi nhật ký) */
+  const save = async () => {
+    if (!apiMode) return setSaved(true);
+    setError(null);
+    try {
+      const minutes = Object.fromEntries(Object.entries(hours).map(([p, h]) => [p, Math.round(h * 60)]));
+      await api("/sla-policies", { method: "PUT", body: minutes });
+      await policies.refetch();
+      setHours(null);
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không lưu được cấu hình");
+    }
+  };
 
   const step = (p: Priority, dir: 1 | -1) => {
     const k = STEPS.indexOf(hours[p]);
@@ -47,12 +72,17 @@ export function SlaView() {
       title="Cấu hình SLA & danh mục sự cố"
       subtitle="Thay đổi có hiệu lực cho sự cố mới · mọi lần sửa được ghi vào nhật ký hệ thống"
       actions={
-        <Button onClick={() => setSaved(true)} disabled={saved}>
+        <Button onClick={() => void save()} disabled={saved}>
           {saved ? <Check size={16} aria-hidden /> : null}
           {saved ? "Đã lưu" : "Lưu cấu hình"}
         </Button>
       }
     >
+      {error && (
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
+          {error}
+        </p>
+      )}
       <div className="flex flex-wrap items-start gap-4">
         <Panel title="Thời hạn xử lý theo mức ưu tiên" className="flex-[1_1_380px]">
           <div className="flex flex-col">
@@ -69,7 +99,7 @@ export function SlaView() {
                   <Minus size={15} aria-hidden />
                 </button>
                 <b className="w-16 text-center text-[15px] tabular-nums" aria-live="polite">
-                  {fmt(hours[p])}
+                  {apiMode && !policies.data ? "…" : fmt(hours[p])}
                 </b>
                 <button
                   type="button"
@@ -108,20 +138,20 @@ export function SlaView() {
             ))}
           </ol>
           <p className="mt-4 rounded-[10px] bg-canvas px-3 py-2.5 text-xs leading-relaxed text-muted">
-            Mỗi mốc là một delayed job trong BullMQ, tạo khi sự cố được phân công và huỷ khi sự cố chuyển trạng thái.
+            Mỗi mốc là một delayed job trong BullMQ, đặt khi có sự kiện của sự cố; vòng quét đối soát định kỳ bắt các mốc bị sót. Tạm hoãn chờ linh kiện thì đồng hồ dừng.
           </p>
         </Panel>
       </div>
 
       <Panel title="Danh mục sự cố" action={<Button variant="outline" size="sm">Thêm danh mục</Button>} className="px-2 pb-2">
         <Table head={["Danh mục", "Tổ phụ trách", "Ưu tiên mặc định", "Từ khoá luật dự phòng (khi AI lỗi)", "Sự cố 30 ngày"]}>
-          {CATEGORIES.map((c) => (
+          {categoryRows.map((c) => (
             <tr key={c.code}>
               <Td className="whitespace-nowrap font-semibold">{c.name}</Td>
               <Td className="whitespace-nowrap">{c.team}</Td>
               <Td className="whitespace-nowrap">{PRIORITY[c.defaultPriority].label}</Td>
               <Td className="text-muted">{c.keywords.join(", ")}</Td>
-              <Td className="tabular-nums">{COUNT_30D[c.code] ?? 0}</Td>
+              <Td className="tabular-nums">{c.count30d}</Td>
             </tr>
           ))}
         </Table>

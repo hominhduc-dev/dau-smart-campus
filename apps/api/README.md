@@ -47,6 +47,14 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | POST | `/incidents/:id/assign` | quản lý | `{ staffId }` |
 | POST | `/incidents/:id/messages` | người liên quan, quản lý | `{ text }` |
 | POST | `/incidents/:id/rating` | người báo | `{ stars: 1–5 }`, chỉ khi sự cố đã hoàn thành |
+| POST | `/alerts` | quản lý | **Bắt buộc `Idempotency-Key`**. `{ kind, level, area, title, body, requireAck?, confirm }` – `EMERGENCY` phải có `confirm: true` |
+| GET | `/alerts` | đã đăng nhập | 30 thông báo mới nhất, kèm `myAck` của người hỏi |
+| POST | `/alerts/:id/ack` | đã đăng nhập | `{ status: SEEN \| SAFE \| HELP }` – "đã xem" không ghi đè "an toàn"/"cần hỗ trợ" |
+| GET | `/alerts/:id/stats` · POST `/alerts/:id/resolve` | quản lý | Đã gửi / đã xem / an toàn / cần hỗ trợ · kết thúc cảnh báo |
+| GET | `/stats?range=7d\|30d\|semester` | quản lý | Số liệu Dashboard + kỳ liền trước |
+| GET | `/audit-logs?q=&limit=` · `/audit-logs/events?aggregateId=` | quản lý | Nhật ký hệ thống · chuỗi domain event của một sự cố |
+| GET/PUT | `/sla-policies` | quản lý | Thời hạn theo mức ưu tiên (phút), áp dụng cho sự cố mới, ghi audit |
+| GET | `/categories` · `/users` | quản lý | Danh mục kèm số sự cố 30 ngày · tài khoản (không có mật khẩu) |
 | GET | `/health` | công khai | Kết nối DB + số sự kiện outbox chờ phát + chế độ SLA (`bullmq` / `sweep`) |
 
 ### Realtime (Socket.IO)
@@ -59,7 +67,7 @@ socket.on("connect", async () => {
 });
 ```
 
-Sự kiện: `incident.created`, `incident.assigned`, `incident.status_changed`, `incident.sla_warning`, `incident.escalated`, `incident.rated`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
+Sự kiện: `alert.sent`, `alert.emergency`, `alert.resolved` (phát cho mọi người – cờ `broadcast`), `alert.ack`, `sla.policy_updated` (chỉ quản lý), `incident.created`, `incident.assigned`, `incident.status_changed`, `incident.sla_warning`, `incident.escalated`, `incident.rated`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
 
 ## Độ tin cậy (RQ1)
 

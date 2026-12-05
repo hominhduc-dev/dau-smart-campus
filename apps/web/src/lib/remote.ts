@@ -3,7 +3,7 @@
  * Store vẫn là bộ nhớ đệm duy nhất phía client nên các màn hình không phải đổi cách đọc dữ liệu.
  */
 import type { StoreApi } from "zustand";
-import { api, ApiError, clockOf, remainingMin, toIncident, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
+import { alertNotification, api, ApiError, clockOf, remainingMin, toEmergency, toIncident, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
 import { STATUS } from "./labels";
 import type { AppNotification, Incident, IncidentStatus } from "./types";
 import type { AppState, NewReport } from "./store";
@@ -105,18 +105,51 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
   }
 }
 
+/** Thứ tự hiển thị: hôm nay trước hôm qua, mới trước cũ */
+const byTime = (a: AppNotification, b: AppNotification) => (a.day === b.day ? b.time.localeCompare(a.time) : a.day === "Hôm nay" ? -1 : 1);
+
+/** GET /alerts → thông báo khu vực/toàn trường + cảnh báo khẩn đang hiệu lực */
+export async function loadAlerts(app: App) {
+  const rows = await api<ApiAlert[]>("/alerts");
+  const now = Date.now();
+  const active = rows.find((a) => a.kind === "EMERGENCY" && !a.resolvedAt);
+  app.setState((s) => ({
+    alerts: rows,
+    notifications: [...s.notifications.filter((n) => !n.id.startsWith("a-")), ...rows.map((a) => alertNotification(a, now))].sort(byTime),
+    emergencyActive: !!active,
+    ...(active
+      ? { emergency: toEmergency(active), emergencyAck: active.myAck === "SAFE" ? "safe" : active.myAck === "HELP" ? "help" : "none" }
+      : {}),
+  }));
+}
+
+/** POST /alerts/:id/ack → alert.ack (chỉ điều phối nhận) */
+export async function ackAlert(app: App, id: string, status: "SEEN" | "SAFE" | "HELP") {
+  await api(`/alerts/${id}/ack`, { body: { status } });
+  await loadAlerts(app);
+}
+
+/** Đánh dấu đã đọc: thông báo từ API ghi "đã xem" lên server để Phòng Quản trị thống kê */
+export async function markAlertsSeen(app: App) {
+  const unread = app.getState().alerts.filter((a) => a.myAck === null);
+  await Promise.all(unread.map((a) => api(`/alerts/${a.id}/ack`, { body: { status: "SEEN" } }).catch(() => {})));
+  if (unread.length) await loadAlerts(app);
+}
+
 /** Sự kiện realtime (hoặc bù khi kết nối lại) → thông báo + tải lại các sự cố liên quan */
 export async function applyEvents(app: App, events: RealtimeEvent[], silent: boolean) {
+  if (events.some((e) => e.type.startsWith("alert.") && e.type !== "alert.ack")) await loadAlerts(app).catch(() => {});
   if (silent) return; // lần đầu thiết bị này kết nối: dữ liệu vừa tải đủ, chỉ ghi mốc sự kiện
   const { userId: me, role } = app.getState();
   const fresh = events.map((e) => notificationOf(e, me, role === "MANAGER")).filter((n): n is AppNotification => n !== null);
   if (fresh.length) {
     app.setState((s) => {
       const known = new Set(s.notifications.map((n) => n.id));
-      return { notifications: [...fresh.filter((n) => !known.has(n.id)).reverse(), ...s.notifications] };
+      return { notifications: [...fresh.filter((n) => !known.has(n.id)).reverse(), ...s.notifications].sort(byTime) };
     });
   }
-  await Promise.all([...new Set(events.map((e) => e.incidentId))].map((id) => refresh(app, id).catch(() => {})));
+  const incidentIds = new Set(events.filter((e) => e.type.startsWith("incident.") || e.type.startsWith("chat.")).map((e) => e.incidentId));
+  await Promise.all([...incidentIds].map((id) => refresh(app, id).catch(() => {})));
 }
 
 /** Đếm ngược SLA theo đồng hồ thật (gọi định kỳ trong useEffect, không gọi khi render) */

@@ -364,6 +364,16 @@ async function insertIncidents(tx: Tx, now: number) {
         note,
         at: at(ago),
       });
+      // Nhật ký hệ thống khớp lịch sử (màn Nhật ký có dữ liệu ngay sau khi seed)
+      await tx.insert(s.auditLogs).values({
+        actorId: name ? who : null,
+        actorLabel: name ?? who,
+        action: to === "NEW" ? "incident.create" : to === "ASSIGNED" ? "incident.assign" : to === "OVERDUE" ? "sla.breach" : "incident.status",
+        objectType: "incident",
+        objectId: i.id,
+        diff: to === "NEW" ? { roomCode: i.roomCode, category: i.category, priority: i.priority } : to === "ASSIGNED" ? { assigneeId: [null, i.assigneeId] } : { status: [prev, to] },
+        at: at(ago),
+      });
       prev = to;
     }
     if (i.messages?.length) {
@@ -376,6 +386,23 @@ async function insertIncidents(tx: Tx, now: number) {
   await tx.execute(sql`SELECT setval(pg_get_serial_sequence('incidents', 'seq'), ${maxSeq})`);
 }
 
+/** Thông báo đã gửi gần đây (màn Thông báo & cảnh báo khẩn) */
+async function insertAlerts(tx: Tx, now: number) {
+  const at = (ago: number) => new Date(now - ago * 60_000);
+  const rows = [
+    { kind: "CAMPUS", level: "INFO", area: "Toàn trường", title: "Lịch nghỉ Tết Dương lịch 2027", body: "Sinh viên nghỉ từ 01/01 đến hết 03/01/2027.", ago: DAY + 240, recipients: 6480 },
+    { kind: "FACULTY", level: "INFO", area: "Khoa Kiến trúc", title: "Lịch bảo vệ đồ án đợt 1", body: "Lịch chi tiết đã đăng trên cổng thông tin khoa.", ago: DAY + 120, recipients: 1120 },
+    { kind: "AREA", level: "WARNING", area: "Khối nhà số 1 · tầng 2–3", title: "Tạm ngắt điện khối nhà số 1, tầng 2–3", body: "Bảo trì tủ điện từ 12:00 đến 13:00.", ago: 384, recipients: 860 },
+    { kind: "CLASS", level: "INFO", area: "Lớp 23KT2", title: "Workshop đổi sang phòng P.308", body: "Máy chiếu P.302 đang sửa – lớp chuyển sang P.308.", ago: 15, recipients: 42 },
+  ] as const;
+  for (const [n, r] of rows.entries()) {
+    const id = `ALERT-${String(n + 40).padStart(4, "0")}`;
+    await tx.insert(s.alerts).values({ id, seq: n + 40, kind: r.kind, level: r.level, area: r.area, title: r.title, body: r.body, recipients: r.recipients, createdBy: "u-ql1", createdAt: at(r.ago) });
+    await tx.insert(s.auditLogs).values({ actorId: "u-ql1", actorLabel: "Phòng Quản trị", action: "alert.send", objectType: "alert", objectId: id, diff: { kind: r.kind, area: r.area, recipients: r.recipients }, at: at(r.ago) });
+  }
+  await tx.execute(sql`SELECT setval(pg_get_serial_sequence('alerts', 'seq'), ${40 + rows.length - 1})`);
+}
+
 export async function seed(url?: string) {
   const pool = createPool(url);
   const db = drizzle(pool, { schema: s });
@@ -383,7 +410,7 @@ export async function seed(url?: string) {
   try {
     await db.transaction(async (tx) => {
       await tx.execute(
-        sql`TRUNCATE audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies RESTART IDENTITY CASCADE`,
+        sql`TRUNCATE alert_acks, alerts, audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies RESTART IDENTITY CASCADE`,
       );
       await tx.insert(s.users).values(SEED_USERS.map((u) => ({ ...u, passwordHash: hash })));
       await tx.insert(s.staff).values(STAFF);
@@ -392,7 +419,9 @@ export async function seed(url?: string) {
       await tx.insert(s.categories).values(CATEGORIES.map((c) => ({ ...c, keywords: [...c.keywords] })));
       await tx.insert(s.slaPolicies).values([...SLA]);
 
-      await insertIncidents(tx, Date.now());
+      const now = Date.now();
+      await insertIncidents(tx, now);
+      await insertAlerts(tx, now);
     });
   } finally {
     await pool.end();

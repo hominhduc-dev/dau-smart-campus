@@ -11,6 +11,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -32,6 +33,9 @@ export const categoryEnum = pgEnum("category_code", ["ELECTRIC", "WATER", "AV", 
 export const equipmentStatusEnum = pgEnum("equipment_status", ["OK", "BROKEN", "MAINTENANCE"]);
 export const aiSourceEnum = pgEnum("ai_source", ["LLM", "RULE_FALLBACK"]);
 export const messageKindEnum = pgEnum("message_kind", ["USER", "SYSTEM", "SUGGESTION"]);
+export const alertKindEnum = pgEnum("alert_kind", ["CAMPUS", "FACULTY", "CLASS", "AREA", "PERSONAL", "EMERGENCY"]);
+export const alertLevelEnum = pgEnum("alert_level", ["CRITICAL", "WARNING", "INFO"]);
+export const ackStatusEnum = pgEnum("ack_status", ["SEEN", "SAFE", "HELP"]);
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -201,6 +205,48 @@ export const outboxEvents = pgTable(
     lastError: text("last_error"),
   },
   (t) => [index("outbox_unpublished_idx").on(t.publishedAt, t.id)],
+);
+
+/** Thông báo theo đối tượng/khu vực và cảnh báo khẩn (EMERGENCY luôn có người có thẩm quyền xác nhận) */
+export const alerts = pgTable(
+  "alerts",
+  {
+    id: text("id").primaryKey(), // ALERT-0043
+    seq: serial("seq").notNull().unique(),
+    kind: alertKindEnum("kind").notNull(),
+    level: alertLevelEnum("level").notNull(),
+    area: text("area").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    /** Báo cáo sự cố là nguồn của cảnh báo (nếu có) */
+    incidentId: text("incident_id").references(() => incidents.id),
+    requireAck: boolean("require_ack").notNull().default(false),
+    recipients: integer("recipients").notNull(),
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => users.id),
+    /** Người có thẩm quyền xác nhận phát (bắt buộc với EMERGENCY) */
+    confirmedBy: text("confirmed_by").references(() => users.id),
+    createdAt: createdAt(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [index("alerts_created_idx").on(t.createdAt)],
+);
+
+/** Người nhận đã xem / báo an toàn / cần hỗ trợ – mỗi người một dòng, ghi đè trạng thái mới nhất */
+export const alertAcks = pgTable(
+  "alert_acks",
+  {
+    alertId: text("alert_id")
+      .notNull()
+      .references(() => alerts.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: ackStatusEnum("status").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.alertId, t.userId] })],
 );
 
 export const auditLogs = pgTable(

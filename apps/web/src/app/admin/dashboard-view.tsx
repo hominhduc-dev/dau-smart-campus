@@ -1,11 +1,13 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { AdminShell } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { cn } from "@/lib/cn";
+import { api, apiMode, type ApiStats } from "@/lib/api";
 import { PRIORITY } from "@/lib/labels";
 import { categoryByCode, roomByCode } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
@@ -28,14 +30,42 @@ const PRIORITY_CLS: Record<Priority, string> = {
   MEDIUM: "bg-warn-soft text-[#92400e]",
   LOW: "bg-[#f1f3f6] text-[#334155]",
 };
+const RANGE_CODE: Record<Range, ApiStats["range"]> = { "7 ngày": "7d", "30 ngày": "30d", "Học kỳ": "semester" };
+const dec = (n: number) => n.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+
+/** Số liệu API → cùng dạng với bảng giả lập; tỷ lệ sử dụng tài nguyên (đặt phòng) ngoài phạm vi nên giữ giả lập */
+function fromApi(a: ApiStats, usage: number[]): (typeof STATS)[Range] {
+  const change = a.prev.total ? Math.round(((a.total - a.prev.total) / a.prev.total) * 100) : 0;
+  const avg = a.avgHours ?? 0;
+  const diff = a.prev.avgHours === null ? 0 : avg - a.prev.avgHours;
+  return {
+    total: a.total,
+    closed: a.closed,
+    trend: `${change >= 0 ? "▲" : "▼"} ${Math.abs(change)}% so với kỳ trước`,
+    avg: `${dec(avg)}h`,
+    avgTrend: `${diff <= 0 ? "▼" : "▲"} ${dec(Math.abs(diff))}h · SLA ${dec(a.slaHighHours)}h`,
+    rating: a.rating === null ? "—" : `${dec(a.rating)}/5`,
+    votes: a.votes,
+    areas: AREA_LABELS.map((l) => a.areas[l] ?? 0),
+    usage,
+  };
+}
+
 const fmtSla = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 const cardCls = "rounded-card border border-line bg-white p-5";
 
 export function DashboardView() {
   const incidents = useApp((s) => s.incidents);
   const [range, setRange] = useState<Range>("30 ngày");
-  const st = STATS[range];
-  const maxArea = Math.max(...st.areas);
+  // Chế độ API: GET /stats?range=… (tự làm mới mỗi 30 giây)
+  const live = useQuery({
+    queryKey: ["stats", range],
+    queryFn: () => api<ApiStats>(`/stats?range=${RANGE_CODE[range]}`),
+    enabled: apiMode,
+    refetchInterval: 30_000,
+  });
+  const st = apiMode && live.data ? fromApi(live.data, STATS[range].usage) : STATS[range];
+  const maxArea = Math.max(1, ...st.areas);
   // Sự cố còn mở chưa xong, xếp theo hạn SLA gần nhất
   const queue = incidents
     .filter((i) => !["RESOLVED", "AWAITING_CONFIRMATION", "OVERDUE"].includes(i.status))
@@ -46,7 +76,7 @@ export function DashboardView() {
     <AdminShell
       active="dashboard"
       title="Campus Operations Dashboard"
-      subtitle="Toàn bộ số liệu là dữ liệu giả lập."
+      subtitle={apiMode ? "Số liệu sự cố lấy trực tiếp từ hệ thống · tỷ lệ sử dụng tài nguyên là dữ liệu giả lập." : "Toàn bộ số liệu là dữ liệu giả lập."}
       actions={
         <>
           <div role="group" aria-label="Khoảng thời gian" className="flex rounded-[10px] border border-line-strong bg-white p-[3px]">
@@ -71,7 +101,7 @@ export function DashboardView() {
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
         {[
           ["Tổng sự cố", String(st.total), st.trend, "text-accent-ink"],
-          ["Tỷ lệ xử lý", `${Math.round((st.closed / st.total) * 100)}%`, `${st.closed} / ${st.total} đã đóng`, "text-success"],
+          ["Tỷ lệ xử lý", `${st.total ? Math.round((st.closed / st.total) * 100) : 0}%`, `${st.closed} / ${st.total} đã đóng`, "text-success"],
           ["Thời gian xử lý TB", st.avg, st.avgTrend, "text-success"],
           ["Đánh giá hài lòng", st.rating, `${st.votes} lượt đánh giá`, "text-muted"],
         ].map(([l, v, h, c]) => (

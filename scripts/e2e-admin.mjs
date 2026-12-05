@@ -1,0 +1,61 @@
+/**
+ * Kiểm thử đầu-cuối phần Quản trị ở chế độ API: dashboard, thông báo/cảnh báo khẩn realtime,
+ * nhật ký, cấu hình SLA, tài khoản. Chuẩn bị giống scripts/e2e-realtime.mjs.
+ */
+import { chromium } from "playwright";
+const W = "http://localhost:3000";
+const b = await chromium.launch();
+const errors = [];
+const login = async (label, url, mobile) => {
+  const p = await (await b.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 900 } })).newPage();
+  p.on("pageerror", (e) => errors.push(String(e)));
+  await p.goto(W + "/"); await p.getByRole("button", { name: new RegExp(label) }).click(); await p.waitForURL("**" + url); return p;
+};
+const step = (m) => console.log("•", m);
+const ql = await login("Quản lý", "/admin", false);
+await ql.getByText("Số liệu sự cố lấy trực tiếp").waitFor();
+await ql.waitForTimeout(800);
+await ql.screenshot({ path: "/tmp/a1-dashboard.png" });
+step("Dashboard: " + (await ql.locator("text=Tổng sự cố").locator("..").innerText()).replace(/\n/g, " "));
+
+const sv = await login("Sinh viên", "/home", true);
+await sv.goto(W + "/notifications");
+await sv.getByText("Workshop đổi sang phòng P.308").waitFor();
+step("SV thấy thông báo khu vực/lớp từ API");
+
+await ql.goto(W + "/admin/alerts");
+await ql.getByRole("button", { name: "Tôi xác nhận & phát cảnh báo" }).click();
+await ql.getByText(/Đã phát lúc .* bởi Phòng Quản trị/).waitFor();
+const t0 = Date.now();
+step("QL phát cảnh báo khẩn (đã xác nhận)");
+await sv.getByText(/CẢNH BÁO KHẨN ·/).waitFor({ timeout: 6000 });
+step(`SV thấy banner cảnh báo khẩn sau ${Date.now() - t0} ms, không tải lại trang`);
+await sv.screenshot({ path: "/tmp/a2-sv-banner.png" });
+await sv.getByText(/CẢNH BÁO KHẨN ·/).click();
+await sv.waitForURL("**/emergency");
+await sv.getByRole("button", { name: "Tôi đã an toàn" }).click();
+await sv.getByText("Đã báo an toàn").waitFor();
+const t1 = Date.now();
+await ql.locator("div", { hasText: /^1Báo an toàn$/ }).first().waitFor({ timeout: 6000 });
+step(`QL thấy "Báo an toàn: 1" sau ${Date.now() - t1} ms`);
+await ql.screenshot({ path: "/tmp/a3-alert-stats.png" });
+
+await ql.goto(W + "/admin/audit");
+await ql.getByText("Phát cảnh báo khẩn").first().waitFor();
+step("Nhật ký có dòng 'Phát cảnh báo khẩn'");
+await ql.screenshot({ path: "/tmp/a4-audit.png" });
+
+await ql.goto(W + "/admin/sla");
+await ql.getByRole("button", { name: "Giảm thời hạn Trung bình" }).click();
+await ql.getByRole("button", { name: "Lưu cấu hình" }).click();
+await ql.getByRole("button", { name: "Đã lưu" }).waitFor();
+await ql.reload();
+  await ql.getByText(/^(30 phút|4 giờ)$/).first().waitFor();
+const med = await ql.getByRole("button", { name: "Giảm thời hạn Trung bình" }).locator("xpath=following-sibling::b[1]").innerText();
+step(`SLA Trung bình sau khi lưu và tải lại: ${med}`);
+await ql.goto(W + "/admin/users");
+await ql.getByText(/9 tài khoản/).waitFor();
+step("Tài khoản: 9 tài khoản từ API");
+await ql.screenshot({ path: "/tmp/a5-users.png" });
+console.log("errors:", errors.length ? errors : "không có");
+await b.close();

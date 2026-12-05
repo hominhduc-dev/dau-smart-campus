@@ -3,7 +3,7 @@
  * Có NEXT_PUBLIC_API_URL → chế độ API thật (đăng nhập JWT, REST, Socket.IO).
  * Không đặt → chế độ demo: dữ liệu giả lập trong lib/mock-data.ts như trước.
  */
-import type { AiAnalysis, CategoryCode, ChatMessage, Incident, IncidentStatus, Priority, Role, StatusEvent } from "./types";
+import type { AiAnalysis, AppNotification, CategoryCode, ChatMessage, EmergencyAlert, Incident, IncidentStatus, NotificationScope, Priority, Role, StatusEvent } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 export const apiMode = API_URL !== "";
@@ -211,3 +211,133 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
     version: r.version,
   };
 }
+
+/* ---------- Thông báo & cảnh báo khẩn ---------- */
+export type AlertKind = "CAMPUS" | "FACULTY" | "CLASS" | "AREA" | "PERSONAL" | "EMERGENCY";
+export type AlertLevel = "CRITICAL" | "WARNING" | "INFO";
+
+export interface ApiAlert {
+  id: string;
+  kind: AlertKind;
+  level: AlertLevel;
+  area: string;
+  title: string;
+  body: string;
+  incidentId: string | null;
+  requireAck: boolean;
+  recipients: number;
+  createdAt: string;
+  resolvedAt: string | null;
+  confirmedByName: string | null;
+  myAck: "SEEN" | "SAFE" | "HELP" | null;
+}
+
+export interface AlertStats {
+  id: string;
+  recipients: number;
+  seen: number;
+  safe: number;
+  help: number;
+  resolvedAt: string | null;
+}
+
+const KIND_SCOPE: Record<AlertKind, NotificationScope> = {
+  CAMPUS: "Toàn trường",
+  FACULTY: "Khoa",
+  CLASS: "Lớp",
+  AREA: "Khu vực",
+  PERSONAL: "Cá nhân",
+  EMERGENCY: "Khu vực",
+};
+
+/** Thông báo từ API → mục trong màn Thông báo (id "a-ALERT-0043") */
+export function alertNotification(a: ApiAlert, now = Date.now()): AppNotification {
+  const day = whenLabel(a.createdAt, now);
+  return {
+    id: `a-${a.id}`,
+    scope: KIND_SCOPE[a.kind],
+    title: a.title,
+    day: day === "Hôm qua" ? "Hôm qua" : "Hôm nay",
+    time: clockOf(a.createdAt),
+    href: a.kind === "EMERGENCY" && !a.resolvedAt ? "/emergency" : a.incidentId ? `/incidents/${a.incidentId}` : "/notifications",
+    unread: a.myAck === null,
+  };
+}
+
+/** Cảnh báo khẩn từ API → dữ liệu màn Cảnh báo khẩn. Nội dung tách thành các bước theo câu. */
+export function toEmergency(a: ApiAlert): EmergencyAlert {
+  return {
+    id: a.id,
+    tag: a.area.split("·")[0].trim().toUpperCase(),
+    headline: a.title,
+    zone: a.area,
+    title: a.title,
+    steps: a.body
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((x) => x.trim())
+      .filter(Boolean),
+    confirmedBy: a.confirmedByName ?? "Phòng Quản trị",
+    at: clockOf(a.createdAt),
+  };
+}
+
+/* ---------- Quản trị ---------- */
+export interface ApiStats {
+  range: "7d" | "30d" | "semester";
+  total: number;
+  closed: number;
+  avgHours: number | null;
+  onTime: number;
+  rating: number | null;
+  votes: number;
+  prev: { total: number; avgHours: number | null };
+  areas: Record<string, number>;
+  slaHighHours: number;
+}
+
+export interface ApiAuditRow {
+  id: number;
+  actorId: string | null;
+  actorLabel: string;
+  action: string;
+  objectType: string;
+  objectId: string;
+  diff: Record<string, unknown> | null;
+  at: string;
+}
+
+export interface ApiDomainEvent {
+  id: number;
+  type: string;
+  createdAt: string;
+  publishedAt: string | null;
+}
+
+export interface ApiSlaPolicy {
+  priority: Priority;
+  minutes: number;
+}
+
+export interface ApiCategory {
+  code: CategoryCode;
+  name: string;
+  team: string;
+  defaultPriority: Priority;
+  keywords: string[];
+  count30d: number;
+}
+
+export interface ApiUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  unit: string;
+  active: boolean;
+  team: string | null;
+  openTasks: number;
+}
+
+/** Giờ:phút:giây theo giờ Việt Nam (nhật ký) */
+export const clockSec = (at: string) =>
+  new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: TZ }).format(new Date(at));

@@ -123,6 +123,10 @@ export interface AppNotification {
 
 export interface EmergencyAlert {
   id: string;
+  /** Nhãn ngắn trên thẻ thông báo, ví dụ "KHU XƯỞNG" */
+  tag: string;
+  /** Tiêu đề ngắn trên thẻ thông báo */
+  headline: string;
   zone: string;
   title: string;
   steps: string[];

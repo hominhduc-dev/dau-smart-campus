@@ -306,6 +306,8 @@ export const NOTIFICATIONS: AppNotification[] = [
 
 export const EMERGENCY: EmergencyAlert = {
   id: "ALERT-0042",
+  tag: "KHU XƯỞNG",
+  headline: "Phát hiện khói tại Xưởng điêu khắc 2",
   zone: "Xưởng điêu khắc 2 · Tầng 1",
   title: "Phát hiện khói tại Xưởng điêu khắc 2. Sơ tán khu xưởng ngay.",
   steps: [

@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D16 · 2026-12-05 · Thông báo/cảnh báo khẩn qua outbox với cờ broadcast · claude
+**Bối cảnh:** thông báo khu vực và cảnh báo khẩn phải đến mọi người dùng, không gắn với một sự cố; cảnh báo khẩn cần người có thẩm quyền xác nhận.
+**Quyết định:** bảng `alerts` + `alert_acks` (migration 0003). Sự kiện outbox mang `broadcast: true` → `audienceOf` phát cho mọi vai trò, `sync` trả cả sự kiện broadcast. `POST /alerts` kiểu `EMERGENCY` bắt buộc `confirm: true` (người phát là người xác nhận). Ack "đã xem" không ghi đè "an toàn"/"cần hỗ trợ".
+**Hệ quả:** số người nhận hiện là số tài khoản đang hoạt động (chưa lọc theo khu vực thật). Phần "Tỷ lệ sử dụng tài nguyên" và đề xuất AI trên Dashboard vẫn là giả lập vì thuộc module ngoài phạm vi / T14.
+
 ## D15 · 2026-12-05 · SLA engine: BullMQ + vòng quét đối soát · claude
 **Bối cảnh:** T12 cần nhắc 75%, đặt OVERDUE, chuyển cấp đúng giờ và không sót kể cả khi Redis/API gặp sự cố.
 **Quyết định:** thêm `bullmq` + `ioredis` (BullMQ 6 chạy ESM cần client ioredis dựng sẵn). Job trễ đặt khi OutboxRelay phát sự kiện; bước SLA idempotent (khoá dòng + kiểm tra lại bằng `domain/sla.ts`); vòng quét đối soát mỗi `SLA_SWEEP_MS`. OVERDUE đặt cho NEW/ASSIGNED/ACCEPTED/IN_PROGRESS; ON_HOLD và AWAITING_CONFIRMATION không chạy đồng hồ. Cột mới: `sla_paused_at`, `sla_warned_at`, `escalation_level` (migration 0002).
