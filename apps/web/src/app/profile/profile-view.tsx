@@ -13,6 +13,15 @@ import { useApp } from "@/lib/store";
 
 /** Sự cố cũ đã lưu trữ, không nạp vào bản demo */
 const ARCHIVED = 4;
+/** Quyền thông báo của trình duyệt – đọc mỗi lần render, server luôn trả "default" để không lệch khi hydrate */
+type Perm = NotificationPermission | "unsupported";
+const noSubscribe = () => () => {};
+const readPerm = (): Perm => ("Notification" in window ? Notification.permission : "unsupported");
+const PERM_HINT: Partial<Record<Perm, string>> = {
+  denied: "Trình duyệt đang chặn thông báo. Bật lại trong cài đặt quyền của trang.",
+  unsupported: "Trình duyệt này không hỗ trợ thông báo đẩy. Cài ứng dụng lên màn hình chính để nhận.",
+};
+
 const ROLE_LABEL = { STUDENT: "Sinh viên", LECTURER: "Giảng viên", TECHNICIAN: "Kỹ thuật viên", MANAGER: "Quản lý" } as const;
 
 export function ProfileView() {
@@ -22,7 +31,14 @@ export function ProfileView() {
   const userId = useApp((s) => s.userId);
   const incidents = useApp((s) => s.incidents);
   const user = userById(userId);
-  const [push, setPush] = useState(true);
+  const [pushWanted, setPushWanted] = useState(true);
+  const perm = useSyncExternalStore(noSubscribe, readPerm, (): Perm => "default");
+  const push = pushWanted && perm === "granted";
+  const togglePush = async (on: boolean) => {
+    // Bật thì xin quyền thật của trình duyệt; tắt chỉ ngừng nhận trên máy này
+    if (on && perm === "default") await Notification.requestPermission();
+    setPushWanted(on);
+  };
   const [sound, setSound] = useState(true);
   const install = useSyncExternalStore(subscribeInstall, installState, installStateServer);
   const [installHint, setInstallHint] = useState(false);
@@ -79,9 +95,15 @@ export function ProfileView() {
         <section>
           <h2 className="mb-1.5 ml-1 text-[12.5px] font-semibold text-muted">CÀI ĐẶT</h2>
           <div className="overflow-hidden rounded-card border border-line bg-white">
-            <div className="flex min-h-[50px] items-center gap-3 border-b border-[#eef1f4] px-3.5 text-sm">
-              <span className="flex-1">Thông báo đẩy</span>
-              <Switch checked={push} onChange={setPush} label="Thông báo đẩy" />
+            <div className="border-b border-[#eef1f4] px-3.5 py-2.5 text-sm">
+              <div className="flex min-h-[30px] items-center gap-3">
+                <span className="flex-1">
+                  Thông báo đẩy
+                  <span className="block text-[12px] text-muted">Sự cố, lớp và cảnh báo khẩn – kể cả khi đóng trang</span>
+                </span>
+                <Switch checked={push} onChange={(on) => void togglePush(on)} label="Thông báo đẩy" />
+              </div>
+              {PERM_HINT[perm] && <p className="mt-1.5 text-[12px] text-accent-ink">{PERM_HINT[perm]}</p>}
             </div>
             <div className="flex min-h-[50px] items-center gap-3 border-b border-[#eef1f4] px-3.5 text-sm">
               <span className="flex-1">Cảnh báo khẩn cấp (luôn bật âm thanh)</span>

@@ -6,12 +6,12 @@
 
 ## 1. Dự án đang ở đâu
 
-Cập nhật 2026-12-06 (`main` = `08df7ce`). Phần code đã xong khoảng 85%. Cả web lẫn API đều chạy thật và đã nối với nhau.
+Cập nhật 2026-12-06 (sau PR #3). Phần code đã xong khoảng 85%. Cả web lẫn API đều chạy thật và đã nối với nhau.
 
 | Phần | Trạng thái | Ở đâu |
 | --- | --- | --- |
 | Giao diện 34 route, bám 100% canvas thiết kế (D13), responsive (D17) | xong | `apps/web` |
-| Bản web SV/GV ≥ 1024 px: `WebSideNav`, `WebTopBar`, prop `web` của `MobileShell` (D31, T34, PR #2) | xong | `components/web/web-nav.tsx` |
+| Bản web SV/GV ≥ 1024 px: `WebSideNav`, `WebTopBar` (tìm kiếm, đường dẫn), `IncidentCard`, prop `web` của `MobileShell` (D31, T34–T35, PR #2–#3) | xong | `components/web/web-nav.tsx`, `components/incident-card.tsx` |
 | PWA offline: Service Worker viết tay, hàng đợi IndexedDB, Background Sync | xong | `public/sw.js`, `lib/offline-queue.ts` |
 | Backend lõi: JWT + RBAC, sự cố idempotent, outbox, vòng đời, khoá lạc quan, điều phối chấm điểm, chat, Socket.IO + `sync` | xong | `apps/api/src/{auth,incidents,realtime,domain}` |
 | Web ↔ API hai chế độ (D14) | xong | `lib/api.ts`, `lib/remote.ts`, `lib/realtime.ts` |
@@ -97,7 +97,8 @@ Yêu cầu:
 ### Giai đoạn B – Hoàn thiện phần còn giả lập trong phạm vi
 
 1. **T18 – Cơ sở vật chất & QR – PR #1 (`minhduc-dev/clever-babbage-sed274`), chờ merge.**
-   - Đã gộp `main` (`d15e5f4`): giữ cả bố cục `lg:` của bản web (D31) lẫn T18; ô gõ mã ở màn Quét tra phòng theo `ALL_ROOMS` (khớp bảng `rooms`), thiết bị qua `GET /equipment/:code` ở chế độ API.
+   - Đã gộp `main` (`d15e5f4` rồi PR #3 `6091e79`; T25 của PR #3 đổi số thành T35). `IncidentCard` đếm tin chưa đọc thật (FR-CHAT-04) thay cho ước lượng.
+   - Lần gộp đầu (`d15e5f4`): giữ cả bố cục `lg:` của bản web (D31) lẫn T18; ô gõ mã ở màn Quét tra phòng theo `ALL_ROOMS` (khớp bảng `rooms`), thiết bị qua `GET /equipment/:code` ở chế độ API.
    - Đã sửa theo review: QR base không đặt env thì lấy origin web (`useQrBase()`); `PATCH /equipment` so khớp cả `name`; QR vé sự kiện đổi sang `/ve/…`.
    - **Chưa sửa, cần chủ dự án quyết:** 19 commit tác giả `Claude <noreply@anthropic.com>` (sửa = viết lại lịch sử đã đẩy, AGENTS.md §10); dòng ghi công AI trong mô tả PR; commit nhận T20 nằm chung PR (tách cũng phải viết lại lịch sử).
    - Đã kiểm sau khi gộp: API typecheck + 120 test + build; web typegen → tsc → eslint → build cả hai chế độ; `check-responsive.mjs`; 4 kịch bản e2e chế độ API.

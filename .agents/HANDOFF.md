@@ -15,12 +15,13 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
-## 2026-12-06 · claude · T18 – gộp `main` vào PR #1, sửa lỗi review
+## 2026-12-06 · claude · T18 – gộp `main` (PR #2, PR #3) vào PR #1, sửa lỗi review
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
 - Gộp `main` (`d15e5f4`, bản web PR #2): giải xung đột `messages`, `rooms/[slug]`, `scan` (ô gõ mã tra `ALL_ROOMS`, thiết bị qua `GET /equipment/:code` ở chế độ API); D20 của `main` đổi số thành **D31**, task bản web thành **T34**.
 - Sửa lỗi review PR #1: QR base không đặt `NEXT_PUBLIC_QR_BASE_URL` thì lấy origin web (`lib/qr.ts#useQrBase`, không lệch hydrate); `PATCH /equipment` so khớp `expected.name` (test đổi tên song song → 409); QR vé sự kiện `/ve/…`, QR điểm danh dùng cùng gốc.
-- Rà lại sau gộp theo D31: `/map` (sơ đồ, FR-ROOM-03) và màn "không tìm thấy thiết bị" của QR thiết bị chưa truyền `web` → thêm bản web (sơ đồ + thẻ phòng rộng 640 px). CI `82c3a22`: api, web đều qua.
+- Rà lại sau gộp theo D31: `/map` (sơ đồ, FR-ROOM-03) và màn "không tìm thấy thiết bị" của QR thiết bị chưa truyền `web` → thêm bản web (sơ đồ + thẻ phòng rộng 640 px). CI `82c3a22`, `b5de9c6`: api, web đều qua.
+- Gộp tiếp PR #3 (`6091e79`): `incidents-view` dùng `IncidentCard` của PR #3, giữ phần của nhánh (báo cáo KTV, ghi chú người theo dõi, chỉ người báo đầu xác nhận/chấm sao); `IncidentCard` đếm tin chưa đọc thật qua `lib/chat-read.ts` thay cho `messages.length - 2`. T25 của PR #3 đổi số thành **T35** (T25 của nhánh là FR-SLA-08).
 
 **Kiểm tra:** API typecheck → 120 test → build. Web typegen → tsc → eslint → build cả hai chế độ. Demo: `check-responsive` không tràn, màn Quét gõ `p.302` / `TB-P302-01` / mã sai. Chế độ API: `e2e-facilities`, `e2e-admin`, `e2e-realtime`, `e2e-tech` qua; ảnh 1440 px màn Tin nhắn, Phòng đúng bố cục web.
 
@@ -31,6 +32,15 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Câu hỏi cho chủ dự án:**
 - 19 commit trên nhánh có tác giả `Claude <noreply@anthropic.com>` và mô tả PR #1 có dòng ghi công AI. Sửa tác giả phải viết lại lịch sử đã đẩy (force-push nhánh PR) – anh đồng ý thì làm; hoặc merge kiểu squash với tác giả là anh. Mô tả PR em sửa được ngay nếu anh cho phép.
 - Vẫn chờ: 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
+
+---
+
+## 2026-12-06 10:30 · claude · T35 (trước đây ghi T25)
+
+**Đã làm:** (nhánh `claude/feat/web-parity`) `components/incident-card.tsx` dùng ở Yêu cầu, Trang chủ và Phòng (bản web thêm mục "Sự cố đang mở trong phòng"); `WebTopBar` có ô tìm kiếm (combobox, lọc không dấu sự cố/phòng/thiết bị) + đường dẫn + nút "Báo sự cố" màu accent; công tắc "Thông báo đẩy" ở Cá nhân xin quyền `Notification` thật và báo khi bị chặn/không hỗ trợ.
+**Kiểm tra:** typegen, tsc, eslint, build qua; `check-responsive.mjs` 4 khổ không tràn; xem ảnh 1440 (tìm "may chieu" ra sự cố + 2 máy chiếu) và 390 (danh sách Yêu cầu giữ nguyên).
+**Dở dang:** không – đã merge PR #3 vào `main`. 8 màn mới ở trang canvas "Hướng phát triển" (Tab Tiện ích, Tiện ích giảng dạy, Mượn thiết bị, Tạo sự kiện cho lớp, Checklist bảo trì, Chỉ đường tới sự cố, Admin Đồ thất lạc, Thống kê điểm danh) và 2 mục mới của AdminNav **chưa có trong code** – ngoài phạm vi (D01, D07), chỉ làm khi chủ dự án yêu cầu.
+**Tiếp theo:** `git pull` trên `main`, rồi làm T18 (PR #1) theo `.agents/NEXT-PHASES.md` Giai đoạn B mục 1 – PR #1 hiện xung đột ở HANDOFF, TASKS và `incidents/incidents-view.tsx`.
 
 ---
 
@@ -170,19 +180,5 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Dở dang:** không.
 
 **Tiếp theo:** anh Đức xem lại T14 + T23 rồi merge nhánh vào `main`; sau đó T18.
-
----
-
-## 2026-12-05 23:00 · claude · tài liệu SRS + thiết kế hệ thống
-
-**Đã làm:**
-- `docs/srs.md`: yêu cầu FR (11 nhóm) và NFR có mã, ưu tiên MoSCoW, trạng thái hiện thực ✅/🟡/⬜/⛔, trỏ tới code và test; 5 use case; truy vết RQ1–RQ3; §8 liệt kê yêu cầu còn mở theo task.
-- `docs/system-design.md`: kiến trúc, 10 sơ đồ Mermaid (kiến trúc, use case, 4 sơ đồ tuần tự, máy trạng thái, ERD 14 bảng, luồng hai chế độ web, triển khai), từ điển dữ liệu, bảng endpoint + sự kiện, điều phối, SLA, độ tin cậy, bảo mật, hướng dẫn mở rộng cho agent.
-- Sửa lệch tên hành động nhật ký: seed và màn Nhật ký dùng `incident.status_change` như API.
-- AGENTS.md, README, NEXT-PHASES trỏ tới hai tài liệu.
-
-**Kiểm tra:** render thử 10 sơ đồ Mermaid (đều hợp lệ); đối chiếu endpoint, bảng, trạng thái, sự kiện với code; API 42 test; web tsc + eslint.
-
-**Quy ước mới:** sửa hành vi thì cập nhật `srs.md` (trạng thái yêu cầu) và `system-design.md` trong cùng commit.
 
 ---
