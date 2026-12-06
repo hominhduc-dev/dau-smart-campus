@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D21 · 2026-12-06 · Benchmark RQ1/RQ2 bằng Node + Playwright, không dùng k6 · codex, claude
+**Bối cảnh:** T19 phải đo hàng đợi IndexedDB trên trình duyệt thật (không chỉ gửi HTTP); T15 cần client Socket.IO có JWT. k6 không chạy được client Socket.IO (giao thức riêng trên WebSocket).
+**Quyết định:** thêm `playwright` (devDependency của `apps/web`) cho RQ1; RQ2 dùng `socket.io-client` sẵn có trong `apps/api`. Mỗi script tự khởi động API (và web dev bản sao tạm) trên database benchmark riêng `BENCH_DATABASE_URL`, đối chiếu kết quả trực tiếp trong PostgreSQL. RQ2 đo độ trễ đầu-cuối bằng cùng một đồng hồ của tiến trình đo (tránh lệch giờ giữa máy và container).
+**Hệ quả:** chạy lại theo `bench/rq1/README.md`, `bench/rq2/README.md`; kết quả commit trong `bench/rq*/results/`. Không chạy benchmark trên `dau_campus`. Số liệu là máy dev, loopback – chưa phải máy chủ 2 vCPU (NFR-06).
+
 ## D20 · 2026-12-06 · Bản web SV/GV dùng chung route, bật bằng prop `web` của MobileShell · claude
 **Bối cảnh:** canvas có trang "Web – Sinh viên & Giảng viên"; trước đó màn SV/GV trên máy tính chỉ là khung 640 px ở giữa.
 **Quyết định:** không thêm route. `MobileShell` nhận `web={{ active, title, sub, back }}`; từ 1024 px hiện `WebSideNav` + `WebTopBar`, ẩn TabBar và `PageHeader`, từng màn thêm lưới `lg:`. Dưới 1024 px giữ nguyên bản mobile (khác canvas: canvas dùng thanh menu ngang dưới 860 px, code dùng TabBar để thống nhất với PWA). KTV chỉ dùng mobile; Cảnh báo khẩn giữ toàn màn hình. Màn Quét QR thêm ô gõ mã (P.302, TB-P302-01) vì máy tính thường không có camera sau.

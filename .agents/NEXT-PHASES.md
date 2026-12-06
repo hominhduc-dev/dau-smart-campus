@@ -19,7 +19,8 @@ Cập nhật 2026-12-06 (sau PR #3). Phần code đã xong khoảng 85%. Cả we
 | Thông báo khu vực, cảnh báo khẩn, Dashboard, Nhật ký, cấu hình SLA, tài khoản (D16) | xong | `apps/api/src/{alerts,admin}` + màn Admin |
 | AI phân loại bằng Gemini, rơi về luật từ khoá (D18, T14) + duyệt phân loại ở Quản lý sự cố (D19, T23) | xong | `apps/api/src/ai`, `admin/incidents/classification-box.tsx` |
 | Cơ sở vật chất & QR nối API (T18) | **PR #1 mở, đang xung đột** | xem Giai đoạn B |
-| Thí nghiệm RQ1–RQ3, triển khai, báo cáo | **chưa** | |
+| Thí nghiệm RQ1, RQ2 (T19, T15) | **review** | `bench/rq1/results/`, `bench/rq2/results/` |
+| Thí nghiệm RQ3, triển khai, báo cáo | **chưa** | |
 
 Kiểm thử hiện có:
 - API: 73 test vitest trên PostgreSQL + Redis thật (PR #1 nâng lên 85).
@@ -115,15 +116,8 @@ Các màn ngoài phạm vi (điểm danh, đặt phòng, sự kiện, trợ lý 
    - Chuyển `scripts/e2e-*.mjs` thành `@playwright/test` ở `apps/web/e2e/`.
    - Thêm job CI dựng API + web ở chế độ API (Postgres + Redis service).
    - Thêm devDependency `@playwright/test` và ghi DECISIONS.
-2. **T19 – RQ1, độ tin cậy:** script ở `bench/rq1/` đo:
-   - N báo cáo gửi khi offline rồi online lại: số mất bằng 0, số trùng bằng 0.
-   - M request song song cùng `Idempotency-Key`: tạo đúng 1.
-   - Dừng API giữa chừng (kill tiến trình sau khi commit, trước khi relay phát): sự kiện vẫn phát sau khi khởi động lại, vì outbox.
-   - Xuất CSV + bảng kết quả.
-3. **T15 – RQ2, realtime:** k6 (có thư viện socket.io hoặc k6 ws) ở `bench/rq2/`:
-   - 50 / 200 / 500 client kết nối.
-   - Đo độ trễ từ lúc tạo sự cố hoặc phát cảnh báo khẩn đến lúc client nhận, báo p50/p95/p99.
-   - Ghi cấu hình máy đo.
+2. **T19 – RQ1, độ tin cậy:** đã đo (review) – `bench/rq1/`, kết quả ở `bench/rq1/results/`.
+3. **T15 – RQ2, realtime:** đã đo trên máy dev (review) – `bench/rq2/` (Node + socket.io-client, D21). Đo lại trên máy chủ thật sau T21.
 4. **T20 – RQ3, điều phối:** script mô phỏng ở `bench/rq3/`:
    - Dùng cùng bộ sự cố và nhân viên, so `scoreCandidates` với phân công tuần tự (round-robin) và "người rảnh nhất".
    - Chỉ số: thời gian hoàn thành trung bình, tỷ lệ đúng SLA, độ lệch tải.

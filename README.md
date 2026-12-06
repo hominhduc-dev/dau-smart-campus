@@ -40,8 +40,8 @@
 
 | # | Câu hỏi | Cách đánh giá |
 | --- | --- | --- |
-| RQ1 | Kiến trúc hướng sự kiện + outbox pattern có đảm bảo không mất sự kiện khi một thành phần lỗi? | Tắt worker/Redis giữa chừng, so tỷ lệ mất sự kiện có và không có outbox |
-| RQ2 | Cảnh báo khẩn đến N người dùng với độ trễ bao nhiêu? | k6 với 1.000–5.000 kết nối WebSocket, đo p50/p95; 1 so với 2 instance (Redis adapter) |
+| RQ1 | Kiến trúc hướng sự kiện + outbox pattern có đảm bảo không mất sự kiện khi một thành phần lỗi? | `bench/rq1`: 100 báo cáo offline qua form thật, cắt phản hồi sau commit, 20 request cùng khoá, kết thúc API sau commit |
+| RQ2 | Cảnh báo khẩn đến N người dùng với độ trễ bao nhiêu? | `bench/rq2`: 50/200/500 client Socket.IO × 30 cảnh báo khẩn, p50/p95/p99 đầu-cuối |
 | RQ3 | Thuật toán chấm điểm cải thiện điều phối bao nhiêu so với phân công tuần tự? | Mô phỏng 30 ngày sự cố, so thời gian xử lý TB và tỷ lệ vi phạm SLA |
 
 ## Ảnh màn hình
