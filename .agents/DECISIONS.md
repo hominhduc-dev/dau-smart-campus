@@ -11,11 +11,66 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
-## D20 · 2026-12-06 · Bản web SV/GV dùng chung route, bật bằng prop `web` của MobileShell · claude
+## D31 · 2026-12-06 · Bản web SV/GV dùng chung route, bật bằng prop `web` của MobileShell · claude
 **Bối cảnh:** canvas có trang "Web – Sinh viên & Giảng viên"; trước đó màn SV/GV trên máy tính chỉ là khung 640 px ở giữa.
 **Quyết định:** không thêm route. `MobileShell` nhận `web={{ active, title, sub, back }}`; từ 1024 px hiện `WebSideNav` + `WebTopBar`, ẩn TabBar và `PageHeader`, từng màn thêm lưới `lg:`. Dưới 1024 px giữ nguyên bản mobile (khác canvas: canvas dùng thanh menu ngang dưới 860 px, code dùng TabBar để thống nhất với PWA). KTV chỉ dùng mobile; Cảnh báo khẩn giữ toàn màn hình. Màn Quét QR thêm ô gõ mã (P.302, TB-P302-01) vì máy tính thường không có camera sau.
 **Hệ quả:** màn mới của SV/GV phải truyền `web` và kiểm tra ở 1024/1440 px.
-**Bổ sung (T25):** `WebTopBar` có ô tìm kiếm lọc ngay trên máy (sự cố của tôi, phòng, thiết bị; không dấu, không gọi API) và đường dẫn; thẻ sự cố dùng chung `components/incident-card.tsx`.
+**Bổ sung (T35, trước ghi T25):** `WebTopBar` có ô tìm kiếm lọc ngay trên máy (sự cố của tôi, phòng, thiết bị; không dấu, không gọi API) và đường dẫn; thẻ sự cố dùng chung `components/incident-card.tsx`.
+
+## D30 · 2026-12-06 · SLA theo giờ làm việc: công tắc toàn hệ thống, khẩn cấp luôn 24/7 · claude
+**Bối cảnh:** FR-SLA-07 – công tắc đã có trên giao diện nhưng engine luôn tính 24/7.
+**Quyết định:** bảng `app_settings` (migration 0008), khoá `sla.business_hours`. `domain/sla.ts#addWorkingMinutes`: 07:00–21:00 UTC+7, nghỉ Chủ nhật, lễ dương lịch cố định + `SLA_HOLIDAYS` (Tết âm lịch thay đổi theo năm nên khai qua env). EMERGENCY không áp dụng (an toàn). Dùng ở tạo sự cố, AI đổi mức, quản lý đổi mức (so chênh lệch hạn hiệu dụng của hai mức). Mặc định tắt.
+**Hệ quả:** tạm hoãn vẫn cộng theo giờ đồng hồ và mốc nhắc 75% tính theo khoảng đồng hồ – xấp xỉ có chủ đích. Seed xoá `app_settings`.
+
+## D29 · 2026-12-06 · Khoá tài khoản có hiệu lực ngay; ma trận quyền cố định · claude
+**Bối cảnh:** FR-AUTH-06 – khoá tài khoản mà JWT (8 giờ) vẫn dùng được thì vô nghĩa. Ma trận quyền sửa trên giao diện cần bảng quyền động thay `@Roles` – lớn so với mức C.
+**Quyết định:** AuthGuard và kết nối Socket.IO đọc `users.active`/`role` theo khoá chính mỗi yêu cầu (vai trò trong JWT chỉ để hiển thị). Khoá → outbox `user.updated`, relay ngắt socket của người đó. Không tự khoá mình; KTV còn việc mở phải phân công lại trước. `POST /users` sinh id + mật khẩu tạm (chỉ trả một lần), KTV mới có hồ sơ `staff` (chuyên môn chính = 1, chưa vào ca). Ma trận quyền: chỉ đọc ở chế độ API.
+**Hệ quả:** mỗi yêu cầu có thêm một truy vấn theo khoá chính. Chủ dự án đã chọn giữ ma trận chỉ đọc (2026-12-06); muốn sửa được thì thêm bảng `role_permissions` + guard đọc bảng.
+
+## D28 · 2026-12-06 · Giới hạn tần suất tự viết, không thêm thư viện · claude
+**Bối cảnh:** NFR-11 – chặn dò mật khẩu và spam báo cáo. `@nestjs/throttler` chưa chắc hợp Nest 12, và cần đếm "chỉ lần sai" / "chỉ báo cáo mới" mà throttler không có sẵn.
+**Quyết định:** `auth/rate-limit.ts`: interceptor + `@RateLimit(policy)`, cửa sổ cố định, Redis (`INCR` + `PEXPIRE NX`) khi có `REDIS_URL`, bộ nhớ khi không. Đăng nhập: đếm lần sai theo (IP, email), đúng thì xoá. Tạo sự cố: đếm báo cáo mới theo tài khoản, bỏ qua gửi lại cùng khoá. Giới hạn đọc từ env mỗi yêu cầu. Kho đếm lỗi → cho qua.
+**Hệ quả:** benchmark gửi dồn từ một IP / tài khoản (T15, T19) phải đặt `RATE_LIMIT=off` cho API. Triển khai sau Nginx đặt `TRUST_PROXY=1`.
+
+## D27 · 2026-12-06 · Danh mục sự cố: mã cố định, sửa tổ / ưu tiên / từ khoá · claude
+**Bối cảnh:** FR-ADM-05 – QL cần thêm/sửa danh mục và từ khoá. Mã danh mục là enum gắn với `staff.skills`, nhãn/icon ở web và công thức điều phối (RQ3).
+**Quyết định:** `PATCH /categories/:code` sửa tổ phụ trách, ưu tiên mặc định, từ khoá (chữ thường, bỏ trùng, 1–40 từ). Không thêm mã mới: "loại sự cố mới" được đưa vào bằng từ khoá của danh mục gần nhất. Bỏ nút "Thêm danh mục", thay bằng nút sửa từng dòng. Audit `category.update`, outbox `category.updated` (chỉ QL). Chế độ demo: sửa giữ trong trang.
+**Hệ quả:** thêm mã danh mục thật cần đổi enum, kỹ năng KTV, nhãn web và chạy lại RQ3. Chủ dự án đã chọn giữ mã cố định (2026-12-06).
+
+## D26 · 2026-12-06 · Tin chưa đọc lưu theo thiết bị · claude
+**Bối cảnh:** FR-CHAT-04 – màn Tin nhắn cần đếm tin chưa đọc; backend chưa có bảng `message_reads`.
+**Quyết định:** `lib/chat-read.ts` lưu `{incidentId: số tin đã xem}` trong localStorage theo người dùng (`dau.chatRead.<userId>`), đọc bằng `useSyncExternalStore`. Mở luồng chat ghi lại số tin hiện có; chưa đọc = tin `user` của người khác sau mốc đó. Không thêm bảng/route mới.
+**Hệ quả:** đổi thiết bị thì đếm lại từ đầu. Khi cần đồng bộ nhiều máy, thêm `message_reads(user_id, incident_id, last_message_id)` và thay `chatReadSnapshot` bằng dữ liệu API.
+
+## D25 · 2026-12-06 · Thông báo theo đối tượng: khu vực ước lượng từ hoạt động gần đây · claude
+**Bối cảnh:** FR-ALERT-06 – thông báo khu vực trước đây phát cho mọi người. Chưa có thời khoá biểu, Wi-Fi hay vị trí người dùng (ngoài phạm vi).
+**Quyết định:** `domain/audience.ts`. Khu vực là danh sách cố định (khu xưởng, khối 1/2/3, toà nhà chính) suy từ `rooms.block/side`. "Người trong khu vực" = có hoạt động ở phòng thuộc khu vực trong 12 giờ (báo / theo dõi / được giao sự cố) + KTV trong ca có `staff.floor` thuộc khu vực; QL luôn nhận. Khẩn cấp theo khu vực gửi thêm mọi KTV; "Toà nhà chính" = mọi người. Khoa/lớp so khớp `users.unit` (không phân biệt hoa thường); cá nhân theo `userId`. Lưu `alerts.audience_ids` (mảng, null = mọi người) và phát `audienceIds` thay cho `broadcast`; `GET /alerts`, ack và `sync` chỉ cho người nhận.
+**Hệ quả:** khi có thời khoá biểu / điểm danh thật, chỉ cần thay cách tính `present` trong `AlertsService.audience`. Số người nhận ở chế độ demo là ước lượng cố định.
+
+## D24 · 2026-12-06 · Gộp báo cáo trùng phía server, người báo sau thành người theo dõi · claude
+**Bối cảnh:** FR-REP-07 – nhiều SV báo cùng một máy chiếu hỏng tạo nhiều sự cố, điều phối phải gộp tay.
+**Quyết định:** gộp ngay trong `POST /incidents` (cùng transaction, khoá dòng phòng để hai báo cáo đến cùng lúc không tạo hai sự cố). Luật `domain/dedupe.ts`: cùng phòng, trong 120 phút (`DEDUPE_WINDOW_MIN`, 0 = tắt), sự cố đang chờ/đang xử lý (không gộp vào sự cố đã báo xong – báo lại lúc đó nghĩa là chưa khắc phục), cùng thiết bị khi cả hai có mã, ngược lại cùng danh mục theo luật từ khoá (chưa chờ LLM). Người báo sau vào `incidents.follower_ids` (mảng, không thêm bảng): xem, nhận realtime, nhắn tin; không xác nhận/đánh giá. Trả `200 + merged: true` và id sự cố cũ.
+**Hệ quả:** test API tạo nhiều sự cố giống nhau phải đặt `DEDUPE_WINDOW_MIN=0` (đã làm trong `api.e2e.test.ts`). Báo cáo offline gửi lại sau 2 giờ có thể thành sự cố mới. Gộp nhầm (hai thiết bị khác nhau không quét mã thiết bị) thì QL xử lý bằng tay – chưa có thao tác tách.
+
+## D23 · 2026-12-06 · Chuyển cấp thủ công (FR-SLA-08) và rà soát nút chưa chạy · claude
+**Bối cảnh:** chủ dự án yêu cầu rà toàn dự án, hoàn thiện code. Màn Quản lý sự cố có nút "Chuyển cấp" theo thiết kế nhưng chưa làm gì; SRS chỉ có chuyển cấp tự động theo SLA.
+**Quyết định:** thêm FR-SLA-08 (SRS 1.1): `POST /incidents/:id/escalate { reason, expectedLevel }` đẩy bậc 0 → 1 → 2, không đổi trạng thái, cùng transaction outbox `incident.escalated` (`manual: true`) + audit `incident.escalate`. So khớp `expectedLevel` thay vì `version` (KTV đổi trạng thái không gây 409 oan; bấm lặp trả 200). Bước breach của SLA giữ `max(1, bậc)`. Hạ mức ưu tiên làm sự cố hết quá hạn (D19) vẫn đặt bậc về 0. Các nút khác trong phạm vi được nối: xuất CSV, "Bỏ qua" đề xuất AI (chỉ trong phiên), "Lưu nháp" thông báo (localStorage, không gửi server), cài PWA từ Hồ sơ, "Gửi vị trí" trong chat; "Đính kèm ảnh" trong chat tắt vì chưa lưu tệp ảnh (D10). Đề xuất đổi phòng trong chat (đặt phòng – ngoài phạm vi) chỉ hiện ở chế độ demo.
+**Hệ quả:** nút của màn ngoài phạm vi (D07: điểm danh, sự kiện, đặt phòng, bảo trì, đồ thất lạc) vẫn chỉ để trình diễn. "Thêm tài khoản" (FR-AUTH-06), "Thêm danh mục" (FR-ADM-05), "Cuộc trò chuyện mới" (FR-CHAT-04) làm theo nhóm SRS đã thống nhất.
+
+## D22 · 2026-12-06 · KTV quét QR có mặt, báo cáo bắt buộc, trả việc về điều phối · claude
+**Bối cảnh:** T24 (FR-LIFE-07, 08). Trước đây API cho KTV chuyển `IN_PROGRESS` không cần chứng cứ, vật tư/ảnh không lưu, KTV không có cách trả việc ngoài nhờ QL phân công lại.
+**Quyết định:** chủ dự án chọn: (a) KTV được giao trả việc `ACCEPTED/IN_PROGRESS/ON_HOLD/OVERDUE → NEW`, bắt buộc lý do, xoá `assignee_id`, giữ hạn SLA; (b) đã khắc phục cần ghi chú ≥ 5 ký tự và ≥ 1 ảnh. Có mặt = nội dung QR phòng hoặc thiết bị thuộc đúng phòng (`domain/presence.ts`, cùng regex ở `lib/qr.ts`); QR tĩnh nên **không chống gian lận** (chụp lại nhãn vẫn qua) – chỉ là bằng chứng có quét, ghi `meta.presence` để đối soát. Có ô gõ mã in dưới QR khi camera không đọc được, cùng luật kiểm tra. Nhãn QR chuyển sang mức sửa lỗi M và bật `BarcodeDetector`: bộ giải mã JS của html5-qrcode đọc sai ~34 % mã mức L (zxing-cpp đọc đủ 540/540 nên mã sinh ra đúng). Báo cáo lưu bảng `work_reports` (migration 0005); ảnh vẫn chỉ đếm số (D10).
+**Hệ quả:** gọi `PATCH /status` từ KTV phải gửi `presence` / `report` đúng luật, test cũ đã sửa theo. Nhãn QR in trước đây (mức L) vẫn đọc được với `BarcodeDetector`; nên in lại nếu quét chậm.
+
+## D21 · 2026-12-05 · Thí nghiệm RQ3 bằng mô phỏng sự kiện rời rạc, tham số giả định chốt trước · claude
+**Bối cảnh:** T20 cần số liệu cho RQ3/NFR-08 nhưng chưa có dữ liệu sự cố thật; chủ dự án đồng ý dùng giả định.
+**Quyết định:** `bench/rq3` mô phỏng bằng TypeScript thuần (không thêm thư viện), gọi `scoreCandidates` của API, trọng số giữ nguyên. Tham số chốt trong `params.ts` trước khi chạy: seed 1 chỉ để kiểm mô hình, kết quả dùng seed 101–130. Sau lượt chạy thử, bổ sung "sự cố khẩn làm ngay, thời gian ×0,4" (lượt thử cho SLA khẩn ~0 % ở mọi chiến lược – mô hình sai, không phải do thuật toán). So sánh theo cặp với common random numbers; thêm mô hình tay nghề "độ nhạy" để kiểm tra kết luận. Chạy qua công cụ của `apps/api` (`pnpm bench:rq3`, `pnpm test:rq3`), không thêm package vào workspace.
+**Hệ quả:** đổi trọng số `dispatch.ts` phải chạy lại `pnpm bench:rq3` và commit `results/`. Có dữ liệu thật thì cập nhật `params.ts` rồi chạy lại, không sửa tay `results/`.
+
+## D20 · 2026-12-05 · Phòng cố định theo sơ đồ; mã và QR thiết bị · claude
+**Bối cảnh:** T18 – chủ dự án chốt "phòng là cố định". DB trước chỉ seed 10 phòng trong khi sơ đồ có 135 ô, nên phần lớn phòng không gắn được thiết bị hay in QR.
+**Quyết định:** danh sách phòng = `ROOM_CELLS` (`lib/floorplan.ts`, ô "WC" đánh số `WC <tầng>.<thứ tự>`), seed từ `db/rooms.data.ts`, có test so khớp; không có API thêm/sửa/xoá phòng. Vị trí phòng theo sơ đồ (sửa Phòng Lab từ tầng 4 về tầng 8). Thiết bị: mã `TB-<SLUG>-NN` server sinh (khoá dòng phòng + Idempotency-Key), không đổi khi chuyển phòng; không xoá thiết bị. `PATCH` so khớp `expected { name, status, roomCode }` (như D19); còn sự cố mở thì chặn chuyển phòng và hỏi lại khi đặt "Hoạt động". Gợi ý thay thế là luật cố định (≥ 3 lần hỏng / 90 ngày), không phải AI. QR: `<NEXT_PUBLIC_QR_BASE_URL>/r/<slug>` và `/e/<mã>` (không đặt env thì lấy origin web), web có route chuyển hướng tương ứng.
+**Hệ quả:** đổi sơ đồ thì sửa cả `floorplan.ts` và `rooms.data.ts`; không đổi `slug` của phòng đã in QR. Ô WC trên `/map` chưa nối với mã `WC x.y` (map vẫn hiện "WC").
 
 ## D19 · 2026-12-05 · Duyệt phân loại: nguồn MANUAL, so khớp phân loại thay vì version · claude
 **Bối cảnh:** FR-AI-04 – quản lý chấp nhận hoặc sửa phân loại AI. Phải tránh duyệt nhầm khi AI vừa đổi kết quả, nhưng không được chặn oan vì KTV đổi trạng thái (cũng tăng `version`).

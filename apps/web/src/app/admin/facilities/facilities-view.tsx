@@ -1,70 +1,72 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Download, Printer, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, Pencil, Plus, Printer } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { QrCode } from "@/components/qr-code";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
+import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { FLOORS, isRoomCell, locate } from "@/lib/floorplan";
-import { EQUIPMENT, roomByCode } from "@/lib/mock-data";
+import { ROOM_CELLS } from "@/lib/floorplan";
+import { roomByCode } from "@/lib/mock-data";
+import { downloadQrPng, equipmentQrUrl, pngName, roomQrUrl, shortUrl, useQrBase } from "@/lib/qr";
+import { EquipmentForm } from "./equipment-form";
+import { EQUIPMENT_STATUS } from "./labels";
+import { useEquipment } from "./use-equipment";
 
-/** Danh sách phòng mỗi tầng, lấy từ sơ đồ mặt bằng (bỏ WC, cầu thang…) */
-const FLOOR_ROOMS: Record<number, string[]> = Object.fromEntries(
-  Object.entries(FLOORS).map(([f, fl]) => [
-    Number(f),
-    [...fl.top, ...fl.bot, ...(fl.extra ?? [])].map(([n]) => n).filter((n) => isRoomCell(n) && n !== "WC"),
-  ]),
-);
-const TOTAL_ROOMS = Object.values(FLOOR_ROOMS).reduce((s, r) => s + r.length, 0);
+/** Phòng cố định theo sơ đồ mặt bằng (D20) – cùng danh sách với bảng rooms của API */
+const FLOORS = [...new Set(ROOM_CELLS.map((c) => c.floor))];
+const roomsOn = (f: number) => ROOM_CELLS.filter((c) => c.floor === f);
 
-const slugOf = (code: string) =>
-  code
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/gi, "d")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
+const iconBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink";
 
-/** Thiết bị mẫu cho phòng chưa có dữ liệu chi tiết */
-function equipmentFor(code: string) {
-  const real = EQUIPMENT.filter((e) => e.roomCode === code);
-  const id = slugOf(code).toUpperCase().replace(/-/g, "");
-  const base = [
-    { code: `TB-${id}-01`, name: "Máy chiếu Epson EB-X51", status: "OK" as const, failures90d: 0 },
-    { code: `TB-${id}-02`, name: "Điều hoà Daikin 2 HP", status: "OK" as const, failures90d: 1 },
-    { code: `TB-${id}-03`, name: "Loa trợ giảng", status: "OK" as const, failures90d: 0 },
-    { code: `TB-${id}-04`, name: "Bộ đèn LED trần (12)", status: "OK" as const, failures90d: 0 },
-  ];
-  return real.length ? real : base;
-}
-
-const MAINT: Record<number, string> = { 0: "12/09/2026", 1: "01/11/2026", 2: "20/10/2026", 3: "15/08/2026" };
+type FormState = { mode: "create" } | { mode: "edit"; code: string } | null;
 
 export function FacilitiesView() {
   const [floor, setFloor] = useState(3);
   const [room, setRoom] = useState("P.302");
+  const [form, setForm] = useState<FormState>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const { rows, loading, error, create, update } = useEquipment();
+
+  const cell = ROOM_CELLS.find((c) => c.code === room);
   const info = roomByCode(room);
-  const loc = locate(room);
-  const eq = equipmentFor(room);
+  const eq = rows.filter((e) => e.roomCode === room);
   const failures = eq.reduce((s, e) => s + e.failures90d, 0);
-  const qrUrl = `https://dau.edu.vn/r/${slugOf(room)}`;
+  const editing = form?.mode === "edit" ? rows.find((e) => e.code === form.code) : undefined;
+  const qrBase = useQrBase();
+  const qrUrl = roomQrUrl(qrBase, cell?.slug ?? "");
+
+  const pickRoom = (code: string) => {
+    setRoom(code);
+    setForm(null);
+    setFlash(null);
+  };
+  const openCreate = () => {
+    setForm({ mode: "create" });
+    setFlash(null);
+  };
+  const done = (message: string) => {
+    setForm(null);
+    setFlash(message);
+  };
 
   return (
     <AdminShell
       active="facilities"
       title="Cơ sở vật chất & QR"
-      subtitle={`Toà nhà chính · 8 tầng · ${TOTAL_ROOMS} phòng và khu chức năng · 1.240 thiết bị`}
+      subtitle={`Toà nhà chính · 8 tầng · ${ROOM_CELLS.length} phòng và khu chức năng · ${loading ? "đang tải thiết bị…" : `${rows.length} thiết bị gắn QR`} · ${apiMode ? "Dữ liệu trực tiếp từ hệ thống" : "Dữ liệu giả lập"}`}
       actions={
         <>
-          <Button variant="outline">
+          <Link href="/admin/facilities/print" className={buttonVariants({ variant: "outline" })}>
             <Printer size={16} aria-hidden />
             In nhãn QR hàng loạt
-          </Button>
-          <Button>
+          </Link>
+          <Button onClick={openCreate}>
             <Plus size={16} aria-hidden />
             Thêm thiết bị
           </Button>
@@ -75,8 +77,7 @@ export function FacilitiesView() {
         <nav aria-label="Cây vị trí" className="flex-[1_1_220px] rounded-card border border-line bg-white p-3 text-[13px]">
           <div className="px-2 py-1.5 font-semibold">Toà nhà chính DAU</div>
           <ul className="pl-2">
-            {Object.keys(FLOOR_ROOMS).map((k) => {
-              const f = Number(k);
+            {FLOORS.map((f) => {
               const open = f === floor;
               return (
                 <li key={f}>
@@ -84,29 +85,33 @@ export function FacilitiesView() {
                     type="button"
                     aria-expanded={open}
                     onClick={() => setFloor(open ? 0 : f)}
-                    className={cn("flex min-h-9 w-full items-center gap-1.5 rounded-lg px-2 text-left hover:bg-canvas", open && "font-semibold")}
+                    className={cn("flex min-h-11 w-full items-center gap-1.5 rounded-lg px-2 text-left hover:bg-canvas", open && "font-semibold")}
                   >
                     {open ? <ChevronDown size={15} aria-hidden /> : <ChevronRight size={15} aria-hidden />}
                     Tầng {f}
-                    <span className="ml-auto text-xs font-normal text-muted">{FLOOR_ROOMS[f].length}</span>
+                    <span className="ml-auto text-xs font-normal text-muted">{roomsOn(f).length}</span>
                   </button>
                   {open && (
                     <ul className="max-h-[360px] overflow-y-auto pl-5">
-                      {FLOOR_ROOMS[f].map((r) => (
-                        <li key={r}>
-                          <button
-                            type="button"
-                            aria-current={r === room ? "true" : undefined}
-                            onClick={() => setRoom(r)}
-                            className={cn(
-                              "min-h-9 w-full rounded-lg px-2 text-left",
-                              r === room ? "bg-brand-soft font-semibold text-brand-ink" : "text-muted hover:bg-canvas",
-                            )}
-                          >
-                            {r}
-                          </button>
-                        </li>
-                      ))}
+                      {roomsOn(f).map((r) => {
+                        const n = rows.filter((e) => e.roomCode === r.code).length;
+                        return (
+                          <li key={r.code}>
+                            <button
+                              type="button"
+                              aria-current={r.code === room ? "true" : undefined}
+                              onClick={() => pickRoom(r.code)}
+                              className={cn(
+                                "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left",
+                                r.code === room ? "bg-brand-soft font-semibold text-brand-ink" : "text-muted hover:bg-canvas",
+                              )}
+                            >
+                              <span className="flex-1">{r.code}</span>
+                              {n > 0 && <span className="text-[11.5px] font-normal tabular-nums">{n} TB</span>}
+                            </button>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </li>
@@ -119,26 +124,24 @@ export function FacilitiesView() {
           <Panel>
             <div className="flex flex-wrap items-center gap-5">
               <div className="flex-[1_1_280px]">
-                <div className="text-[12.5px] text-muted">
-                  {loc ? `Tầng ${loc.floor} · ${loc.block} · ${loc.side}` : "Toà nhà chính"}
-                </div>
+                <div className="text-[12.5px] text-muted">{cell ? `Tầng ${cell.floor} · ${cell.block} · ${cell.side}` : "Toà nhà chính"}</div>
                 <h2 className="mt-1 text-2xl font-bold">{room}</h2>
                 <dl className="mt-3 flex flex-wrap gap-5 text-[13px]">
                   <div>
                     <dt className="text-xs text-muted">Loại phòng</dt>
-                    <dd className="font-semibold">{info?.kind ?? "Phòng chức năng"}</dd>
+                    <dd className="font-semibold">{info?.kind ?? cell?.kind ?? "Phòng chức năng"}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted">Sức chứa</dt>
                     <dd className="font-semibold">{info?.capacity ? `${info.capacity} chỗ` : "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted">Hỏng hóc 90 ngày</dt>
-                    <dd className={cn("font-semibold", failures >= 5 && "text-accent-ink")}>{failures} lần</dd>
+                    <dt className="text-xs text-muted">Thiết bị</dt>
+                    <dd className="font-semibold">{eq.length}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted">Sử dụng tuần này</dt>
-                    <dd className="font-semibold">{info?.inClass ? "72%" : "45%"}</dd>
+                    <dt className="text-xs text-muted">Hỏng hóc 90 ngày</dt>
+                    <dd className={cn("font-semibold", failures >= 5 && "text-accent-ink")}>{failures} lần</dd>
                   </div>
                 </dl>
               </div>
@@ -147,9 +150,14 @@ export function FacilitiesView() {
                 <div className="text-xs leading-relaxed text-muted">
                   QR phòng · cố định
                   <br />
-                  <b className="break-all text-ink">{qrUrl.replace("https://", "")}</b>
+                  <b className="break-all text-ink">{shortUrl(qrUrl)}</b>
                   <br />
-                  <Button variant="outline" size="sm" className="mt-1.5 h-8 text-xs">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-1.5 h-11 text-xs"
+                    onClick={() => downloadQrPng(qrUrl, [room, "Quét để báo sự cố"], pngName(cell?.slug ?? room))}
+                  >
                     <Download size={14} aria-hidden />
                     Tải PNG
                   </Button>
@@ -158,29 +166,76 @@ export function FacilitiesView() {
             </div>
           </Panel>
 
-          <Panel title="Thiết bị trong phòng" action={<span className="text-[12.5px] text-muted">Mỗi thiết bị có QR riêng để báo hỏng</span>} className="px-2 pb-2">
-            <Table head={["Mã", "Thiết bị", "Trạng thái", "Bảo trì gần nhất", "Hỏng / 90 ngày", "Gợi ý AI"]}>
-              {eq.map((e, i) => {
-                const broken = e.status === "BROKEN";
-                const ai = e.failures90d >= 5 ? "Đề xuất thay thế" : e.failures90d >= 2 ? "Kiểm tra chấn lưu" : e.failures90d === 1 ? "Vệ sinh lưới lọc 09/12" : "—";
-                return (
-                  <tr key={e.code}>
-                    <Td className="whitespace-nowrap font-semibold">{e.code}</Td>
-                    <Td className="whitespace-nowrap">{e.name}</Td>
-                    <Td>
-                      <Badge tone={broken ? "warn" : "success"} pill={false}>
-                        {broken ? "Đang sửa" : "Hoạt động"}
-                      </Badge>
-                    </Td>
-                    <Td className="text-muted">{MAINT[i] ?? "—"}</Td>
-                    <Td className={cn("tabular-nums", e.failures90d >= 5 && "font-bold text-danger")}>
-                      {e.failures90d ? `${e.failures90d} lần` : "0"}
-                    </Td>
-                    <Td className={cn("whitespace-nowrap", e.failures90d >= 5 ? "font-semibold text-violet" : "text-muted")}>{ai}</Td>
-                  </tr>
-                );
-              })}
-            </Table>
+          <Panel
+            title="Thiết bị trong phòng"
+            action={
+              <Button variant="outline" size="sm" className="h-11" onClick={openCreate}>
+                <Plus size={14} aria-hidden />
+                Thêm vào {room}
+              </Button>
+            }
+            className="px-2 pb-2"
+          >
+            <div className="px-3">
+              {flash && (
+                <p role="status" className="mb-3 rounded-lg bg-success-soft px-3 py-2 text-[12.5px] text-success-ink">
+                  {flash}
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
+                  Không tải được danh sách thiết bị: {error.message}
+                </p>
+              )}
+              {form?.mode === "create" && (
+                <EquipmentForm key={`new-${room}`} mode="create" roomCode={room} create={create} onDone={done} onCancel={() => setForm(null)} />
+              )}
+              {editing && <EquipmentForm key={editing.code} mode="edit" row={editing} update={update} onDone={done} onCancel={() => setForm(null)} />}
+            </div>
+            {eq.length === 0 ? (
+              <p className="px-3 pb-3 text-[13px] text-muted">{loading ? "Đang tải thiết bị…" : "Phòng này chưa có thiết bị gắn QR."}</p>
+            ) : (
+              <Table head={["Mã", "Thiết bị", "Trạng thái", "Sự cố gần nhất", "Hỏng / 90 ngày", <span key="a" className="sr-only">Thao tác</span>]}>
+                {eq.map((e) => {
+                  const st = EQUIPMENT_STATUS[e.status];
+                  const url = equipmentQrUrl(qrBase, e.code);
+                  return (
+                    <tr key={e.code}>
+                      <Td className="whitespace-nowrap font-semibold">{e.code}</Td>
+                      <Td className="min-w-[160px]">{e.name}</Td>
+                      <Td>
+                        <Badge tone={st.tone} pill={false}>
+                          {st.label}
+                        </Badge>
+                        {e.openIncidents > 0 && <div className="mt-1 whitespace-nowrap text-[11.5px] text-muted">{e.openIncidents} sự cố đang mở</div>}
+                      </Td>
+                      <Td className="whitespace-nowrap text-muted">{e.lastIncidentAt ? dateFmt.format(new Date(e.lastIncidentAt)) : "—"}</Td>
+                      <Td className="whitespace-nowrap tabular-nums">
+                        <span className={cn(e.replaceSuggested && "font-bold text-danger")}>{e.failures90d ? `${e.failures90d} lần` : "0"}</span>
+                        {/* Luật cố định (D20): hỏng từ 3 lần / 90 ngày → gợi ý thay thế */}
+                        {e.replaceSuggested && <div className="mt-1 text-[11.5px] font-semibold text-accent-ink">Cân nhắc thay thế</div>}
+                      </Td>
+                      <Td className="py-1.5">
+                        <div className="flex justify-end">
+                          <button type="button" aria-label={`Sửa ${e.code}`} title="Sửa" onClick={() => setForm({ mode: "edit", code: e.code })} className={iconBtn}>
+                            <Pencil size={16} aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Tải QR PNG của ${e.code}`}
+                            title="Tải QR PNG"
+                            onClick={() => downloadQrPng(url, [e.code, e.name], pngName(e.code))}
+                            className={iconBtn}
+                          >
+                            <Download size={16} aria-hidden />
+                          </button>
+                        </div>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </Table>
+            )}
           </Panel>
         </section>
       </div>

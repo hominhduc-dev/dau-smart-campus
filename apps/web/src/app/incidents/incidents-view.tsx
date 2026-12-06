@@ -7,6 +7,7 @@ import { MobileShell, PageHeader, TechNav } from "@/components/mobile/shell";
 import { IncidentCard, kindOf } from "@/components/incident-card";
 import { Badge, EmptyState, UnderlineTabs } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
+import { WorkReports } from "@/components/work-reports";
 import { cn } from "@/lib/cn";
 import { CLOSED_REQUESTS, OTHER_REQUESTS } from "@/lib/future-data";
 import { useApp } from "@/lib/store";
@@ -15,6 +16,17 @@ import type { Incident } from "@/lib/types";
 type Tab = "open" | "closed";
 /** Yêu cầu đã đóng cũ hơn, không nạp vào bản demo */
 const ARCHIVED_CLOSED = 8;
+
+/** "Xử lý trong 1,5 giờ" – từ lúc báo đến lúc hoàn thành, theo lịch sử có mốc ISO (chế độ API) */
+const resolvedIn = (i: Incident) => {
+  const from = i.history[0]?.atIso;
+  const to = i.history.findLast((h) => h.status === "RESOLVED")?.atIso;
+  if (!from || !to) return null;
+  const min = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 60_000));
+  if (min < 60) return `Xử lý trong ${min} phút`;
+  const h = min / 60;
+  return h < 48 ? `Xử lý trong ${h.toFixed(1).replace(".", ",")} giờ` : `Xử lý trong ${Math.round(h / 24)} ngày`;
+};
 
 /** Màn "Báo cáo & yêu cầu của tôi" (Requests.dc.html); KTV dùng làm danh sách trao đổi theo việc được giao */
 export function IncidentsView() {
@@ -26,7 +38,8 @@ export function IncidentsView() {
   const [tab, setTab] = useState<Tab>("open");
 
   const isTech = role === "TECHNICIAN";
-  const mine = all.filter((i) => (isTech ? i.assigneeId === userId : i.reporterId === userId));
+  // Người báo trùng đã gộp (FR-REP-07) cũng theo dõi sự cố, nhưng chỉ người báo đầu xác nhận / đánh giá
+  const mine = all.filter((i) => (isTech ? i.assigneeId === userId : i.reporterId === userId || i.followerIds?.includes(userId)));
   // Sự cố đã xong nhưng chưa đánh giá vẫn nằm ở "Đang theo dõi" để mời người báo chấm sao
   const tracking = mine.filter((i) => i.status !== "RESOLVED" || !i.rating);
   const closed = mine.filter((i) => i.status === "RESOLVED" && i.rating);
@@ -35,7 +48,9 @@ export function IncidentsView() {
 
   const incidentCard = (i: Incident) => (
     <IncidentCard key={i.id} incident={i} href={isTech ? `/tech/${i.id}` : `/incidents/${i.id}`}>
-      {i.status === "AWAITING_CONFIRMATION" && !isTech && (
+      {i.status === "AWAITING_CONFIRMATION" && !isTech && <WorkReports reports={i.reports} latestOnly className="mt-3" />}
+      {i.reporterId !== userId && !isTech && <div className="mt-2 text-xs text-muted">Bạn đang theo dõi – báo cáo của bạn đã gộp vào sự cố này</div>}
+      {i.status === "AWAITING_CONFIRMATION" && !isTech && i.reporterId === userId && (
         <div className="mt-3 flex gap-2 border-t border-[#eef1f4] pt-3">
           <button type="button" onClick={() => transition(i.id, "RESOLVED")} className={buttonVariants({ variant: "success", size: "sm", className: "flex-1" })}>
             Xác nhận đã sửa xong
@@ -46,9 +61,9 @@ export function IncidentsView() {
         </div>
       )}
 
-      {i.status === "RESOLVED" && !isTech && (
+      {i.status === "RESOLVED" && !isTech && i.reporterId === userId && (
         <>
-          <div className="mt-1.5 text-xs text-muted">Xử lý trong 2,1 giờ · Bạn đánh giá chất lượng thế nào?</div>
+          <div className="mt-1.5 text-xs text-muted">{[resolvedIn(i), "Bạn đánh giá chất lượng thế nào?"].filter(Boolean).join(" · ")}</div>
           <div className="mt-2 flex gap-1" role="group" aria-label="Đánh giá">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" aria-label={`${n} sao`} onClick={() => rate(i.id, n)} className="flex h-10 w-10 items-center justify-center">

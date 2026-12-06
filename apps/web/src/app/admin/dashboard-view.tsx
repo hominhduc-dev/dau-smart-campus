@@ -57,12 +57,15 @@ function fromApi(a: ApiStats, usage: number[]): (typeof STATS)[Range] {
   };
 }
 
+const LOADING: Omit<(typeof STATS)[Range], "usage"> = { total: 0, closed: 0, trend: "Đang tải…", avg: "—", avgTrend: "Đang tải…", rating: "—", votes: 0, areas: [0, 0, 0, 0, 0] };
 const fmtSla = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 const cardCls = "rounded-card border border-line bg-white p-5";
 
 export function DashboardView() {
   const incidents = useApp((s) => s.incidents);
   const [range, setRange] = useState<Range>("30 ngày");
+  /** Đề xuất đã bấm "Bỏ qua" trong phiên này (đề xuất chỉ để tham khảo, không ghi server) */
+  const [dismissed, setDismissed] = useState<string[]>([]);
   // Chế độ API: GET /stats?range=… (tự làm mới mỗi 30 giây)
   const live = useQuery({
     queryKey: ["stats", range],
@@ -70,7 +73,8 @@ export function DashboardView() {
     enabled: apiMode,
     refetchInterval: 30_000,
   });
-  const st = apiMode && live.data ? fromApi(live.data, STATS[range].usage) : STATS[range];
+  // Chế độ API khi chưa tải xong: không hiện số giả lập
+  const st = !apiMode ? STATS[range] : live.data ? fromApi(live.data, STATS[range].usage) : { ...LOADING, usage: STATS[range].usage };
   // Đề xuất tối ưu: sinh từ thống kê sự cố thật (thiết bị hỏng lặp lại, danh mục hay trễ SLA, khu vực nhiều sự cố)
   const insights = useQuery({
     queryKey: ["ai-insights"],
@@ -78,11 +82,12 @@ export function DashboardView() {
     enabled: apiMode,
     refetchInterval: 60_000,
   });
-  const suggestions = apiMode ? (insights.data?.suggestions.map((s) => s.text) ?? []) : MOCK_SUGGESTIONS;
+  const allSuggestions = apiMode ? (insights.data?.suggestions.map((s) => s.text) ?? []) : MOCK_SUGGESTIONS;
+  const suggestions = allSuggestions.filter((t) => !dismissed.includes(t));
   const maxArea = Math.max(1, ...st.areas);
-  // Sự cố còn mở chưa xong, xếp theo hạn SLA gần nhất
+  // Sự cố còn mở chưa xong, xếp theo hạn SLA gần nhất – quá hạn (SLA âm) lên đầu
   const queue = incidents
-    .filter((i) => !["RESOLVED", "AWAITING_CONFIRMATION", "OVERDUE"].includes(i.status))
+    .filter((i) => !["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status))
     .sort((a, b) => a.slaRemainingMin - b.slaRemainingMin)
     .slice(0, 4);
 
@@ -199,7 +204,15 @@ export function DashboardView() {
             <Sparkles className="h-[18px] w-[18px]" aria-hidden />
             Đề xuất tối ưu từ AI
           </h2>
-          {apiMode && !suggestions.length && (
+          {allSuggestions.length > 0 && !suggestions.length && (
+            <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
+              Đã ẩn {dismissed.length} đề xuất.{" "}
+              <button type="button" onClick={() => setDismissed([])} className="min-h-11 font-semibold underline">
+                Hiện lại
+              </button>
+            </p>
+          )}
+          {apiMode && !allSuggestions.length && (
             <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
               {insights.isPending ? "Đang phân tích số liệu…" : "Chưa đủ dữ liệu để đề xuất. Đề xuất xuất hiện khi có thiết bị hỏng lặp lại hoặc danh mục hay trễ SLA."}
             </p>
@@ -213,7 +226,12 @@ export function DashboardView() {
             <Link href="/admin/maintenance" className="flex h-10 flex-1 items-center justify-center rounded-[10px] bg-white text-[13px] font-semibold text-ink">
               Tạo lịch bảo trì
             </Link>
-            <button type="button" className="h-10 flex-1 rounded-[10px] border border-white/30 text-[13px] font-semibold">
+            <button
+              type="button"
+              disabled={!suggestions.length}
+              onClick={() => setDismissed((d) => [...d, ...suggestions])}
+              className="h-10 flex-1 rounded-[10px] border border-white/30 text-[13px] font-semibold disabled:opacity-50"
+            >
               Bỏ qua
             </button>
           </div>

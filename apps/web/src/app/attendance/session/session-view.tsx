@@ -7,11 +7,13 @@ import { QrCode } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/primitives";
 import { ATTENDANCE_RECENT } from "@/lib/future-data";
+import { useQrBase } from "@/lib/qr";
 
 const TTL = 30;
 
 export function SessionView() {
   const [tick, setTick] = useState(0);
+  const qrBase = useQrBase();
   const [gps, setGps] = useState(true);
   const [ended, setEnded] = useState(false);
 
@@ -32,7 +34,7 @@ export function SessionView() {
       <PageHeader title="Phiên điểm danh" subtitle="Workshop thiết kế kiến trúc · P.308" back="/attendance" />
       <div className="flex flex-1 flex-col gap-3 p-4">
         <section className="flex flex-col items-center gap-3 rounded-[20px] border border-line bg-white p-[18px]">
-          <QrCode value={`https://dau.edu.vn/a/WS-0512?r=${round}`} size={210} className={ended ? "opacity-20" : undefined} />
+          <QrCode value={`${qrBase}/a/WS-0512?r=${round}`} size={210} className={ended ? "opacity-20" : undefined} />
           <div className="flex items-center gap-2.5">
             <span
               className="flex h-[30px] w-[30px] items-center justify-center rounded-full"

@@ -30,6 +30,7 @@ Chạy từ gốc repo. Yêu cầu Node 20+, pnpm 10.
 | API: chạy dev | `pnpm dev:api` (http://localhost:4000, cần `apps/api/.env`) |
 | API: migration / seed | `pnpm db:migrate` · `pnpm db:seed` · sinh migration mới: `pnpm --filter api db:generate` |
 | API: kiểm tra | `pnpm --filter api typecheck` · `pnpm test:api` (cần DB `dau_campus_test`) |
+| RQ3: chạy / test | `pnpm bench:rq3` (ghi `bench/rq3/results/`) · `pnpm test:rq3` |
 
 **Kiểm tra trước khi báo xong:** web: typegen → tsc → eslint → build; API: typecheck → test → build. Không lỗi mới được báo xong. Không báo “đã xong” khi chưa chạy.
 

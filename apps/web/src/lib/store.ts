@@ -2,12 +2,14 @@
 
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { classifyByRules } from "./ai";
-import { API_URL, ApiError, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
+import { API_URL, ApiError, apiMode, clockOf, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
 import { connectRealtime, disconnectRealtime } from "./realtime";
 import * as remote from "./remote";
 import { enqueue, markSent, postReport, requestBackgroundSync, saveSwConfig, type SendResult } from "./offline-queue";
-import { categoryByCode, EMERGENCY, INCIDENTS, NOTIFICATIONS, SEED_QUEUE, SLA_HOURS } from "./mock-data";
-import { PRIORITY } from "./labels";
+import { categoryByCode, EMERGENCY, equipmentByCode, INCIDENTS, NOTIFICATIONS, roomBySlug, SEED_QUEUE, SLA_HOURS, userById } from "./mock-data";
+import { parseQr } from "./qr";
+import { OUTCOME_TO, workError, workingStatus, type WorkSubmission } from "./work";
+import { ESCALATION_TARGET, escalationLevelOf, PRIORITY } from "./labels";
 import type {
   AppNotification,
   CategoryCode,
@@ -83,7 +85,8 @@ export interface AppState {
   startSession: (s: Session) => void;
   signOut: () => void;
   /** POST /incidents (Idempotency-Key) → incident.created */
-  submitReport: (r: NewReport) => Promise<{ queued: boolean; id?: string }>;
+  /** merged: báo cáo được gộp vào sự cố trùng đang mở (FR-REP-07), id là sự cố đó */
+  submitReport: (r: NewReport) => Promise<{ queued: boolean; id?: string; merged?: boolean }>;
   /** Mạng đổi trạng thái (sự kiện online/offline hoặc nút mô phỏng) – có mạng thì gửi lại hàng đợi */
   setOnline: (v: boolean) => void;
   /** POST /incidents cho từng báo cáo chờ, header Idempotency-Key → incident.created (bản trùng bị server bỏ qua) */
@@ -97,9 +100,18 @@ export interface AppState {
   sendMessage: (id: string, text: string) => void;
   /** PATCH /incidents/:id/status → incident.status_changed */
   transition: (id: string, to: IncidentStatus, note?: string) => void;
+  /**
+   * PATCH /incidents/:id/status { to: IN_PROGRESS, presence.qr } → incident.status_changed (FR-LIFE-07).
+   * QR sai phòng / không hợp lệ → ApiError 422 (WRONG_ROOM, QR_INVALID), không đổi gì.
+   */
+  checkIn: (id: string, qr: string) => Promise<void>;
+  /** PATCH /incidents/:id/status { to, note, report } → incident.status_changed + work_reports (FR-LIFE-08) */
+  submitWork: (id: string, w: WorkSubmission) => Promise<void>;
+  /** Chỉ chế độ demo – đổi phòng thuộc đặt phòng, ngoài phạm vi (D07, D23); không gọi API */
   confirmRoomChange: (id: string, room: string) => void;
   /** POST /incidents/:id/assignments → incident.assigned */
   assign: (id: string, staffId: string, staffName: string, score: string) => void;
+  /** POST /incidents/:id/rating → incident.rated */
   rate: (id: string, stars: number) => void;
   /** POST /incidents/:id/classification/confirm → incident.classification_confirmed */
   confirmClassification: (id: string) => Promise<void>;
@@ -108,12 +120,17 @@ export interface AppState {
    * Hạn SLA mới đã qua mà chưa đồng ý → ApiError code SLA_DEADLINE_PAST (không lưu gì).
    */
   reclassify: (id: string, category: CategoryCode, priority: Priority, acknowledgePastDeadline?: boolean) => Promise<{ reassignSuggested: boolean }>;
+  /**
+   * POST /incidents/:id/escalate → incident.escalated (FR-SLA-08).
+   * Bậc vừa đổi bởi người khác → ApiError code ESCALATION_CHANGED; đã bậc 2 → MAX_ESCALATION.
+   */
+  escalate: (id: string, reason: string) => Promise<void>;
+  /** Chế độ API: POST /alerts/:id/ack { SEEN } cho từng thông báo chưa xem → alert.ack */
   markAllRead: () => void;
   /** POST /alerts/:id/ack { SAFE | HELP } → alert.ack */
   ackEmergency: (v: "safe" | "help") => void;
   /** Mở màn cảnh báo khẩn → POST /alerts/:id/ack { SEEN } */
   seenEmergency: () => void;
-  triggerEmergency: () => void;
   /** Đếm ngược SLA theo đồng hồ thật (chế độ API) */
   tickSla: () => void;
 }
@@ -155,7 +172,7 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     connectRealtime(session.token, session.user.id, {
       onEvents: (events, silent) => void remote.applyEvents(useApp, events, silent),
       onStatus: (st) => set({ realtime: st }),
-      onAuthError: () => get().signOut(),
+      onAuthError: () => expireSession(),
     });
   },
 
@@ -178,16 +195,19 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
         equipmentCode: r.equipmentCode,
         photos: r.photos,
         sizeMb: +(r.photos * 1.6).toFixed(1),
-        createdAt: DEMO_TIME,
+        createdAt: apiMode ? clockOf(Date.now()) : DEMO_TIME,
       };
       set((s) => ({ queue: [...s.queue, rec] }));
       void enqueue(rec).then(requestBackgroundSync);
       return { queued: true };
     };
     if (!get().online) return queueIt();
-    if (!apiMode) return { queued: false, id: createIncident(set, get, r) };
+    if (!apiMode) {
+      const dup = mergeDemo(set, get, r);
+      return dup ? { queued: false, id: dup, merged: true } : { queued: false, id: createIncident(set, get, r) };
+    }
     try {
-      return { queued: false, id: await remote.submit(useApp, r, crypto.randomUUID()) };
+      return { queued: false, ...(await remote.submit(useApp, r, crypto.randomUUID())) };
     } catch (e) {
       // Mất mạng giữa chừng (fetch ném TypeError) → vào hàng đợi, gửi lại sau với khoá mới của hàng đợi
       if (e instanceof TypeError) return queueIt();
@@ -281,6 +301,62 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
       };
     }),
 
+  // Chế độ demo áp cùng luật với API (domain/presence.ts)
+  checkIn: async (id, qr) => {
+    if (apiMode) return remote.checkIn(useApp, id, qr);
+    const cur = get().incidents.find((i) => i.id === id);
+    if (!cur) throw new ApiError(404, `Không có sự cố ${id}`);
+    const from = workingStatus(cur);
+    if (!(from === "ACCEPTED" || from === "ON_HOLD")) throw new ApiError(409, `Không thể bắt đầu xử lý khi sự cố ở trạng thái ${cur.status}`);
+    const target = parseQr(qr);
+    const room = target?.kind === "room" ? roomBySlug(target.slug)?.code : target ? equipmentByCode(target.code)?.roomCode : undefined;
+    if (!target || !room) throw new ApiError(422, "Mã QR không phải của hệ thống – quét QR dán ở cửa phòng hoặc trên thiết bị", "QR_INVALID");
+    if (room !== cur.roomCode) throw new ApiError(422, `Mã QR thuộc ${room}, sự cố ở ${cur.roomCode} – tới đúng phòng rồi quét lại`, "WRONG_ROOM");
+    const presence = target.kind === "room" ? { via: "room" as const, code: target.slug } : { via: "equipment" as const, code: target.code };
+    const text = `Kỹ thuật viên đã quét QR ${presence.via === "room" ? "phòng" : `thiết bị ${presence.code}`} – có mặt tại ${cur.roomCode}, bắt đầu xử lý`;
+    set((s) => ({
+      incidents: s.incidents.map((i) =>
+        i.id === id
+          ? {
+              ...i,
+              status: "IN_PROGRESS",
+              history: [...i.history, { status: "IN_PROGRESS", at: DEMO_TIME, by: userById(s.userId)?.name ?? "Kỹ thuật viên", presence }],
+              messages: [...i.messages, { id: nextMsgId(), kind: "system", text, at: DEMO_TIME }],
+            }
+          : i,
+      ),
+    }));
+  },
+
+  submitWork: async (id, w) => {
+    if (apiMode) return remote.submitWork(useApp, id, w);
+    const err = workError(w.outcome, w.note, w.photos);
+    if (err) throw new ApiError(422, err, "REPORT_INCOMPLETE");
+    const to = OUTCOME_TO[w.outcome];
+    const text: Record<typeof w.outcome, string> = {
+      FIXED: "Kỹ thuật viên báo đã xử lý xong – chờ người báo xác nhận",
+      ON_HOLD: "Tạm hoãn chờ linh kiện – SLA tạm dừng",
+      RETURNED: "Kỹ thuật viên trả việc – chờ điều phối phân công lại",
+    };
+    set((s) => {
+      const by = userById(s.userId)?.name ?? "Kỹ thuật viên";
+      return {
+        incidents: s.incidents.map((i) =>
+          i.id === id
+            ? {
+                ...i,
+                status: to,
+                assigneeId: w.outcome === "RETURNED" ? undefined : i.assigneeId,
+                history: [...i.history, { status: to, at: DEMO_TIME, by, note: w.note }],
+                messages: [...i.messages, { id: nextMsgId(), kind: "system", text: `${text[w.outcome]}: ${w.note}`, at: DEMO_TIME }],
+                reports: [...(i.reports ?? []), { id: `w${nextMsgId()}`, ...w, by, at: DEMO_TIME }],
+              }
+            : i,
+        ),
+      };
+    });
+  },
+
   confirmRoomChange: (id, room) =>
     set((s) => ({
       roomChange: { ...s.roomChange, [id]: room },
@@ -312,6 +388,28 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     if (apiMode) return remote.confirmClassification(useApp, id);
     set((s) => ({
       incidents: s.incidents.map((i) => (i.id === id && !i.classificationReviewed ? { ...i, classificationReviewed: { by: "Phòng Quản trị", at: DEMO_TIME } } : i)),
+    }));
+  },
+
+  // Chế độ demo áp cùng luật với API (incidents.service.ts#escalate)
+  escalate: async (id, reason) => {
+    const cur = get().incidents.find((i) => i.id === id);
+    if (!cur) return;
+    const level = escalationLevelOf(cur);
+    if (apiMode) return remote.escalate(useApp, id, reason, level);
+    if (cur.status === "RESOLVED") throw new ApiError(409, "Sự cố đã hoàn thành – không chuyển cấp");
+    if (level >= 2) throw new ApiError(409, "Sự cố đã ở bậc chuyển cấp cao nhất", "MAX_ESCALATION");
+    const next = (level + 1) as 1 | 2;
+    set((s) => ({
+      incidents: s.incidents.map((i) =>
+        i.id === id
+          ? {
+              ...i,
+              escalationLevel: next,
+              messages: [...i.messages, { id: nextMsgId(), kind: "system", text: `Phòng Quản trị chuyển cấp bậc ${next} (${ESCALATION_TARGET[next]}): ${reason}`, at: DEMO_TIME }],
+            }
+          : i,
+      ),
     }));
   },
 
@@ -377,15 +475,15 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     const { emergency, alerts } = get();
     if (apiMode && alerts.some((a) => a.id === emergency.id && a.myAck === null)) void remote.ackAlert(useApp, emergency.id, "SEEN").catch(() => {});
   },
-  triggerEmergency: () => set({ emergencyActive: true, emergencyAck: "none" }),
   tickSla: () => remote.tickSla(useApp),
 }));
 
-// Token hết hạn hoặc bị thu hồi → xoá phiên, về màn đăng nhập
-setUnauthorizedHandler(() => {
+/** Token hết hạn, bị thu hồi hoặc tài khoản bị khoá (REST 401 hay server ngắt socket) → xoá phiên, về màn đăng nhập */
+function expireSession() {
   useApp.getState().signOut();
   if (typeof window !== "undefined" && window.location.pathname !== "/") window.location.replace("/");
-});
+}
+setUnauthorizedHandler(expireSession);
 
 /** Chế độ API: thông báo sinh từ sự kiện realtime được giữ qua lần tải lại trang (mỗi tài khoản một danh sách) */
 const notifKey = (userId: string) => `dau.notifications.${userId}`;
@@ -409,6 +507,45 @@ if (apiMode && typeof window !== "undefined") {
 }
 
 export const restoreSession = () => (apiMode ? loadSession() : null);
+
+/** Trạng thái sự cố còn nhận gộp báo cáo trùng (khớp apps/api/src/domain/dedupe.ts#MERGEABLE) */
+const MERGEABLE_DEMO: IncidentStatus[] = ["NEW", "ASSIGNED", "ACCEPTED", "IN_PROGRESS", "ON_HOLD", "OVERDUE"];
+
+/**
+ * Chế độ demo: cùng luật gộp với API (domain/dedupe.ts) – cùng phòng, cùng thiết bị (hoặc cùng danh mục),
+ * sự cố còn mở. Dữ liệu giả lập không có giờ tạo thật nên bỏ qua cửa sổ 2 giờ. Trả id sự cố được gộp vào.
+ */
+function mergeDemo(set: (fn: (s: AppState) => Partial<AppState>) => void, get: () => AppState, r: NewReport): string | null {
+  const category = classifyByRules(`${r.title} ${r.description}`, r.categoryHint).category;
+  const hit = get()
+    .incidents.filter(
+      (i) =>
+        i.roomCode === r.roomCode &&
+        MERGEABLE_DEMO.includes(i.status) &&
+        (r.equipmentCode && i.equipmentCode ? r.equipmentCode === i.equipmentCode : i.category === category),
+    )
+    .at(-1); // danh sách mới trước cũ sau → phần tử cuối là bản tạo sớm nhất
+  if (!hit) return null;
+  const me = get().userId;
+  const name = userById(me)?.name ?? "Bạn";
+  set((s) => ({
+    incidents: s.incidents.map((i) =>
+      i.id === hit.id
+        ? {
+            ...i,
+            duplicates: i.duplicates + 1,
+            photos: i.photos + r.photos,
+            followerIds: i.reporterId === me || i.followerIds?.includes(me) ? i.followerIds : [...(i.followerIds ?? []), me],
+            messages: [
+              ...i.messages,
+              { id: nextMsgId(), kind: "system", text: `Gộp báo cáo trùng của ${name}: “${r.title}” – sự cố này đã có ${i.duplicates + 2} báo cáo`, at: DEMO_TIME },
+            ],
+          }
+        : i,
+    ),
+  }));
+  return hit.id;
+}
 
 function createIncident(
   set: (fn: (s: AppState) => Partial<AppState>) => void,

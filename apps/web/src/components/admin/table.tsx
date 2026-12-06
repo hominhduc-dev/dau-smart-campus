@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 /** Bảng dữ liệu Admin: tiêu đề nhỏ màu muted, dòng phân cách nhạt, cuộn ngang trên màn hẹp */
 export function Table({ head, children, className }: { head: React.ReactNode[]; children: React.ReactNode; className?: string }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className={cn("w-full border-separate border-spacing-0 text-[13px]", className)}>
         <thead>
           <tr className="text-left text-xs text-muted">

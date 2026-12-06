@@ -35,6 +35,11 @@ const http = () => request(app.getHttpServer());
 const as = (who: Who) => ({ authorization: `Bearer ${tokens[who]}` });
 const count = async (q: string, params: unknown[] = []) => Number((await pool.query(q, params)).rows[0].n);
 
+/** Nội dung QR dán ở cửa P.302 (D20) – KTV quét trước khi bắt đầu xử lý (FR-LIFE-07) */
+const QR_P302 = { qr: "https://dau.edu.vn/r/p302" };
+/** Báo cáo hợp lệ khi KTV báo đã khắc phục (FR-LIFE-08) */
+const FIXED = { note: "Đã thay linh kiện, hoạt động bình thường", report: { photos: 1 } };
+
 const report = (over: Record<string, unknown> = {}) => ({
   title: "Đèn trần nhấp nháy",
   description: "Đèn LED dãy cuối nhấp nháy liên tục",
@@ -42,6 +47,12 @@ const report = (over: Record<string, unknown> = {}) => ({
   photos: 1,
   ...over,
 });
+
+// Các test tạo nhiều sự cố giống nhau ở P.302 – tắt gộp báo cáo trùng, describe FR-REP-07 bật lại
+process.env.DEDUPE_WINDOW_MIN = "0";
+// Test tạo nhiều sự cố và đăng nhập sai nhiều lần – nới giới hạn tần suất, describe NFR-11 siết lại
+process.env.RATE_INCIDENT_MAX = "100000";
+process.env.RATE_LOGIN_MAX = "100000";
 
 beforeAll(async () => {
   await runMigrations();
@@ -86,6 +97,16 @@ describe("Xác thực & phân quyền", () => {
     expect(res.body.equipment.length).toBeGreaterThan(0);
   });
 
+  it("trạng thái phòng cho sơ đồ: số sự cố mở + mức cao nhất, không lộ người báo (FR-ROOM-03)", async () => {
+    const res = await http().get("/rooms/status").expect(200);
+    const p302 = res.body.find((r: { roomCode: string }) => r.roomCode === "P.302");
+    expect(p302).toMatchObject({ open: expect.any(Number), priority: expect.stringMatching(/^(EMERGENCY|HIGH|MEDIUM|LOW)$/) });
+    const { rows } = await pool.query("SELECT count(*)::int n FROM incidents WHERE room_code = 'P.302' AND status <> 'RESOLVED'");
+    expect(p302.open).toBe(rows[0].n);
+    expect(JSON.stringify(res.body)).not.toMatch(/reporter|title|u-sv/);
+    expect(res.body.every((r: { open: number }) => r.open > 0)).toBe(true);
+  });
+
   it("dữ liệu demo khớp kịch bản của web: đủ sự cố, đúng phạm vi theo vai trò", async () => {
     const all = await http().get("/incidents").set(as("manager")).expect(200);
     expect(all.body.map((i: { id: string }) => i.id)).toEqual(expect.arrayContaining(["SC-0133", "SC-0128", "SC-0126", "SC-0110"]));
@@ -93,6 +114,10 @@ describe("Xác thực & phân quyền", () => {
     expect(mine.body.every((i: { assigneeId: string; reporterId: string }) => i.assigneeId === "u-ktv1" || i.reporterId === "u-ktv1")).toBe(true);
     const d = await http().get("/incidents/SC-0128").set(as("student")).expect(200);
     expect(d.body).toMatchObject({ duplicates: 2, aiHint: expect.stringContaining("ELPLP97") });
+    // Tên người báo / KTV đi kèm (web không phải tra dữ liệu giả lập – tài khoản tạo mới vẫn có tên)
+    const assigned = mine.body.find((i: { assigneeId: string }) => i.assigneeId === "u-ktv1");
+    expect(assigned).toMatchObject({ assigneeName: "Trần Văn B", reporterName: expect.any(String) });
+    expect(d.body.reporterName).toEqual(expect.any(String));
   });
 });
 
@@ -163,8 +188,8 @@ describe("Vòng đời sự cố", () => {
 
   it("đi hết vòng đời, ghi lịch sử và tin nhắn hệ thống", async () => {
     await http().patch("/incidents/SC-0128/status").set(as("techAv")).send({ to: "ACCEPTED" }).expect(200);
-    await http().patch("/incidents/SC-0128/status").set(as("techAv")).send({ to: "IN_PROGRESS", note: "Đã quét QR tại phòng" }).expect(200);
-    await http().patch("/incidents/SC-0128/status").set(as("techAv")).send({ to: "AWAITING_CONFIRMATION" }).expect(200);
+    await http().patch("/incidents/SC-0128/status").set(as("techAv")).send({ to: "IN_PROGRESS", note: "Đã quét QR tại phòng", presence: QR_P302 }).expect(200);
+    await http().patch("/incidents/SC-0128/status").set(as("techAv")).send({ to: "AWAITING_CONFIRMATION", ...FIXED }).expect(200);
     const done = await http().patch("/incidents/SC-0128/status").set(as("student")).send({ to: "RESOLVED" }).expect(200);
     expect(done.body.status).toBe("RESOLVED");
     expect(done.body.resolvedAt).toBeTruthy();
@@ -288,6 +313,39 @@ describe("SLA engine (T12)", () => {
     await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
   });
 
+  it("quản lý chuyển cấp thủ công 0 → 1 → 2; bấm lặp không nhảy bậc; quá hạn không hạ bậc (FR-SLA-08)", async () => {
+    const sla = app.get(SlaService);
+    const id = await create("Chuyển cấp thủ công");
+    const esc = (who: Who, body: Record<string, unknown>) => http().post(`/incidents/${id}/escalate`).set(as(who)).send(body);
+
+    await esc("lecturer", { reason: "Ảnh hưởng cả lớp", expectedLevel: 0 }).expect(403);
+    await esc("manager", { reason: "gấp", expectedLevel: 0 }).expect(400);
+    const r1 = await esc("manager", { reason: "Ảnh hưởng buổi bảo vệ đồ án", expectedLevel: 0 }).expect(200);
+    expect(r1.body.escalationLevel).toBe(1);
+    await esc("manager", { reason: "Ảnh hưởng buổi bảo vệ đồ án", expectedLevel: 0 }).expect(200); // gửi lại → không đổi
+    expect((await row(id)).escalation_level).toBe(1);
+
+    await esc("manager", { reason: "Trưởng tổ chưa xử lý được", expectedLevel: 1 }).expect(200);
+    expect((await row(id)).escalation_level).toBe(2);
+    expect((await esc("manager", { reason: "Thêm lần nữa", expectedLevel: 2 }).expect(409)).body.code).toBe("MAX_ESCALATION");
+    await sql("UPDATE incidents SET escalation_level = 0 WHERE id = $1", [id]);
+    expect((await esc("manager", { reason: "Bậc đã bị đặt lại", expectedLevel: 1 }).expect(409)).body.code).toBe("ESCALATION_CHANGED");
+    await sql("UPDATE incidents SET escalation_level = 2 WHERE id = $1", [id]);
+
+    await shift(id, 245, -5);
+    expect(await sla.run(id)).toBe("breach");
+    expect(await row(id)).toMatchObject({ status: "OVERDUE", escalation_level: 2 });
+    await shift(id, 400, -125);
+    expect(await sla.run(id)).toBeNull(); // đã ở bậc 2, không chuyển thêm
+
+    const ev = await sql("SELECT payload FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.escalated' ORDER BY id", [id]);
+    expect(ev.rows.map((x) => x.payload.escalationLevel)).toEqual([1, 2]);
+    expect(ev.rows[0].payload).toMatchObject({ manual: true, reason: "Ảnh hưởng buổi bảo vệ đồ án", by: "Phòng Quản trị" });
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE object_id = $1 AND action = 'incident.escalate'", [id])).toBe(2);
+    const d = await http().get(`/incidents/${id}`).set(as("lecturer")).expect(200);
+    expect(d.body.messages.some((m: { text: string }) => m.text.includes("chuyển cấp bậc 1 (trưởng tổ): Ảnh hưởng buổi bảo vệ đồ án"))).toBe(true);
+  });
+
   it("vòng quét đối soát bắt được mọi sự cố đã đến hạn, chạy lại không làm gì thêm", async () => {
     const sla = app.get(SlaService);
     const a = await create("Quét A");
@@ -304,14 +362,16 @@ describe("SLA engine (T12)", () => {
     const sla = app.get(SlaService);
     const id = await create("Chờ linh kiện");
     await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
-    for (const to of ["ACCEPTED", "IN_PROGRESS", "ON_HOLD"]) await http().patch(`/incidents/${id}/status`).set(as("techWater")).send({ to }).expect(200);
+    await http().patch(`/incidents/${id}/status`).set(as("techWater")).send({ to: "ACCEPTED" }).expect(200);
+    await http().patch(`/incidents/${id}/status`).set(as("techWater")).send({ to: "IN_PROGRESS", presence: QR_P302 }).expect(200);
+    await http().patch(`/incidents/${id}/status`).set(as("techWater")).send({ to: "ON_HOLD", note: "Chờ linh kiện thay thế" }).expect(200);
 
     await shift(id, 300, -10); // đã quá hạn trên giấy nhưng đang tạm hoãn
     expect(await sla.run(id)).toBeNull();
 
     await sql("UPDATE incidents SET sla_paused_at = now() - interval '30 minutes' WHERE id = $1", [id]);
     const before = new Date((await row(id)).sla_deadline).getTime();
-    await http().patch(`/incidents/${id}/status`).set(as("techWater")).send({ to: "IN_PROGRESS" }).expect(200);
+    await http().patch(`/incidents/${id}/status`).set(as("techWater")).send({ to: "IN_PROGRESS", presence: QR_P302 }).expect(200);
     const after = new Date((await row(id)).sla_deadline).getTime();
     expect(Math.round((after - before) / 60_000)).toBe(30); // hạn mới = cũ + 30 phút → còn 20 phút
     expect(await sla.run(id)).toBe("warn"); // chưa quá hạn, chỉ tới mốc nhắc
@@ -380,6 +440,61 @@ describe("Thông báo & cảnh báo khẩn", () => {
   });
 });
 
+describe("Thông báo theo đối tượng (FR-ALERT-06)", () => {
+  const post = (body: Record<string, unknown>) => http().post("/alerts").set(as("manager")).set("Idempotency-Key", randomUUID()).send({ level: "INFO", title: "Thông báo thử", body: "Nội dung thông báo thử", ...body });
+  const sees = async (who: Who, id: string) => (await http().get("/alerts").set(as(who)).expect(200)).body.some((a: { id: string }) => a.id === id);
+
+  it("theo lớp / khoa / cá nhân: chỉ đúng người nhận, số người nhận đúng, người khác không thấy và không phản hồi được", async () => {
+    await post({ kind: "CLASS", area: "Lớp 23KT2" }).expect(400); // thiếu tiêu chí
+    const cls = await post({ kind: "CLASS", area: "Lớp 23KT2", target: { unit: "23KT2" } }).expect(201);
+    expect(cls.body.alert.recipients).toBe(2); // SV lớp 23KT2 + quản lý
+    expect(await sees("student", cls.body.id)).toBe(true);
+    expect(await sees("lecturer", cls.body.id)).toBe(false);
+    await http().post(`/alerts/${cls.body.id}/ack`).set(as("lecturer")).send({ status: "SEEN" }).expect(404);
+
+    const fac = await post({ kind: "FACULTY", area: "Khoa Kiến trúc", target: { unit: "Khoa Kiến trúc" } }).expect(201);
+    expect(fac.body.alert.recipients).toBe(3); // SV + GV khoa Kiến trúc + quản lý
+    expect(await sees("lecturer", fac.body.id)).toBe(true);
+    expect(await sees("techAv", fac.body.id)).toBe(false);
+
+    const one = await post({ kind: "PERSONAL", area: "Cá nhân", target: { userId: "u-ktv2" } }).expect(201);
+    expect(await sees("techWater", one.body.id)).toBe(true);
+    expect(await sees("techAv", one.body.id)).toBe(false);
+    await post({ kind: "PERSONAL", area: "Cá nhân", target: { userId: "u-khong-co" } }).expect(422);
+  });
+
+  it("theo khu vực: người có hoạt động gần đây ở khu vực + KTV trong ca phụ trách tầng; xem trước đúng số người nhận; realtime chỉ tới người nhận", async () => {
+    // GV báo sự cố ở Xưởng điêu khắc 1 → có mặt trong khu xưởng
+    await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ roomCode: "Xưởng điêu khắc 1", title: "Máy cắt xốp kẹt", description: "Máy cắt xốp bị kẹt dây" })).expect(201);
+    const pv = await http().get("/alerts/audience").query({ kind: "AREA", zone: "WORKSHOP" }).set(as("manager")).expect(200);
+    await http().get("/alerts/audience").query({ kind: "AREA", zone: "WORKSHOP" }).set(as("student")).expect(403);
+
+    await relay.tick(1000);
+    const sStudent = io(url, { auth: { token: tokens.student }, transports: ["websocket"], forceNew: true });
+    const sLecturer = io(url, { auth: { token: tokens.lecturer }, transports: ["websocket"], forceNew: true });
+    await Promise.all([new Promise((r) => sStudent.once("ready", r)), new Promise((r) => sLecturer.once("ready", r))]);
+    const got: Record<string, string[]> = { student: [], lecturer: [] };
+    sStudent.on("event", (e: OutgoingEvent) => got.student.push(e.type));
+    sLecturer.on("event", (e: OutgoingEvent) => got.lecturer.push(e.type));
+
+    const a = await post({ kind: "AREA", area: "Xưởng điêu khắc 1 & 2 · Tầng 1", target: { zone: "WORKSHOP" } }).expect(201);
+    expect(a.body.alert.recipients).toBe(pv.body.recipients);
+    expect(a.body.alert.audienceIds).toContain("u-gv1");
+    expect(a.body.alert.audienceIds).not.toContain("u-sv1");
+    await relay.tick();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(got.lecturer).toContain("alert.sent");
+    expect(got.student).not.toContain("alert.sent");
+    sStudent.close();
+    sLecturer.close();
+
+    // Toàn bộ toà nhà → mọi người (broadcast)
+    const all = await post({ kind: "AREA", area: "Toà nhà chính", target: { zone: "MAIN" } }).expect(201);
+    expect(all.body.alert.audienceIds).toBeNull();
+    expect(await sees("student", all.body.id)).toBe(true);
+  });
+});
+
 describe("Quản trị: dashboard, nhật ký, SLA, tài khoản", () => {
   it("chỉ quản lý được xem", async () => {
     for (const path of ["/stats", "/audit-logs", "/sla-policies", "/categories", "/users"]) await http().get(path).set(as("student")).expect(403);
@@ -413,6 +528,51 @@ describe("Quản trị: dashboard, nhật ký, SLA, tài khoản", () => {
     if (i.priority === "MEDIUM") expect(Math.round((Date.parse(i.slaDeadline) - Date.parse(i.createdAt)) / 60_000)).toBe(120);
     expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'sla.update'")).toBe(1);
     await http().put("/sla-policies").set(as("manager")).send(cur).expect(200);
+  });
+
+  it("sửa từ khoá danh mục: chuẩn hoá, ghi nhật ký, luật dự phòng dùng ngay (FR-ADM-05)", async () => {
+    await http().patch("/categories/FACILITY").set(as("student")).send({ keywords: ["rèm"] }).expect(403);
+    await http().patch("/categories/NOPE").set(as("manager")).send({ keywords: ["rèm"] }).expect(400);
+    await http().patch("/categories/FACILITY").set(as("manager")).send({}).expect(400);
+    await http().patch("/categories/FACILITY").set(as("manager")).send({ keywords: [] }).expect(400);
+    const before = (await http().get("/categories").set(as("manager")).expect(200)).body.find((c: { code: string }) => c.code === "FACILITY");
+    const r = await http()
+      .patch("/categories/FACILITY")
+      .set(as("manager"))
+      .send({ keywords: [...before.keywords, "  Rèm   Cửa ", "rèm cửa"], defaultPriority: "MEDIUM" })
+      .expect(200);
+    expect(r.body).toMatchObject({ code: "FACILITY", defaultPriority: "MEDIUM", count30d: expect.any(Number) });
+    expect(r.body.keywords.filter((k: string) => k === "rèm cửa")).toHaveLength(1);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'category.update' AND object_id = 'FACILITY'")).toBe(1);
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE type = 'category.updated'")).toBe(1);
+    // gửi lại y nguyên → không ghi thêm
+    await http().patch("/categories/FACILITY").set(as("manager")).send({ keywords: r.body.keywords, defaultPriority: "MEDIUM" }).expect(200);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'category.update'")).toBe(1);
+    const created = await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ title: "Rèm cửa rách", description: "Rèm cửa phòng bị rách một mảng lớn" })).expect(201);
+    expect(created.body.incident).toMatchObject({ category: "FACILITY", priority: "MEDIUM", aiSource: "RULE_FALLBACK" });
+    await http().patch("/categories/FACILITY").set(as("manager")).send({ keywords: before.keywords, defaultPriority: before.defaultPriority }).expect(200);
+  });
+
+  it("chế độ giờ làm việc: hạn sự cố mới kéo dài theo lịch, khẩn cấp vẫn 24/7 (FR-SLA-07)", async () => {
+    const { addWorkingMinutes } = await import("../src/domain/sla.js");
+    const { slaCalendar } = await import("../src/db/settings.js");
+    await http().put("/sla-settings").set(as("student")).send({ businessHours: true }).expect(403);
+    expect((await http().get("/sla-settings").set(as("manager")).expect(200)).body).toMatchObject({ businessHours: false, window: { start: 420, end: 1260 }, closedWeekdays: [0] });
+    const on = await http().put("/sla-settings").set(as("manager")).send({ businessHours: true }).expect(200);
+    expect(on.body.businessHours).toBe(true);
+    await http().put("/sla-settings").set(as("manager")).send({ businessHours: true }).expect(200); // không đổi → không ghi
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'sla.update' AND object_id = 'SLA_MODE'")).toBe(1);
+
+    const low = (await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ roomCode: "P.501", title: "Ghế gãy", description: "Ghế cuối lớp bị gãy chân" })).expect(201)).body.incident;
+    const minutes = Number((await pool.query("SELECT minutes FROM sla_policies WHERE priority = $1", [low.priority])).rows[0].minutes);
+    const expected = addWorkingMinutes(new Date(low.createdAt), minutes, slaCalendar()).getTime();
+    expect(Math.abs(Date.parse(low.slaDeadline) - expected)).toBeLessThan(5_000);
+    expect(Date.parse(low.slaDeadline) - Date.parse(low.createdAt)).toBeGreaterThan(minutes * 60_000);
+
+    const fire = (await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ roomCode: "P.503", title: "Có khói", description: "Có khói và mùi khét từ ổ điện" })).expect(201)).body.incident;
+    expect(fire.priority).toBe("EMERGENCY");
+    expect(Math.round((Date.parse(fire.slaDeadline) - Date.parse(fire.createdAt)) / 60_000)).toBe(30);
+    await http().put("/sla-settings").set(as("manager")).send({ businessHours: false }).expect(200);
   });
 
   it("danh sách tài khoản không lộ mật khẩu", async () => {
@@ -669,5 +829,378 @@ describe("Duyệt phân loại (FR-AI-04)", () => {
     const expected = await ref(id);
     await confirm(id, expected).expect(409);
     await patch(id, { category: "WATER", priority: "LOW", expected }).expect(409);
+  });
+});
+
+describe("Thiết bị & phòng cố định (FR-ROOM-04)", () => {
+  const key = () => randomUUID();
+  const create = (body: Record<string, unknown>, k = key(), who: Who = "manager") => http().post("/equipment").set(as(who)).set("Idempotency-Key", k).send(body);
+  const patch = (code: string, body: Record<string, unknown>, who: Who = "manager") => http().patch(`/equipment/${code}`).set(as(who)).send(body);
+  const outbox = (code: string, type: string) => count("SELECT count(*) AS n FROM outbox_events WHERE aggregate_id = $1 AND type = $2", [code, type]);
+  const audit = (code: string, action: string) => count("SELECT count(*) AS n FROM audit_logs WHERE object_id = $1 AND action = $2", [code, action]);
+
+  it("seed đủ phòng theo sơ đồ (135), không có route thêm/sửa phòng", async () => {
+    const res = await http().get("/rooms").expect(200);
+    expect(res.body).toHaveLength(135);
+    expect(res.body.map((r: { code: string }) => r.code)).toEqual(expect.arrayContaining(["P.302", "WC 3.1", "P.803", "Xưởng điêu khắc 2"]));
+    await http().post("/rooms").set(as("manager")).send({ code: "P.999" }).expect(404);
+    await http().patch("/rooms/P.302").set(as("manager")).send({ capacity: 10 }).expect(404);
+  });
+
+  it("chỉ quản lý xem danh sách và ghi; thiếu khoá / dữ liệu sai → 400; phòng không có → 422", async () => {
+    await http().get("/equipment").set(as("techAv")).expect(403);
+    await create({ roomCode: "P.302", name: "Micro không dây" }, key(), "student").expect(403);
+    await http().post("/equipment").set(as("manager")).send({ roomCode: "P.302", name: "Micro" }).expect(400);
+    await create({ roomCode: "P.302", name: "M" }).expect(400);
+    await create({ roomCode: "P.302", name: "Micro", status: "HONG" }).expect(400);
+    await create({ roomCode: "P.999", name: "Micro không dây" }).expect(422);
+  });
+
+  it("danh sách kèm số liệu tính từ sự cố thật: số lần hỏng 90 ngày, sự cố đang mở, gợi ý thay thế", async () => {
+    const res = await http().get("/equipment?roomCode=P.302").set(as("manager")).expect(200);
+    expect(res.body.every((e: { roomCode: string }) => e.roomCode === "P.302")).toBe(true);
+    const projector = res.body.find((e: { code: string }) => e.code === "TB-P302-01");
+    const real = await count("SELECT count(*) AS n FROM incidents WHERE equipment_code = 'TB-P302-01' AND created_at >= now() - interval '90 days'");
+    const open = await count("SELECT count(*) AS n FROM incidents WHERE equipment_code = 'TB-P302-01' AND status <> 'RESOLVED'");
+    expect(projector).toMatchObject({ failures90d: real, openIncidents: open, replaceSuggested: real >= 3 });
+    expect(projector.failures90d).toBeGreaterThan(0);
+    expect(projector.lastIncidentAt).toEqual(expect.any(String));
+  });
+
+  it("thêm thiết bị: server sinh mã theo phòng, gửi lại cùng khoá không tạo trùng; outbox + audit", async () => {
+    const k = key();
+    const a = await create({ roomCode: "P.302", name: "Micro không dây Shure" }, k).expect(201);
+    expect(a.body.equipment).toMatchObject({ code: "TB-P302-05", roomCode: "P.302", status: "OK" });
+    const again = await create({ roomCode: "P.302", name: "Micro không dây Shure" }, k).expect(200);
+    expect(again.body).toMatchObject({ duplicate: true, equipment: { code: "TB-P302-05" } });
+    expect(await count("SELECT count(*) AS n FROM equipment WHERE room_code = 'P.302'")).toBe(5);
+    expect(await outbox("TB-P302-05", "equipment.created")).toBe(1);
+    expect(await audit("TB-P302-05", "equipment.create")).toBe(1);
+
+    const wc = await create({ roomCode: "WC 3.1", name: "Vòi cảm ứng" }).expect(201);
+    expect(wc.body.equipment.code).toBe("TB-WC-3-1-01");
+    // Trang báo sự cố mở từ QR thiết bị: công khai, có slug phòng
+    const pub = await http().get("/equipment/TB-WC-3-1-01").expect(200);
+    expect(pub.body).toMatchObject({ code: "TB-WC-3-1-01", roomCode: "WC 3.1", roomSlug: "wc-3-1", failures90d: 0 });
+    await http().get("/equipment/TB-KHONG-CO-99").expect(404);
+    await http().get("/equipment/abc").expect(400);
+  });
+
+  it("10 yêu cầu song song cho cùng phòng (khoá khác nhau) → 10 mã liên tiếp, không trùng", async () => {
+    const res = await Promise.all(Array.from({ length: 10 }, (_, i) => create({ roomCode: "P.203", name: `Quạt trần ${i + 1}` })));
+    expect(res.every((r) => r.status === 201)).toBe(true);
+    const codes = res.map((r) => r.body.equipment.code as string).sort();
+    expect(codes).toEqual(Array.from({ length: 10 }, (_, i) => `TB-P203-${String(i + 2).padStart(2, "0")}`));
+  });
+
+  it("đổi trạng thái / tên: outbox + audit ghi thay đổi; không đổi gì → không ghi", async () => {
+    const before = await outbox("TB-P302-03", "equipment.updated");
+    const r = await patch("TB-P302-03", { status: "MAINTENANCE", name: "Loa trợ giảng Aporo", expected: { name: "Loa trợ giảng", status: "OK", roomCode: "P.302" } }).expect(200);
+    expect(r.body).toMatchObject({ changed: true, equipment: { status: "MAINTENANCE", name: "Loa trợ giảng Aporo" } });
+    expect(await outbox("TB-P302-03", "equipment.updated")).toBe(before + 1);
+    const [a] = (await pool.query("SELECT diff, actor_label FROM audit_logs WHERE object_id = 'TB-P302-03' AND action = 'equipment.update' ORDER BY id DESC LIMIT 1")).rows;
+    expect(a).toMatchObject({ actor_label: "Phòng Quản trị", diff: { status: ["OK", "MAINTENANCE"], name: ["Loa trợ giảng", "Loa trợ giảng Aporo"] } });
+
+    const same = await patch("TB-P302-03", { status: "MAINTENANCE", expected: { name: "Loa trợ giảng Aporo", status: "MAINTENANCE", roomCode: "P.302" } }).expect(200);
+    expect(same.body.changed).toBe(false);
+    expect(await outbox("TB-P302-03", "equipment.updated")).toBe(before + 1);
+    await patch("TB-P302-03", { expected: { name: "Loa trợ giảng Aporo", status: "MAINTENANCE", roomCode: "P.302" } }).expect(400);
+  });
+
+  it("người khác vừa đổi trạng thái → 409 EQUIPMENT_CHANGED, không ghi gì", async () => {
+    const r = await patch("TB-P302-04", { status: "BROKEN", expected: { name: "Bộ đèn LED trần (12)", status: "MAINTENANCE", roomCode: "P.302" } }).expect(409);
+    expect(r.body.code).toBe("EQUIPMENT_CHANGED");
+    expect(await audit("TB-P302-04", "equipment.update")).toBe(0);
+    // Người khác vừa đổi tên (trạng thái/phòng giữ nguyên) → vẫn 409, không ghi đè tên mới
+    const renamed = await patch("TB-P302-04", { status: "BROKEN", expected: { name: "Bộ đèn LED trần", status: "OK", roomCode: "P.302" } }).expect(409);
+    expect(renamed.body.code).toBe("EQUIPMENT_CHANGED");
+    expect(await audit("TB-P302-04", "equipment.update")).toBe(0);
+  });
+
+  it("đặt 'Hoạt động' khi còn sự cố mở → 409 OPEN_INCIDENTS, xác nhận thì lưu; chuyển phòng khi còn sự cố → 409 MOVE_BLOCKED", async () => {
+    // Tự tạo một sự cố mở cho máy chiếu – không phụ thuộc test trước đã đóng sự cố seed hay chưa
+    await http().post("/incidents").set(as("student")).set("Idempotency-Key", key()).send(report({ title: "Máy chiếu không lên hình", equipmentCode: "TB-P302-01" })).expect(201);
+    const open = (await pool.query("SELECT id FROM incidents WHERE equipment_code = 'TB-P302-01' AND status <> 'RESOLVED' ORDER BY id")).rows.map((r) => r.id);
+    const r = await patch("TB-P302-01", { status: "OK", expected: { name: "Máy chiếu Epson EB-X51", status: "BROKEN", roomCode: "P.302" } }).expect(409);
+    expect(r.body).toMatchObject({ code: "OPEN_INCIDENTS", incidentIds: open });
+    const move = await patch("TB-P302-01", { roomCode: "P.304", expected: { name: "Máy chiếu Epson EB-X51", status: "BROKEN", roomCode: "P.302" } }).expect(409);
+    expect(move.body.code).toBe("MOVE_BLOCKED");
+    await patch("TB-P302-01", { status: "OK", acknowledgeOpenIncidents: true, expected: { name: "Máy chiếu Epson EB-X51", status: "BROKEN", roomCode: "P.302" } }).expect(200);
+    await patch("TB-P302-01", { status: "BROKEN", expected: { name: "Máy chiếu Epson EB-X51", status: "OK", roomCode: "P.302" } }).expect(200);
+  });
+
+  it("chuyển phòng giữ nguyên mã (QR đã dán vẫn dùng được); phòng mới hiện thiết bị", async () => {
+    await patch("TB-P302-02", { roomCode: "P.999", expected: { name: "Điều hoà Daikin 2 HP", status: "OK", roomCode: "P.302" } }).expect(422);
+    await patch("TB-P302-02", { roomCode: "P.304", expected: { name: "Điều hoà Daikin 2 HP", status: "OK", roomCode: "P.302" } }).expect(200);
+    const room = await http().get("/rooms/p304").expect(200);
+    expect(room.body.equipment.map((e: { code: string }) => e.code)).toContain("TB-P302-02");
+    // Mã mới của P.302 vẫn tăng tiếp, không lấy lại số của thiết bị đã chuyển đi
+    const next = await create({ roomCode: "P.302", name: "Bảng tương tác" }).expect(201);
+    expect(next.body.equipment.code).toBe("TB-P302-06");
+  });
+});
+
+describe("Gộp báo cáo trùng (FR-REP-07)", () => {
+  beforeAll(() => {
+    process.env.DEDUPE_WINDOW_MIN = "120";
+  });
+  afterAll(() => {
+    process.env.DEDUPE_WINDOW_MIN = "0";
+  });
+  const send = (who: Who, body: Record<string, unknown>, key = randomUUID()) => http().post("/incidents").set(as(who)).set("Idempotency-Key", key).send(report(body));
+
+  it("báo lại cùng thiết bị → gộp vào sự cố đang mở, người báo sau theo dõi được, gửi lại cùng khoá không gộp thêm", async () => {
+    // Phòng riêng để không lẫn với test khác
+    const first = await send("lecturer", { roomCode: "P.305", title: "Máy chiếu không lên hình", description: "Máy chiếu báo lỗi đèn", photos: 1 }).expect(201);
+    const id = first.body.id as string;
+    expect(first.body.merged).toBe(false);
+
+    const key = randomUUID();
+    const dup = await send("student", { roomCode: "P.305", title: "Máy chiếu mất hình", description: "Máy chiếu không chiếu được slide", photos: 2 }, key).expect(200);
+    expect(dup.body).toMatchObject({ id, merged: true, duplicate: false });
+    expect(dup.body.incident).toMatchObject({ duplicates: 1, photos: 3 });
+    const again = await send("student", { roomCode: "P.305", title: "Máy chiếu mất hình", description: "Máy chiếu không chiếu được slide", photos: 2 }, key).expect(200);
+    expect(again.body).toMatchObject({ id, duplicate: true, merged: true });
+    expect(again.body.incident.duplicates).toBe(1);
+
+    // Người báo sau thấy sự cố trong danh sách, xem chi tiết, nhắn tin; không xác nhận/đánh giá thay người báo
+    const list = await http().get("/incidents").set(as("student")).expect(200);
+    expect(list.body.some((i: { id: string }) => i.id === id)).toBe(true);
+    const d = await http().get(`/incidents/${id}`).set(as("student")).expect(200);
+    expect(d.body.messages.some((m: { text: string }) => m.text.startsWith("Gộp báo cáo trùng của"))).toBe(true);
+    await http().post(`/incidents/${id}/messages`).set(as("student")).send({ text: "Lớp em cũng bị" }).expect(201);
+    await http().post(`/incidents/${id}/rating`).set(as("student")).send({ stars: 5 }).expect(403);
+
+    expect(await count("SELECT count(*) n FROM incidents WHERE room_code = 'P.305'")).toBe(1);
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.duplicate_merged'", [id])).toBe(1);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE object_id = $1 AND action = 'incident.merge_duplicate'", [id])).toBe(1);
+  });
+
+  it("khác danh mục, khác thiết bị, sự cố đã báo xong hoặc quá 2 giờ → tạo sự cố mới", async () => {
+    const base = await send("lecturer", { roomCode: "P.306", title: "Vòi nước rò rỉ", description: "Vòi nước bồn rửa rò liên tục" }).expect(201);
+    // Khác danh mục (điện) → sự cố mới
+    await send("student", { roomCode: "P.306", title: "Ổ cắm cháy", description: "Ổ cắm có tia lửa điện" }).expect(201);
+    // Quá cửa sổ 2 giờ → sự cố mới
+    await pool.query("UPDATE incidents SET created_at = now() - interval '3 hours' WHERE id = $1", [base.body.id]);
+    const late = await send("student", { roomCode: "P.306", title: "Vòi nước rò", description: "Vòi nước bồn rửa vẫn rò" }).expect(201);
+    expect(late.body.id).not.toBe(base.body.id);
+    // Sự cố đang chờ người báo xác nhận → không gộp
+    await pool.query("UPDATE incidents SET status = 'AWAITING_CONFIRMATION' WHERE id = $1", [late.body.id]);
+    const after = await send("student", { roomCode: "P.306", title: "Vòi nước rò", description: "Vòi nước bồn rửa vẫn rò nước" }).expect(201);
+    expect(after.body.merged).toBe(false);
+  });
+
+  it("người theo dõi nhận sự kiện realtime của sự cố đã gộp", async () => {
+    const first = await send("lecturer", { roomCode: "P.307", title: "Điều hoà không mát", description: "Điều hoà chạy nhưng không mát" }).expect(201);
+    await send("student", { roomCode: "P.307", title: "Điều hoà nóng", description: "Điều hoà không mát, phòng rất nóng" }).expect(200);
+    const sock: Socket = io(url, { auth: { token: tokens.student }, transports: ["websocket"] });
+    await new Promise<void>((r) => sock.once("ready", () => r()));
+    const got = new Promise<{ type: string }>((r) => sock.on("event", (e: { type: string; incidentId: string }) => e.incidentId === first.body.id && e.type === "incident.assigned" && r(e)));
+    await http().post(`/incidents/${first.body.id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
+    await relay.tick();
+    expect((await got).type).toBe("incident.assigned");
+    sock.close();
+  });
+});
+
+describe("Luồng KTV: quét QR có mặt, báo kết quả, trả việc (FR-LIFE-07, 08)", () => {
+  const status = (id: string, who: Who, body: Record<string, unknown>) => http().patch(`/incidents/${id}/status`).set(as(who)).send(body);
+  const fresh = async (staffId: "u-ktv1" | "u-ktv2", who: Who) => {
+    const id = (await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ title: "Máy chiếu mờ", description: "Hình mờ" })).expect(201)).body
+      .id as string;
+    await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId }).expect(201);
+    await status(id, who, { to: "ACCEPTED" }).expect(200);
+    return id;
+  };
+
+  it("bắt đầu xử lý phải quét đúng QR phòng hoặc thiết bị trong phòng; sai thì không ghi gì", async () => {
+    const id = await fresh("u-ktv1", "techAv");
+    const events = () => count("SELECT count(*) n FROM incident_status_events WHERE incident_id = $1", [id]);
+    const before = await events();
+
+    expect((await status(id, "techAv", { to: "IN_PROGRESS" }).expect(422)).body.code).toBe("PRESENCE_REQUIRED");
+    expect((await status(id, "techAv", { to: "IN_PROGRESS", presence: { qr: "https://example.com/abc" } }).expect(422)).body.code).toBe("QR_INVALID");
+    expect((await status(id, "techAv", { to: "IN_PROGRESS", presence: { qr: "https://dau.edu.vn/r/khong-co" } }).expect(422)).body.code).toBe("QR_INVALID");
+    const wrong = await status(id, "techAv", { to: "IN_PROGRESS", presence: { qr: "https://dau.edu.vn/r/p305" } }).expect(422);
+    expect(wrong.body).toMatchObject({ code: "WRONG_ROOM", scannedRoom: "P.305" });
+    const wrongEq = await status(id, "techAv", { to: "IN_PROGRESS", presence: { qr: "/e/TB-P203-01" } }).expect(422);
+    expect(wrongEq.body).toMatchObject({ code: "WRONG_ROOM", scannedRoom: "P.203" });
+    expect(await events()).toBe(before);
+
+    // QR thiết bị đang đặt trong P.302 (đường dẫn tương đối, chữ thường) cũng hợp lệ
+    await status(id, "techAv", { to: "IN_PROGRESS", presence: { qr: "/e/tb-p302-04" } }).expect(200);
+    const d = await http().get(`/incidents/${id}`).set(as("techAv")).expect(200);
+    expect(d.body.history.at(-1)).toMatchObject({ to: "IN_PROGRESS", meta: { presence: { via: "equipment", code: "TB-P302-04" } } });
+    expect(d.body.messages.at(-1).text).toContain("quét QR thiết bị TB-P302-04");
+    const audit = await pool.query("SELECT diff FROM audit_logs WHERE object_id = $1 AND action = 'incident.status_change' ORDER BY id DESC LIMIT 1", [id]);
+    expect(audit.rows[0].diff.presence).toEqual({ via: "equipment", code: "TB-P302-04" });
+  });
+
+  it("báo đã khắc phục: bắt buộc ghi chú + ≥ 1 ảnh, lưu vật tư; bị trả lại thì báo lần hai", async () => {
+    const id = await fresh("u-ktv1", "techAv");
+    await status(id, "techAv", { to: "IN_PROGRESS", presence: QR_P302 }).expect(200);
+
+    const noPhoto = await status(id, "techAv", { to: "AWAITING_CONFIRMATION", note: "Đã sửa xong", report: { photos: 0 } }).expect(422);
+    expect(noPhoto.body.code).toBe("REPORT_INCOMPLETE");
+    await status(id, "techAv", { to: "AWAITING_CONFIRMATION", note: "ok", report: { photos: 1 } }).expect(422);
+    await status(id, "techAv", { to: "AWAITING_CONFIRMATION", note: "Đã sửa", report: { photos: 1, materials: [{ name: "", qty: 1 }] } }).expect(400);
+
+    const materials = [
+      { name: "Bóng đèn ELPLP97", qty: 1 },
+      { name: "Dây HDMI 3 m", qty: 2 },
+    ];
+    await status(id, "techAv", { to: "AWAITING_CONFIRMATION", note: "Thay bóng đèn, máy chiếu sáng rõ", report: { photos: 2, materials, workMin: 25 } }).expect(200);
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.status_changed' AND payload->>'outcome' = 'FIXED'", [id])).toBe(1);
+
+    // Người báo trả lại không cần QR; KTV quay lại xử lý (không phải bắt đầu từ ACCEPTED/ON_HOLD) rồi báo lần hai
+    await status(id, "lecturer", { to: "IN_PROGRESS", note: "Vẫn còn mờ góc trái" }).expect(200);
+    await status(id, "techAv", { to: "AWAITING_CONFIRMATION", note: "Chỉnh lại tiêu cự, đã rõ", report: { photos: 1 } }).expect(200);
+
+    const d = await http().get(`/incidents/${id}`).set(as("lecturer")).expect(200);
+    expect(d.body.reports).toHaveLength(2);
+    expect(d.body.reports[0]).toMatchObject({ outcome: "FIXED", photos: 2, materials, workMin: 25, technicianId: "u-ktv1", technicianName: "Trần Văn B" });
+    expect(d.body.reports[1]).toMatchObject({ outcome: "FIXED", photos: 1, materials: [], workMin: null });
+    expect(d.body.messages.some((m: { text: string }) => m.text.startsWith("Chưa khắc phục xong"))).toBe(true);
+    const audit = await pool.query("SELECT diff FROM audit_logs WHERE object_id = $1 AND diff ? 'report' ORDER BY id LIMIT 1", [id]);
+    expect(audit.rows[0].diff.report).toMatchObject({ outcome: "FIXED", photos: 2, workMin: 25 });
+  });
+
+  it("tạm hoãn: KTV phải ghi lý do, quản lý thì không; quay lại xử lý phải quét QR lại", async () => {
+    const id = await fresh("u-ktv1", "techAv");
+    await status(id, "techAv", { to: "IN_PROGRESS", presence: QR_P302 }).expect(200);
+    await status(id, "techAv", { to: "ON_HOLD" }).expect(422);
+    await status(id, "techAv", { to: "ON_HOLD", note: "Chờ bóng đèn thay thế", report: { materials: [{ name: "Bóng đèn ELPLP97", qty: 1 }] } }).expect(200);
+    expect((await status(id, "techAv", { to: "IN_PROGRESS" }).expect(422)).body.code).toBe("PRESENCE_REQUIRED");
+    await status(id, "techAv", { to: "IN_PROGRESS", presence: QR_P302 }).expect(200);
+    await status(id, "manager", { to: "ON_HOLD" }).expect(200);
+    await status(id, "manager", { to: "IN_PROGRESS" }).expect(200); // quản lý không cần QR
+    const reports = await pool.query("SELECT outcome FROM work_reports WHERE incident_id = $1", [id]);
+    expect(reports.rows).toEqual([{ outcome: "ON_HOLD" }]);
+  });
+
+  it("trả việc: chỉ KTV được giao, bắt buộc lý do, bỏ người được giao, điều phối phân công lại được", async () => {
+    const id = await fresh("u-ktv2", "techWater");
+    await status(id, "manager", { to: "NEW", note: "Không phải tổ này" }).expect(403);
+    await status(id, "lecturer", { to: "NEW", note: "Không phải tổ này" }).expect(403);
+    expect((await status(id, "techWater", { to: "NEW" }).expect(422)).body.code).toBe("REPORT_INCOMPLETE");
+
+    const r = await status(id, "techWater", { to: "NEW", note: "Lỗi bo mạch máy chiếu – cần tổ AV" }).expect(200);
+    expect(r.body).toMatchObject({ status: "NEW", assigneeId: null });
+    await http().get(`/incidents/${id}`).set(as("techWater")).expect(404); // không còn trong danh sách của KTV
+    const ev = await pool.query("SELECT payload FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.status_changed' ORDER BY id DESC LIMIT 1", [id]);
+    expect(ev.rows[0].payload).toMatchObject({ from: "ACCEPTED", to: "NEW", assigneeId: "u-ktv2", outcome: "RETURNED" });
+    expect((await pool.query("SELECT outcome, note FROM work_reports WHERE incident_id = $1", [id])).rows).toEqual([
+      { outcome: "RETURNED", note: "Lỗi bo mạch máy chiếu – cần tổ AV" },
+    ]);
+    const d = await http().get(`/incidents/${id}`).set(as("manager")).expect(200);
+    expect(d.body.messages.at(-1).text).toContain("trả việc");
+
+    await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId: "u-ktv1" }).expect(201);
+    await status(id, "techAv", { to: "ACCEPTED" }).expect(200);
+  });
+});
+
+describe("Giới hạn tần suất (NFR-11)", () => {
+  beforeAll(() => {
+    process.env.RATE_LOGIN_MAX = "3";
+    process.env.RATE_INCIDENT_MAX = "2";
+  });
+  afterAll(() => {
+    process.env.RATE_LOGIN_MAX = "100000";
+    process.env.RATE_INCIDENT_MAX = "100000";
+  });
+  const login = (email: string, password: string) => http().post("/auth/login").send({ email, password });
+
+  it("đăng nhập sai liên tiếp → 429 kèm Retry-After, kể cả khi sau đó nhập đúng; email khác không bị ảnh hưởng", async () => {
+    const email = "c.nv@dau.edu.vn";
+    for (let k = 0; k < 3; k++) expect((await login(email, "sai")).status).toBe(401);
+    const blocked = await login(email, "demo1234");
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toMatchObject({ code: "RATE_LIMITED", retryAfter: expect.any(Number) });
+    expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
+    expect(blocked.body.message).toMatch(/thử lại sau \d+ phút/);
+    expect((await login("e.pv@dau.edu.vn", "demo1234")).status).toBe(200);
+  });
+
+  it("đăng nhập đúng xoá bộ đếm sai", async () => {
+    const email = "d.lv@dau.edu.vn";
+    for (let k = 0; k < 2; k++) expect((await login(email, "sai")).status).toBe(401);
+    expect((await login(email, "demo1234")).status).toBe(200);
+    for (let k = 0; k < 2; k++) expect((await login(email, "sai")).status).toBe(401);
+    expect((await login(email, "demo1234")).status).toBe(200);
+  });
+
+  it("tạo sự cố mới vượt giới hạn → 429; gửi lại cùng Idempotency-Key không bị tính", async () => {
+    const token = (await login("g.vv@dau.edu.vn", "demo1234").expect(200)).body.accessToken;
+    const send = (key: string, roomCode: string) =>
+      http().post("/incidents").set({ authorization: `Bearer ${token}` }).set("Idempotency-Key", key).send(report({ roomCode, title: "Ổ cắm lỏng", description: "Ổ cắm cạnh bảng bị lỏng" }));
+    const k1 = randomUUID();
+    await send(k1, "P.401").expect(201);
+    await send(k1, "P.401").expect(200); // gửi lại – không tính
+    await send(randomUUID(), "P.403").expect(201);
+    const before = await count("SELECT count(*) n FROM incidents");
+    const r = await send(randomUUID(), "P.405");
+    expect(r.status).toBe(429);
+    expect(r.body.code).toBe("RATE_LIMITED");
+    expect(await count("SELECT count(*) n FROM incidents")).toBe(before);
+    await http().get("/incidents").set({ authorization: `Bearer ${token}` }).expect(200); // route khác vẫn dùng được
+  });
+});
+
+describe("Quản lý tài khoản (FR-AUTH-06)", () => {
+  const create = (body: Record<string, unknown>, key = randomUUID()) => http().post("/users").set(as("manager")).set("Idempotency-Key", key).send(body);
+  const sv = { name: "Trần Thu Hằng", email: "Hang.TT@st.dau.edu.vn", role: "STUDENT", unit: "Lớp 24KT1" };
+
+  it("thêm tài khoản: mật khẩu tạm đăng nhập được, gửi lại cùng khoá không tạo thêm, email trùng → 409", async () => {
+    await http().post("/users").set(as("student")).set("Idempotency-Key", randomUUID()).send(sv).expect(403);
+    await http().post("/users").set(as("manager")).send(sv).expect(400); // thiếu Idempotency-Key
+    const key = randomUUID();
+    const r = await create(sv, key).expect(201);
+    expect(r.body.user).toMatchObject({ email: "hang.tt@st.dau.edu.vn", role: "STUDENT", active: true });
+    expect(r.body.tempPassword).toMatch(/^[\w-]{12}$/);
+    expect(JSON.stringify(r.body.user)).not.toContain("password");
+    const again = await create(sv, key).expect(200);
+    expect(again.body).toMatchObject({ duplicate: true, tempPassword: null, user: { id: r.body.user.id } });
+    expect((await create(sv).expect(409)).body.code).toBe("EMAIL_TAKEN");
+    await http().post("/auth/login").send({ email: sv.email, password: r.body.tempPassword }).expect(200);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'user.create'")).toBe(1);
+  });
+
+  it("hai yêu cầu song song cùng email → một 201, một 409 (không 500)", async () => {
+    const body = { name: "Đặng Văn M", email: "m.dv@st.dau.edu.vn", role: "STUDENT", unit: "Lớp 24KT3" };
+    const codes = (await Promise.all([create(body), create(body), create(body)])).map((r) => r.status).sort();
+    expect(codes).toEqual([201, 409, 409]);
+  });
+
+  it("KTV mới cần chuyên môn + tầng, có hồ sơ điều phối (chưa vào ca)", async () => {
+    const ktv = { name: "Lý Văn H", email: "h.lv@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện" };
+    await create(ktv).expect(400);
+    const r = await create({ ...ktv, technician: { skill: "ELECTRIC", floor: 4 } }).expect(201);
+    expect(r.body.user.team).toBe("Tổ điện");
+    const { rows } = await pool.query("SELECT skills, floor, on_shift FROM staff WHERE user_id = $1", [r.body.user.id]);
+    expect(rows[0]).toMatchObject({ skills: { ELECTRIC: 1 }, floor: 4, on_shift: false });
+  });
+
+  it("khoá có hiệu lực ngay: token cũ → 401, đăng nhập → 401; mở khoá dùng lại được", async () => {
+    const r = await create({ name: "Phan Văn K", email: "k.pv@st.dau.edu.vn", role: "STUDENT", unit: "Lớp 24KT2" }).expect(201);
+    const { id } = r.body.user;
+    const token = (await http().post("/auth/login").send({ email: "k.pv@st.dau.edu.vn", password: r.body.tempPassword }).expect(200)).body.accessToken;
+    await http().get("/incidents").set({ authorization: `Bearer ${token}` }).expect(200);
+    await http().patch(`/users/${id}`).set(as("student")).send({ active: false }).expect(403);
+    const locked = await http().patch(`/users/${id}`).set(as("manager")).send({ active: false }).expect(200);
+    expect(locked.body.active).toBe(false);
+    await http().get("/incidents").set({ authorization: `Bearer ${token}` }).expect(401);
+    await http().post("/auth/login").send({ email: "k.pv@st.dau.edu.vn", password: r.body.tempPassword }).expect(401);
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE type = 'user.updated' AND aggregate_id = $1", [id])).toBe(1);
+    await http().patch(`/users/${id}`).set(as("manager")).send({ active: true }).expect(200);
+    await http().get("/incidents").set({ authorization: `Bearer ${token}` }).expect(200);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action IN ('user.lock','user.unlock') AND object_id = $1", [id])).toBe(2);
+  });
+
+  it("không tự khoá mình; KTV còn việc đang mở → 409 OPEN_TASKS", async () => {
+    expect((await http().patch("/users/u-ql1").set(as("manager")).send({ active: false }).expect(409)).body.code).toBe("SELF_LOCK");
+    const { rows } = await pool.query("SELECT assignee_id FROM incidents WHERE assignee_id IS NOT NULL AND status NOT IN ('RESOLVED','AWAITING_CONFIRMATION') LIMIT 1");
+    expect((await http().patch(`/users/${rows[0].assignee_id}`).set(as("manager")).send({ active: false }).expect(409)).body.code).toBe("OPEN_TASKS");
+    await http().patch("/users/khong-co").set(as("manager")).send({ active: false }).expect(404);
   });
 });

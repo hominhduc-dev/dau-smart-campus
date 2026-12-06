@@ -7,8 +7,10 @@ import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder, ProgressBar, StatusBadge } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
+import { apiMode } from "@/lib/api";
+import { markChatRead } from "@/lib/chat-read";
 import { cn } from "@/lib/cn";
-import { equipmentByCode, userById } from "@/lib/mock-data";
+import { equipmentByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
 export function IncidentThread({ id }: { id: string }) {
@@ -26,7 +28,9 @@ export function IncidentThread({ id }: { id: string }) {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [count]);
+    // Đang mở luồng: mọi tin hiện có coi như đã đọc (FR-CHAT-04)
+    if (count) markChatRead(userId, id, count);
+  }, [count, userId, id]);
 
   if (!incident && !loaded) {
     return (
@@ -48,7 +52,10 @@ export function IncidentThread({ id }: { id: string }) {
 
   const equipment = equipmentByCode(incident.equipmentCode);
   const inProgress = ["ACCEPTED", "IN_PROGRESS", "ON_HOLD"].includes(incident.status);
-  const showSuggestion = incident.id === "SC-0128" && inProgress;
+  // Đề xuất phòng thay thế thuộc mảng đặt phòng (ngoài phạm vi, D07) – chỉ trình diễn ở chế độ demo
+  const showSuggestion = !apiMode && incident.id === "SC-0128" && inProgress;
+  const room = roomByCode(incident.roomCode);
+  const locationText = `Vị trí sự cố: ${incident.roomCode}${room ? ` · tầng ${room.floor} · ${room.block}` : ""}${equipment ? ` · ${equipment.name}` : ""}`;
 
   return (
     <MobileShell
@@ -66,7 +73,7 @@ export function IncidentThread({ id }: { id: string }) {
             <h1 className="truncate text-[15.5px] font-bold">
               #{incident.id} · {equipment ? `${equipment.name.split(" ").slice(0, 2).join(" ")} ${incident.roomCode}` : incident.title}
             </h1>
-            <div className="text-[11.5px] text-muted">{incident.assigneeId ? "3 thành viên · Sinh viên, KTV, Điều phối" : "2 thành viên · Người báo, Điều phối"}</div>
+            <div className="text-[11.5px] text-muted">{incident.assigneeId ? "3 thành viên · Người báo, KTV, Điều phối" : "2 thành viên · Người báo, Điều phối"}</div>
           </div>
           <StatusBadge s={incident.status} className="shrink-0" />
         </div>
@@ -133,10 +140,21 @@ export function IncidentThread({ id }: { id: string }) {
           setText("");
         }}
       >
-        <button type="button" aria-label="Đính kèm ảnh" className="flex h-11 w-11 items-center justify-center rounded-control bg-[#f1f3f6] text-[#334155]">
+        <button
+          type="button"
+          disabled
+          aria-label="Đính kèm ảnh (chưa hỗ trợ)"
+          title="Gửi ảnh trong trao đổi chưa hỗ trợ – ảnh hiện trường đính kèm khi báo sự cố"
+          className="flex h-11 w-11 items-center justify-center rounded-control bg-[#f1f3f6] text-[#334155] disabled:opacity-50"
+        >
           <ImageIcon className="h-5 w-5" />
         </button>
-        <button type="button" aria-label="Gửi vị trí" className="flex h-11 w-11 items-center justify-center rounded-control bg-[#f1f3f6] text-[#334155]">
+        <button
+          type="button"
+          aria-label="Gửi vị trí sự cố"
+          onClick={() => sendMessage(incident.id, locationText)}
+          className="flex h-11 w-11 items-center justify-center rounded-control bg-[#f1f3f6] text-[#334155]"
+        >
           <MapPin className="h-5 w-5" />
         </button>
         <label htmlFor="msg" className="sr-only">

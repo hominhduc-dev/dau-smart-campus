@@ -1,8 +1,8 @@
-import { encode } from "uqr";
+import { qrMatrix } from "@/lib/qr";
 
 /** Mã QR thật (quét được), vẽ bằng SVG với màu ink của design system */
 export function QrCode({ value, size = 120, className }: { value: string; size?: number; className?: string }) {
-  const { data } = encode(value, { border: 2 });
+  const data = qrMatrix(value);
   const n = data.length;
   let d = "";
   data.forEach((row, y) =>

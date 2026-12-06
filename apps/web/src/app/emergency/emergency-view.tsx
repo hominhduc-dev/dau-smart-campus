@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { AlertTriangle, Check, ChevronDown, Map as MapIcon, Phone } from "lucide-react";
+import { MobileShell, PageHeader } from "@/components/mobile/shell";
+import { EmptyState } from "@/components/ui/primitives";
 import { useApp } from "@/lib/store";
 
 export function EmergencyView() {
@@ -11,7 +13,19 @@ export function EmergencyView() {
   const seenEmergency = useApp((s) => s.seenEmergency);
   const EMERGENCY = useApp((s) => s.emergency);
   // Chế độ API: mở màn này = đã xem cảnh báo (Phòng Quản trị thấy số "Đã xem" tăng)
-  useEffect(() => seenEmergency(), [seenEmergency, EMERGENCY.id]);
+  const active = useApp((s) => s.emergencyActive);
+  useEffect(() => {
+    if (active) seenEmergency();
+  }, [active, seenEmergency, EMERGENCY.id]);
+
+  // Chế độ API: không có cảnh báo đang hiệu lực (hoặc đã kết thúc) thì không hiện nội dung cũ / giả lập
+  if (!active)
+    return (
+      <MobileShell web={{ active: "notif", title: "Cảnh báo khẩn cấp", back: "/notifications", backLabel: "Thông báo" }}>
+        <PageHeader back="/notifications" title="Cảnh báo khẩn cấp" />
+        <EmptyState title="Không có cảnh báo khẩn đang hiệu lực" hint="Khi Phòng Quản trị phát cảnh báo cho khu vực của bạn, màn này hiện hướng dẫn và nút báo an toàn." />
+      </MobileShell>
+    );
 
   return (
     <div className="min-h-dvh bg-[#991b1b]">

@@ -9,8 +9,10 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
+import { eq } from "drizzle-orm";
 import type { Request } from "express";
-import type { Role } from "../db/schema.js";
+import { type Db, InjectDb } from "../db/db.module.js";
+import { type Role, users } from "../db/schema.js";
 
 /** Thông tin người dùng gắn vào request sau khi xác thực JWT */
 export interface AuthUser {
@@ -37,12 +39,16 @@ export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionConte
   return ctx.switchToHttp().getRequest<Request & { user: AuthUser }>().user;
 });
 
-/** Guard toàn cục: xác thực Bearer JWT rồi kiểm tra @Roles (RBAC) */
+/**
+ * Guard toàn cục: xác thực Bearer JWT rồi kiểm tra @Roles (RBAC).
+ * Trạng thái và vai trò đọc lại từ bảng users (một truy vấn theo khoá chính) để khoá tài khoản có hiệu lực ngay (FR-AUTH-06).
+ */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
     private readonly reflector: Reflector,
+    @InjectDb() private readonly db: Db,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -54,12 +60,15 @@ export class AuthGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<Request & { user?: AuthUser }>();
     const [type, token] = (req.headers.authorization ?? "").split(" ");
     if (type !== "Bearer" || !token) throw new UnauthorizedException("Cần đăng nhập");
+    let c: JwtClaims;
     try {
-      const c = await this.jwt.verifyAsync<JwtClaims>(token);
-      req.user = { id: c.sub, role: c.role, name: c.name };
+      c = await this.jwt.verifyAsync<JwtClaims>(token);
     } catch {
       throw new UnauthorizedException("Phiên đăng nhập không hợp lệ hoặc đã hết hạn");
     }
+    const [u] = await this.db.select({ role: users.role, active: users.active }).from(users).where(eq(users.id, c.sub)).limit(1);
+    if (!u?.active) throw new UnauthorizedException("Tài khoản đã bị khoá hoặc không còn tồn tại");
+    req.user = { id: c.sub, role: u.role, name: c.name };
 
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES, targets);
     if (roles && !roles.includes(req.user.role)) throw new ForbiddenException("Vai trò của bạn không được thực hiện thao tác này");

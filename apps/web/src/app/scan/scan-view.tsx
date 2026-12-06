@@ -2,21 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ImageIcon, Keyboard, X, Zap } from "lucide-react";
 import { MobileShell } from "@/components/mobile/shell";
+import { useQrScanner } from "@/components/qr-scanner";
+import { api, apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { EQUIPMENT, ROOMS } from "@/lib/mock-data";
+import { ALL_ROOMS, EQUIPMENT } from "@/lib/mock-data";
+import { parseQr } from "@/lib/qr";
 
 /**
- * Nội dung mã QR in tại trường:
- *   https://dau.edu.vn/r/<roomSlug>        – QR phòng
- *   https://dau.edu.vn/e/<equipmentCode>   – QR thiết bị
+ * Nội dung mã QR in tại trường (lib/qr.ts):
+ *   <QR_BASE>/r/<roomSlug>        – QR phòng
+ *   <QR_BASE>/e/<equipmentCode>   – QR thiết bị
  */
 export function resolveQr(text: string): string | null {
-  const m = text.match(/\/(r|e)\/([\w.-]+)/i);
-  if (!m) return null;
-  return m[1].toLowerCase() === "r" ? `/rooms/${m[2]}` : `/report/${m[2]}`;
+  const t = parseQr(text);
+  if (!t) return null;
+  return t.kind === "room" ? `/rooms/${t.slug}` : `/report/${t.code}`;
 }
 
 const RECENT = [
@@ -25,69 +28,53 @@ const RECENT = [
   { code: "SK", title: "Workshop thiết kế kiến trúc", sub: "QR sự kiện · Hôm qua", href: "/events/workshop-thiet-ke", cls: "bg-[rgba(167,139,250,.15)] text-[#c4b5fd]" },
 ];
 
-/** Mã gõ tay (bản web, máy tính thường không có camera sau): "P.302" → trang phòng, "TB-P302-01" → báo hỏng thiết bị */
-export function resolveCode(raw: string): string | null {
+/**
+ * Mã gõ tay (bản web, máy tính thường không có camera sau): "P.302" → trang phòng, "TB-P302-01" → báo hỏng thiết bị.
+ * Phòng cố định theo sơ đồ (ALL_ROOMS khớp bảng rooms – D20). Thiết bị: chế độ API hỏi GET /equipment/:code (công khai).
+ */
+export async function resolveCode(raw: string): Promise<string | null> {
   const norm = (v: string) => v.toUpperCase().replace(/[\s.]/g, "");
   const code = norm(raw);
   if (!code) return null;
-  const eq = EQUIPMENT.find((e) => norm(e.code) === code);
-  if (eq) return `/report/${eq.code}`;
-  const room = ROOMS.find((r) => norm(r.code) === code || norm(r.code) === `P${code}`);
-  return room ? `/rooms/${room.slug}` : null;
+  const room = ALL_ROOMS.find((r) => norm(r.code) === code || norm(r.code) === `P${code}`);
+  if (room) return `/rooms/${room.slug}`;
+  if (!/^TB-/.test(code)) return null;
+  if (!apiMode) {
+    const eq = EQUIPMENT.find((e) => norm(e.code) === code);
+    return eq ? `/report/${eq.code}` : null;
+  }
+  try {
+    const eq = await api<{ code: string }>(`/equipment/${encodeURIComponent(raw.trim().toUpperCase())}`, { token: null });
+    return `/report/${eq.code}`;
+  } catch {
+    return null;
+  }
 }
 
 export function ScanView() {
   const router = useRouter();
-  const [camera, setCamera] = useState<"idle" | "starting" | "on" | "denied">("idle");
   const [torch, setTorch] = useState(false);
-  const scannerRef = useRef<{ stop: () => Promise<void> } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState(false);
+  const { camera, start: startCamera, scanFile } = useQrScanner({
+    regionId: "qr-region",
+    fileId: "qr-file",
+    onText: (text) => {
+      const target = resolveQr(text);
+      if (target) router.push(target);
+      return !!target;
+    },
+  });
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState(false);
 
   /** Quét mã QR từ ảnh có sẵn trong máy */
   async function scanImage(file: File) {
     setFileError(false);
-    try {
-      const { Html5Qrcode } = await import("html5-qrcode");
-      const text = await new Html5Qrcode("qr-file").scanFile(file, false);
-      const target = resolveQr(text);
-      if (target) router.push(target);
-      else setFileError(true);
-    } catch {
-      setFileError(true);
-    }
-  }
-
-  useEffect(() => {
-    return () => {
-      scannerRef.current?.stop().catch(() => {});
-    };
-  }, []);
-
-  async function startCamera() {
-    setCamera("starting");
-    try {
-      const { Html5Qrcode } = await import("html5-qrcode");
-      const scanner = new Html5Qrcode("qr-region");
-      scannerRef.current = scanner;
-      await scanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: 220 },
-        (text) => {
-          const target = resolveQr(text);
-          if (target) {
-            scanner.stop().catch(() => {});
-            router.push(target);
-          }
-        },
-        () => {},
-      );
-      setCamera("on");
-    } catch {
-      setCamera("denied");
-    }
+    const text = await scanFile(file);
+    const target = text ? resolveQr(text) : null;
+    if (target) router.push(target);
+    else setFileError(true);
   }
 
   return (
@@ -144,9 +131,9 @@ export function ScanView() {
       <div className="contents lg:flex lg:flex-col lg:gap-4">
         <form
           className="hidden rounded-card border border-line bg-white p-[18px] lg:block"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            const target = resolveCode(code);
+            const target = await resolveCode(code);
             setCodeError(!target);
             if (target) router.push(target);
           }}

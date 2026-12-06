@@ -11,20 +11,39 @@ import {
   NotFoundException,
   Param,
   Post,
+  Query,
   Res,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Response } from "express";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { type Db, InjectDb, type Tx } from "../db/db.module.js";
-import { alertAcks, alerts, auditLogs, idempotencyKeys, incidents, outboxEvents, users } from "../db/schema.js";
+import { alertAcks, alerts, auditLogs, idempotencyKeys, incidents, outboxEvents, rooms, staff, users } from "../db/schema.js";
+import { type AlertKindCode, PRESENCE_HOURS, type Target, ZONES, type ZoneCode, selectAudience } from "../domain/audience.js";
 import { IdempotencyKey } from "../incidents/incidents.schemas.js";
+
+const ZoneEnum = z.enum(Object.keys(ZONES) as [ZoneCode, ...ZoneCode[]]);
+const KindEnum = z.enum(["CAMPUS", "FACULTY", "CLASS", "AREA", "PERSONAL", "EMERGENCY"]);
+/** Tiêu chí người nhận (FR-ALERT-06): khu vực cho AREA/EMERGENCY, đơn vị cho FACULTY/CLASS, người cho PERSONAL */
+const TargetSchema = z.object({
+  zone: ZoneEnum.optional(),
+  unit: z.string().trim().min(2).max(80).optional(),
+  userId: z.string().trim().min(1).max(40).optional(),
+});
+const targetOk = (kind: AlertKindCode, t: Target) =>
+  kind === "AREA" ? !!t.zone : kind === "FACULTY" || kind === "CLASS" ? !!t.unit : kind === "PERSONAL" ? !!t.userId : true;
+const TARGET_MSG = "Chọn khu vực (theo khu vực), nhập khoa/lớp (theo khoa/lớp) hoặc chọn người nhận (cá nhân)";
+
+export const AudienceQuery = z
+  .object({ kind: KindEnum, zone: ZoneEnum.optional(), unit: z.string().trim().max(80).optional(), userId: z.string().trim().max(40).optional() })
+  .refine((q) => targetOk(q.kind, q), { message: TARGET_MSG });
 
 export const CreateAlertBody = z
   .object({
-    kind: z.enum(["CAMPUS", "FACULTY", "CLASS", "AREA", "PERSONAL", "EMERGENCY"]),
+    kind: KindEnum,
+    target: TargetSchema.default({}),
     level: z.enum(["CRITICAL", "WARNING", "INFO"]),
     area: z.string().trim().min(2).max(160),
     title: z.string().trim().min(4).max(160),
@@ -34,7 +53,8 @@ export const CreateAlertBody = z
     /** Người phát tick "Tôi xác nhận" – bắt buộc với cảnh báo khẩn (AI chỉ đề xuất) */
     confirm: z.boolean().default(false),
   })
-  .refine((b) => b.kind !== "EMERGENCY" || b.confirm, { message: "Cảnh báo khẩn cần người có thẩm quyền xác nhận", path: ["confirm"] });
+  .refine((b) => b.kind !== "EMERGENCY" || b.confirm, { message: "Cảnh báo khẩn cần người có thẩm quyền xác nhận", path: ["confirm"] })
+  .refine((b) => targetOk(b.kind, b.target), { message: TARGET_MSG, path: ["target"] });
 export const AckBody = z.object({ status: z.enum(["SEEN", "SAFE", "HELP"]) });
 const AlertId = z.string().regex(/^ALERT-\d{4,}$/, "Mã cảnh báo dạng ALERT-0043");
 
@@ -45,7 +65,40 @@ async function emit(tx: Tx, type: string, alertId: string, payload: Record<strin
 
 @Injectable()
 export class AlertsService {
-  constructor(@InjectDb() private readonly db: Db) {}
+  constructor(@InjectDb() readonly db: Db) {}
+
+  /**
+   * Người nhận theo loại + tiêu chí (domain/audience.ts). null = mọi người.
+   * "Trong khu vực" = có hoạt động ở phòng thuộc khu vực trong PRESENCE_HOURS giờ (báo / theo dõi / được giao sự cố)
+   * hoặc là KTV đang trong ca phụ trách tầng có phòng thuộc khu vực.
+   */
+  async audience(q: Db | Tx, kind: AlertKindCode, target: Target): Promise<{ ids: string[] | null; count: number }> {
+    const active = await q.select({ id: users.id, role: users.role, unit: users.unit }).from(users).where(eq(users.active, true));
+    const present = new Set<string>();
+    const zone = target.zone ?? "MAIN";
+    if ((kind === "AREA" || kind === "EMERGENCY") && zone !== "MAIN") {
+      const inZone = (await q.select().from(rooms)).filter(ZONES[zone].has);
+      const codes = inZone.map((r) => r.code);
+      const floors = [...new Set(inZone.map((r) => r.floor))];
+      const since = new Date(Date.now() - PRESENCE_HOURS * 3_600_000);
+      const recent = codes.length
+        ? await q
+            .select({ reporterId: incidents.reporterId, assigneeId: incidents.assigneeId, followerIds: incidents.followerIds })
+            .from(incidents)
+            .where(and(inArray(incidents.roomCode, codes), or(gte(incidents.createdAt, since), gte(incidents.updatedAt, since))))
+        : [];
+      for (const r of recent) for (const id of [r.reporterId, r.assigneeId, ...r.followerIds]) if (id) present.add(id);
+      if (floors.length) {
+        for (const s of await q.select({ id: staff.userId }).from(staff).where(and(eq(staff.onShift, true), inArray(staff.floor, floors)))) present.add(s.id);
+      }
+    }
+    const ids = selectAudience(
+      kind,
+      target,
+      active.map((u) => ({ ...u, present: present.has(u.id) })),
+    );
+    return { ids, count: ids ? ids.length : active.length };
+  }
 
   /** POST /alerts – idempotent theo Idempotency-Key; thông báo + outbox + audit cùng một transaction */
   async create(user: AuthUser, key: string, b: z.infer<typeof CreateAlertBody>) {
@@ -64,7 +117,8 @@ export class AlertsService {
         return { alert: existing, duplicate: true };
       }
 
-      const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(users).where(eq(users.active, true));
+      const { ids, count: n } = await this.audience(tx, b.kind, b.target);
+      if (b.kind === "PERSONAL" && !ids?.includes(b.target.userId!)) throw new UnprocessableEntityException("Không có người nhận này (hoặc tài khoản đã khoá)");
       const emergency = b.kind === "EMERGENCY";
       const [alert] = await tx
         .insert(alerts)
@@ -79,12 +133,14 @@ export class AlertsService {
           incidentId: b.incidentId,
           requireAck: emergency || b.requireAck,
           recipients: n,
+          audienceIds: ids,
+          target: b.target,
           createdBy: user.id,
           confirmedBy: emergency ? user.id : null,
         })
         .returning();
       await emit(tx, emergency ? "alert.emergency" : "alert.sent", id, {
-        broadcast: true,
+        ...(ids ? { audienceIds: ids } : { broadcast: true }),
         kind: b.kind,
         level: b.level,
         area: b.area,
@@ -97,7 +153,7 @@ export class AlertsService {
         action: emergency ? "alert.emergency" : "alert.send",
         objectType: "alert",
         objectId: id,
-        diff: { kind: b.kind, level: b.level, area: b.area, recipients: n, confirmedBy: alert.confirmedBy },
+        diff: { kind: b.kind, level: b.level, area: b.area, target: b.target, recipients: n, confirmedBy: alert.confirmedBy },
       });
       return { alert, duplicate: false };
     });
@@ -123,6 +179,8 @@ export class AlertsService {
       })
       .from(alerts)
       .leftJoin(users, eq(users.id, alerts.confirmedBy))
+      // FR-ALERT-06: chỉ thông báo gửi tới mình (hoặc gửi mọi người); quản lý xem tất cả
+      .where(user.role === "MANAGER" ? undefined : or(isNull(alerts.audienceIds), sql`${user.id} = ANY(${alerts.audienceIds})`))
       .orderBy(desc(alerts.createdAt))
       .limit(30);
   }
@@ -131,7 +189,7 @@ export class AlertsService {
   async ack(user: AuthUser, id: string, status: "SEEN" | "SAFE" | "HELP") {
     return this.db.transaction(async (tx) => {
       const [alert] = await tx.select().from(alerts).where(eq(alerts.id, id)).limit(1);
-      if (!alert) throw new NotFoundException(`Không có thông báo ${id}`);
+      if (!alert || (user.role !== "MANAGER" && alert.audienceIds && !alert.audienceIds.includes(user.id))) throw new NotFoundException(`Không có thông báo ${id}`);
       const [row] = await tx
         .insert(alertAcks)
         .values({ alertId: id, userId: user.id, status })
@@ -169,7 +227,7 @@ export class AlertsService {
     return this.db.transaction(async (tx) => {
       const [u] = await tx.update(alerts).set({ resolvedAt: new Date() }).where(and(eq(alerts.id, id), isNull(alerts.resolvedAt))).returning();
       if (!u) throw new ConflictException("Thông báo không tồn tại hoặc đã kết thúc");
-      await emit(tx, "alert.resolved", id, { broadcast: true, kind: u.kind });
+      await emit(tx, "alert.resolved", id, { ...(u.audienceIds ? { audienceIds: u.audienceIds } : { broadcast: true }), kind: u.kind });
       await tx.insert(auditLogs).values({ actorId: user.id, actorLabel: user.name, action: "alert.resolve", objectType: "alert", objectId: id, diff: null });
       return u;
     });
@@ -193,6 +251,14 @@ export class AlertsController {
     const r = await this.alerts.create(user, key.data, body);
     res.status(r.duplicate ? 200 : 201);
     return { id: r.alert.id, duplicate: r.duplicate, alert: r.alert };
+  }
+
+  /** Xem trước số người nhận trước khi phát (FR-ALERT-06) */
+  @Get("audience")
+  @Roles("MANAGER")
+  async preview(@Query({ schema: AudienceQuery }) q: z.infer<typeof AudienceQuery>) {
+    const { count } = await this.alerts.audience(this.alerts.db, q.kind, q);
+    return { recipients: count };
   }
 
   @Get()

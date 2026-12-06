@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { apiMode } from "@/lib/api";
+import { captureInstallPrompt } from "@/lib/install-prompt";
 import { loadAll, type SendResult } from "@/lib/offline-queue";
 import { restoreSession, useApp } from "@/lib/store";
 
@@ -10,12 +11,14 @@ import { restoreSession, useApp } from "@/lib/store";
  * - đăng ký Service Worker (chỉ bản production, tránh cache khi đang dev),
  * - nạp hàng đợi còn lưu trong IndexedDB,
  * - nghe sự kiện online/offline và kết quả Background Sync từ Service Worker,
+ * - giữ sự kiện cài PWA cho nút "Cài ứng dụng" ở Hồ sơ,
  * - chế độ API: khôi phục phiên đăng nhập (tải sự cố + mở Socket.IO), đếm ngược SLA.
  */
 export function Pwa() {
   useEffect(() => {
     const { hydrateQueue, setOnline, applySent, flushQueue, startSession, tickSla } = useApp.getState();
 
+    const releaseInstall = captureInstallPrompt();
     let slaTimer: ReturnType<typeof setInterval> | undefined;
     if (apiMode) {
       const saved = restoreSession();
@@ -47,6 +50,7 @@ export function Pwa() {
     }
 
     return () => {
+      releaseInstall();
       clearInterval(slaTimer);
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);

@@ -193,7 +193,7 @@ Trạng thái dùng badge **tròn**, ưu tiên dùng badge **góc vuông 6 px** 
 | --- | --- | --- |
 | < 768 px | Đúng thiết kế điện thoại, khung 430 px | Thanh trên cùng + menu ngăn kéo (Esc hoặc chạm nền để đóng), bảng cuộn ngang |
 | 768–1023 px | Khung giãn tới 640 px, căn giữa | Như trên, nội dung chia cột theo `flex-wrap` |
-| ≥ 1024 px | Bản web (D20): `WebSideNav` 248 px + `WebTopBar` + nội dung tối đa 1240 px chia cột. KTV, màn trình diễn và Cảnh báo khẩn vẫn là khung 640 px / toàn màn | Menu trái cố định 260 px (đúng thiết kế desktop) |
+| ≥ 1024 px | Bản web (D31): `WebSideNav` 248 px + `WebTopBar` + nội dung tối đa 1240 px chia cột. KTV, màn trình diễn và Cảnh báo khẩn vẫn là khung 640 px / toàn màn | Menu trái cố định 260 px (đúng thiết kế desktop) |
 
 - Không dùng bề rộng cố định cho khung mobile – dùng `max-w-(--app-w)`; phần tử `fixed` (tab bar, FAB) căn theo `--app-w`.
 - Bảng Admin luôn bọc trong `Table` (có `overflow-x-auto`). Hàng nhiều thành phần dùng `flex-wrap` để xuống dòng trên điện thoại.

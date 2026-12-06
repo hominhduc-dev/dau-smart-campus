@@ -1,0 +1,10 @@
+{
+  "extends": "../../apps/api/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../..",
+    "typeRoots": ["../../apps/api/node_modules/@types"],
+    "paths": { "vitest": ["../../apps/api/node_modules/vitest"] }
+  },
+  "include": ["*.ts"]
+}
