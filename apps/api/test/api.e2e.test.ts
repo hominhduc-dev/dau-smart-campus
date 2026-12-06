@@ -1158,6 +1158,12 @@ describe("Quản lý tài khoản (FR-AUTH-06)", () => {
     expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'user.create'")).toBe(1);
   });
 
+  it("hai yêu cầu song song cùng email → một 201, một 409 (không 500)", async () => {
+    const body = { name: "Đặng Văn M", email: "m.dv@st.dau.edu.vn", role: "STUDENT", unit: "Lớp 24KT3" };
+    const codes = (await Promise.all([create(body), create(body), create(body)])).map((r) => r.status).sort();
+    expect(codes).toEqual([201, 409, 409]);
+  });
+
   it("KTV mới cần chuyên môn + tầng, có hồ sơ điều phối (chưa vào ca)", async () => {
     const ktv = { name: "Lý Văn H", email: "h.lv@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện" };
     await create(ktv).expect(400);

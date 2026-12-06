@@ -53,7 +53,13 @@ export class UsersService {
       const [taken] = await tx.select({ id: users.id }).from(users).where(eq(users.email, body.email)).limit(1);
       if (taken) throw new ConflictException({ statusCode: 409, code: "EMAIL_TAKEN", message: "Email đã có tài khoản" });
 
-      await tx.insert(users).values({ id, email: body.email, passwordHash: hash, name: body.name, role: body.role, unit: body.unit });
+      // Hai yêu cầu song song cùng email: bản thứ hai vướng ràng buộc unique → vẫn trả 409 thay vì 500
+      const inserted = await tx
+        .insert(users)
+        .values({ id, email: body.email, passwordHash: hash, name: body.name, role: body.role, unit: body.unit })
+        .onConflictDoNothing({ target: users.email })
+        .returning({ id: users.id });
+      if (inserted.length === 0) throw new ConflictException({ statusCode: 409, code: "EMAIL_TAKEN", message: "Email đã có tài khoản" });
       if (body.role === "TECHNICIAN" && body.technician) {
         // KTV mới: chưa có lịch sử nên tốc độ mặc định 0,7; chưa vào ca cho tới khi tổ trưởng xếp
         await tx.insert(staff).values({ userId: id, team: body.unit, skills: { [body.technician.skill]: 1 }, floor: body.technician.floor, onShift: false });
