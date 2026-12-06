@@ -108,5 +108,20 @@ await ktv.p.goto(W + "/incidents/" + id);
 await ktv.p.getByText("Em cảm ơn, lớp đang chờ ạ").waitFor({ timeout: 5000 });
 step("Chat: KTV nhận tin nhắn của SV");
 await ktv.p.screenshot({ path: `${out}/6-thread.png` });
+
+// FR-CHAT-04: màn Tin nhắn liệt kê luồng theo sự cố, đếm tin chưa đọc; mở luồng thì hết chưa đọc
+await sv.p.goto(W + "/messages");
+await ktv.p.locator("input, textarea").last().fill("Em đang lên P.305 ạ");
+await ktv.p.keyboard.press("Enter");
+const row = sv.p.getByRole("link", { name: new RegExp(`#${id}`) });
+await row.getByText("Chưa đọc:").waitFor({ timeout: 5000 });
+step(`Tin nhắn: SV thấy luồng #${id} có tin chưa đọc từ KTV`);
+await row.click();
+await sv.p.getByText("Em đang lên P.305 ạ").waitFor();
+await sv.p.waitForTimeout(300); // effect ghi "đã đọc" chạy sau khi vẽ
+await sv.p.goto(W + "/messages");
+await sv.p.getByRole("link", { name: new RegExp(`#${id}`) }).waitFor();
+if (await sv.p.getByRole("link", { name: new RegExp(`#${id}`) }).getByText("Chưa đọc:").count()) throw new Error("Mở luồng rồi vẫn còn chưa đọc");
+step("Mở luồng → hết chưa đọc");
 console.log("errors:", errors.length ? errors : "không có");
 await browser.close();

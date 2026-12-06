@@ -193,7 +193,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-CHAT-01 | Mỗi sự cố có một luồng trao đổi giữa người báo, KTV, điều phối; có tin hệ thống cho mỗi thay đổi. | M | ✅ | `POST /incidents/:id/messages`, `app/incidents/[id]` | e2e |
 | FR-CHAT-02 | Người liên quan nhận tin mới và thay đổi trạng thái theo thời gian thực, không cần tải lại. | M | ✅ | Socket.IO, `lib/realtime.ts` | `scripts/e2e-realtime.mjs` |
 | FR-CHAT-03 | Thông báo cá nhân sinh từ sự kiện (đã tiếp nhận, đã phân công, được giao việc, quá hạn, tin nhắn mới); giữ qua lần tải lại trang. | S | ✅ | `lib/remote.ts#notificationOf` | e2e |
-| FR-CHAT-04 | Màn Tin nhắn liệt kê hội thoại theo sự cố. | S | 🟡 | `app/messages` dùng dữ liệu trình diễn | — |
+| FR-CHAT-04 | Màn Tin nhắn liệt kê hội thoại theo sự cố. | S | ✅ | `app/messages` dựng luồng từ sự cố người dùng liên quan (báo, theo dõi, được giao; QL thấy tất cả), sắp theo tin chưa đọc; trạng thái đã đọc lưu theo thiết bị (`lib/chat-read.ts`, D26) | `scripts/e2e-realtime.mjs` (KTV gửi → SV thấy "Chưa đọc", mở luồng → hết) |
 
 ### 3.9 Thông báo khu vực và cảnh báo khẩn (ALERT)
 

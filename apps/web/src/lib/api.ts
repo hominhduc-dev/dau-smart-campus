@@ -226,7 +226,7 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
       }))
     : prev?.reports;
   const messages: ChatMessage[] = detail
-    ? detail.messages.map((m) => ({ id: `m${m.id}`, kind: m.kind === "USER" ? "user" : m.kind === "SYSTEM" ? "system" : "suggestion", authorId: m.authorId ?? undefined, text: m.text, at: whenLabel(m.at, now) }))
+    ? detail.messages.map((m) => ({ id: `m${m.id}`, kind: m.kind === "USER" ? "user" : m.kind === "SYSTEM" ? "system" : "suggestion", authorId: m.authorId ?? undefined, authorLabel: m.authorName ?? undefined, text: m.text, at: whenLabel(m.at, now) }))
     : (prev?.messages ?? []);
   return {
     id: r.id,

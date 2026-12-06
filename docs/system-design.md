@@ -689,7 +689,7 @@ flowchart TB
 | Chung | `/` (đăng nhập), `/offline` | mọi người | `POST /auth/login` · IndexedDB |
 | SV/GV | `/home`, `/scan`, `/rooms/[slug]`, `/report/[target]` | SV, GV | `/rooms/:slug`, `/equipment/:code`, `POST /incidents` |
 | QR | `/r/[slug]` → `/rooms/[slug]`, `/e/[code]` → `/report/[code]` | công khai | chuyển hướng; nội dung QR `NEXT_PUBLIC_QR_BASE_URL` + đường dẫn (`lib/qr.ts`) |
-| SV/GV | `/incidents`, `/incidents/[id]`, `/messages`, `/notifications`, `/emergency`, `/profile`, `/map` | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |
+| SV/GV | `/incidents`, `/incidents/[id]`, `/messages` (luồng chat theo sự cố liên quan, tin chưa đọc lưu theo thiết bị – D26), `/notifications`, `/emergency`, `/profile`, `/map` | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |
 | KTV | `/tech`, `/tech/[id]` (quét QR có mặt: `check-in.tsx` + `components/qr-scanner.tsx`), `/tech/[id]/complete` (báo kết quả / tạm hoãn / trả việc, luật ở `lib/work.ts`) | KTV | `/incidents`, `PATCH /status` kèm `presence` / `report` |
 | Admin | `/admin` (dashboard), `/admin/incidents`, `/admin/dispatch`, `/admin/alerts`, `/admin/sla`, `/admin/users`, `/admin/audit` | QL | `/stats`, `/incidents`, `/candidates`, `/alerts`, `/sla-policies`, `/users`, `/audit-logs` |
 | Admin | `/admin/facilities`, `/admin/facilities/print` | QL | `/equipment` (phòng lấy từ sơ đồ cố định) |

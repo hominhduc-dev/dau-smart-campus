@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Plus, Star } from "lucide-react";
 import { MobileShell, PageHeader, TechNav } from "@/components/mobile/shell";
 import { ProgressBar, StatusBadge } from "@/components/incident-bits";
 import { Badge, EmptyState, UnderlineTabs } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { WorkReports } from "@/components/work-reports";
+import { chatReadServer, chatReadSnapshot, parseChatRead, subscribeChatRead, unreadOf } from "@/lib/chat-read";
 import { cn } from "@/lib/cn";
 import { CLOSED_REQUESTS, OTHER_REQUESTS } from "@/lib/future-data";
 import { categoryByCode } from "@/lib/mock-data";
@@ -42,6 +43,7 @@ const lastUpdate = (i: Incident) => {
 export function IncidentsView() {
   const role = useApp((s) => s.role);
   const userId = useApp((s) => s.userId);
+  const read = parseChatRead(useSyncExternalStore(subscribeChatRead, chatReadSnapshot(userId), chatReadServer));
   const all = useApp((s) => s.incidents);
   const rate = useApp((s) => s.rate);
   const transition = useApp((s) => s.transition);
@@ -75,7 +77,7 @@ export function IncidentsView() {
             </div>
             <div className="mt-2 flex justify-between text-xs text-muted">
               <span>{lastUpdate(i)}</span>
-              {i.messages.length > 2 && <span className="font-semibold text-brand">{i.messages.length - 2} tin nhắn mới</span>}
+              {unreadOf(i, userId, read) > 0 && <span className="font-semibold text-brand">{unreadOf(i, userId, read)} tin nhắn mới</span>}
             </div>
           </>
         )}

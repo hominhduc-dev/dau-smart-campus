@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D26 · 2026-12-06 · Tin chưa đọc lưu theo thiết bị · claude
+**Bối cảnh:** FR-CHAT-04 – màn Tin nhắn cần đếm tin chưa đọc; backend chưa có bảng `message_reads`.
+**Quyết định:** `lib/chat-read.ts` lưu `{incidentId: số tin đã xem}` trong localStorage theo người dùng (`dau.chatRead.<userId>`), đọc bằng `useSyncExternalStore`. Mở luồng chat ghi lại số tin hiện có; chưa đọc = tin `user` của người khác sau mốc đó. Không thêm bảng/route mới.
+**Hệ quả:** đổi thiết bị thì đếm lại từ đầu. Khi cần đồng bộ nhiều máy, thêm `message_reads(user_id, incident_id, last_message_id)` và thay `chatReadSnapshot` bằng dữ liệu API.
+
 ## D25 · 2026-12-06 · Thông báo theo đối tượng: khu vực ước lượng từ hoạt động gần đây · claude
 **Bối cảnh:** FR-ALERT-06 – thông báo khu vực trước đây phát cho mọi người. Chưa có thời khoá biểu, Wi-Fi hay vị trí người dùng (ngoài phạm vi).
 **Quyết định:** `domain/audience.ts`. Khu vực là danh sách cố định (khu xưởng, khối 1/2/3, toà nhà chính) suy từ `rooms.block/side`. "Người trong khu vực" = có hoạt động ở phòng thuộc khu vực trong 12 giờ (báo / theo dõi / được giao sự cố) + KTV trong ca có `staff.floor` thuộc khu vực; QL luôn nhận. Khẩn cấp theo khu vực gửi thêm mọi KTV; "Toà nhà chính" = mọi người. Khoa/lớp so khớp `users.unit` (không phân biệt hoa thường); cá nhân theo `userId`. Lưu `alerts.audience_ids` (mảng, null = mọi người) và phát `audienceIds` thay cho `broadcast`; `GET /alerts`, ack và `sync` chỉ cho người nhận.

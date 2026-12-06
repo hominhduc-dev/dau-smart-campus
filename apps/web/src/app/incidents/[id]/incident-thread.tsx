@@ -8,6 +8,7 @@ import { PhotoPlaceholder, ProgressBar, StatusBadge } from "@/components/inciden
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 import { apiMode } from "@/lib/api";
+import { markChatRead } from "@/lib/chat-read";
 import { cn } from "@/lib/cn";
 import { equipmentByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
@@ -27,7 +28,9 @@ export function IncidentThread({ id }: { id: string }) {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [count]);
+    // Đang mở luồng: mọi tin hiện có coi như đã đọc (FR-CHAT-04)
+    if (count) markChatRead(userId, id, count);
+  }, [count, userId, id]);
 
   if (!incident && !loaded) {
     return (
