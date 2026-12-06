@@ -3,7 +3,7 @@
  * Có NEXT_PUBLIC_API_URL → chế độ API thật (đăng nhập JWT, REST, Socket.IO).
  * Không đặt → chế độ demo: dữ liệu giả lập trong lib/mock-data.ts như trước.
  */
-import type { AiAnalysis, AppNotification, CategoryCode, ChatMessage, EmergencyAlert, Equipment, Incident, IncidentStatus, NotificationScope, Priority, Role, StatusEvent } from "./types";
+import type { AiAnalysis, AppNotification, CategoryCode, ChatMessage, EmergencyAlert, Equipment, Incident, IncidentStatus, NotificationScope, Priority, Role, StatusEvent, WorkReport } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 export const apiMode = API_URL !== "";
@@ -124,8 +124,24 @@ export interface ApiIncident {
 }
 
 export interface ApiIncidentDetail extends ApiIncident {
-  history: { to: IncidentStatus; actorLabel: string; note: string | null; at: string }[];
+  history: {
+    to: IncidentStatus;
+    actorLabel: string;
+    note: string | null;
+    at: string;
+    meta: { presence?: StatusEvent["presence"] } | null;
+  }[];
   messages: { id: number; kind: "USER" | "SYSTEM" | "SUGGESTION"; text: string; at: string; authorId: string | null; authorName: string | null }[];
+  reports: {
+    id: number;
+    outcome: WorkReport["outcome"];
+    note: string;
+    materials: WorkReport["materials"];
+    photos: number;
+    workMin: number | null;
+    technicianName: string;
+    createdAt: string;
+  }[];
 }
 
 /** Sự kiện realtime (outbox → Socket.IO) */
@@ -186,8 +202,27 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
     : undefined;
   const detail = "history" in r ? r : undefined;
   const history: StatusEvent[] = detail
-    ? detail.history.map((h) => ({ status: h.to, at: whenLabel(h.at, now), by: h.actorLabel, note: h.note ?? undefined }))
+    ? detail.history.map((h) => ({
+        status: h.to,
+        at: whenLabel(h.at, now),
+        atIso: h.at,
+        by: h.actorLabel,
+        note: h.note ?? undefined,
+        presence: h.meta?.presence,
+      }))
     : (prev?.history ?? []);
+  const reports: WorkReport[] | undefined = detail
+    ? (detail.reports ?? []).map((w) => ({
+        id: `w${w.id}`,
+        outcome: w.outcome,
+        note: w.note,
+        materials: w.materials,
+        photos: w.photos,
+        workMin: w.workMin ?? undefined,
+        by: w.technicianName,
+        at: whenLabel(w.createdAt, now),
+      }))
+    : prev?.reports;
   const messages: ChatMessage[] = detail
     ? detail.messages.map((m) => ({ id: `m${m.id}`, kind: m.kind === "USER" ? "user" : m.kind === "SYSTEM" ? "system" : "suggestion", authorId: m.authorId ?? undefined, text: m.text, at: whenLabel(m.at, now) }))
     : (prev?.messages ?? []);
@@ -212,6 +247,7 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
     photos: r.photos,
     history,
     messages,
+    reports,
     rating: r.rating ?? undefined,
     version: r.version,
   };

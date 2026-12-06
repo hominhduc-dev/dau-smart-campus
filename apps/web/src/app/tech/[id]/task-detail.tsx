@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { Check, MapPin, MessageCircle, QrCode, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Check, MapPin, MessageCircle, QrCode, Sparkles, Undo2 } from "lucide-react";
 import { EnsureRole } from "@/components/ensure-role";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder, SlaCountdown } from "@/components/incident-bits";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/primitives";
+import { WorkReports } from "@/components/work-reports";
 import { cn } from "@/lib/cn";
 import { PRIORITY } from "@/lib/labels";
 import { equipmentByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
+import { lastCheckIn, workingStatus } from "@/lib/work";
+import { CheckInSheet } from "./check-in";
 
 const STEPS = ["Được phân công", "Nhận việc", "Có mặt tại phòng", "Báo kết quả"] as const;
 
@@ -19,6 +23,7 @@ export function TechTaskDetail({ id }: { id: string }) {
   // Chế độ API: mở thẳng đường dẫn thì chờ tải danh sách xong mới kết luận "không tìm thấy"
   const loaded = useApp((s) => s.loaded);
   const transition = useApp((s) => s.transition);
+  const [scanning, setScanning] = useState(false);
 
   if (!incident && !loaded) {
     return (
@@ -41,18 +46,21 @@ export function TechTaskDetail({ id }: { id: string }) {
   const room = roomByCode(incident.roomCode);
   const eq = equipmentByCode(incident.equipmentCode);
   const reporter = userById(incident.reporterId);
-  const step =
-    incident.status === "ASSIGNED" || incident.status === "NEW" || incident.status === "OVERDUE"
-      ? 1
-      : incident.status === "ACCEPTED"
-        ? 2
-        : incident.status === "IN_PROGRESS" || incident.status === "ON_HOLD"
-          ? 3
-          : 4;
+  // Quá hạn SLA: tiếp tục từ bước đang làm trước khi quá hạn
+  const working = workingStatus(incident);
+  const step = working === "ASSIGNED" || working === "NEW" ? 1 : working === "ACCEPTED" ? 2 : working === "IN_PROGRESS" || working === "ON_HOLD" ? 3 : 4;
+  const onHold = working === "ON_HOLD";
+  const checkIn = lastCheckIn(incident);
   const stepSub = [
-    `Hệ thống điều phối · ${incident.history.find((h) => h.status === "ASSIGNED")?.at ?? incident.createdAt}`,
-    step > 1 ? `Đã nhận lúc ${incident.history.find((h) => h.status === "ACCEPTED")?.at ?? "—"}` : "Xác nhận bạn sẽ xử lý việc này",
-    step > 2 ? `Đã quét QR tại phòng lúc ${incident.history.find((h) => h.status === "IN_PROGRESS")?.at ?? "—"}` : "Quét QR tại cửa phòng để xác nhận",
+    `Hệ thống điều phối · ${[...incident.history].reverse().find((h) => h.status === "ASSIGNED")?.at ?? incident.createdAt}`,
+    step > 1 ? `Đã nhận lúc ${[...incident.history].reverse().find((h) => h.status === "ACCEPTED")?.at ?? "—"}` : "Xác nhận bạn sẽ xử lý việc này",
+    onHold
+      ? "Tạm hoãn – quét QR lại khi quay lại xử lý"
+      : step > 2
+        ? checkIn
+          ? `Đã quét QR ${checkIn.presence?.via === "equipment" ? `thiết bị ${checkIn.presence.code}` : "phòng"} lúc ${checkIn.at}`
+          : `Có mặt lúc ${[...incident.history].reverse().find((h) => h.status === "IN_PROGRESS")?.at ?? "—"}`
+        : "Quét QR tại cửa phòng hoặc trên thiết bị để xác nhận",
     "Ảnh sau xử lý, vật tư, ghi chú",
   ];
 
@@ -109,6 +117,13 @@ export function TechTaskDetail({ id }: { id: string }) {
           )}
         </Card>
 
+        {incident.reports && incident.reports.length > 0 && (
+          <Card className="p-3.5">
+            <div className="mb-2 text-[12.5px] font-bold">Kết quả đã báo</div>
+            <WorkReports reports={incident.reports} />
+          </Card>
+        )}
+
         <Card className="p-3.5">
           <div className="mb-2.5 text-[12.5px] font-bold">Tiến trình</div>
           <ol className="flex flex-col gap-2.5">
@@ -138,18 +153,28 @@ export function TechTaskDetail({ id }: { id: string }) {
             Nhận việc
           </Button>
         )}
-        {step === 2 && (
-          <Button variant="success" size="lg" className="w-full" onClick={() => transition(incident.id, "IN_PROGRESS", "Quét QR " + incident.roomCode)}>
-            <QrCode className="h-5 w-5" /> Quét QR xác nhận có mặt
-          </Button>
+        {(step === 2 || onHold) && (
+          <div className="flex gap-2">
+            <Button variant="success" size="lg" className="flex-1" onClick={() => setScanning(true)}>
+              <QrCode className="h-5 w-5" /> {onHold ? "Quét QR để tiếp tục" : "Quét QR xác nhận có mặt"}
+            </Button>
+            <Link href={`/tech/${incident.id}/complete`} aria-label="Trả việc về điều phối" className={buttonVariants({ variant: "outline", size: "lg", className: "w-[52px] px-0" })}>
+              <Undo2 className="h-5 w-5" aria-hidden />
+            </Link>
+          </div>
         )}
-        {step === 3 && (
+        {step === 3 && !onHold && (
           <Link href={`/tech/${incident.id}/complete`} className={buttonVariants({ size: "lg", className: "w-full" })}>
             Báo kết quả xử lý
           </Link>
         )}
-        {step === 4 && <p className="text-center text-sm font-semibold text-success">Đã gửi kết quả · chờ người báo xác nhận</p>}
+        {step === 4 && (
+          <p className="text-center text-sm font-semibold text-success">
+            {incident.status === "RESOLVED" ? "Người báo đã xác nhận hoàn thành" : "Đã gửi kết quả · chờ người báo xác nhận"}
+          </p>
+        )}
       </div>
+      {scanning && <CheckInSheet id={incident.id} roomCode={incident.roomCode} onClose={() => setScanning(false)} />}
     </MobileShell>
   );
 }

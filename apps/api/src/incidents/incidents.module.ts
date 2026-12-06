@@ -55,7 +55,7 @@ export class IncidentsController {
     @Param("id", { schema: IdParam }) id: string,
     @Body({ schema: TransitionBody }) body: z.infer<typeof TransitionBody>,
   ) {
-    return this.incidents.transition(user, id, body.to, body.note, body.version);
+    return this.incidents.transition(user, id, body);
   }
 
   @Roles("MANAGER")

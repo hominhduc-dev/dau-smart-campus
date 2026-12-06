@@ -70,8 +70,31 @@ export interface AiAnalysis {
 export interface StatusEvent {
   status: IncidentStatus;
   at: string; // "14:06"
+  /** Chế độ API: thời điểm ISO (tính thời gian làm từ lúc quét QR) */
+  atIso?: string;
   by: string;
   note?: string;
+  /** KTV quét QR xác nhận có mặt (FR-LIFE-07): QR phòng (slug) hoặc QR thiết bị (mã) */
+  presence?: { via: "room" | "equipment"; code: string };
+}
+
+/** Kết quả KTV báo: đã khắc phục · tạm hoãn · trả việc về điều phối (FR-LIFE-08) */
+export type WorkOutcome = "FIXED" | "ON_HOLD" | "RETURNED";
+
+export interface Material {
+  name: string;
+  qty: number;
+}
+
+export interface WorkReport {
+  id: string;
+  outcome: WorkOutcome;
+  note: string;
+  materials: Material[];
+  photos: number;
+  workMin?: number;
+  by: string;
+  at: string;
 }
 
 export interface ChatMessage {
@@ -103,6 +126,8 @@ export interface Incident {
   photos: number;
   history: StatusEvent[];
   messages: ChatMessage[];
+  /** Báo cáo kết quả của KTV, cũ trước mới sau */
+  reports?: WorkReport[];
   rating?: number;
   /** Chế độ API: hạn SLA dạng ISO để tính lại số phút còn lại theo thời gian thực */
   slaDeadlineAt?: string;

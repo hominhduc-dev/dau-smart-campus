@@ -61,10 +61,18 @@ const val = (v: unknown) => (v === null || v === undefined ? "null" : typeof v =
 /** {"status":["NEW","ASSIGNED"],"photos":2} → "status: NEW → ASSIGNED · photos: 2" */
 const fmtDiff = (d: Record<string, unknown> | null) =>
   d ? Object.entries(d).map(([k, v]) => `${k}: ${Array.isArray(v) && v.length === 2 ? `${val(v[0])} → ${val(v[1])}` : val(v)}`).join(" · ") : "—";
+/** Kết quả KTV báo kèm đổi trạng thái (FR-LIFE-08) → nhãn riêng */
+const REPORT_ACT: Record<string, [string, Tone]> = { FIXED: ["Báo đã khắc phục", "success"], ON_HOLD: ["Tạm hoãn", "warn"], RETURNED: ["Trả việc", "accent"] };
 const toRow = (r: ApiAuditRow) => {
-  const [act, tone] = ACTION[r.action] ?? [r.action, "neutral" as Tone];
+  const outcome = (r.diff?.report as { outcome?: string } | undefined)?.outcome;
+  const [act, tone] = (outcome && REPORT_ACT[outcome]) || ACTION[r.action] || [r.action, "neutral" as Tone];
   const system = r.actorId === null;
-  return { at: clockSec(r.at), who: r.actorLabel, via: system ? `Worker · ${r.actorLabel === "SLA engine" || r.actorLabel === "AI phân loại" ? r.actorLabel : "hệ thống"}` : "Web / PWA", act, tone, obj: r.objectId, diff: fmtDiff(r.diff) };
+  const via = system
+    ? `Worker · ${r.actorLabel === "SLA engine" || r.actorLabel === "AI phân loại" ? r.actorLabel : "hệ thống"}`
+    : r.diff?.presence
+      ? "PWA · quét QR"
+      : "Web / PWA";
+  return { at: clockSec(r.at), who: r.actorLabel, via, act, tone, obj: r.objectId, diff: fmtDiff(r.diff) };
 };
 
 /** Tải các dòng đang hiển thị thành CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt) */

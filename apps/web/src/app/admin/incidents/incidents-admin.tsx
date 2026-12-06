@@ -12,6 +12,7 @@ import { PRIORITY } from "@/lib/labels";
 import { categoryByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 import type { Incident, IncidentStatus, Priority } from "@/lib/types";
+import { WorkReports } from "@/components/work-reports";
 import { ClassificationBox } from "./classification-box";
 
 /** Nhãn và màu trạng thái theo AdminIncidents.dc.html */
@@ -193,6 +194,12 @@ export function IncidentsAdmin() {
                 ))}
               </div>
             </div>
+            {d.reports && d.reports.length > 0 && (
+              <div>
+                <div className="mb-2 text-[12.5px] font-semibold text-muted">Kết quả xử lý</div>
+                <WorkReports reports={d.reports} />
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               <Link href="/admin/dispatch" className="flex h-[42px] flex-[1_1_140px] items-center justify-center rounded-[10px] bg-brand text-[13px] font-semibold text-white">
                 Điều phối nhân viên

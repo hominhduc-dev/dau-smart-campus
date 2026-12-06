@@ -46,7 +46,7 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | POST | `/incidents` | đã đăng nhập | **Bắt buộc header `Idempotency-Key`** (UUID). `201` tạo mới · `200 + duplicate: true` khi gửi lại |
 | GET | `/incidents?status=NEW,ASSIGNED` | đã đăng nhập | SV/GV: sự cố mình báo · KTV: việc được giao · Quản lý: tất cả |
 | GET | `/incidents/:id` | người liên quan, quản lý | Kèm `history` và `messages` |
-| PATCH | `/incidents/:id/status` | theo máy trạng thái | `{ to, note?, version? }` – sai thứ tự `409`, sai quyền `403`, phiên bản cũ `409` |
+| PATCH | `/incidents/:id/status` | theo máy trạng thái | `{ to, note?, version?, presence?: { qr }, report?: { materials, photos, workMin } }` – sai thứ tự `409`, sai quyền `403`, phiên bản cũ `409`. KTV bắt đầu/tiếp tục cần QR đúng phòng (`422 PRESENCE_REQUIRED / QR_INVALID / WRONG_ROOM`); báo xong / tạm hoãn / trả việc (`→ NEW`) cần báo cáo (`422 REPORT_INCOMPLETE`) |
 | GET | `/incidents/:id/candidates` | quản lý | Bảng điểm điều phối (RQ3) |
 | POST | `/incidents/:id/assign` | quản lý | `{ staffId }` |
 | POST | `/incidents/:id/messages` | người liên quan, quản lý | `{ text }` |

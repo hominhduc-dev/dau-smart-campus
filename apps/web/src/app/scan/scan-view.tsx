@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ImageIcon, X, Zap } from "lucide-react";
+import { useQrScanner } from "@/components/qr-scanner";
 import { cn } from "@/lib/cn";
+import { parseQr } from "@/lib/qr";
 
 /**
  * Nội dung mã QR in tại trường:
@@ -12,9 +14,9 @@ import { cn } from "@/lib/cn";
  *   https://dau.edu.vn/e/<equipmentCode>   – QR thiết bị
  */
 export function resolveQr(text: string): string | null {
-  const m = text.match(/\/(r|e)\/([\w.-]+)/i);
-  if (!m) return null;
-  return m[1].toLowerCase() === "r" ? `/rooms/${m[2]}` : `/report/${m[2]}`;
+  const t = parseQr(text);
+  if (!t) return null;
+  return t.kind === "room" ? `/rooms/${t.slug}` : `/report/${t.code}`;
 }
 
 const RECENT = [
@@ -25,54 +27,26 @@ const RECENT = [
 
 export function ScanView() {
   const router = useRouter();
-  const [camera, setCamera] = useState<"idle" | "starting" | "on" | "denied">("idle");
   const [torch, setTorch] = useState(false);
-  const scannerRef = useRef<{ stop: () => Promise<void> } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState(false);
+  const { camera, start: startCamera, scanFile } = useQrScanner({
+    regionId: "qr-region",
+    fileId: "qr-file",
+    onText: (text) => {
+      const target = resolveQr(text);
+      if (target) router.push(target);
+      return !!target;
+    },
+  });
 
   /** Quét mã QR từ ảnh có sẵn trong máy */
   async function scanImage(file: File) {
     setFileError(false);
-    try {
-      const { Html5Qrcode } = await import("html5-qrcode");
-      const text = await new Html5Qrcode("qr-file").scanFile(file, false);
-      const target = resolveQr(text);
-      if (target) router.push(target);
-      else setFileError(true);
-    } catch {
-      setFileError(true);
-    }
-  }
-
-  useEffect(() => {
-    return () => {
-      scannerRef.current?.stop().catch(() => {});
-    };
-  }, []);
-
-  async function startCamera() {
-    setCamera("starting");
-    try {
-      const { Html5Qrcode } = await import("html5-qrcode");
-      const scanner = new Html5Qrcode("qr-region");
-      scannerRef.current = scanner;
-      await scanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: 220 },
-        (text) => {
-          const target = resolveQr(text);
-          if (target) {
-            scanner.stop().catch(() => {});
-            router.push(target);
-          }
-        },
-        () => {},
-      );
-      setCamera("on");
-    } catch {
-      setCamera("denied");
-    }
+    const text = await scanFile(file);
+    const target = text ? resolveQr(text) : null;
+    if (target) router.push(target);
+    else setFileError(true);
   }
 
   return (

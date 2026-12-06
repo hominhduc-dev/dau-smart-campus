@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "../src/db/seed.js";
 import { classifyByRules } from "../src/domain/classify.js";
 import { WEIGHTS, scoreCandidates } from "../src/domain/dispatch.js";
-import { checkTransition, overdueRevertTarget } from "../src/domain/lifecycle.js";
+import { checkReport, checkTransition, overdueRevertTarget } from "../src/domain/lifecycle.js";
+import { parseQr, requiresPresence } from "../src/domain/presence.js";
 import { dueStep, planSla, reprioritize, resumeDeadline } from "../src/domain/sla.js";
 
 const cats = CATEGORIES.map((c) => ({ ...c, keywords: [...c.keywords] }));
@@ -122,5 +123,38 @@ describe("SLA", () => {
     expect(overdueRevertTarget("IN_PROGRESS")).toBe("IN_PROGRESS");
     expect(overdueRevertTarget("ON_HOLD")).toBeNull();
     expect(overdueRevertTarget(null)).toBeNull();
+  });
+});
+
+describe("Có mặt tại phòng & báo kết quả (FR-LIFE-07, 08)", () => {
+  const tech = { role: "TECHNICIAN" as const, relation: "assignee" as const };
+
+  it("đọc nội dung QR phòng/thiết bị ở mọi dạng; QR lạ → null", () => {
+    expect(parseQr("https://dau.edu.vn/r/p302")).toEqual({ kind: "room", slug: "p302" });
+    expect(parseQr(" http://localhost:3000/r/WC-3-1/ ")).toEqual({ kind: "room", slug: "wc-3-1" });
+    expect(parseQr("/e/tb-p302-01?src=label")).toEqual({ kind: "equipment", code: "TB-P302-01" });
+    expect(parseQr("e/TB-STUDIO-02")).toEqual({ kind: "equipment", code: "TB-STUDIO-02" });
+    for (const bad of ["", "p302", "https://dau.edu.vn/rooms/p302", "https://dau.edu.vn/r/", "https://x.com/r/p302/extra"]) expect(parseQr(bad)).toBeNull();
+  });
+
+  it("chỉ KTV được giao bắt đầu/quay lại xử lý mới cần QR", () => {
+    for (const from of ["ACCEPTED", "OVERDUE", "ON_HOLD"] as const) expect(requiresPresence(from, "IN_PROGRESS", tech)).toBe(true);
+    expect(requiresPresence("AWAITING_CONFIRMATION", "IN_PROGRESS", { role: "STUDENT", relation: "reporter" })).toBe(false);
+    expect(requiresPresence("ON_HOLD", "IN_PROGRESS", { role: "MANAGER", relation: "other" })).toBe(false);
+    expect(requiresPresence("IN_PROGRESS", "ON_HOLD", tech)).toBe(false);
+  });
+
+  it("trả việc: chỉ KTV được giao, từ các trạng thái đang giữ việc", () => {
+    for (const from of ["ACCEPTED", "IN_PROGRESS", "ON_HOLD", "OVERDUE"] as const) expect(checkTransition(from, "NEW", tech)).toEqual({ ok: true });
+    expect(checkTransition("IN_PROGRESS", "NEW", { role: "MANAGER", relation: "other" })).toEqual({ ok: false, reason: "FORBIDDEN" });
+    expect(checkTransition("AWAITING_CONFIRMATION", "NEW", tech)).toEqual({ ok: false, reason: "INVALID_TRANSITION" });
+  });
+
+  it("báo cáo: khắc phục cần ghi chú + ảnh; tạm hoãn / trả việc cần lý do", () => {
+    expect(checkReport("FIXED", "Đã thay bóng", 1)).toEqual({ ok: true });
+    expect(checkReport("FIXED", "Đã thay bóng", 0).ok).toBe(false);
+    expect(checkReport("FIXED", "  ok  ", 3).ok).toBe(false);
+    expect(checkReport("ON_HOLD", undefined, 0).ok).toBe(false);
+    expect(checkReport("RETURNED", "Cần tổ điện lạnh", 0)).toEqual({ ok: true });
   });
 });

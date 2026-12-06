@@ -160,8 +160,8 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-LIFE-04 | Mỗi lần đổi trạng thái ghi lịch sử (`incident_status_events`), tin hệ thống trong luồng chat, sự kiện outbox, nhật ký – trong cùng transaction. | M | ✅ | `transition` | e2e |
 | FR-LIFE-05 | Người báo xác nhận hoàn thành (`AWAITING_CONFIRMATION → RESOLVED`) hoặc trả lại (`→ IN_PROGRESS`). | M | ✅ | | e2e |
 | FR-LIFE-06 | Người báo chấm 1–5 sao khi sự cố đã hoàn thành; chấm lại được. | S | ✅ | `POST /incidents/:id/rating` | e2e |
-| FR-LIFE-07 | KTV xác nhận có mặt tại phòng bằng quét QR trước khi bắt đầu xử lý. | S | 🟡 | Giao diện có bước quét QR; API chưa kiểm tra mã QR khi chuyển `IN_PROGRESS` | — |
-| FR-LIFE-08 | KTV báo kết quả kèm ảnh, vật tư, ghi chú. | S | 🟡 | `app/tech/[id]/complete` (ghi chú đi kèm chuyển trạng thái; vật tư/ảnh chưa lưu) | — |
+| FR-LIFE-07 | KTV xác nhận có mặt tại phòng bằng quét QR (phòng hoặc thiết bị trong phòng) trước khi bắt đầu hoặc tiếp tục xử lý; QR sai phòng bị chặn. Không quét được thì gõ mã in dưới QR. KTV được trả việc về điều phối (`→ NEW`, bắt buộc lý do). | S | ✅ | `domain/presence.ts`, `transition` (422 `PRESENCE_REQUIRED` / `QR_INVALID` / `WRONG_ROOM`), `app/tech/[id]/check-in.tsx`, `components/qr-scanner.tsx` (D22) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-tech.mjs` |
+| FR-LIFE-08 | KTV báo kết quả kèm ảnh, vật tư, ghi chú; đã khắc phục cần ghi chú và ≥ 1 ảnh. Người báo và QL xem được kết quả. | S | ✅ | bảng `work_reports`, `checkReport` (422 `REPORT_INCOMPLETE`), `app/tech/[id]/complete`, `components/work-reports.tsx`. Ảnh chỉ đếm số lượng, chưa lưu tệp (D10) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-tech.mjs` |
 
 ### 3.6 Điều phối (DIS)
 
@@ -363,4 +363,4 @@ Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4
 | NFR-06 | T15 | |
 | NFR-08 | T20 xong | Chủ dự án chọn: diễn đạt lại vế "độ lệch tải" hay giữ 🟡 (xem `bench/rq3/README.md`) |
 | NFR-16 | T21 | Hỏi chủ dự án nơi triển khai |
-| FR-REP-07, FR-LIFE-07, FR-LIFE-08, FR-ALERT-06, FR-SLA-07, NFR-11 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |
+| FR-REP-07, FR-ALERT-06, FR-SLA-07, NFR-11 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |

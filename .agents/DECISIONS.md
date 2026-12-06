@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D22 · 2026-12-06 · KTV quét QR có mặt, báo cáo bắt buộc, trả việc về điều phối · claude
+**Bối cảnh:** T24 (FR-LIFE-07, 08). Trước đây API cho KTV chuyển `IN_PROGRESS` không cần chứng cứ, vật tư/ảnh không lưu, KTV không có cách trả việc ngoài nhờ QL phân công lại.
+**Quyết định:** chủ dự án chọn: (a) KTV được giao trả việc `ACCEPTED/IN_PROGRESS/ON_HOLD/OVERDUE → NEW`, bắt buộc lý do, xoá `assignee_id`, giữ hạn SLA; (b) đã khắc phục cần ghi chú ≥ 5 ký tự và ≥ 1 ảnh. Có mặt = nội dung QR phòng hoặc thiết bị thuộc đúng phòng (`domain/presence.ts`, cùng regex ở `lib/qr.ts`); QR tĩnh nên **không chống gian lận** (chụp lại nhãn vẫn qua) – chỉ là bằng chứng có quét, ghi `meta.presence` để đối soát. Có ô gõ mã in dưới QR khi camera không đọc được, cùng luật kiểm tra. Nhãn QR chuyển sang mức sửa lỗi M và bật `BarcodeDetector`: bộ giải mã JS của html5-qrcode đọc sai ~34 % mã mức L (zxing-cpp đọc đủ 540/540 nên mã sinh ra đúng). Báo cáo lưu bảng `work_reports` (migration 0005); ảnh vẫn chỉ đếm số (D10).
+**Hệ quả:** gọi `PATCH /status` từ KTV phải gửi `presence` / `report` đúng luật, test cũ đã sửa theo. Nhãn QR in trước đây (mức L) vẫn đọc được với `BarcodeDetector`; nên in lại nếu quét chậm.
+
 ## D21 · 2026-12-05 · Thí nghiệm RQ3 bằng mô phỏng sự kiện rời rạc, tham số giả định chốt trước · claude
 **Bối cảnh:** T20 cần số liệu cho RQ3/NFR-08 nhưng chưa có dữ liệu sự cố thật; chủ dự án đồng ý dùng giả định.
 **Quyết định:** `bench/rq3` mô phỏng bằng TypeScript thuần (không thêm thư viện), gọi `scoreCandidates` của API, trọng số giữ nguyên. Tham số chốt trong `params.ts` trước khi chạy: seed 1 chỉ để kiểm mô hình, kết quả dùng seed 101–130. Sau lượt chạy thử, bổ sung "sự cố khẩn làm ngay, thời gian ×0,4" (lượt thử cho SLA khẩn ~0 % ở mọi chiến lược – mô hình sai, không phải do thuật toán). So sánh theo cặp với common random numbers; thêm mô hình tay nghề "độ nhạy" để kiểm tra kết luận. Chạy qua công cụ của `apps/api` (`pnpm bench:rq3`, `pnpm test:rq3`), không thêm package vào workspace.

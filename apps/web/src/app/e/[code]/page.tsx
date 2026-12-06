@@ -10,7 +10,8 @@ export function generateStaticParams() {
 }
 
 export default async function EquipmentQrRedirect({ params }: PageProps<"/e/[code]">) {
-  const { code } = await params;
+  // Mã thiết bị không phân biệt hoa/thường (camera hoặc người gõ tay có thể đổi chữ)
+  const code = (await params).code.toUpperCase();
   if (!/^TB-[A-Z0-9-]{1,60}$/.test(code)) notFound();
   redirect(`/report/${code}`);
 }

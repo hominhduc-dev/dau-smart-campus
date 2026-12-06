@@ -13,10 +13,24 @@ export type CreateIncident = z.infer<typeof CreateIncidentBody>;
 
 export const TransitionBody = z.object({
   to: z.enum(statusEnum.enumValues),
-  note: z.string().trim().max(500).optional(),
+  note: z.string().trim().max(1000).optional(),
   /** Phiên bản client đang thấy – có thì server từ chối nếu đã bị người khác đổi */
   version: z.number().int().min(0).optional(),
+  /** KTV bắt đầu xử lý: nội dung QR vừa quét tại phòng (FR-LIFE-07) */
+  presence: z.object({ qr: z.string().trim().min(1).max(300) }).optional(),
+  /** KTV báo kết quả: vật tư, số ảnh, thời gian làm (FR-LIFE-08); ghi chú/lý do nằm ở `note` */
+  report: z
+    .object({
+      materials: z
+        .array(z.object({ name: z.string().trim().min(1).max(80), qty: z.number().int().min(1).max(999) }))
+        .max(20)
+        .default([]),
+      photos: z.number().int().min(0).max(10).default(0),
+      workMin: z.number().int().min(0).max(1440).optional(),
+    })
+    .optional(),
 });
+export type Transition = z.infer<typeof TransitionBody>;
 
 export const AssignBody = z.object({ staffId: z.string().min(1).max(40) });
 export const RatingBody = z.object({ stars: z.number().int().min(1).max(5) });

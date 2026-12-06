@@ -14,15 +14,28 @@ import {
   slaPolicies,
   staff,
   users,
+  workReports,
   type IncidentStatus,
+  type StatusEventMeta,
 } from "../db/schema.js";
 import type { AuthUser } from "../auth/auth.js";
 import { classifyByRules } from "../domain/classify.js";
 import { scoreCandidates } from "../domain/dispatch.js";
 import { reprioritize, resumeDeadline } from "../domain/sla.js";
 import { AI_SOURCE_VI, PRIORITY_VI } from "../domain/labels.js";
-import { ASSIGNABLE, OPEN_STATUSES, SYSTEM_TEXT, checkTransition, overdueRevertTarget, type Relation } from "../domain/lifecycle.js";
-import type { ClassificationRef, CreateIncident, Reclassify } from "./incidents.schemas.js";
+import {
+  ASSIGNABLE,
+  OPEN_STATUSES,
+  REPORT_OUTCOME,
+  SYSTEM_TEXT,
+  checkReport,
+  checkTransition,
+  overdueRevertTarget,
+  type Relation,
+  type ReportOutcome,
+} from "../domain/lifecycle.js";
+import { parseQr, requiresPresence } from "../domain/presence.js";
+import type { ClassificationRef, CreateIncident, Reclassify, Transition } from "./incidents.schemas.js";
 
 type IncidentRow = typeof incidents.$inferSelect;
 
@@ -150,7 +163,7 @@ export class IncidentsService {
   /** GET /incidents/:id – kèm lịch sử trạng thái và tin nhắn */
   async detail(user: AuthUser, id: string) {
     const inc = await this.getVisible(this.db, user, id);
-    const [history, chat] = await Promise.all([
+    const [history, chat, reports] = await Promise.all([
       this.db.select().from(incidentStatusEvents).where(eq(incidentStatusEvents.incidentId, id)).orderBy(asc(incidentStatusEvents.at), asc(incidentStatusEvents.id)),
       this.db
         .select({ id: messages.id, kind: messages.kind, text: messages.text, at: messages.at, authorId: messages.authorId, authorName: users.name })
@@ -158,51 +171,103 @@ export class IncidentsService {
         .leftJoin(users, eq(users.id, messages.authorId))
         .where(eq(messages.incidentId, id))
         .orderBy(asc(messages.at), asc(messages.id)),
+      this.db
+        .select({
+          id: workReports.id,
+          outcome: workReports.outcome,
+          note: workReports.note,
+          materials: workReports.materials,
+          photos: workReports.photos,
+          workMin: workReports.workMin,
+          technicianId: workReports.technicianId,
+          technicianName: users.name,
+          createdAt: workReports.createdAt,
+        })
+        .from(workReports)
+        .innerJoin(users, eq(users.id, workReports.technicianId))
+        .where(eq(workReports.incidentId, id))
+        .orderBy(asc(workReports.createdAt), asc(workReports.id)),
     ]);
-    return { ...inc, history, messages: chat };
+    return { ...inc, history, messages: chat, reports };
   }
 
   /**
    * PATCH /incidents/:id/status – kiểm tra máy trạng thái và quyền,
    * khoá dòng (FOR UPDATE) + so phiên bản để hai người bấm cùng lúc không ghi đè nhau.
    */
-  async transition(user: AuthUser, id: string, to: IncidentStatus, note?: string, expectedVersion?: number) {
+  async transition(user: AuthUser, id: string, body: Transition) {
+    const { to, report } = body;
+    const note = body.note?.trim() || undefined;
     return this.db.transaction(async (tx) => {
       const inc = await this.getVisible(tx, user, id, true);
-      if (expectedVersion !== undefined && inc.version !== expectedVersion) {
+      if (body.version !== undefined && inc.version !== body.version) {
         throw new ConflictException("Sự cố vừa được người khác cập nhật – tải lại để xem trạng thái mới");
       }
-      const check = checkTransition(inc.status, to, { role: user.role, relation: relationOf(inc, user) });
+      const actor = { role: user.role, relation: relationOf(inc, user) };
+      const check = checkTransition(inc.status, to, actor);
       if (!check.ok) {
         if (check.reason === "FORBIDDEN") throw new ForbiddenException("Bạn không được chuyển sự cố sang trạng thái này");
         throw new ConflictException(`Không thể chuyển từ ${inc.status} sang ${to}`);
       }
 
+      // FR-LIFE-07: KTV bắt đầu xử lý phải quét đúng QR của phòng (hoặc thiết bị trong phòng)
+      const meta: StatusEventMeta | undefined = requiresPresence(inc.status, to, actor)
+        ? { presence: await this.verifyPresence(tx, inc, body.presence?.qr) }
+        : undefined;
+
+      // FR-LIFE-08: KTV được giao báo kết quả (khắc phục / tạm hoãn / trả việc) kèm ghi chú, ảnh, vật tư
+      const outcome: ReportOutcome | undefined =
+        actor.role === "TECHNICIAN" && actor.relation === "assignee" ? (REPORT_OUTCOME as Partial<Record<IncidentStatus, ReportOutcome>>)[to] : undefined;
+      if (outcome) {
+        const ok = checkReport(outcome, note, report?.photos ?? 0);
+        if (!ok.ok) throw new UnprocessableEntityException({ statusCode: 422, code: "REPORT_INCOMPLETE", message: ok.message });
+      }
+
+      const now = new Date();
       const [updated] = await tx
         .update(incidents)
         .set({
           status: to,
           version: inc.version + 1,
-          updatedAt: new Date(),
-          resolvedAt: to === "RESOLVED" ? new Date() : inc.resolvedAt,
+          updatedAt: now,
+          resolvedAt: to === "RESOLVED" ? now : inc.resolvedAt,
+          // Trả việc: bỏ người được giao để điều phối phân công lại (đồng hồ SLA vẫn chạy)
+          ...(to === "NEW" ? { assigneeId: null } : {}),
           // Tạm hoãn dừng đồng hồ SLA; tiếp tục thì cộng phần đã dừng vào hạn
-          ...(to === "ON_HOLD" ? { slaPausedAt: new Date() } : {}),
-          ...(inc.status === "ON_HOLD" && inc.slaPausedAt
-            ? { slaDeadline: resumeDeadline(inc.slaDeadline, inc.slaPausedAt, new Date()), slaPausedAt: null }
-            : {}),
+          ...(to === "ON_HOLD" ? { slaPausedAt: now } : {}),
+          ...(inc.status === "ON_HOLD" && inc.slaPausedAt ? { slaDeadline: resumeDeadline(inc.slaDeadline, inc.slaPausedAt, now), slaPausedAt: null } : {}),
         })
         .where(and(eq(incidents.id, id), eq(incidents.version, inc.version)))
         .returning();
 
-      await tx.insert(incidentStatusEvents).values({ incidentId: id, from: inc.status, to, actorId: user.id, actorLabel: user.name, note });
-      const text = SYSTEM_TEXT[to];
+      await tx.insert(incidentStatusEvents).values({ incidentId: id, from: inc.status, to, actorId: user.id, actorLabel: user.name, note, meta });
+      const reportRow = outcome
+        ? {
+            incidentId: id,
+            technicianId: user.id,
+            outcome,
+            note: note!,
+            materials: report?.materials ?? [],
+            photos: report?.photos ?? 0,
+            workMin: report?.workMin ?? null,
+          }
+        : undefined;
+      if (reportRow) await tx.insert(workReports).values(reportRow);
+
+      const text = meta?.presence
+        ? `Kỹ thuật viên đã quét QR ${meta.presence.via === "room" ? "phòng" : `thiết bị ${meta.presence.code}`} – có mặt tại ${inc.roomCode}, bắt đầu xử lý`
+        : inc.status === "AWAITING_CONFIRMATION" && to === "IN_PROGRESS"
+          ? "Chưa khắc phục xong – sự cố mở lại để xử lý tiếp"
+          : SYSTEM_TEXT[to];
       if (text) await tx.insert(messages).values({ incidentId: id, kind: "SYSTEM", text: note ? `${text}: ${note}` : text });
       await emit(tx, "incident.status_changed", id, {
         from: inc.status,
         to,
         reporterId: inc.reporterId,
+        // Trả việc: vẫn gửi người vừa trả để máy của họ bỏ việc khỏi danh sách
         assigneeId: inc.assigneeId,
         version: updated.version,
+        ...(outcome ? { outcome } : {}),
       });
       await tx.insert(auditLogs).values({
         actorId: user.id,
@@ -210,10 +275,34 @@ export class IncidentsService {
         action: "incident.status_change",
         objectType: "incident",
         objectId: id,
-        diff: { status: [inc.status, to], note: note ?? null },
+        diff: {
+          status: [inc.status, to],
+          note: note ?? null,
+          ...(meta?.presence ? { presence: meta.presence } : {}),
+          ...(to === "NEW" ? { assigneeId: [inc.assigneeId, null] } : {}),
+          ...(reportRow ? { report: { outcome, materials: reportRow.materials, photos: reportRow.photos, workMin: reportRow.workMin } } : {}),
+        },
       });
       return updated;
     });
+  }
+
+  /** QR vừa quét phải là QR của phòng sự cố, hoặc của một thiết bị đang đặt trong phòng đó */
+  private async verifyPresence(tx: Tx, inc: IncidentRow, qr: string | undefined) {
+    const fail = (code: string, message: string, extra: Record<string, unknown> = {}) =>
+      new UnprocessableEntityException({ statusCode: 422, code, message, ...extra });
+    if (!qr) throw fail("PRESENCE_REQUIRED", `Quét QR tại ${inc.roomCode} để xác nhận có mặt trước khi bắt đầu xử lý`);
+    const target = parseQr(qr);
+    if (!target) throw fail("QR_INVALID", "Mã QR không phải của hệ thống – quét QR dán ở cửa phòng hoặc trên thiết bị");
+    const [hit] =
+      target.kind === "room"
+        ? await tx.select({ roomCode: rooms.code }).from(rooms).where(eq(rooms.slug, target.slug)).limit(1)
+        : await tx.select({ roomCode: equipment.roomCode }).from(equipment).where(eq(equipment.code, target.code)).limit(1);
+    if (!hit) throw fail("QR_INVALID", "Không tìm thấy phòng hoặc thiết bị trong mã QR");
+    if (hit.roomCode !== inc.roomCode) {
+      throw fail("WRONG_ROOM", `Mã QR thuộc ${hit.roomCode}, sự cố ở ${inc.roomCode} – tới đúng phòng rồi quét lại`, { scannedRoom: hit.roomCode });
+    }
+    return target.kind === "room" ? { via: "room" as const, code: target.slug } : { via: "equipment" as const, code: target.code };
   }
 
   /** GET /incidents/:id/candidates – bảng điểm điều phối (RQ3) */

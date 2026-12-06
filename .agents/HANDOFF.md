@@ -15,6 +15,24 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 · claude · T24 (FR-LIFE-07, 08)
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
+- API: KTV bắt đầu/tiếp tục (`→ IN_PROGRESS`) phải gửi `presence.qr` của phòng hoặc thiết bị trong đúng phòng (`domain/presence.ts`, 422 `PRESENCE_REQUIRED` / `QR_INVALID` / `WRONG_ROOM`). Báo xong / tạm hoãn / trả việc cần báo cáo (`checkReport`, 422 `REPORT_INCOMPLETE`); lưu bảng `work_reports` (migration 0005), lịch sử có `meta.presence`. Thêm chuyển `→ NEW` (trả việc, xoá người được giao). `GET /incidents/:id` trả `reports`.
+- Web: `tech/[id]/check-in.tsx` (camera, chọn ảnh, gõ mã in dưới QR), `components/qr-scanner.tsx` dùng chung với `/scan`; form `tech/[id]/complete` mới (kết quả, ảnh ≥ 1, vật tư, phút làm, lý do); `components/work-reports.tsx` hiện ở màn người báo và admin; nhật ký có nhãn "Báo đã khắc phục" / "Tạm hoãn" / "Trả việc", nguồn "PWA · quét QR". Nhãn QR mức sửa lỗi M + `BarcodeDetector` (D22).
+- Sửa tràn ngang 360 px ở `/admin/facilities` (`components/admin/table.tsx` thêm `relative` cho khung cuộn bảng).
+- Docs: `srs.md` FR-LIFE-07/08 ✅; `system-design.md` §5, §8, §9, §10.3; README API; D22. HANDOFF cũ chuyển sang `.agents/archive/HANDOFF-2026.md`.
+
+**Kiểm tra:** web typegen → tsc → eslint → build (hai chế độ); API typecheck → 93 test → build. Chế độ API: `scripts/e2e-tech.mjs` (mới), `e2e-realtime`, `e2e-admin`, `e2e-facilities` đều qua; `check-responsive` không màn nào tràn.
+
+**Dở dang:** không.
+
+**Tiếp theo:** rà toàn bộ dự án và hoàn thiện code (trừ T15, T19), rồi các nhóm SRS: FR-REP-07 → FR-ALERT-06 → FR-CHAT-04 → FR-ADM-05 → FR-ROOM-03 → NFR-11. Chạy e2e mới: `pnpm db:seed`, API + web chế độ API, `node scripts/e2e-tech.mjs`.
+
+**Câu hỏi cho chủ dự án:** không.
+
+---
+
 ## 2026-12-06 · claude · T20 (RQ3, NFR-08)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
@@ -148,106 +166,3 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Dở dang:** màn Cấu hình SLA ở Admin vẫn là dữ liệu giả lập (chưa đọc/sửa bảng `sla_policies`).
 
 **Tiếp theo:** giai đoạn 2 – nối thông báo khu vực/khẩn cấp, Dashboard, Nhật ký, Cấu hình SLA với API.
-
----
-
-## 2026-12-05 21:10 · claude · T13
-
-**Đã làm:**
-- Web hai chế độ (D14): `lib/api.ts` (fetch + phiên JWT + chuyển đổi dữ liệu), `lib/remote.ts` (REST), `lib/realtime.ts` (Socket.IO, `sync` bù sự kiện lỡ); store gọi API cho báo cáo, đổi trạng thái (kèm `version`), phân công, chat, đánh giá; màn Điều phối lấy bảng điểm từ `GET /incidents/:id/candidates`.
-- Đăng nhập thật + nút demo đăng nhập tài khoản seed; `EnsureRole` thành guard; Đăng xuất xoá phiên; trang chi tiết có trạng thái "Đang tải…".
-- Hàng đợi offline và Service Worker gửi lại lên API thật (token trong IndexedDB `meta`, SW v4).
-- API: seed khớp đủ kịch bản web (SC-0110…SC-0133, Phòng Lab), cột `ai_hint`/`duplicates` (migration 0001), `POST /incidents/:id/rating`; 27 test.
-
-**Kiểm tra:** API typecheck + 27 test + build; web typegen, tsc, eslint, build (cả hai chế độ). `scripts/e2e-realtime.mjs` qua hết: SV báo → QL thấy sau ≈ 0,3 s → phân công → KTV thấy → SV có thông báo → offline vào hàng đợi, có mạng tự gửi → gửi lại cùng khoá trả `duplicate` → KTV nhận việc → SV thấy realtime → chat hai chiều.
-
-**Dở dang:** thông báo khu vực/khẩn cấp, đổi phòng, bảng tải việc ở Điều phối vẫn là dữ liệu giả lập. `/api/incidents` giả lập giữ lại cho chế độ demo.
-
-**Tiếp theo:** T12 SLA engine (BullMQ) đặt OVERDUE + chuyển cấp; hoặc T08 tách shared-types. Chạy thử: `pnpm db:seed && pnpm dev:api`, rồi `NEXT_PUBLIC_API_URL=http://localhost:4000 pnpm dev:web`.
-
----
-
-## 2026-12-05 20:30 · claude · Bám 100% thiết kế (D13)
-
-**Đã làm:**
-- Mobile: TabBar có Chat; Trang chủ lưới 9 ô + Hoạt động sắp tới; Phòng (điểm danh, đếm ngược, danh sách mục); Báo cáo (chip 5 loại, chỉ Mô tả, AI đánh giá sơ bộ, màn đã gửi 4 bước); Báo cáo & yêu cầu của tôi; Tin nhắn là màn gốc; Cá nhân; Chat sự cố; Quét QR (chip, Chọn ảnh quét file); Hàng đợi offline; Thông báo; Đăng nhập.
-- KTV: nhãn trạng thái, "Xong hôm nay", Tin nhắn; dữ liệu demo thêm SC-0133 và 5 việc đã xong.
-- Admin: sidebar đúng thứ tự thiết kế (không còn nhóm riêng), Dashboard "Campus Operations Dashboard" có bộ lọc 7 ngày/30 ngày/Học kỳ, Quản lý sự cố (3 bộ lọc, khung chi tiết), Điều phối.
-- Dữ liệu demo: thêm SC-0125/0122/0121, user s-d/s-c/s-e, SC-0126 ở Phòng Lab do Lê Văn D, SC-0124 do GV báo.
-- Canvas: bỏ MSSV ở màn Đăng nhập, sửa các tên khu vực cũ còn sót.
-
-**Kiểm tra:** tsc, eslint, build qua; chụp so sánh 15 màn mobile/KTV và 3 màn Admin cạnh thiết kế.
-
-**Dở dang:** icon dùng lucide nên khác nét nhỏ so với SVG vẽ tay trong canvas; nhãn trạng thái phụ thuộc dữ liệu (ví dụ "Đã phân công" thay vì "Đang xử lý" ở ảnh chụp thiết kế).
-
-**Tiếp theo:** T13 nối web với API.
-
----
-
-## 2026-12-05 18:50 · claude · T09
-
-**Đã làm:**
-- `apps/api` NestJS 12 (ESM) + Drizzle ORM + PostgreSQL: schema 13 bảng, migration `drizzle/0000_init.sql`, seed demo (mật khẩu `demo1234`).
-- Auth JWT + guard RBAC toàn cục; `/incidents` tạo idempotent (bảng `idempotency_keys`), outbox + audit cùng transaction, máy trạng thái, khoá lạc quan `version`, điều phối chấm điểm + phân công, chat; `/rooms` công khai; `/health`.
-- `OutboxRelay` (FOR UPDATE SKIP LOCKED) → `EventsGateway` Socket.IO, phòng theo người liên quan, `sync` bù sự kiện lỡ.
-- `docker-compose.yml` (PostgreSQL + Redis), CI GitHub Actions (test API trên PostgreSQL, build web).
-- Đổi Prisma → Drizzle theo quyết định của chủ dự án (D11).
-
-**Kiểm tra:** `pnpm --filter api typecheck`, `pnpm test:api` 25/25 (có test 20 request song song cùng khoá → 1 sự cố, lỗi giữa chừng không để lại outbox), `pnpm build:api`; chạy thử API thật trên cổng 4100.
-
-**Dở dang:** web chưa gọi API thật (T13). SLA engine chưa có (T12).
-
-**Tiếp theo:** T12 SLA engine bằng BullMQ hoặc T13 nối web – nên làm T13 trước để demo end-to-end.
-
-**Câu hỏi cho chủ dự án:** thanh tab "Sự cố" hay "Chat"? Khi nào có chuỗi kết nối Supabase để thử migrate trên DB thật?
-
----
-
-## 2026-12-05 18:20 · claude · T07 + sửa canvas
-
-**Đã làm:**
-- PWA offline thật: `app/manifest.ts` + icon, `public/sw.js` (cache shell, Background Sync), `components/pwa.tsx` (đăng ký SW, nghe online/offline, nạp hàng đợi), `lib/offline-queue.ts` (IndexedDB qua `idb`), endpoint `app/api/incidents` kiểm tra Idempotency-Key.
-- `lib/store.ts`: thêm `flushQueue`, `applySent`, `hydrateQueue`; báo cáo offline có khoá UUID và lưu IndexedDB. Trang `/offline` có nút gửi lại ngay và nút "Thử gửi lại báo cáo này" để demo chống trùng.
-- Canvas thiết kế: đổi toàn bộ mã cũ (A302, Nhà A, khu C, B203, C101…) sang mã thật theo D05.
-
-**Kiểm tra:** typegen, tsc, eslint, build qua. Playwright với mạng tắt thật (`context.setOffline`): mở trang từ cache SW, tạo báo cáo, tải lại trang vẫn còn trong hàng đợi, bật mạng tự gửi (SC-0500, SC-0501), gửi lại cùng khoá → server trả bản trùng. Lỗi console duy nhất là `ERR_INTERNET_DISCONNECTED` lúc cố ý tắt mạng.
-
-**Dở dang:** chưa có Web Push (cần VAPID key + backend).
-
-**Tiếp theo:** T08 tách `packages/shared-types`, rồi T09 dựng NestJS – giữ hợp đồng `/api/incidents` (D10).
-
-**Câu hỏi cho chủ dự án:** vẫn chờ quyết định thanh tab "Sự cố" hay "Chat".
-
----
-
-## 2026-12-05 17:30 · claude · T02–T06, T11
-
-**Đã làm:**
-- 5 màn Admin theo thiết kế: `/admin/sla`, `/admin/alerts`, `/admin/facilities` (cây 8 tầng từ floorplan, QR thật), `/admin/users` (ma trận quyền bấm được), `/admin/audit` (tìm kiếm + luồng domain event). Bỏ route khung `/admin/[section]`.
-- Màn `/messages` và toàn bộ màn hướng phát triển (điểm danh SV/GV, sự kiện + chi tiết, đặt phòng, trợ lý AI, đồ thất lạc, Admin bảo trì/duyệt đặt phòng/sự kiện). Lối vào ở Trang chủ (mục "Tiện ích khác") và Cá nhân.
-- Thêm `components/admin/table.tsx`, `components/qr-code.tsx`, `components/future/future-tag.tsx`, `lib/future-data.ts`; export type `Tone` từ `lib/labels.ts`.
-
-**Kiểm tra:** typegen, tsc, eslint, build qua; Playwright chụp 17 màn mới (390×844 và 1440×1000) – không có lỗi console.
-
-**Dở dang:** không. Mã phòng trong thiết kế (A302/Nhà A/khu C) đã đổi sang mã thật P.xxx theo D05.
-
-**Tiếp theo:** T07 (PWA) hoặc T08 (tách shared-types) trước khi dựng backend.
-
-**Câu hỏi cho chủ dự án:** TabBar giữ tab "Sự cố" thay vì "Chat" như bản thiết kế (Tin nhắn mở từ Trang chủ) – anh có muốn đổi theo thiết kế không?
-
----
-
-## 2026-12-05 16:40 · claude · T01
-
-**Đã làm:**
-- Dựng monorepo pnpm + `apps/web` (Next.js 16.5, Tailwind 4, Cache Components).
-- 15 màn mobile (SV/GV + KTV), Admin: tổng quan, quản lý sự cố, điều phối; 5 màn Admin còn lại là khung chờ.
-- README, `docs/design-system.md`, `docs/design-tokens.json`, bộ file phối hợp agent (`AGENTS.md`, `CLAUDE.md`, `.agents/`).
-
-**Kiểm tra:** `next typegen`, `tsc --noEmit`, `eslint src`, `next build` đều qua; Playwright click thử luồng báo cáo, KTV, offline, điều phối – không lỗi console.
-
-**Dở dang:** không.
-
-**Tiếp theo:** nhận T02 (Cấu hình SLA) hoặc T07 (PWA). Thiết kế các màn Admin còn lại có trên canvas “DAU Smart Campus – UI Design”.
-
-**Câu hỏi cho chủ dự án:** chọn T08/T09 (backend) bắt đầu khi nào?

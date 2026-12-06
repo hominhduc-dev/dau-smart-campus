@@ -7,6 +7,7 @@ import { MobileShell, PageHeader, TechNav } from "@/components/mobile/shell";
 import { ProgressBar, StatusBadge } from "@/components/incident-bits";
 import { Badge, EmptyState, UnderlineTabs } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
+import { WorkReports } from "@/components/work-reports";
 import { cn } from "@/lib/cn";
 import { CLOSED_REQUESTS, OTHER_REQUESTS } from "@/lib/future-data";
 import { categoryByCode } from "@/lib/mock-data";
@@ -68,6 +69,7 @@ export function IncidentsView() {
         )}
       </Link>
 
+      {i.status === "AWAITING_CONFIRMATION" && !isTech && <WorkReports reports={i.reports} latestOnly className="mt-3" />}
       {i.status === "AWAITING_CONFIRMATION" && !isTech && (
         <div className="mt-3 flex gap-2 border-t border-[#eef1f4] pt-3">
           <button type="button" onClick={() => transition(i.id, "RESOLVED")} className={buttonVariants({ variant: "success", size: "sm", className: "flex-1" })}>

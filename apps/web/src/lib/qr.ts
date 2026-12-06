@@ -12,11 +12,27 @@ export const QR_BASE = (process.env.NEXT_PUBLIC_QR_BASE_URL || "https://dau.edu.
 export const roomQrUrl = (slug: string) => `${QR_BASE}/r/${slug}`;
 export const equipmentQrUrl = (code: string) => `${QR_BASE}/e/${encodeURIComponent(code)}`;
 
+export type QrTarget = { kind: "room"; slug: string } | { kind: "equipment"; code: string };
+
+/**
+ * Đọc nội dung QR của hệ thống (URL đầy đủ, đường dẫn tương đối, hoặc "r/<slug>") – cùng luật với
+ * apps/api/src/domain/presence.ts#parseQr. Null nếu không phải QR phòng/thiết bị.
+ */
+export function parseQr(text: string): QrTarget | null {
+  const m = text.trim().match(/(?:^|\/)(r|e)\/([A-Za-z0-9][A-Za-z0-9.-]{0,79})\/?(?:[?#].*)?$/);
+  if (!m) return null;
+  return m[1].toLowerCase() === "r" ? { kind: "room", slug: m[2].toLowerCase() } : { kind: "equipment", code: m[2].toUpperCase() };
+}
+
 /** Bỏ "https://" khi in chữ dưới QR */
 export const shortUrl = (url: string) => url.replace(/^https?:\/\//, "");
 
-/** Ma trận điểm của QR (viền 2 ô) – dùng chung cho SVG và canvas */
-export const qrMatrix = (value: string) => encode(value, { border: 2 }).data;
+/**
+ * Ma trận điểm của QR (viền 2 ô) – dùng chung cho SVG và canvas.
+ * Mức sửa lỗi M: nhãn dán chịu được trầy xước/bẩn tốt hơn mức L mặc định, và bộ đọc html5-qrcode trong app
+ * đọc được mọi mã phòng/thiết bị (mức L bỏ sót ~20 % mã có mã thiết bị viết hoa – D22).
+ */
+export const qrMatrix = (value: string) => encode(value, { border: 2, ecc: "M" }).data;
 
 /** Màu QR: ink của design system trên nền trắng (cùng màu với components/qr-code.tsx) */
 const INK = "#0e1726";

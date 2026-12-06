@@ -6,7 +6,9 @@ import { API_URL, ApiError, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login
 import { connectRealtime, disconnectRealtime } from "./realtime";
 import * as remote from "./remote";
 import { enqueue, markSent, postReport, requestBackgroundSync, saveSwConfig, type SendResult } from "./offline-queue";
-import { categoryByCode, EMERGENCY, INCIDENTS, NOTIFICATIONS, SEED_QUEUE, SLA_HOURS } from "./mock-data";
+import { categoryByCode, EMERGENCY, equipmentByCode, INCIDENTS, NOTIFICATIONS, roomBySlug, SEED_QUEUE, SLA_HOURS, userById } from "./mock-data";
+import { parseQr } from "./qr";
+import { OUTCOME_TO, workError, workingStatus, type WorkSubmission } from "./work";
 import { PRIORITY } from "./labels";
 import type {
   AppNotification,
@@ -97,6 +99,13 @@ export interface AppState {
   sendMessage: (id: string, text: string) => void;
   /** PATCH /incidents/:id/status → incident.status_changed */
   transition: (id: string, to: IncidentStatus, note?: string) => void;
+  /**
+   * PATCH /incidents/:id/status { to: IN_PROGRESS, presence.qr } → incident.status_changed (FR-LIFE-07).
+   * QR sai phòng / không hợp lệ → ApiError 422 (WRONG_ROOM, QR_INVALID), không đổi gì.
+   */
+  checkIn: (id: string, qr: string) => Promise<void>;
+  /** PATCH /incidents/:id/status { to, note, report } → incident.status_changed + work_reports (FR-LIFE-08) */
+  submitWork: (id: string, w: WorkSubmission) => Promise<void>;
   confirmRoomChange: (id: string, room: string) => void;
   /** POST /incidents/:id/assignments → incident.assigned */
   assign: (id: string, staffId: string, staffName: string, score: string) => void;
@@ -280,6 +289,62 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
         }),
       };
     }),
+
+  // Chế độ demo áp cùng luật với API (domain/presence.ts)
+  checkIn: async (id, qr) => {
+    if (apiMode) return remote.checkIn(useApp, id, qr);
+    const cur = get().incidents.find((i) => i.id === id);
+    if (!cur) throw new ApiError(404, `Không có sự cố ${id}`);
+    const from = workingStatus(cur);
+    if (!(from === "ACCEPTED" || from === "ON_HOLD")) throw new ApiError(409, `Không thể bắt đầu xử lý khi sự cố ở trạng thái ${cur.status}`);
+    const target = parseQr(qr);
+    const room = target?.kind === "room" ? roomBySlug(target.slug)?.code : target ? equipmentByCode(target.code)?.roomCode : undefined;
+    if (!target || !room) throw new ApiError(422, "Mã QR không phải của hệ thống – quét QR dán ở cửa phòng hoặc trên thiết bị", "QR_INVALID");
+    if (room !== cur.roomCode) throw new ApiError(422, `Mã QR thuộc ${room}, sự cố ở ${cur.roomCode} – tới đúng phòng rồi quét lại`, "WRONG_ROOM");
+    const presence = target.kind === "room" ? { via: "room" as const, code: target.slug } : { via: "equipment" as const, code: target.code };
+    const text = `Kỹ thuật viên đã quét QR ${presence.via === "room" ? "phòng" : `thiết bị ${presence.code}`} – có mặt tại ${cur.roomCode}, bắt đầu xử lý`;
+    set((s) => ({
+      incidents: s.incidents.map((i) =>
+        i.id === id
+          ? {
+              ...i,
+              status: "IN_PROGRESS",
+              history: [...i.history, { status: "IN_PROGRESS", at: DEMO_TIME, by: userById(s.userId)?.name ?? "Kỹ thuật viên", presence }],
+              messages: [...i.messages, { id: nextMsgId(), kind: "system", text, at: DEMO_TIME }],
+            }
+          : i,
+      ),
+    }));
+  },
+
+  submitWork: async (id, w) => {
+    if (apiMode) return remote.submitWork(useApp, id, w);
+    const err = workError(w.outcome, w.note, w.photos);
+    if (err) throw new ApiError(422, err, "REPORT_INCOMPLETE");
+    const to = OUTCOME_TO[w.outcome];
+    const text: Record<typeof w.outcome, string> = {
+      FIXED: "Kỹ thuật viên báo đã xử lý xong – chờ người báo xác nhận",
+      ON_HOLD: "Tạm hoãn chờ linh kiện – SLA tạm dừng",
+      RETURNED: "Kỹ thuật viên trả việc – chờ điều phối phân công lại",
+    };
+    set((s) => {
+      const by = userById(s.userId)?.name ?? "Kỹ thuật viên";
+      return {
+        incidents: s.incidents.map((i) =>
+          i.id === id
+            ? {
+                ...i,
+                status: to,
+                assigneeId: w.outcome === "RETURNED" ? undefined : i.assigneeId,
+                history: [...i.history, { status: to, at: DEMO_TIME, by, note: w.note }],
+                messages: [...i.messages, { id: nextMsgId(), kind: "system", text: `${text[w.outcome]}: ${w.note}`, at: DEMO_TIME }],
+                reports: [...(i.reports ?? []), { id: `w${nextMsgId()}`, ...w, by, at: DEMO_TIME }],
+              }
+            : i,
+        ),
+      };
+    });
+  },
 
   confirmRoomChange: (id, room) =>
     set((s) => ({

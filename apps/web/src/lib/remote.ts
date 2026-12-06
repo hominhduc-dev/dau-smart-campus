@@ -7,6 +7,7 @@ import { alertNotification, api, ApiError, clockOf, remainingMin, toEmergency, t
 import { PRIORITY, STATUS } from "./labels";
 import type { AppNotification, CategoryCode, Incident, IncidentStatus, Priority } from "./types";
 import type { AppState, NewReport } from "./store";
+import { OUTCOME_TO, type WorkSubmission } from "./work";
 
 type App = Pick<StoreApi<AppState>, "getState" | "setState">;
 
@@ -53,6 +54,30 @@ export async function transition(app: App, id: string, to: IncidentStatus, note?
     await api(`/incidents/${id}/status`, { method: "PATCH", body: { to, note, version: cur?.version } });
   } finally {
     await refresh(app, id);
+  }
+}
+
+/** PATCH /incidents/:id/status { to: IN_PROGRESS, presence.qr } → incident.status_changed (FR-LIFE-07) */
+export async function checkIn(app: App, id: string, qr: string) {
+  const cur = app.getState().incidents.find((i) => i.id === id);
+  try {
+    await api(`/incidents/${id}/status`, { method: "PATCH", body: { to: "IN_PROGRESS", presence: { qr }, version: cur?.version } });
+  } finally {
+    await refresh(app, id).catch(() => {});
+  }
+}
+
+/** PATCH /incidents/:id/status { to, note, report } → incident.status_changed + work_reports (FR-LIFE-08) */
+export async function submitWork(app: App, id: string, w: WorkSubmission) {
+  const cur = app.getState().incidents.find((i) => i.id === id);
+  try {
+    await api(`/incidents/${id}/status`, {
+      method: "PATCH",
+      body: { to: OUTCOME_TO[w.outcome], note: w.note, version: cur?.version, report: { materials: w.materials, photos: w.photos, workMin: w.workMin } },
+    });
+  } finally {
+    // Trả việc: KTV không còn quyền xem → refresh bỏ sự cố khỏi danh sách
+    await refresh(app, id).catch(() => {});
   }
 }
 
@@ -110,6 +135,7 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
     assigneeId?: string;
     authorId?: string;
     to?: IncidentStatus;
+    outcome?: "FIXED" | "ON_HOLD" | "RETURNED";
     escalationLevel?: number;
     priority?: Priority;
     previous?: { priority?: Priority };
@@ -125,6 +151,11 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
       // SLA engine đặt quá hạn: báo KTV và điều phối, kèm bậc chuyển cấp
       if (p.to === "OVERDUE" && (p.assigneeId === me || manager))
         return { ...base, scope: manager ? "Khu vực" : "Cá nhân", href: manager ? "/admin/incidents" : `/tech/${e.incidentId}`, title: `Sự cố #${e.incidentId} quá hạn SLA – chuyển cấp bậc ${p.escalationLevel ?? 1}` };
+      // KTV trả việc → điều phối phân công lại
+      if (p.outcome === "RETURNED") {
+        if (manager) return { ...base, scope: "Khu vực", href: "/admin/dispatch", title: `KTV trả việc #${e.incidentId} – cần phân công lại` };
+        return p.reporterId === me ? { ...base, title: `Sự cố #${e.incidentId} đang được phân công lại` } : null;
+      }
       return p.reporterId === me && p.to ? { ...base, title: `Sự cố #${e.incidentId}: ${STATUS[p.to].label.toLowerCase()}` } : null;
     case "incident.sla_warning":
       return p.assigneeId === me || manager

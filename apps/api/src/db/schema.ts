@@ -36,6 +36,8 @@ export const aiSourceEnum = pgEnum("ai_source", ["LLM", "RULE_FALLBACK", "MANUAL
 export const messageKindEnum = pgEnum("message_kind", ["USER", "SYSTEM", "SUGGESTION"]);
 export const alertKindEnum = pgEnum("alert_kind", ["CAMPUS", "FACULTY", "CLASS", "AREA", "PERSONAL", "EMERGENCY"]);
 export const alertLevelEnum = pgEnum("alert_level", ["CRITICAL", "WARNING", "INFO"]);
+/** Kết quả KTV báo (FR-LIFE-08): đã khắc phục · tạm hoãn · trả việc về điều phối */
+export const workOutcomeEnum = pgEnum("work_outcome", ["FIXED", "ON_HOLD", "RETURNED"]);
 export const ackStatusEnum = pgEnum("ack_status", ["SEEN", "SAFE", "HELP"]);
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -167,9 +169,37 @@ export const incidentStatusEvents = pgTable(
     actorId: text("actor_id"),
     actorLabel: text("actor_label").notNull(),
     note: text("note"),
+    /** Thông tin kèm theo, ví dụ { presence: { via: "room", code: "p302" } } khi quét QR có mặt (FR-LIFE-07) */
+    meta: jsonb("meta").$type<StatusEventMeta>(),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("status_events_incident_idx").on(t.incidentId, t.at)],
+);
+
+export type StatusEventMeta = { presence?: { via: "room" | "equipment"; code: string } };
+export type Material = { name: string; qty: number };
+
+/** Báo cáo kết quả của KTV – mỗi lần báo một dòng (bị trả lại rồi sửa tiếp thì có báo cáo mới) – FR-LIFE-08 */
+export const workReports = pgTable(
+  "work_reports",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    technicianId: text("technician_id")
+      .notNull()
+      .references(() => users.id),
+    outcome: workOutcomeEnum("outcome").notNull(),
+    note: text("note").notNull(),
+    materials: jsonb("materials").$type<Material[]>().notNull().default([]),
+    /** Số ảnh đính kèm (tải ảnh thật lên lưu trữ là FR-REP-08) */
+    photos: integer("photos").notNull().default(0),
+    /** Thời gian làm (phút) do KTV khai */
+    workMin: integer("work_min"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("work_reports_incident_idx").on(t.incidentId, t.createdAt)],
 );
 
 export const messages = pgTable(
