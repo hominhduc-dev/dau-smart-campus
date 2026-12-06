@@ -15,6 +15,24 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 22:10 · antigravity · FR-REP-08, FR-ALERT-07, FR-ADM-06, bỏ FR-AUTH-07
+
+**Đã làm:** (trên nhánh `main`, commit `a5c2b2d` sau commit `683099e`)
+- **Upload ảnh thật (`FR-REP-08`, `FR-LIFE-08`):** thêm `UploadsModule` (`POST /uploads`, `GET /uploads/:name`, kiểm tra magic bytes PNG/JPEG/WebP, lưu tại `apps/api/uploads/`, đã thêm vào `.gitignore`), cột `photo_urls` trên `incidents` và `work_reports` (migration `0011_uploads_and_push.sql`), nối upload & preview ảnh thật ở `report-form.tsx` và `complete-form.tsx`.
+- **Web Push (`FR-ALERT-07`):** thêm `PushModule` dùng `web-push` (VAPID, ghi nhận ở `DECISIONS.md` D34), bảng `push_subscriptions`, `OutboxRelay` tự đẩy thông báo khi có cảnh báo/phân công; cập nhật `public/sw.js` (`v6`, lắng nghe `push` & `notificationclick`) và `profile-view.tsx` đăng ký `PushManager`.
+- **Thống kê sử dụng tài nguyên (`FR-ADM-06`):** `AdminService.stats()` tính `resourceUtilization` từ bảng `bookings`, hiển thị trên Dashboard Admin (`dashboard-view.tsx`).
+- **Bỏ SSO trường (`FR-AUTH-07`):** đánh dấu ⛔ trong `docs/srs.md` theo quyết định chủ dự án.
+
+**Kiểm tra:** API `tsc --noEmit` → `vitest run` (5/5 file, 129/129 test pass trên PostgreSQL thật) → `build` xanh. Web `next typegen` → `tsc --noEmit` → `eslint src` (0 lỗi) → `next build` cả hai chế độ demo và API (503/503 trang) đều qua.
+
+**Dở dang:** không.
+
+**Tiếp theo:** Push `main` lên `origin/main` (`git push origin main`). Còn lại: T10 (E2E Playwright trong CI), T21 (triển khai production sau khi chọn VPS/dịch vụ), T22 (báo cáo đồ án & slide).
+
+**Câu hỏi cho chủ dự án:** chọn VPS/dịch vụ cho T21 để triển khai và đo lại RQ2 (`NFR-06`) trên máy chủ thật.
+
+---
+
 ## 2026-12-06 21:55 · antigravity · FR-OUT-01..06 (6 module mở rộng)
 
 **Đã làm:** (nhánh `check_pending_features` → merge fast-forward vào `main`)
