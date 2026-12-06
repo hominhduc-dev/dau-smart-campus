@@ -15,6 +15,16 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 13:30 · claude · T19 + T15
+
+**Đã làm:** (nhánh `codex/bench/rq1-rq2`, tiếp từ khung của Codex) viết lại `bench/rq1/run.mjs`: báo cáo qua form thật khi offline / API không truy cập được, phát lại có cắt phản hồi sau commit, đối chiếu trong DB, outbox phục hồi qua `sync`. Viết lại `bench/rq2/run.mjs`: tự mở API trên DB benchmark, đo độ trễ đầu-cuối bằng cùng một đồng hồ. Thêm `playwright` (D32). Kết quả ở `bench/rq1/results/`, `bench/rq2/results/`; cập nhật `srs.md` (NFR-01/02/03/06), `system-design.md` §11, README, NEXT-PHASES.
+**Kết quả:** RQ1 – 100 báo cáo: 0 mất, 0 trùng (124 POST, 24 phản hồi bị cắt); 20 request cùng khoá → 1 bản ghi; API bị kết thúc sau commit → phát lại sau ~2,4 s. RQ2 – 50/200/500 client × 30: 0 mất, p95 116/114/117 ms, p99 180/120/265 ms (máy dev, loopback). Đo trên commit merge `c01b324` (đã gồm PR #1), API đặt `RATE_LIMIT=off` (D28) và `DEDUPE_WINDOW_MIN=0` để mỗi báo cáo là một bản ghi.
+**Kiểm tra:** web typegen, tsc, eslint, build qua; API không đổi code.
+**Dở dang:** chưa đo trên máy chủ 2 vCPU (NFR-06, sau T21); chưa đo hai relay song song (NFR-04). `pnpm db:migrate`/`db:seed` không chạy trên Windows (điều kiện `import.meta.url === file://…` trong `migrate.ts`, `seed.ts`) – README benchmark ghi cách gọi thẳng hàm. DB `dau_bench_rq` (dùng cho kết quả) và `dau_bench_20261205_codex` (cũ) còn trên Postgres local. Stash `claude-web-wip-profile-nav` giữ thay đổi giao diện hồ sơ/nav chưa commit; nhánh `claude/chore/drop-bench` (PR #4 đã đóng) còn trên remote.
+**Tiếp theo:** chủ dự án review PR #5.
+
+---
+
 ## 2026-12-06 · claude · T18 – gộp `main` (PR #2, PR #3) vào PR #1, sửa lỗi review
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)

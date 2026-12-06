@@ -237,12 +237,12 @@ Kiến trúc chi tiết ở `system-design.md`.
 
 | Mã | Nhóm | Yêu cầu (đo được) | Trạng thái | Cách kiểm chứng |
 | --- | --- | --- | --- | --- |
-| NFR-01 | Độ tin cậy (RQ1) | 0 báo cáo bị mất và 0 bị trùng khi gửi lúc offline rồi online lại, với N ≥ 100 báo cáo. | 🟡 đã chạy với số nhỏ | T19 `bench/rq1` |
-| NFR-02 | Độ tin cậy | M ≥ 20 request song song cùng `Idempotency-Key` tạo đúng 1 bản ghi. | ✅ | e2e (20 song song) |
-| NFR-03 | Độ tin cậy | Thay đổi nghiệp vụ, sự kiện outbox và nhật ký nằm trong cùng một transaction; tiến trình chết sau commit thì sự kiện vẫn được phát sau khi khởi động lại. | 🟡 thiết kế + test phát lại; chưa đo kịch bản kill | T19 |
-| NFR-04 | Độ tin cậy | Relay outbox chạy nhiều instance không phát trùng (`FOR UPDATE SKIP LOCKED`). | ✅ thiết kế | T19 |
+| NFR-01 | Độ tin cậy (RQ1) | 0 báo cáo bị mất và 0 bị trùng khi gửi lúc offline rồi online lại, với N ≥ 100 báo cáo. | ✅ 100 báo cáo qua form, cắt 24 phản hồi sau commit: 0 mất, 0 trùng | `bench/rq1` (T19) |
+| NFR-02 | Độ tin cậy | M ≥ 20 request song song cùng `Idempotency-Key` tạo đúng 1 bản ghi. | ✅ | e2e (20 song song), `bench/rq1` |
+| NFR-03 | Độ tin cậy | Thay đổi nghiệp vụ, sự kiện outbox và nhật ký nằm trong cùng một transaction; tiến trình chết sau commit thì sự kiện vẫn được phát sau khi khởi động lại. | ✅ kết thúc cưỡng bức API sau commit → tiến trình mới phát lại sau ~2,4 s, client nhận qua `sync` | `bench/rq1` (T19) |
+| NFR-04 | Độ tin cậy | Relay outbox chạy nhiều instance không phát trùng (`FOR UPDATE SKIP LOCKED`). | ✅ thiết kế | rà soát `realtime.module.ts` (chưa đo hai relay song song) |
 | NFR-05 | Độ tin cậy | Mốc SLA không bị sót khi Redis mất job hoặc API tắt đúng lúc: vòng quét đối soát bắt trễ tối đa một chu kỳ (`SLA_SWEEP_MS`, mặc định 60 s). | ✅ | e2e (sweep) |
-| NFR-06 | Hiệu năng (RQ2) | Độ trễ phát sự kiện tới client p95 ≤ 1 s với 200 kết nối đồng thời trên máy chủ 2 vCPU. Mục tiêu sẽ chốt sau khi đo. | ⬜ | T15 `bench/rq2` (k6) |
+| NFR-06 | Hiệu năng (RQ2) | Độ trễ phát sự kiện tới client p95 ≤ 1 s với 200 kết nối đồng thời trên máy chủ 2 vCPU. Mục tiêu sẽ chốt sau khi đo. | 🟡 máy dev (loopback): p95 114 ms với 200 client, 117 ms với 500, 0 mất; chưa đo trên 2 vCPU | `bench/rq2` (T15) |
 | NFR-07 | Hiệu năng | Client mất kết nối nhận bù đủ sự kiện qua `sync` (tối đa 500 sự kiện mỗi lần). | ✅ | e2e |
 | NFR-08 | Điều phối (RQ3) | So với phân công tuần tự, điều phối chấm điểm giảm thời gian xử lý trung bình và độ lệch tải trên cùng bộ dữ liệu mô phỏng. | 🟡 thời gian: đạt (giảm 65–91 % so với round-robin, 12–58 % so với round-robin theo tổ, 30 seed, CI 95 %); độ lệch tải: không đạt so với round-robin / người rảnh nhất | `bench/rq3` (T20), `results/summary.md` |
 | NFR-09 | Khả dụng offline | Các màn chính mở được khi offline (shell đã cache); điều hướng lỗi mạng rơi về `/offline`. | ✅ | `public/sw.js` |
@@ -352,16 +352,15 @@ Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4
 
 | Câu hỏi nghiên cứu | Yêu cầu | Bằng chứng khi bảo vệ |
 | --- | --- | --- |
-| RQ1 | FR-REP-02, FR-REP-03, FR-LIFE-03, FR-LIFE-04, FR-SLA-05, NFR-01..05 | `api.e2e.test.ts`, `scripts/e2e-realtime.mjs`, `bench/rq1` (T19) |
-| RQ2 | FR-CHAT-02, FR-ALERT-03, NFR-06, NFR-07 | `scripts/e2e-*.mjs` (độ trễ đơn lẻ), `bench/rq2` (T15) |
+| RQ1 | FR-REP-02, FR-REP-03, FR-LIFE-03, FR-LIFE-04, FR-SLA-05, NFR-01..05 | `api.e2e.test.ts`, `scripts/e2e-realtime.mjs`, `bench/rq1/results/` (T19) |
+| RQ2 | FR-CHAT-02, FR-ALERT-03, NFR-06, NFR-07 | `scripts/e2e-*.mjs` (độ trễ đơn lẻ), `bench/rq2/results/` (T15) |
 | RQ3 | FR-DIS-01..04, NFR-08 | `domain.test.ts`, `bench/rq3` (T20) |
 
 ## 8. Việc mở theo yêu cầu (cho agent)
 
 | Yêu cầu | Task | Ghi chú |
 | --- | --- | --- |
-| NFR-01, NFR-03 | T19 | |
-| NFR-06 | T15 | |
+| NFR-06 (đo lại trên máy chủ 2 vCPU) | T15 / T21 | Chạy `bench/rq2` sau khi triển khai |
 | NFR-08 | T20 xong | Chủ dự án chọn: diễn đạt lại vế "độ lệch tải" hay giữ 🟡 (xem `bench/rq3/README.md`) |
 | NFR-16 | T21 | Hỏi chủ dự án nơi triển khai |
 | NFR-11 | T31 xong | |
