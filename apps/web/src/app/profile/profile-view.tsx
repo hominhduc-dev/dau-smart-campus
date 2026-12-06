@@ -30,9 +30,9 @@ export function ProfileView() {
   const open = reported.filter((i) => i.status !== "RESOLVED").length;
 
   return (
-    <MobileShell nav={<TabBar active="me" />}>
-      <div className="border-b border-line bg-white px-5 pb-4 pt-5">
-        <div className="flex items-center gap-3.5">
+    <MobileShell nav={<TabBar active="me" />} web={{ active: "me", title: "Cá nhân", sub: "Thông tin tài khoản, hoạt động và cài đặt." }}>
+      <div className="border-b border-line bg-white px-5 pb-4 pt-5 lg:flex lg:items-center lg:gap-8 lg:rounded-card lg:border lg:p-6">
+        <div className="flex items-center gap-3.5 lg:flex-1">
           <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[20px] bg-brand text-xl font-bold text-white">{user?.initials}</div>
           <div className="min-w-0 flex-1">
             <h1 className="text-[19px] font-bold">{user?.name}</h1>
@@ -42,7 +42,7 @@ export function ProfileView() {
             </Badge>
           </div>
         </div>
-        <div className="mt-4 flex rounded-[14px] bg-canvas py-3 text-center">
+        <div className="mt-4 flex rounded-[14px] bg-canvas py-3 text-center lg:mt-0 lg:w-[420px] lg:shrink-0">
           {[
             [String(reported.length + ARCHIVED), "Sự cố đã báo"],
             ["9", "Sự kiện"],
@@ -56,7 +56,7 @@ export function ProfileView() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3.5 p-4">
+      <div className="flex flex-col gap-3.5 p-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:px-0 lg:py-6">
         <section>
           <h2 className="mb-1.5 ml-1 text-[12.5px] font-semibold text-muted">HOẠT ĐỘNG CỦA TÔI</h2>
           <div className="overflow-hidden rounded-card border border-line bg-white">

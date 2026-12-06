@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Bell, CalendarDays, DoorOpen, FileText, ListChecks, Map as MapIcon, MessageCircle, Search, Sparkles, TriangleAlert } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
+import { ProgressBar, StatusBadge } from "@/components/incident-bits";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
 
@@ -21,11 +22,14 @@ const TILES = [
 
 export function HomeView() {
   const hasUnread = useApp((s) => s.notifications.some((n) => n.unread));
+  const userId = useApp((s) => s.userId);
+  const incidents = useApp((s) => s.incidents);
+  const open = incidents.filter((i) => i.reporterId === userId && i.status !== "RESOLVED").slice(0, 3);
 
   return (
-    <MobileShell nav={<TabBar active="home" />}>
-      <div className="flex flex-col gap-4 px-5 pt-5">
-        <div className="flex items-center justify-between">
+    <MobileShell nav={<TabBar active="home" />} web={{ active: "home", title: "Chào buổi sáng!", sub: "Hôm nay bạn có 2 buổi học." }}>
+      <div className="flex flex-col gap-4 px-5 pt-5 lg:gap-6 lg:px-0 lg:pt-0">
+        <div className="flex items-center justify-between lg:hidden">
           <div className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/dau-logo.png" alt="Logo Trường Đại học Kiến trúc Đà Nẵng" width={38} height={38} className="h-[38px] w-[38px] shrink-0 object-contain" />
@@ -44,7 +48,7 @@ export function HomeView() {
           </Link>
         </div>
 
-        <div>
+        <div className="lg:hidden">
           <h1 className="text-2xl font-bold tracking-[-0.02em]">Chào buổi sáng!</h1>
           <p className="mt-1 text-sm text-muted">Hôm nay bạn có 2 buổi học.</p>
         </div>
@@ -57,12 +61,14 @@ export function HomeView() {
           </div>
         </Link>
 
-        <div className="grid grid-cols-3 gap-2.5">
+        {/* Từ 1024 px: lối tắt bên trái, sự cố đang theo dõi + hoạt động sắp tới bên phải */}
+        <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="grid grid-cols-3 gap-2.5 lg:gap-3">
           {TILES.map(({ href, label, Icon, cls }) => (
             <Link
               key={label}
               href={href}
-              className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-card border border-line bg-white text-[12.5px] font-medium"
+              className="flex h-[84px] flex-col items-center lg:h-[104px] lg:hover:border-line-strong justify-center gap-2 rounded-card border border-line bg-white text-[12.5px] font-medium"
             >
               <span className={cn("flex h-10 w-10 items-center justify-center rounded-control", cls)}>
                 <Icon className="h-[22px] w-[22px]" strokeWidth={1.8} aria-hidden />
@@ -72,6 +78,32 @@ export function HomeView() {
           ))}
         </div>
 
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+        <section className="hidden flex-col gap-2.5 lg:flex">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-[15px] font-bold">Sự cố bạn đang theo dõi</h2>
+            <Link href="/incidents" className="text-[12.5px] font-semibold text-brand">
+              Xem tất cả
+            </Link>
+          </div>
+          {open.length === 0 && (
+            <p className="rounded-card border border-line bg-white p-4 text-[13.5px] text-muted">Chưa có sự cố nào đang mở. Quét QR tại phòng để báo khi có hỏng hóc.</p>
+          )}
+          {open.map((i) => (
+            <Link key={i.id} href={`/incidents/${i.id}`} className="block rounded-card border border-line bg-white p-3.5 hover:border-line-strong">
+              <span className="flex justify-between gap-2">
+                <span className="text-xs text-muted">
+                  #{i.id} · {i.roomCode}
+                </span>
+                <StatusBadge s={i.status} />
+              </span>
+              <span className="mt-1 block text-[14.5px] font-semibold">{i.title}</span>
+              <div className="mt-2.5">
+                <ProgressBar s={i.status} />
+              </div>
+            </Link>
+          ))}
+        </section>
         <section className="flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between">
             <h2 className="text-[15px] font-bold">Hoạt động sắp tới</h2>
@@ -91,6 +123,8 @@ export function HomeView() {
             <span className="shrink-0 rounded-full bg-[#e3f4ee] px-2 py-1 text-[11px] font-semibold text-success">Đã ĐK</span>
           </Link>
         </section>
+        </div>
+        </div>
       </div>
     </MobileShell>
   );

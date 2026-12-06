@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ImageIcon, X, Zap } from "lucide-react";
+import { ImageIcon, Keyboard, X, Zap } from "lucide-react";
+import { MobileShell } from "@/components/mobile/shell";
 import { useQrScanner } from "@/components/qr-scanner";
+import { api, apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { ALL_ROOMS, EQUIPMENT } from "@/lib/mock-data";
 import { parseQr } from "@/lib/qr";
 
 /**
@@ -25,6 +28,29 @@ const RECENT = [
   { code: "SK", title: "Workshop thiết kế kiến trúc", sub: "QR sự kiện · Hôm qua", href: "/events/workshop-thiet-ke", cls: "bg-[rgba(167,139,250,.15)] text-[#c4b5fd]" },
 ];
 
+/**
+ * Mã gõ tay (bản web, máy tính thường không có camera sau): "P.302" → trang phòng, "TB-P302-01" → báo hỏng thiết bị.
+ * Phòng cố định theo sơ đồ (ALL_ROOMS khớp bảng rooms – D20). Thiết bị: chế độ API hỏi GET /equipment/:code (công khai).
+ */
+export async function resolveCode(raw: string): Promise<string | null> {
+  const norm = (v: string) => v.toUpperCase().replace(/[\s.]/g, "");
+  const code = norm(raw);
+  if (!code) return null;
+  const room = ALL_ROOMS.find((r) => norm(r.code) === code || norm(r.code) === `P${code}`);
+  if (room) return `/rooms/${room.slug}`;
+  if (!/^TB-/.test(code)) return null;
+  if (!apiMode) {
+    const eq = EQUIPMENT.find((e) => norm(e.code) === code);
+    return eq ? `/report/${eq.code}` : null;
+  }
+  try {
+    const eq = await api<{ code: string }>(`/equipment/${encodeURIComponent(raw.trim().toUpperCase())}`, { token: null });
+    return `/report/${eq.code}`;
+  } catch {
+    return null;
+  }
+}
+
 export function ScanView() {
   const router = useRouter();
   const [torch, setTorch] = useState(false);
@@ -39,6 +65,8 @@ export function ScanView() {
       return !!target;
     },
   });
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState(false);
 
   /** Quét mã QR từ ảnh có sẵn trong máy */
   async function scanImage(file: File) {
@@ -50,10 +78,15 @@ export function ScanView() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#0b1220]">
-      <div className="relative mx-auto flex min-h-dvh max-w-(--app-w) flex-col bg-[#0b1220] text-white">
+    <MobileShell
+      className="bg-[#0b1220] text-white lg:text-ink"
+      web={{ active: "scan", title: "Quét QR phòng", sub: "Quét mã trên phòng học, thiết bị hoặc sự kiện – hoặc gõ mã nếu máy không có camera." }}
+    >
+      {/* Từ 1024 px: khung camera tối bên trái, nhập mã + quét gần đây bên phải */}
+      <div className="relative flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
+      <div className="contents lg:relative lg:flex lg:min-h-[560px] lg:flex-col lg:overflow-hidden lg:rounded-[20px] lg:bg-[#0b1220] lg:pb-10 lg:text-white">
         <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,.025)_0_1px,transparent_1px_32px),repeating-linear-gradient(90deg,rgba(255,255,255,.025)_0_1px,transparent_1px_32px)]" />
-        <div className="relative flex items-center justify-between p-4">
+        <div className="relative flex items-center justify-between p-4 lg:hidden">
           <Link href="/home" aria-label="Đóng" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/10">
             <X className="h-5 w-5" />
           </Link>
@@ -93,7 +126,44 @@ export function ScanView() {
           ))}
         </div>
 
-        <div className="relative mt-auto rounded-t-3xl bg-[#121b2d] px-5 pb-7 pt-[18px]">
+      </div>
+
+      <div className="contents lg:flex lg:flex-col lg:gap-4">
+        <form
+          className="hidden rounded-card border border-line bg-white p-[18px] lg:block"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const target = await resolveCode(code);
+            setCodeError(!target);
+            if (target) router.push(target);
+          }}
+        >
+          <label htmlFor="qr-code-input" className="flex items-center gap-2 text-[15px] font-bold">
+            <Keyboard className="h-[18px] w-[18px] text-brand" strokeWidth={1.8} aria-hidden />
+            Nhập mã in dưới QR
+          </label>
+          <p className="mt-1 text-[13px] text-muted">Ví dụ: P.302 hoặc TB-P302-01</p>
+          <div className="mt-3 flex gap-2">
+            <input
+              id="qr-code-input"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              aria-invalid={codeError}
+              aria-describedby={codeError ? "qr-code-error" : undefined}
+              placeholder="Mã phòng hoặc thiết bị"
+              className="h-11 min-w-0 flex-1 rounded-control border border-line-strong px-3 text-[14px] outline-none focus:border-brand"
+            />
+            <button type="submit" className="h-11 shrink-0 rounded-control bg-brand px-4 text-[14px] font-semibold text-white hover:bg-brand-ink">
+              Mở
+            </button>
+          </div>
+          {codeError && (
+            <p id="qr-code-error" role="alert" className="mt-2 text-[12.5px] text-danger">
+              Không tìm thấy phòng hoặc thiết bị có mã này. Kiểm tra lại mã in dưới QR.
+            </p>
+          )}
+        </form>
+        <div className="relative mt-auto rounded-t-3xl bg-[#121b2d] px-5 pb-7 pt-[18px] lg:mt-0 lg:rounded-card lg:pb-4 lg:text-white">
           <div className="mb-1 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Quét gần đây</h2>
             <button type="button" onClick={() => fileRef.current?.click()} className="flex min-h-11 items-center gap-1.5 text-[12.5px] font-medium text-[#93c5fd]">
@@ -115,6 +185,7 @@ export function ScanView() {
           ))}
         </div>
       </div>
-    </div>
+      </div>
+    </MobileShell>
   );
 }

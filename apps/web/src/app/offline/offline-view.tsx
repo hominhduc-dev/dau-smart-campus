@@ -14,16 +14,16 @@ export function OfflineView() {
   const sent = queue.filter((q) => q.sentAs).length;
 
   return (
-    <MobileShell banner={false}>
+    <MobileShell banner={false} web={{ active: "offline", title: "Hàng đợi gửi báo cáo", sub: "Báo cáo tạo khi mất mạng được lưu trên máy và tự gửi lại khi có mạng." }}>
       {online ? (
-        <div role="status" className="flex items-center gap-2.5 bg-success px-4 py-3 text-[13px] text-white">
+        <div role="status" className="flex items-center gap-2.5 bg-success px-4 py-3 lg:rounded-card text-[13px] text-white">
           <Wifi className="h-[18px] w-[18px] shrink-0" aria-hidden />
           <span className="flex-1">
             <b>Đã có mạng</b> · {sent > 0 ? `Đã gửi ${sent} báo cáo trong hàng đợi` : "Báo cáo mới được gửi ngay"}
           </span>
         </div>
       ) : (
-        <div role="status" className="flex items-center gap-2.5 bg-[#334155] px-4 py-3 text-[13px] text-white">
+        <div role="status" className="flex items-center gap-2.5 bg-[#334155] px-4 py-3 lg:rounded-card text-[13px] text-white">
           <WifiOff className="h-[18px] w-[18px] shrink-0" aria-hidden />
           <span className="flex-1">
             <b>Đang ngoại tuyến</b> · Báo cáo được lưu trên máy và tự gửi khi có mạng
@@ -31,14 +31,14 @@ export function OfflineView() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 px-4 pb-1 pt-3">
+      <div className="flex items-center gap-2 px-4 pb-1 pt-3 lg:hidden">
         <Link href="/home" aria-label="Quay lại" className="flex h-11 w-11 items-center justify-center rounded-control hover:bg-white">
           <ChevronLeft className="h-5 w-5" aria-hidden />
         </Link>
         <h1 className="text-lg font-bold">Hàng đợi gửi báo cáo</h1>
       </div>
 
-      <div className="flex flex-1 flex-col gap-2.5 px-4 py-2">
+      <div className="flex flex-1 flex-col gap-2.5 px-4 py-2 lg:grid lg:flex-none lg:grid-cols-2 lg:content-start lg:gap-4 lg:px-0 lg:py-5">
         {queue.length === 0 && <EmptyState title="Hàng đợi trống" hint="Báo cáo tạo khi mất mạng sẽ nằm ở đây cho tới khi gửi được." />}
         {queue.map((q) => (
           <div key={q.idempotencyKey} className="rounded-card border border-line bg-white p-3.5">
@@ -62,7 +62,7 @@ export function OfflineView() {
           </div>
         ))}
 
-        <div className="rounded-card border border-line bg-[#f8fafc] p-3.5">
+        <div className="rounded-card border border-line bg-[#f8fafc] p-3.5 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:self-start">
           <div className="mb-2 text-[12.5px] font-bold">Cách hệ thống đảm bảo không mất báo cáo</div>
           <ol className="list-decimal pl-[18px] text-[12.5px] leading-[1.55] text-[#334155]">
             <li>Báo cáo và ảnh được lưu vào IndexedDB trên điện thoại.</li>
@@ -73,7 +73,7 @@ export function OfflineView() {
         </div>
       </div>
 
-      <div className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-line bg-white px-4 pb-6 pt-3">
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-line bg-white px-4 pb-6 pt-3 lg:static lg:mt-0 lg:w-[360px] lg:rounded-card lg:border lg:p-4">
         <button
           type="button"
           onClick={() => setOnline(!online)}

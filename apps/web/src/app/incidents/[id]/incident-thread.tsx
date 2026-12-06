@@ -58,10 +58,15 @@ export function IncidentThread({ id }: { id: string }) {
   const locationText = `Vị trí sự cố: ${incident.roomCode}${room ? ` · tầng ${room.floor} · ${room.block}` : ""}${equipment ? ` · ${equipment.name}` : ""}`;
 
   return (
-    <MobileShell className="h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line bg-white px-3 pb-2.5 pt-3.5">
+    <MobileShell
+      className="h-dvh"
+      web={role === "TECHNICIAN" ? undefined : { active: "requests", title: `Sự cố #${incident.id}`, sub: incident.title, back: "/incidents", backLabel: "Yêu cầu của tôi" }}
+    >
+      {/* Từ 1024 px: cả luồng chat nằm trong một thẻ, phần tin nhắn tự cuộn */}
+      <div className="contents lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-canvas">
+      <header className="sticky top-0 z-20 border-b border-line bg-white px-3 pb-2.5 pt-3.5 lg:px-5">
         <div className="flex items-center gap-1.5">
-          <Link href={role === "TECHNICIAN" ? `/tech/${incident.id}` : "/messages"} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control hover:bg-canvas">
+          <Link href={role === "TECHNICIAN" ? `/tech/${incident.id}` : "/messages"} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control hover:bg-canvas lg:hidden">
             <ChevronLeft className="h-5 w-5" aria-hidden />
           </Link>
           <div className="min-w-0 flex-1">
@@ -77,7 +82,7 @@ export function IncidentThread({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 py-3">
+      <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 py-3 lg:px-6 lg:py-5">
         {incident.messages.map((m) => {
           if (m.kind === "system")
             return (
@@ -127,7 +132,7 @@ export function IncidentThread({ id }: { id: string }) {
       </div>
 
       <form
-        className="flex items-center gap-2 border-t border-line bg-white px-3 pb-6 pt-2.5"
+        className="flex items-center gap-2 border-t border-line bg-white px-3 pb-6 pt-2.5 lg:px-4 lg:pb-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (!text.trim()) return;
@@ -166,6 +171,7 @@ export function IncidentThread({ id }: { id: string }) {
           <SendHorizontal className="h-5 w-5" />
         </button>
       </form>
+      </div>
     </MobileShell>
   );
 }

@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D31 · 2026-12-06 · Bản web SV/GV dùng chung route, bật bằng prop `web` của MobileShell · claude
+**Bối cảnh:** canvas có trang "Web – Sinh viên & Giảng viên"; trước đó màn SV/GV trên máy tính chỉ là khung 640 px ở giữa.
+**Quyết định:** không thêm route. `MobileShell` nhận `web={{ active, title, sub, back }}`; từ 1024 px hiện `WebSideNav` + `WebTopBar`, ẩn TabBar và `PageHeader`, từng màn thêm lưới `lg:`. Dưới 1024 px giữ nguyên bản mobile (khác canvas: canvas dùng thanh menu ngang dưới 860 px, code dùng TabBar để thống nhất với PWA). KTV chỉ dùng mobile; Cảnh báo khẩn giữ toàn màn hình. Màn Quét QR thêm ô gõ mã (P.302, TB-P302-01) vì máy tính thường không có camera sau.
+**Hệ quả:** màn mới của SV/GV phải truyền `web` và kiểm tra ở 1024/1440 px.
+
 ## D30 · 2026-12-06 · SLA theo giờ làm việc: công tắc toàn hệ thống, khẩn cấp luôn 24/7 · claude
 **Bối cảnh:** FR-SLA-07 – công tắc đã có trên giao diện nhưng engine luôn tính 24/7.
 **Quyết định:** bảng `app_settings` (migration 0008), khoá `sla.business_hours`. `domain/sla.ts#addWorkingMinutes`: 07:00–21:00 UTC+7, nghỉ Chủ nhật, lễ dương lịch cố định + `SLA_HOLIDAYS` (Tết âm lịch thay đổi theo năm nên khai qua env). EMERGENCY không áp dụng (an toàn). Dùng ở tạo sự cố, AI đổi mức, quản lý đổi mức (so chênh lệch hạn hiệu dụng của hai mức). Mặc định tắt.

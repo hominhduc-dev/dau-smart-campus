@@ -90,7 +90,7 @@ export function LoginForm() {
         </button>
       </form>
 
-      <div className="mt-auto pt-6">
+      <div className="mt-auto pt-6 lg:mt-8">
         <div className="mb-2.5 flex items-center gap-2.5 text-xs text-muted">
           <span className="h-px flex-1 bg-line-strong" />
           Đăng nhập nhanh khi demo

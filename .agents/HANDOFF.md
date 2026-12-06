@@ -110,6 +110,35 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 10:00 · claude · bàn giao
+
+**Trạng thái `main`:** `08df7ce` – đã gồm T12, T13, T14, T16, T17, T23, T34 (PR #2 merge, CI `api` + `web` xanh).
+**PR đang mở:** #1 (T18, `minhduc-dev/clever-babbage-sed274`) xung đột với `main` ở 3 file web + DECISIONS/HANDOFF; còn các lỗi review ghi ở `.agents/NEXT-PHASES.md` Giai đoạn B mục 1.
+
+**Tiếp theo cho agent nhận việc:**
+1. `git fetch origin && git checkout main && git pull` rồi đọc `.agents/NEXT-PHASES.md` (mục 1 đã cập nhật).
+2. T18: checkout nhánh PR #1, `git merge origin/main`, gộp xung đột theo NEXT-PHASES, sửa lỗi review, chạy kiểm tra, push để PR tự cập nhật. Không force push lên `main`.
+3. Sau T18: T10 (E2E trong CI) → T19/T15/T20 (thí nghiệm RQ1–RQ3) → T21 (triển khai).
+
+**Câu hỏi cho chủ dự án:** có áp dụng cách Việt hoá SLA ("Thời hạn xử lý") vào giao diện không (đụng D13)? Có xoá nhánh `claude/feat/web-desktop` đã merge không?
+
+---
+
+## 2026-12-06 02:40 · claude · T34 (bản web, trước đây ghi T24)
+
+**Đã làm:** (nhánh `claude/feat/web-desktop`)
+- `components/web/web-nav.tsx`: `WebSideNav` (menu bên, số chưa đọc/chờ gửi, thẻ người dùng) và `WebTopBar` (tiêu đề, quay lại, chuông, nút quét QR). `MobileShell` nhận prop `web`; `PageHeader` tự ẩn từ 1024 px.
+- Bản web cho 11 màn theo canvas: đăng nhập chia đôi; trang chủ (lối tắt + sự cố đang theo dõi + sự kiện); quét QR (khung camera + ô gõ mã + quét gần đây); phòng; báo cáo; kết quả gửi; hàng đợi offline; yêu cầu của tôi (lưới 2 cột); chat sự cố (thẻ, tin nhắn tự cuộn); tin nhắn (2 khung); thông báo (+ cột phạm vi nhận tin); cảnh báo khẩn (2 cột, vẫn toàn màn); cá nhân.
+- Docs: D31 (trước đây ghi D20), `design-system.md`, `system-design.md` §10.5, `srs.md` NFR-14.
+
+**Kiểm tra:** typegen, tsc, eslint, build qua. `check-responsive.mjs` ở 390/768/1024/1440: không màn nào tràn ngang; xem ảnh chụp 1440/1024/768/390 – dưới 1024 px giống hệt trước. Thử ô gõ mã: P.302, "p 308", TB-P302-01 mở đúng trang, mã sai báo lỗi.
+
+**Dở dang:** khung phải của màn Tin nhắn chỉ là lời nhắc mở chat sự cố (chat theo sự cố vẫn là trang riêng); danh sách tin nhắn vẫn là dữ liệu trình diễn.
+
+**Tiếp theo:** đã merge PR #2. Việc sau: nối danh sách Tin nhắn với API (lấy từ sự cố đang theo dõi).
+
+---
+
 ## 2026-12-05 23:03 · claude · T23 (FR-AI-04)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, đã merge `main` 134ad26)
@@ -152,25 +181,3 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Tiếp theo:** anh Đức đặt `AI_PROVIDER=gemini` + `AI_API_KEY` vào `apps/api/.env`, chạy `pnpm dev:api`, xem `/health` có `"ai":{"provider":"gemini/gemini-flash-latest","mode":"bullmq"}`, báo một sự cố rồi xem `/admin/audit` có dòng `ai.classify` với `applied: true`. Nếu thường xuyên quá 3 s: đặt `AI_THINKING_LEVEL=low` hoặc chọn model Flash-Lite qua `AI_MODEL`. Sau đó merge vào `main`, nhận T18.
 
 **Câu hỏi cho chủ dự án:** có cần làm nút "Sửa phân loại" (quản lý sửa tay danh mục/mức ưu tiên, kèm audit) không? Hiện chưa có API cho việc này.
-
----
-
-## 2026-12-05 22:20 · claude · bàn giao giai đoạn cuối
-
-**Đã làm:** viết `.agents/NEXT-PHASES.md` – hiện trạng, cách dựng môi trường, các bẫy đã gặp, việc còn lại theo thứ tự (A: AI LLM · B: Cơ sở vật chất & QR · C: E2E CI, RQ1–RQ3, triển khai · D: báo cáo). Thêm T18–T22 vào TASKS, cập nhật ghi chú T08/T10/T14/T15.
-
-**Kiểm tra:** không đổi code; `main` sạch tại `ad27c33` trước commit này.
-
-**Tiếp theo:** agent mới đọc `AGENTS.md` → `.agents/NEXT-PHASES.md` → TASKS, rồi nhận T14 (cần anh Đức trả lời nhà cung cấp LLM + API key) hoặc T18 nếu chưa có key.
-
-**Câu hỏi cho chủ dự án:** nhà cung cấp LLM (Claude / OpenAI / Gemini) và API key; nơi triển khai (VPS hay dịch vụ nào).
-
----
-
-## 2026-12-05 22:40 · claude · T17
-
-**Đã làm:** responsive cho toàn bộ 34 route. Khung mobile theo `--app-w`; Admin có `AdminTopBar` (menu ngăn kéo, Esc/chạm nền để đóng) dưới 1024 px; hàng SLA xuống dòng trên điện thoại. Thêm `scripts/check-responsive.mjs`, mục Responsive trong `docs/design-system.md`.
-
-**Kiểm tra:** typegen, tsc, eslint, build. Đo 34 route × 4 khổ (360/768/1024/1440): không màn nào tràn ngang; chụp ảnh đối chiếu từng khổ; thử menu ngăn kéo bằng Playwright.
-
-**Tiếp theo:** T14 AI LLM (chờ anh Đức chọn nhà cung cấp + API key).

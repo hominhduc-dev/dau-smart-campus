@@ -72,10 +72,10 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
   if (result) return <SubmitResult result={result} />;
 
   return (
-    <MobileShell>
+    <MobileShell web={{ active: "scan", title: "Báo cáo sự cố", sub: "Mô tả ngắn gọn, thêm ảnh nếu có – AI sẽ gợi ý loại và mức ưu tiên.", back: `/rooms/${room.slug}`, backLabel: "Thông tin phòng" }}>
       <PageHeader back={`/rooms/${room.slug}`} title="Báo cáo sự cố" right={<span className="pr-1 text-xs text-muted">Bước 1/1</span>} className="px-4 pb-3 pt-4" />
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-1 flex-col" noValidate>
-        <div className="flex flex-1 flex-col gap-4 p-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-1 flex-col lg:max-w-[760px] lg:flex-none lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white" noValidate>
+        <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-5 lg:p-6">
           <div className="flex items-center gap-2.5 rounded-[14px] bg-brand-soft px-3 py-2.5">
             <QrCode className="h-5 w-5 shrink-0 text-brand" strokeWidth={1.8} aria-hidden />
             <div className="text-[12.5px] leading-[1.4] text-brand-ink">
@@ -160,8 +160,8 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
           )}
         </div>
 
-        <div className="sticky bottom-0 border-t border-line bg-white px-4 pb-6 pt-3">
-          <button type="submit" className="h-[52px] w-full rounded-[14px] bg-accent text-[15px] font-semibold text-white">
+        <div className="sticky bottom-0 border-t border-line bg-white px-4 pb-6 pt-3 lg:static lg:flex lg:justify-end lg:px-6 lg:pb-5">
+          <button type="submit" className="h-[52px] w-full rounded-[14px] bg-accent lg:w-auto lg:px-8 text-[15px] font-semibold text-white">
             Gửi báo cáo
           </button>
         </div>
@@ -192,9 +192,9 @@ function SubmitResult({ result }: { result: { queued: boolean; id?: string; merg
       ];
 
   return (
-    <MobileShell>
+    <MobileShell web={{ active: "requests", title: "Báo cáo sự cố", sub: "Theo dõi tiến độ ở mục Yêu cầu của tôi." }}>
       <PageHeader back="/home" title="Báo cáo sự cố" right={<span className="pr-1 text-xs text-muted">Bước 1/1</span>} className="px-4 pb-3 pt-4" />
-      <div className="flex flex-1 flex-col gap-5 px-5 py-6">
+      <div className="flex flex-1 flex-col gap-5 px-5 py-6 lg:w-full lg:max-w-[640px] lg:flex-none lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-8">
         <div className="flex flex-col items-center gap-2.5 pt-3 text-center">
           <div className={cn("flex h-16 w-16 items-center justify-center rounded-full", result.queued ? "bg-warn-soft text-accent-ink" : "bg-success-soft text-success")}>
             {result.queued ? <CloudOff className="h-8 w-8" aria-hidden /> : <Check className="h-8 w-8" strokeWidth={2.4} aria-hidden />}
