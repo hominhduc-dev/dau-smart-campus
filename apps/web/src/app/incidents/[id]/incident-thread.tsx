@@ -73,7 +73,7 @@ export function IncidentThread({ id }: { id: string }) {
             <h1 className="truncate text-[15.5px] font-bold">
               #{incident.id} · {equipment ? `${equipment.name.split(" ").slice(0, 2).join(" ")} ${incident.roomCode}` : incident.title}
             </h1>
-            <div className="text-[11.5px] text-muted">{incident.assigneeId ? "3 thành viên · Sinh viên, KTV, Điều phối" : "2 thành viên · Người báo, Điều phối"}</div>
+            <div className="text-[11.5px] text-muted">{incident.assigneeId ? "3 thành viên · Người báo, KTV, Điều phối" : "2 thành viên · Người báo, Điều phối"}</div>
           </div>
           <StatusBadge s={incident.status} className="shrink-0" />
         </div>

@@ -32,9 +32,9 @@ const shortLoc = (code: string) => {
 export function DispatchView() {
   const incidents = useApp((s) => s.incidents);
   const assign = useApp((s) => s.assign);
-  // Sự cố mới chờ phân công; sự cố vừa phân công trong phiên vẫn hiện để xem lại bảng điểm
+  // Sự cố chờ phân công: mới, hoặc quá hạn SLA mà chưa có người nhận; sự cố vừa phân công trong phiên vẫn hiện để xem lại bảng điểm
   const [touched, setTouched] = useState<string[]>([]);
-  const queue = incidents.filter((i) => i.status === "NEW" || touched.includes(i.id));
+  const queue = incidents.filter((i) => i.status === "NEW" || (i.status === "OVERDUE" && !i.assigneeId) || touched.includes(i.id));
   const [selId, setSelId] = useState<string | undefined>(queue[0]?.id);
   const sel = incidents.find((i) => i.id === selId) ?? queue[0];
 
@@ -57,6 +57,10 @@ export function DispatchView() {
     : sel
       ? scoreCandidates(sel.category, floor).slice(0, 4)
       : [];
+  // Khối lượng việc: chế độ API lấy tải thật của KTV đang trong ca (cùng danh sách ứng viên server chấm điểm)
+  const workload = apiMode
+    ? (remote.data?.candidates ?? []).map((c) => ({ id: c.userId, name: c.name, team: c.team, load: c.load, onShift: true }))
+    : STAFF;
   const formula = `Điểm = ${vn(WEIGHTS.skill)}·Chuyên môn + ${vn(WEIGHTS.load)}·(1 − Tải việc) + ${vn(WEIGHTS.distance)}·Khoảng cách + ${vn(WEIGHTS.speed)}·Tốc độ xử lý`;
 
   return (
@@ -94,7 +98,7 @@ export function DispatchView() {
 
       {sel && (
         <div className="flex flex-wrap items-start gap-4">
-          <Panel className="flex-[3_1_560px] px-2" title={`Gợi ý phân công cho #${sel.id}`}>
+          <Panel className="flex-[3_1_720px] px-2" title={`Gợi ý phân công cho #${sel.id}`}>
             <div className="mx-3 mb-3 overflow-x-auto whitespace-nowrap rounded-lg bg-canvas px-2.5 py-2 font-mono text-xs text-[#334155]">{formula}</div>
             <div className="overflow-x-auto">
               <table className="w-full border-separate border-spacing-0">
@@ -122,7 +126,7 @@ export function DispatchView() {
                         <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.speed)}</td>
                         <td className="min-w-[150px] border-b border-[#eef1f4] px-3 py-3">
                           <div className="flex items-center gap-2">
-                            <div className="h-2 flex-1 rounded-full bg-[#eef1f4]">
+                            <div className="h-2 w-14 shrink-0 rounded-full bg-[#eef1f4]">
                               <div className={cn("h-2 rounded-full", k === 0 ? "bg-success" : "bg-brand")} style={{ width: `${r.score * 100}%` }} />
                             </div>
                             <b>{vn(r.score)}</b>
@@ -132,6 +136,7 @@ export function DispatchView() {
                           <button
                             type="button"
                             disabled={mine}
+                            aria-label={mine ? undefined : `Phân công ${r.staff.name}${k === 0 ? " (đề xuất)" : ""}`}
                             onClick={() => {
                               setTouched((t) => [...t, sel.id]);
                               assign(sel.id, r.staff.id, r.staff.name, vn(r.score));
@@ -141,7 +146,7 @@ export function DispatchView() {
                               mine ? "bg-success-soft text-success-ink" : k === 0 ? "bg-brand text-white" : "border border-line-strong bg-white",
                             )}
                           >
-                            {mine ? "Đã phân công" : k === 0 ? "Phân công (đề xuất)" : "Phân công"}
+                            {mine ? "Đã phân công" : "Phân công"}
                           </button>
                         </td>
                       </tr>
@@ -153,9 +158,10 @@ export function DispatchView() {
           </Panel>
 
           <div className="flex min-w-0 flex-[2_1_320px] flex-col gap-4">
-            <Panel title="Khối lượng công việc hôm nay">
+            <Panel title={apiMode ? "Khối lượng việc của KTV đang trong ca" : "Khối lượng công việc hôm nay"}>
               <div className="flex flex-col gap-3">
-                {STAFF.map((s) => {
+                {apiMode && remote.isPending && <p className="text-[13px] text-muted">Đang tải…</p>}
+                {workload.map((s) => {
                   const tone = !s.onShift ? "#94a3b8" : s.load >= 0.7 ? "#b91c1c" : s.load >= 0.4 ? "#b45309" : "#047857";
                   const label = !s.onShift ? "Ngoài ca" : s.load >= 0.7 ? "Gần quá tải" : s.load >= 0.4 ? "Đang xử lý" : "Sẵn sàng";
                   return (

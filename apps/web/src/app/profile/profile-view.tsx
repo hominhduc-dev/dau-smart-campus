@@ -6,13 +6,15 @@ import { useState, useSyncExternalStore } from "react";
 import { ChevronRight } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, Switch } from "@/components/ui/primitives";
+import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { installState, installStateServer, promptInstall, subscribeInstall } from "@/lib/install-prompt";
 import { userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
-/** Sự cố cũ đã lưu trữ, không nạp vào bản demo */
-const ARCHIVED = 4;
+/** Bản demo: sự cố cũ đã lưu trữ không nạp vào dữ liệu giả lập. Chế độ API đếm số thật. */
+const ARCHIVED = apiMode ? 0 : 4;
+const DEMO_OPEN_REQUESTS = apiMode ? 0 : 2;
 /** Quyền thông báo của trình duyệt – đọc mỗi lần render, server luôn trả "default" để không lệch khi hydrate */
 type Perm = NotificationPermission | "unsupported";
 const noSubscribe = () => () => {};
@@ -30,7 +32,12 @@ export function ProfileView() {
   const signOut = useApp((s) => s.signOut);
   const userId = useApp((s) => s.userId);
   const incidents = useApp((s) => s.incidents);
-  const user = userById(userId);
+  const session = useApp((s) => s.session);
+  const mock = userById(userId);
+  // Chế độ API: tên/đơn vị lấy từ phiên đăng nhập (tài khoản tạo mới không có trong dữ liệu giả lập)
+  const name = session?.user.name ?? mock?.name ?? "";
+  const unit = session?.user.unit ?? mock?.unit ?? "";
+  const initials = mock?.initials ?? name.split(" ").slice(-2).map((w) => w[0]).join("").toUpperCase();
   const [pushWanted, setPushWanted] = useState(true);
   const perm = useSyncExternalStore(noSubscribe, readPerm, (): Perm => "default");
   const push = pushWanted && perm === "granted";
@@ -49,10 +56,10 @@ export function ProfileView() {
     <MobileShell nav={<TabBar active="me" />} web={{ active: "me", title: "Cá nhân", sub: "Thông tin tài khoản, hoạt động và cài đặt." }}>
       <div className="border-b border-line bg-white px-5 pb-4 pt-5 lg:flex lg:items-center lg:gap-8 lg:rounded-card lg:border lg:p-6">
         <div className="flex items-center gap-3.5 lg:flex-1">
-          <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[20px] bg-brand text-xl font-bold text-white">{user?.initials}</div>
+          <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[20px] bg-brand text-xl font-bold text-white">{initials}</div>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[19px] font-bold">{user?.name}</h1>
-            <div className="text-[12.5px] text-muted">{user?.unit}</div>
+            <h1 className="text-[19px] font-bold">{name}</h1>
+            <div className="text-[12.5px] text-muted">{unit}</div>
             <Badge tone="brand" className="mt-1.5">
               Vai trò: {ROLE_LABEL[role]}
             </Badge>
@@ -78,7 +85,7 @@ export function ProfileView() {
           <div className="overflow-hidden rounded-card border border-line bg-white">
             <Link href="/incidents" className="flex min-h-[50px] items-center gap-3 border-b border-[#eef1f4] px-3.5 text-sm">
               Báo cáo & yêu cầu
-              <span className="ml-auto rounded-full bg-warn-soft px-2 py-0.5 text-[11.5px] font-semibold text-accent-ink">{open + 2} đang mở</span>
+              <span className="ml-auto rounded-full bg-warn-soft px-2 py-0.5 text-[11.5px] font-semibold text-accent-ink">{open + DEMO_OPEN_REQUESTS} đang mở</span>
             </Link>
             {[
               ["/booking", "Lịch đặt phòng"],

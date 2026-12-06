@@ -13,6 +13,7 @@ import { categoryByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 import type { Incident, IncidentStatus, Priority } from "@/lib/types";
 import { WorkReports } from "@/components/work-reports";
+import { BLOCKS } from "@/lib/floorplan";
 import { ClassificationBox } from "./classification-box";
 import { EscalationBox } from "./escalation-box";
 
@@ -44,7 +45,8 @@ const P_CLS: Record<Priority, string> = {
 const ORDER = ["Mới", "Đã phân công", "Đang xử lý", "Chờ xác nhận", "Hoàn thành"];
 const STATUS_FILTERS = ["Mọi trạng thái", "Mới", "Đã phân công", "Đang xử lý", "Chờ xác nhận", "Quá hạn", "Hoàn thành"];
 const PRIORITY_FILTERS = ["Mọi mức ưu tiên", "Khẩn cấp", "Cao", "Trung bình", "Thấp"];
-const AREA_FILTERS = ["Mọi khu vực", "Khối nhà số 1", "Khối nhà số 2", "Khu xưởng", "Tầng 8"];
+/** Khối nhà theo sơ đồ thật (lib/floorplan.ts) + hai khu tách riêng */
+const AREA_FILTERS = ["Mọi khu vực", ...BLOCKS.map((b) => b.full), "Khu xưởng", "Tầng 8"];
 const selCls = "h-10 rounded-[10px] border border-line-strong bg-white px-3 text-[13px] font-medium";
 
 const locOf = (code: string) => {
@@ -77,7 +79,7 @@ function exportCsv(rows: Incident[]) {
     categoryByCode(i.category)?.name ?? i.category,
     PRIORITY[i.priority].label,
     S_LABEL[i.status],
-    userById(i.assigneeId)?.name ?? "",
+    i.assigneeName ?? userById(i.assigneeId)?.name ?? "",
     i.createdAt,
     i.slaDeadline,
     fmtSla(i),
@@ -186,7 +188,7 @@ export function IncidentsAdmin() {
                   <Td>
                     <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[label])}>{label}</span>
                   </Td>
-                  <Td className="whitespace-nowrap">{userById(i.assigneeId)?.name ?? "—"}</Td>
+                  <Td className="whitespace-nowrap">{i.assigneeName ?? userById(i.assigneeId)?.name ?? "—"}</Td>
                   <Td
                     className={cn(
                       "whitespace-nowrap tabular-nums",
