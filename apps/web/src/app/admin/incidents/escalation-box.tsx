@@ -12,7 +12,7 @@ import type { Incident } from "@/lib/types";
 const schema = z.object({ reason: z.string().trim().min(5, "Lý do cần ít nhất 5 ký tự").max(300, "Tối đa 300 ký tự") });
 type Form = z.infer<typeof schema>;
 
-const btn = "h-[42px] rounded-[10px] text-[13px] font-semibold disabled:opacity-60";
+const btn = "h-11 rounded-[10px] text-[13px] font-semibold disabled:opacity-60";
 
 /**
  * Hàng nút cuối khung chi tiết: điều phối + chuyển cấp thủ công (FR-SLA-08).
@@ -88,7 +88,7 @@ export function EscalationBox({ incident: d }: { incident: Incident }) {
         </form>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/dispatch" className="flex h-[42px] flex-[1_1_140px] items-center justify-center rounded-[10px] bg-brand text-[13px] font-semibold text-white">
+          <Link href="/admin/dispatch" className="flex h-11 flex-[1_1_140px] items-center justify-center rounded-[10px] bg-brand text-[13px] font-semibold text-white">
             Điều phối nhân viên
           </Link>
           <button

@@ -120,7 +120,7 @@ export function SlaView() {
                   type="button"
                   aria-label={`Giảm thời hạn ${PRIORITY[p].label}`}
                   onClick={() => step(p, -1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
+                  className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
                 >
                   <Minus size={15} aria-hidden />
                 </button>
@@ -131,7 +131,7 @@ export function SlaView() {
                   type="button"
                   aria-label={`Tăng thời hạn ${PRIORITY[p].label}`}
                   onClick={() => step(p, 1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
+                  className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
                 >
                   <Plus size={15} aria-hidden />
                 </button>

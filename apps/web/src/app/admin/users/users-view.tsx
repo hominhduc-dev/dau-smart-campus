@@ -185,7 +185,7 @@ export function UsersView() {
                   <Td key={ci} className="py-1.5 text-center">
                     {(() => {
                       const look = cn(
-                        "inline-flex h-9 w-11 items-center justify-center rounded-lg border text-xs font-bold",
+                        "hit-44 relative inline-flex h-9 w-11 items-center justify-center rounded-lg border text-xs font-bold",
                         v === 1 && "border-brand/30 bg-brand-soft text-brand",
                         v === 2 && "border-accent/30 bg-warn-soft text-accent-ink",
                         v === 0 && "border-line bg-white text-subtle",

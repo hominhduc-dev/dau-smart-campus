@@ -80,7 +80,7 @@ export function MessagesView() {
             <PenSquare size={20} aria-hidden />
           </Link>
         </div>
-        <label className="flex h-[42px] items-center gap-2 rounded-control bg-[#f1f3f6] px-3 text-muted">
+        <label className="flex h-11 items-center gap-2 rounded-control bg-[#f1f3f6] px-3 text-muted">
           <Search size={18} aria-hidden />
           <span className="sr-only">Tìm cuộc trò chuyện</span>
           <input

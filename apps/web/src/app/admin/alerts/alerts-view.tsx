@@ -245,7 +245,7 @@ export function AlertsView() {
                     aria-pressed={on}
                     onClick={() => setType(t)}
                     className={cn(
-                      "h-9 rounded-full border px-3.5 text-[13px] font-medium",
+                      "hit-44 relative h-9 rounded-full border px-3.5 text-[13px] font-medium",
                       on ? (t === "Khẩn cấp" ? "border-danger bg-danger text-white" : "border-ink bg-ink text-white") : "border-line-strong bg-white",
                     )}
                   >
@@ -316,7 +316,7 @@ export function AlertsView() {
           <fieldset className="flex flex-wrap gap-x-5 gap-y-1">
             <legend className="sr-only">Kênh gửi</legend>
             {CHANNELS.map((c) => (
-              <label key={c} className="flex min-h-9 items-center gap-2 text-[13px]">
+              <label key={c} className="flex min-h-11 items-center gap-2 text-[13px]">
                 <input
                   type="checkbox"
                   checked={channels[c]}

@@ -198,7 +198,7 @@ export function CompleteForm({ id }: { id: string }) {
                     type="button"
                     aria-label={`Xoá ảnh ${i + 1}`}
                     onClick={() => setValue("photos", photos - 1, { shouldValidate: true })}
-                    className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-muted shadow-sm"
+                    className="hit-44 absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-muted shadow-sm"
                   >
                     <X className="h-4 w-4" />
                   </button>

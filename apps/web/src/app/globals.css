@@ -67,6 +67,17 @@ body {
   background: repeating-linear-gradient(0deg, #b6c4de 0 2px, #e3e9f4 2px 4px);
 }
 
+/*
+ * Vùng chạm tối thiểu 44 × 44 px mà không đổi kích thước hiển thị (design-system: vùng chạm ≥ 44 px).
+ * Phần tử phải là khối định vị (relative/absolute). Không dùng khi hai nút đứng sát nhau dưới 8 px.
+ */
+.hit-44::before {
+  content: "";
+  position: absolute;
+  inset-block: min(0px, calc(50% - 22px));
+  inset-inline: min(0px, calc(50% - 22px));
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

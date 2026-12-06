@@ -59,7 +59,7 @@ export function TechTasks() {
             role="switch"
             aria-checked={onShift}
             onClick={() => setOnShift((v) => !v)}
-            className={cn("h-9 rounded-full px-3 text-[12.5px] font-semibold", onShift ? "bg-success-soft text-success-ink" : "bg-white/15 text-white")}
+            className={cn("hit-44 relative h-9 rounded-full px-3 text-[12.5px] font-semibold", onShift ? "bg-success-soft text-success-ink" : "bg-white/15 text-white")}
           >
             {onShift ? "● Đang trực" : "○ Ngoài ca"}
           </button>

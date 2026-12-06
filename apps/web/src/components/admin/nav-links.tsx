@@ -25,7 +25,7 @@ export function AdminNavLinks({ active, onNavigate }: { active: AdminSection; on
       aria-current={n.key === active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "flex min-h-[42px] shrink-0 items-center gap-2.5 rounded-[10px] px-3 text-sm",
+        "flex min-h-11 shrink-0 items-center gap-2.5 rounded-[10px] px-3 text-sm",
         n.key === active ? "bg-white/[.12] font-semibold text-white" : "text-[#c9d1de] hover:bg-white/[.06]",
       )}
     >

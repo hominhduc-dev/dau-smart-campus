@@ -105,13 +105,13 @@ export function DashboardView() {
                 type="button"
                 aria-pressed={r === range}
                 onClick={() => setRange(r)}
-                className={cn("h-[34px] rounded-lg px-3 text-[13px] font-medium", r === range ? "bg-ink text-white" : "text-[#334155]")}
+                className={cn("hit-44 relative h-[34px] rounded-lg px-3 text-[13px] font-medium", r === range ? "bg-ink text-white" : "text-[#334155]")}
               >
                 {r}
               </button>
             ))}
           </div>
-          <Link href="/admin/alerts" className="flex h-[42px] items-center rounded-[10px] bg-accent px-4 text-[13px] font-semibold text-white">
+          <Link href="/admin/alerts" className="flex h-11 items-center rounded-[10px] bg-accent px-4 text-[13px] font-semibold text-white">
             Phát thông báo khẩn
           </Link>
         </>
@@ -230,7 +230,7 @@ export function DashboardView() {
               type="button"
               disabled={!suggestions.length}
               onClick={() => setDismissed((d) => [...d, ...suggestions])}
-              className="h-10 flex-1 rounded-[10px] border border-white/30 text-[13px] font-semibold disabled:opacity-50"
+              className="h-11 flex-1 rounded-[10px] border border-white/30 text-[13px] font-semibold disabled:opacity-50"
             >
               Bỏ qua
             </button>

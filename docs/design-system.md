@@ -101,7 +101,7 @@ Mã nguồn: `apps/web/src/components/`.
 | `dark` | Điều hướng kết thúc luồng (Về trang chủ) |
 | `outline` / `ghost` / `soft` | Hành động phụ |
 
-Kích thước: `sm` 36 px · `md` 44 px · `lg` 52 px · `icon` 44×44. Nút ở đáy màn hình mobile luôn `lg`, full width.
+Kích thước: `sm` 36 px (vùng chạm vẫn 44 px nhờ `hit-44`) · `md` 44 px · `lg` 52 px · `icon` 44×44. Nút ở đáy màn hình mobile luôn `lg`, full width.
 Dùng `buttonVariants()` cho `<Link>` để giữ đúng thẻ ngữ nghĩa.
 
 ### 6.2 Badge trạng thái & ưu tiên – `components/incident-bits.tsx`
@@ -176,6 +176,7 @@ Trạng thái dùng badge **tròn**, ưu tiên dùng badge **góc vuông 6 px** 
 
 - Mọi phần tử bấm được là `<button>` hoặc `<a>`, không gắn `onClick` lên `div`.
 - Vùng chạm ≥ 44×44 px; khoảng cách giữa hai vùng chạm ≥ 8 px.
+- Phần tử bấm được nhỏ hơn 44 px vì bố cục (chip, nút trong bảng, nút +/−) thêm class `hit-44` (`globals.css`, cần `relative`/`absolute`): mở rộng vùng chạm bằng `::before` mà không đổi kích thước hiển thị.
 - Không truyền đạt thông tin chỉ bằng màu: badge luôn có chữ, phòng có sự cố trên sơ đồ có cả viền đậm.
 - Ô nhập có `<label>`; nhãn ẩn dùng `sr-only`.
 - `lang="vi"` ở thẻ `<html>`.

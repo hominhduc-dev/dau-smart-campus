@@ -21,14 +21,16 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 - Hàng đợi offline theo D33: server từ chối hẳn (4xx trừ 401/408/429) → báo cáo đánh dấu "Không gửi được" kèm lý do, các bản sau vẫn gửi; lỗi mạng/401/408/429/5xx giữ và thử lại. Áp dụng cho cả vòng gửi của trang (`store.flushQueue`) và Service Worker (`sw.js`, lên `v5`; báo về trang cả bản đã xử lý trước khi gặp lỗi tạm thời). Màn Hàng đợi có nút "Xoá khỏi hàng đợi"; số "chờ gửi" không đếm bản lỗi.
 - Chat: `sendMessage` ở chế độ API ném lỗi; màn trao đổi khoá nút khi đang gửi, gửi hỏng thì báo `role="alert"` và trả lại chữ. Tin đã lưu mà tải lại lỗi không bị báo nhầm là chưa gửi.
 - Thêm `scripts/e2e-offline.mjs` (chạy từ thư mục có playwright). TASKS T18 → xong.
+- Rà nốt các file còn lại (`complete-form`, `floor-plan`, form thiết bị/tài khoản/danh mục, chuyển cấp, in nhãn QR): logic ổn; sửa vùng chạm < 44 px. Thêm class `hit-44` (`globals.css`, ghi ở `design-system.md`) mở rộng vùng chạm bằng `::before`, không đổi kích thước hiển thị – dùng cho `Button size="sm"`, chip loại sự cố/cảnh báo, nút Phân công, nút +/− SLA, nút tầng sơ đồ, công tắc ca KTV, ô ma trận quyền, nút xoá ảnh. Nút chuyển cấp, bộ lọc/xuất ở Sự cố, nút ở Dashboard, menu admin, sao đánh giá lên 44 px. Chấm đỏ tầng có sự cố đọc bằng `sr-only`.
+- Gộp `main` sau PR #5 (`696bd5c`): D32 của `main` là benchmark → quyết định hàng đợi đổi số thành **D33**.
 
 **Kiểm tra:** web tsc → eslint → build chế độ API; `e2e-offline` 9/9 qua; `e2e-realtime`, `e2e-tech`, `e2e-admin`, `e2e-facilities`, `e2e-lock`, `e2e-review` qua (mỗi script cần `pnpm db:seed` trước – chạy nối tiếp không seed thì `e2e-facilities`, `e2e-review` lỗi do dữ liệu của script trước). Kiểm tra đầy đủ API + web hai chế độ trước khi commit.
 
 **Dở dang:** không.
 
-**Tiếp theo:** mở PR từ nhánh này vào `main` (khi chủ dự án yêu cầu) để CI chạy; commit `8517c92` và commit này chưa có trong `main`.
+**Tiếp theo:** chủ dự án review và merge PR của nhánh này vào `main` (gồm `8517c92`, `28bf49a`, commit vùng chạm). Agent sau: nhận task `chờ` trong TASKS (T21 triển khai cần chủ dự án chọn nơi chạy; T10 E2E trong CI – có thể chuyển `scripts/e2e-*.mjs`, nhớ `pnpm db:seed` trước mỗi kịch bản).
 
-**Câu hỏi cho chủ dự án:** 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
+**Câu hỏi cho chủ dự án:** NFR-08 (RQ3): diễn đạt lại vế "độ lệch tải" hay giữ 🟡; 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
 
 ---
 
