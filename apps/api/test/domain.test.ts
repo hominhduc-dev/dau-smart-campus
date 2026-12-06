@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { jwtSecret } from "../src/auth/auth.module.js";
 import { CATEGORIES } from "../src/db/seed.js";
 import { classifyByRules } from "../src/domain/classify.js";
 import { ZONES, selectAudience } from "../src/domain/audience.js";
@@ -277,5 +278,19 @@ describe("Giờ làm việc (FR-SLA-07)", () => {
     expect(slaDeadlineFor(night, 30, "EMERGENCY", true, cal).toISOString()).toBe("2026-12-07T15:30:00.000Z");
     expect(slaDeadlineFor(night, 30, "HIGH", false, cal).toISOString()).toBe("2026-12-07T15:30:00.000Z");
     expect(slaDeadlineFor(night, 30, "HIGH", true, cal).toISOString()).toBe("2026-12-08T00:30:00.000Z");
+  });
+});
+
+describe("Khoá ký JWT (NFR-10)", () => {
+  const strong = "x".repeat(32);
+  it("production: thiếu, giá trị mẫu hoặc < 32 ký tự → không khởi động", () => {
+    expect(() => jwtSecret({ NODE_ENV: "production" })).toThrow(/JWT_SECRET/);
+    expect(() => jwtSecret({ NODE_ENV: "production", JWT_SECRET: "doi-khoa-nay-khi-trien-khai" })).toThrow();
+    expect(() => jwtSecret({ NODE_ENV: "production", JWT_SECRET: "ngan-qua" })).toThrow();
+    expect(jwtSecret({ NODE_ENV: "production", JWT_SECRET: strong })).toBe(strong);
+  });
+  it("phát triển / test: không đặt thì dùng khoá dev", () => {
+    expect(jwtSecret({})).toBe("dev-secret-chi-dung-khi-phat-trien");
+    expect(jwtSecret({ JWT_SECRET: "abc" })).toBe("abc");
   });
 });

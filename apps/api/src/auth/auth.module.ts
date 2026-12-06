@@ -14,6 +14,22 @@ const LoginBody = z.object({
   password: z.string().min(1).max(200),
 });
 
+/** Khoá mặc định chỉ dùng khi phát triển; giá trị mẫu trong .env.example cũng coi là chưa đặt */
+const DEV_SECRET = "dev-secret-chi-dung-khi-phat-trien";
+const WEAK_SECRETS = new Set([DEV_SECRET, "doi-khoa-nay-khi-trien-khai"]);
+
+/**
+ * Khoá ký JWT (NFR-10). NODE_ENV=production mà chưa đặt, còn giá trị mẫu hoặc ngắn hơn 32 ký tự → không khởi động,
+ * vì ai biết khoá mặc định đều tự ký được token quản lý.
+ */
+export function jwtSecret(env: NodeJS.ProcessEnv = process.env): string {
+  const secret = env.JWT_SECRET?.trim();
+  if (env.NODE_ENV === "production" && (!secret || WEAK_SECRETS.has(secret) || secret.length < 32)) {
+    throw new Error("JWT_SECRET chưa đặt hoặc quá yếu – đặt chuỗi ngẫu nhiên ≥ 32 ký tự trước khi chạy production (ví dụ: openssl rand -base64 48)");
+  }
+  return secret || DEV_SECRET;
+}
+
 /** Hash giả để so sánh khi email không tồn tại – thời gian phản hồi như nhau */
 const DUMMY_HASH = bcrypt.hashSync("khong-ton-tai", 10);
 
@@ -72,7 +88,7 @@ export class AuthController {
     JwtModule.registerAsync({
       global: true,
       useFactory: () => ({
-        secret: process.env.JWT_SECRET ?? "dev-secret-chi-dung-khi-phat-trien",
+        secret: jwtSecret(),
         signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN ?? "8h") as `${number}h` },
       }),
     }),
