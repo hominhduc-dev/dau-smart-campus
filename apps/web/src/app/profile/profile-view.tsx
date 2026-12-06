@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, Switch } from "@/components/ui/primitives";
-import { apiMode, fetchVapidPublicKey, subscribeWebPush, unsubscribeWebPush } from "@/lib/api";
+import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { installState, installStateServer, promptInstall, subscribeInstall } from "@/lib/install-prompt";
 import { userById } from "@/lib/mock-data";
+import { sendTestPush, subscribeWebPush, unsubscribeWebPush } from "@/lib/push";
 import { useApp } from "@/lib/store";
 
 /** Bản demo: sự cố cũ đã lưu trữ không nạp vào dữ liệu giả lập. Chế độ API đếm số thật. */
@@ -39,34 +40,30 @@ export function ProfileView() {
   const unit = session?.user.unit ?? mock?.unit ?? "";
   const initials = mock?.initials ?? name.split(" ").slice(-2).map((w) => w[0]).join("").toUpperCase();
   const [pushWanted, setPushWanted] = useState(true);
+  const [pushMsg, setPushMsg] = useState<string | null>(null);
   const perm = useSyncExternalStore(noSubscribe, readPerm, (): Perm => "default");
   const push = pushWanted && perm === "granted";
+
+  useEffect(() => {
+    if (apiMode && pushWanted && perm === "granted") {
+      void subscribeWebPush();
+    }
+  }, [pushWanted, perm]);
   const togglePush = async (on: boolean) => {
-    if (on && perm === "default") await Notification.requestPermission();
-    setPushWanted(on);
-    if (!apiMode || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      if (!reg.pushManager) return;
-      if (on && Notification.permission === "granted") {
-        const { publicKey } = await fetchVapidPublicKey();
-        const pad = "=".repeat((4 - (publicKey.length % 4)) % 4);
-        const raw = atob((publicKey + pad).replace(/-/g, "+").replace(/_/g, "/"));
-        const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
-        const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
-        const json = sub.toJSON();
-        if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
-          await subscribeWebPush({ endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } });
-        }
-      } else if (!on) {
-        const sub = await reg.pushManager.getSubscription();
-        if (sub) {
-          await unsubscribeWebPush(sub.endpoint).catch(() => {});
-          await sub.unsubscribe().catch(() => {});
-        }
+    setPushMsg(null);
+    if (on) {
+      const res = await subscribeWebPush();
+      if (!res.ok) {
+        setPushMsg(res.reason ?? "Không bật được thông báo đẩy.");
+        setPushWanted(false);
+        return;
       }
-    } catch {
-      // Trình duyệt không hỗ trợ PushManager
+      setPushWanted(true);
+      setPushMsg("Đã đăng ký nhận thông báo đẩy trên thiết bị này.");
+    } else {
+      await unsubscribeWebPush();
+      setPushWanted(false);
+      setPushMsg("Đã tắt thông báo đẩy trên thiết bị này.");
     }
   };
   const [sound, setSound] = useState(true);
@@ -134,6 +131,31 @@ export function ProfileView() {
                 <Switch checked={push} onChange={(on) => void togglePush(on)} label="Thông báo đẩy" />
               </div>
               {PERM_HINT[perm] && <p className="mt-1.5 text-[12px] text-accent-ink">{PERM_HINT[perm]}</p>}
+              {pushMsg && <p className="mt-1.5 text-[12px] text-brand">{pushMsg}</p>}
+              {apiMode && push && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      let res = await sendTestPush();
+                      if (res.sent === 0) {
+                        const sub = await subscribeWebPush();
+                        if (!sub.ok) {
+                          setPushMsg(sub.reason ?? "Không đăng ký được thông báo đẩy.");
+                          return;
+                        }
+                        res = await sendTestPush();
+                      }
+                      setPushMsg(res.sent > 0 ? "Đã gửi thông báo đẩy thử nghiệm tới thiết bị." : "Trình duyệt chưa tạo được push subscription (kiểm tra Service Worker).");
+                    } catch (e) {
+                      setPushMsg(e instanceof Error ? e.message : "Gửi thử thất bại.");
+                    }
+                  }}
+                  className="mt-2 min-h-9 rounded-control border border-line px-3 text-xs font-semibold text-brand hover:bg-canvas"
+                >
+                  Gửi thử thông báo đẩy
+                </button>
+              )}
             </div>
             <div className="flex min-h-[50px] items-center gap-3 border-b border-[#eef1f4] px-3.5 text-sm">
               <span className="flex-1">Cảnh báo khẩn cấp (luôn bật âm thanh)</span>

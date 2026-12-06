@@ -492,6 +492,18 @@ export const lostFoundItems = pgTable(
   (t) => [index("lost_found_kind_idx").on(t.kind, t.status)],
 );
 
+/* ---------- Mượn thiết bị giảng dạy ---------- */
+export const deviceLoans = pgTable("device_loans", {
+  id: serial("id").primaryKey(),
+  room: text("room").notNull(),
+  receiveAt: text("receive_at").notNull(),
+  returnAt: text("return_at").notNull(),
+  items: jsonb("items").$type<{ name: string; qty: number }[]>().notNull().default([]),
+  requesterName: text("requester_name").notNull(),
+  status: text("status").notNull().default("pending"),
+  createdAt: createdAt(),
+});
+
 /* ---------- Web Push Subscriptions (FR-ALERT-07) ---------- */
 export const pushSubscriptions = pgTable(
   "push_subscriptions",
@@ -503,6 +515,7 @@ export const pushSubscriptions = pgTable(
     endpoint: text("endpoint").notNull().unique(),
     p256dh: text("p256dh").notNull(),
     auth: text("auth").notNull(),
+    userAgent: text("user_agent").notNull().default(""),
     createdAt: createdAt(),
   },
   (t) => [index("push_subs_user_idx").on(t.userId)],

@@ -233,3 +233,133 @@ export const ADMIN_EVENT_STATE: Record<(typeof ADMIN_EVENTS)[number]["s"], Tone>
   "Hết chỗ": "warn",
   "Đã kết thúc": "neutral",
 };
+
+/* ---------- Tiện ích SV & GV ---------- */
+export const UTILITIES_UPCOMING: {
+  dow: string;
+  day: string;
+  title: string;
+  meta: string;
+  badge: string;
+  tone: Tone;
+  href: string;
+}[] = [
+  { dow: "T3", day: "08", title: "Phòng tự học T.4-02", meta: "18:00 – 20:00 · nhóm 4 người", badge: "Chờ duyệt", tone: "warn", href: "/booking" },
+  { dow: "T5", day: "10", title: "Talk: Kiến trúc xanh đô thị", meta: "15:00 · Hội trường P.101", badge: "Đã đăng ký", tone: "success", href: "/events" },
+  { dow: "T6", day: "11", title: "Nhận lại thẻ sinh viên", meta: "Phòng Công tác SV · trước 16:30", badge: "Đồ thất lạc", tone: "brand", href: "/lost-found" },
+  { dow: "T7", day: "12", title: "Triển lãm đồ án tốt nghiệp K2021", meta: "Cả ngày · Hội trường P.101", badge: "Còn chỗ", tone: "neutral", href: "/events/trien-lam-do-an" },
+];
+
+export const LECTURER_SCHEDULE: {
+  day: string;
+  title: string;
+  meta: string;
+  badge: string;
+  tone: Tone;
+  href?: string;
+}[] = [
+  { day: "T7 · 05/12", title: "Đồ án kiến trúc 3", meta: "07:30 – 11:00 · P.203", badge: "Đã điểm danh", tone: "success", href: "/attendance/session" },
+  { day: "T7 · 05/12", title: "Workshop thiết kế kiến trúc", meta: "14:00 – 16:30 · P.302", badge: "Thiết bị đang sửa", tone: "warn", href: "/incidents/SC-0128" },
+  { day: "T3 · 08/12", title: "Cấu tạo kiến trúc – N04", meta: "09:30 – 11:30 · P.204", badge: "Phòng sẵn sàng", tone: "success" },
+  { day: "T5 · 10/12", title: "Học bù Đồ án 3", meta: "13:30 – 16:30 · P. Studio", badge: "Chờ duyệt phòng", tone: "violet", href: "/booking" },
+];
+
+export const BORROW_DEVICES: {
+  id: string;
+  name: string;
+  avail: number;
+  total: number;
+  status: string;
+  initialQty: number;
+}[] = [
+  { id: "dev-epson", name: "Máy chiếu di động Epson", avail: 2, total: 3, status: "Tốt", initialQty: 1 },
+  { id: "dev-loa", name: "Loa kéo + micro không dây", avail: 1, total: 2, status: "Tốt", initialQty: 1 },
+  { id: "dev-wacom", name: "Bảng vẽ điện tử Wacom", avail: 6, total: 6, status: "1 chiếc thiếu bút", initialQty: 0 },
+  { id: "dev-hdmi", name: "Bộ chuyển HDMI / USB-C", avail: 12, total: 12, status: "Tốt", initialQty: 0 },
+  { id: "dev-dslr", name: "Máy ảnh DSLR", avail: 0, total: 1, status: "Đang mượn tới 09/12", initialQty: 0 },
+];
+
+export const ATTENDANCE_CLASS_LIST: {
+  mssv: string;
+  name: string;
+  time: string;
+  status: "Có mặt" | "Đi muộn" | "Chưa có mặt";
+}[] = [
+  { mssv: "2351220011", name: "Nguyễn Minh Anh", time: "14:03", status: "Có mặt" },
+  { mssv: "2351220027", name: "Lê Hoàng Phúc", time: "14:03", status: "Có mặt" },
+  { mssv: "2351220034", name: "Phạm Thu Hà", time: "14:02", status: "Có mặt" },
+  { mssv: "2351220046", name: "Võ Quốc Huy", time: "14:11", status: "Đi muộn" },
+  { mssv: "2351220052", name: "Trần Bảo Ngọc", time: "—", status: "Chưa có mặt" },
+  { mssv: "2351220068", name: "Đặng Gia Khang", time: "—", status: "Chưa có mặt" },
+];
+
+/* ---------- KTV: Checklist bảo trì ---------- */
+export const KTV_MAINT_STEPS = [
+  { id: "s1", label: "Vệ sinh lưới lọc gió", done: true },
+  { id: "s2", label: "Kiểm tra giờ bóng đèn", done: true },
+  { id: "s3", label: "Hiệu chỉnh màu và độ nét", done: false },
+  { id: "s4", label: "Thử cổng HDMI và USB-C", done: false },
+  { id: "s5", label: "Kiểm tra remote, thay pin", done: false },
+];
+
+export const KTV_MAINT_NEXT = [
+  { room: "P.306", note: "Trống tới 15:00", tone: "success" as Tone },
+  { room: "P.308", note: "Đang có lớp, làm sau 16:30", tone: "warn" as Tone },
+  { room: "P.310", note: "Trống", tone: "success" as Tone },
+];
+
+/* ---------- Admin: Đồ thất lạc ---------- */
+export const ADMIN_LOST_ITEMS: {
+  id: string;
+  item: string;
+  place: string;
+  date: string;
+  poster: string;
+  kind: "Nhặt được" | "Báo mất";
+  status: "Đang giữ" | "Báo mất" | "Đã trả";
+  tone: Tone;
+  action: string;
+}[] = [
+  { id: "TL-0412", item: "Thẻ sinh viên – Nguyễn T. Hà", place: "Thư viện, tầng 2", date: "05/12", poster: "Bảo vệ ca sáng", kind: "Nhặt được", status: "Đang giữ", tone: "brand", action: "Hẹn trả" },
+  { id: "TL-0411", item: "Ví da màu nâu", place: "Căn tin", date: "05/12", poster: "SV Lê Minh", kind: "Báo mất", status: "Báo mất", tone: "warn", action: "Xem" },
+  { id: "TL-0409", item: "Tai nghe không dây trắng", place: "P.302", date: "04/12", poster: "GV Phạm Thu", kind: "Nhặt được", status: "Đang giữ", tone: "brand", action: "Hẹn trả" },
+  { id: "TL-0405", item: "Bình nước inox xanh", place: "Sân bóng", date: "02/12", poster: "SV Trần Khoa", kind: "Báo mất", status: "Báo mất", tone: "warn", action: "Xem" },
+  { id: "TL-0398", item: "Ô gấp màu đen", place: "Hội trường P.101", date: "28/11", poster: "Bảo vệ ca chiều", kind: "Nhặt được", status: "Đã trả", tone: "success", action: "Chi tiết" },
+];
+
+export const ADMIN_LOST_AI_MATCHES = [
+  {
+    id: "m1",
+    pair: "TL-0409 ↔ TL-0407",
+    score: "92%",
+    title: "Tai nghe không dây trắng",
+    reason: "Cùng mẫu, cùng tầng 3, báo mất 1 giờ trước khi nhặt được.",
+  },
+  {
+    id: "m2",
+    pair: "TL-0412 ↔ tài khoản SV",
+    score: "100%",
+    title: "Thẻ sinh viên",
+    reason: "Mã số trên thẻ khớp tài khoản. Có thể gửi thông báo trực tiếp.",
+  },
+];
+
+/* ---------- Admin: Thống kê điểm danh ---------- */
+export const ATTENDANCE_WEEKLY = [
+  { week: "T9", pct: 93 },
+  { week: "T10", pct: 92 },
+  { week: "T11", pct: 92 },
+  { week: "T12", pct: 90 },
+  { week: "T13", pct: 89 },
+  { week: "T14", pct: 86, alert: true },
+  { week: "T15", pct: 88 },
+  { week: "T16", pct: 90 },
+];
+
+export const ATTENDANCE_CLASSES = [
+  { cls: "Vẽ ghi công trình – N02", lecturer: "ThS. Lê Hoàng", rate: 78, absent20: 9, suspect: 2 },
+  { cls: "Cấu tạo kiến trúc – N04", lecturer: "TS. Nguyễn An", rate: 83, absent20: 6, suspect: 0 },
+  { cls: "Lịch sử kiến trúc – N01", lecturer: "ThS. Phạm Thu", rate: 86, absent20: 4, suspect: 1 },
+  { cls: "Toán cao cấp – N07", lecturer: "TS. Võ Minh", rate: 88, absent20: 3, suspect: 0 },
+  { cls: "Đồ án kiến trúc 3 – N02", lecturer: "KTS. Trần Duy", rate: 95, absent20: 0, suspect: 0 },
+];

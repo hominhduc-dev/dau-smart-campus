@@ -502,6 +502,20 @@ async function insertOutOfScopeSeed(tx: Tx, now: number) {
   ];
   await tx.insert(s.lostFoundItems).values(lfRows);
   await tx.execute(sql`SELECT setval(pg_get_serial_sequence('lost_found_items', 'seq'), ${lfRows.length})`);
+
+  await tx.insert(s.deviceLoans).values([
+    {
+      room: "P.302 – Workshop thiết kế",
+      receiveAt: "13:45 · 07/12",
+      returnAt: "16:45 · 07/12",
+      items: [
+        { name: "Máy chiếu di động Epson", qty: 1 },
+        { name: "Loa kéo + micro không dây", qty: 1 },
+      ],
+      requesterName: "TS. Đỗ Thanh Tùng",
+      status: "approved",
+    },
+  ]);
 }
 
 export async function seed(url?: string) {
@@ -511,7 +525,7 @@ export async function seed(url?: string) {
   try {
     await db.transaction(async (tx) => {
       await tx.execute(
-        sql`TRUNCATE lost_found_items, attendance_records, attendance_sessions, event_registrations, events, maintenance_tasks, maintenance_plans, bookings, alert_acks, alerts, audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies, app_settings RESTART IDENTITY CASCADE`,
+        sql`TRUNCATE device_loans, lost_found_items, attendance_records, attendance_sessions, event_registrations, events, maintenance_tasks, maintenance_plans, bookings, alert_acks, alerts, audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies, app_settings RESTART IDENTITY CASCADE`,
       );
       await tx.insert(s.users).values(SEED_USERS.map((u) => ({ ...u, passwordHash: hash })));
       await tx.insert(s.staff).values(STAFF);

@@ -188,36 +188,37 @@ self.addEventListener("sync", (event) => {
   if (event.tag === "report-queue") event.waitUntil(flushQueue());
 });
 
+/* ---------- Web Push ---------- */
 self.addEventListener("push", (event) => {
-  const data = (() => {
-    try {
-      return event.data ? event.data.json() : {};
-    } catch {
-      return { title: "DAU Smart Campus", body: event.data ? event.data.text() : "" };
-    }
-  })();
-  const title = data.title || "DAU Smart Campus";
-  const options = {
-    body: data.body || "Có thông báo mới từ hệ thống",
-    icon: "/dau-logo.png",
-    badge: "/dau-logo.png",
-    data: { url: data.url || "/notifications" },
-  };
-  event.waitUntil(self.registration.showNotification(title, options));
+  let data = { title: "DAU Smart Campus", body: "Bạn có thông báo mới.", url: "/notifications", tag: "dau-push" };
+  try {
+    if (event.data) data = { ...data, ...event.data.json() };
+  } catch {
+    if (event.data) data.body = event.data.text();
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/dau-logo.png",
+      badge: "/dau-logo.png",
+      tag: data.tag || "dau-push",
+      data: { url: data.url || "/notifications" },
+    }),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || "/notifications";
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/notifications";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const c of list) {
-        if ("focus" in c) {
-          c.navigate?.(target);
-          return c.focus();
+      for (const client of list) {
+        if ("focus" in client) {
+          client.navigate(targetUrl).catch(() => {});
+          return client.focus();
         }
       }
-      return self.clients.openWindow(target);
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     }),
   );
 });

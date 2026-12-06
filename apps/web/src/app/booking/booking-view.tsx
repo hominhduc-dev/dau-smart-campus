@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, DoorOpen, Monitor, Printer, TriangleAlert } from "lucide-react";
-import { MobileShell, PageHeader } from "@/components/mobile/shell";
+import { MobileShell, PageHeader, TabBar } from "@/components/mobile/shell";
 import { Button } from "@/components/ui/button";
-import { Badge, ChipGroup } from "@/components/ui/primitives";
+import { Badge, Card, ChipGroup, Input, Label } from "@/components/ui/primitives";
 import { apiMode, ApiError, cancelBooking, createBooking, fetchBookingResources, fetchBookings, type ApiBookingResource } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { RESOURCES, RESOURCE_STATE, SLOTS, TAKEN_SLOTS } from "@/lib/future-data";
@@ -39,6 +39,7 @@ function addHours(slot: string, hours = 2): string {
 const KINDS = ["Tất cả", "Studio", "Phòng học", "Phòng máy", "Thiết bị"] as const;
 const ICON = { Studio: DoorOpen, "Phòng học": DoorOpen, "Phòng máy": Monitor, "Thiết bị": Printer };
 const ICON_BG = { free: "bg-success-soft text-success", busy: "bg-brand-soft text-brand", fix: "bg-warn-soft text-accent-ink" };
+const GRID_SLOTS = ["08:00", "10:00", "13:00", "14:00", "16:00", "18:00"] as const;
 
 export function BookingView() {
   const qc = useQueryClient();
@@ -47,6 +48,7 @@ export function BookingView() {
   const [kind, setKind] = useState<(typeof KINDS)[number]>("Tất cả");
   const [selCode, setSelCode] = useState<string>(RESOURCES[0].name);
   const [slot, setSlot] = useState("14:00");
+  const [people, setPeople] = useState("5");
   const [purpose, setPurpose] = useState("Học nhóm / làm đồ án");
   const [sentId, setSentId] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -84,8 +86,8 @@ export function BookingView() {
           startTime: slot,
           endTime: addHours(slot, 2),
           purpose: purpose.trim() || "Đặt phòng học nhóm",
-          attendees: 5,
-          via: "PWA",
+          attendees: Math.max(1, Number(people) || 1),
+          via: "Web",
         },
         crypto.randomUUID(),
       ),
@@ -127,11 +129,29 @@ export function BookingView() {
   const takenSlots = selected?.takenSlots ?? TAKEN_SLOTS;
   const activeDay = days.find((d) => d.iso === dateIso) ?? days[0];
 
+  const submitBooking = () => {
+    if (!apiMode) {
+      setSentId("BK-2412-031");
+      return;
+    }
+    if (selected) createMut.mutate(selected);
+  };
+
   return (
-    <MobileShell>
+    <MobileShell
+      nav={<TabBar active="home" />}
+      web={{
+        active: "utilities",
+        title: "Đặt phòng & tài nguyên",
+        sub: "Phòng tự học, phòng CLB, phòng máy và thiết bị",
+        back: "/utilities",
+        backLabel: "Tiện ích",
+      }}
+    >
       <PageHeader title="Đặt phòng & tài nguyên" back="/home" />
-      <div className="flex flex-col gap-3 border-b border-line bg-white px-4 pb-3 pt-2">
-        <div className="flex gap-1.5" role="group" aria-label="Chọn ngày">
+
+      <div className="flex flex-col gap-3 border-b border-line bg-white px-4 pb-3 pt-2 lg:border-b-0 lg:bg-transparent lg:px-0 lg:pb-4 lg:pt-0">
+        <div className="flex gap-1.5 lg:max-w-[520px]" role="group" aria-label="Chọn ngày">
           {days.map((d) => (
             <button
               key={d.iso}
@@ -142,17 +162,23 @@ export function BookingView() {
                 setSentId(null);
                 setErrMsg(null);
               }}
-              className={cn("flex h-14 flex-1 flex-col items-center justify-center rounded-control", d.iso === dateIso ? "bg-brand text-white" : "bg-canvas")}
+              className={cn(
+                "flex h-14 flex-1 flex-col items-center justify-center rounded-control border",
+                d.iso === dateIso ? "border-brand bg-brand text-white" : "border-line bg-canvas lg:bg-white",
+              )}
             >
               <span className="text-[11px] opacity-80">{d.dow}</span>
               <span className="text-base font-bold">{d.num}</span>
             </button>
           ))}
         </div>
-        <ChipGroup options={KINDS} value={kind} onChange={setKind} />
+        <div className="lg:hidden">
+          <ChipGroup options={KINDS} value={kind} onChange={setKind} />
+        </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-2.5 p-4">
+      {/* Mobile list */}
+      <div className="flex flex-1 flex-col gap-2.5 p-4 lg:hidden">
         {list.map((r) => {
           const st = RESOURCE_STATE[r.state];
           const Icon = ICON[r.kind];
@@ -227,7 +253,148 @@ export function BookingView() {
         )}
       </div>
 
-      <div className="sticky bottom-0 rounded-t-[22px] border-t border-line bg-white px-4 pb-6 pt-4 shadow-[0_-8px_24px_rgba(14,23,38,.06)]">
+      {/* Desktop 2-column grid */}
+      <div className="hidden items-start gap-6 lg:grid lg:grid-cols-[1.6fr_1fr]">
+        <div className="flex flex-col gap-4">
+          <Card className="overflow-x-auto p-4">
+            <table className="w-full text-left text-[13px]">
+              <thead>
+                <tr className="border-b border-line text-xs text-muted">
+                  <th className="pb-3 pr-3 font-semibold">Phòng / tài nguyên</th>
+                  {GRID_SLOTS.map((t) => (
+                    <th key={t} className="pb-3 text-center font-semibold tabular-nums">
+                      {t}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#eef1f4]">
+                {resources.map((row) => (
+                  <tr key={row.code}>
+                    <td className="py-3 pr-3">
+                      <div className="font-semibold">{row.name}</div>
+                      <div className="text-[11.5px] text-muted">{row.meta}</div>
+                    </td>
+                    {GRID_SLOTS.map((t) => {
+                      const state: "free" | "busy" | "fix" =
+                        row.state === "fix" ? "fix" : row.takenSlots.includes(t) ? "busy" : "free";
+                      const active = selected?.code === row.code && slot === t;
+                      return (
+                        <td key={t} className="px-1 py-2 text-center">
+                          <button
+                            type="button"
+                            disabled={state !== "free"}
+                            onClick={() => {
+                              setSelCode(row.code);
+                              setSlot(t);
+                              setSentId(null);
+                              setErrMsg(null);
+                            }}
+                            className={cn(
+                              "h-9 w-full min-w-[66px] rounded-lg text-xs font-semibold transition-colors",
+                              active
+                                ? "bg-brand text-white"
+                                : state === "free"
+                                  ? "bg-success-soft text-success-ink hover:bg-success/20"
+                                  : state === "busy"
+                                    ? "bg-brand-soft/60 text-brand-ink"
+                                    : "bg-warn-soft text-accent-ink",
+                            )}
+                          >
+                            {state === "free" ? "Trống" : state === "busy" ? "Đã đặt" : "Bảo trì"}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="mt-3 flex items-center gap-4 border-t border-line pt-3 text-xs text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded bg-success-soft" /> Trống
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded bg-brand-soft" /> Đã đặt
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded bg-warn-soft" /> Bảo trì / có sự cố
+              </span>
+            </div>
+          </Card>
+
+          {apiMode && (mineQuery.data?.length ?? 0) > 0 && (
+            <Card className="p-4">
+              <div className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Yêu cầu của tôi</div>
+              <ul className="divide-y divide-line/60">
+                {mineQuery.data!.slice(0, 5).map((b) => (
+                  <li key={b.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+                    <div className="min-w-0">
+                      <div className="font-semibold">
+                        {b.id} · {b.resourceLabel}
+                      </div>
+                      <div className="text-xs text-muted">
+                        {b.date} · {b.startTime}–{b.endTime} · {b.purpose}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge tone={b.status === "APPROVED" ? "success" : b.status === "REJECTED" ? "danger" : b.status === "CANCELLED" ? "neutral" : "brand"}>
+                        {b.status === "APPROVED" ? "Đã duyệt" : b.status === "REJECTED" ? "Từ chối" : b.status === "CANCELLED" ? "Đã huỷ" : "Chờ duyệt"}
+                      </Badge>
+                      {b.status === "PENDING" && (
+                        <Button variant="outline" size="sm" onClick={() => cancelMut.mutate(b.id)}>
+                          Huỷ
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+
+        <Card className="flex flex-col gap-3.5 p-5">
+          <h2 className="text-[15px] font-bold">Yêu cầu đặt</h2>
+          <div className="rounded-control bg-canvas px-3.5 py-2.5">
+            <div className="text-sm font-bold">{selected?.name ?? "Chọn phòng"}</div>
+            <div className="mt-0.5 text-xs text-muted">
+              {activeDay.dow}, {activeDay.label} · {slot} – {addHours(slot, 2)}
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="bk-people">Số người</Label>
+            <Input id="bk-people" value={people} onChange={(e) => setPeople(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="bk-purpose">Mục đích</Label>
+            <Input id="bk-purpose" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
+          </div>
+          {lockedNote && (
+            <div className="rounded-control bg-warn-soft px-3 py-2.5 text-xs leading-relaxed text-accent-ink">
+              {lockedNote}
+            </div>
+          )}
+          {errMsg && (
+            <div role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-strong">
+              {errMsg}
+            </div>
+          )}
+          {sentId ? (
+            <div role="status" className="flex items-center gap-2 rounded-control bg-success-soft px-3.5 py-3 text-[13px] font-semibold text-success-ink">
+              <CheckCircle2 size={18} aria-hidden />
+              Đã gửi yêu cầu {sentId} · chờ duyệt
+            </div>
+          ) : (
+            <Button size="lg" className="w-full" disabled={!selected || selected.state !== "free" || createMut.isPending} onClick={submitBooking}>
+              {createMut.isPending ? "Đang gửi..." : "Gửi yêu cầu đặt"}
+            </Button>
+          )}
+        </Card>
+      </div>
+
+      {/* Mobile bottom sheet */}
+      <div className="sticky bottom-0 rounded-t-[22px] border-t border-line bg-white px-4 pb-6 pt-4 shadow-[0_-8px_24px_rgba(14,23,38,.06)] lg:hidden">
         <div className="mb-3 flex items-baseline justify-between">
           <div className="text-[15px] font-bold">{selected?.name ?? "Chọn tài nguyên"}</div>
           <div className="text-xs text-muted">Chọn khung giờ · {activeDay.label}</div>
@@ -277,18 +444,7 @@ export function BookingView() {
             Đã gửi yêu cầu {sentId} · chờ Phòng Quản trị duyệt
           </div>
         ) : (
-          <Button
-            size="lg"
-            className="w-full"
-            disabled={!selected || selected.state !== "free" || createMut.isPending}
-            onClick={() => {
-              if (!apiMode) {
-                setSentId("BK-2412-031");
-                return;
-              }
-              if (selected) createMut.mutate(selected);
-            }}
-          >
+          <Button size="lg" className="w-full" disabled={!selected || selected.state !== "free" || createMut.isPending} onClick={submitBooking}>
             {createMut.isPending ? "Đang gửi..." : `Gửi yêu cầu đặt · ${slot}`}
           </Button>
         )}

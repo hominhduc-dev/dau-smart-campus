@@ -1,24 +1,32 @@
-import { Body, Controller, Delete, Get, Injectable, Logger, Module, type OnModuleInit, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, Injectable, Logger, Module, type OnModuleInit, Post } from "@nestjs/common";
 import { eq, inArray } from "drizzle-orm";
 import * as webpushNs from "web-push";
-const webpush = (webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs;
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Public } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
 import { pushSubscriptions } from "../db/schema.js";
 import { OutboxRelay, RealtimeModule } from "../realtime/realtime.module.js";
 
+const webpush = (webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs;
+
 export const SubscribeBody = z.object({
-  endpoint: z.string().url().max(600),
+  endpoint: z.string().url().max(1000),
   keys: z.object({
-    p256dh: z.string().min(10).max(300),
+    p256dh: z.string().min(10).max(500),
     auth: z.string().min(6).max(200),
   }),
 });
 
 export const UnsubscribeBody = z.object({
-  endpoint: z.string().url().max(600),
+  endpoint: z.string().url().max(1000),
 });
+
+export interface PushPayload {
+  title: string;
+  body: string;
+  url?: string;
+  tag?: string;
+}
 
 @Injectable()
 export class PushService implements OnModuleInit {
@@ -29,11 +37,11 @@ export class PushService implements OnModuleInit {
     @InjectDb() private readonly db: Db,
     private readonly relay: OutboxRelay,
   ) {
-    const pub = process.env.VAPID_PUBLIC_KEY;
-    const priv = process.env.VAPID_PRIVATE_KEY;
+    const pub = process.env.VAPID_PUBLIC_KEY?.trim();
+    const priv = process.env.VAPID_PRIVATE_KEY?.trim();
     const keys = pub && priv ? { publicKey: pub, privateKey: priv } : webpush.generateVAPIDKeys();
     this.publicKey = keys.publicKey;
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:quantri@dau.edu.vn", keys.publicKey, keys.privateKey);
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT?.trim() || "mailto:quantri@dau.edu.vn", keys.publicKey, keys.privateKey);
   }
 
   onModuleInit() {
@@ -46,34 +54,43 @@ export class PushService implements OnModuleInit {
           title,
           body,
           url: ev.payload.kind === "EMERGENCY" ? "/emergency" : "/notifications",
+          tag: `alert-${ev.incidentId}`,
         });
       } else if (ev.type === "incident.assigned" && typeof ev.payload.assigneeId === "string") {
         await this.sendToUsers([ev.payload.assigneeId], {
           title: `Phân công xử lý #${ev.incidentId}`,
           body: "Bạn vừa được giao một sự cố mới.",
           url: `/tech/${ev.incidentId}`,
+          tag: `inc-${ev.incidentId}`,
+        });
+      } else if (ev.type === "incident.status_changed" && typeof ev.payload.reporterId === "string") {
+        await this.sendToUsers([ev.payload.reporterId], {
+          title: `Cập nhật sự cố #${ev.incidentId}`,
+          body: `Trạng thái mới: ${typeof ev.payload.to === "string" ? ev.payload.to : "đã cập nhật"}`,
+          url: `/incidents/${ev.incidentId}`,
+          tag: `inc-${ev.incidentId}`,
         });
       }
     });
   }
 
-  async subscribe(user: AuthUser, body: z.infer<typeof SubscribeBody>) {
+  async subscribe(user: AuthUser, body: z.infer<typeof SubscribeBody>, userAgent = "") {
     await this.db
       .insert(pushSubscriptions)
-      .values({ userId: user.id, endpoint: body.endpoint, p256dh: body.keys.p256dh, auth: body.keys.auth })
+      .values({ userId: user.id, endpoint: body.endpoint, p256dh: body.keys.p256dh, auth: body.keys.auth, userAgent: userAgent.slice(0, 300) })
       .onConflictDoUpdate({
         target: pushSubscriptions.endpoint,
-        set: { userId: user.id, p256dh: body.keys.p256dh, auth: body.keys.auth },
+        set: { userId: user.id, p256dh: body.keys.p256dh, auth: body.keys.auth, userAgent: userAgent.slice(0, 300) },
       });
-    return { ok: true };
+    return { ok: true, subscribed: true };
   }
 
   async unsubscribe(user: AuthUser, endpoint: string) {
     await this.db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint));
-    return { ok: true, userId: user.id };
+    return { ok: true, subscribed: false, userId: user.id };
   }
 
-  async sendToUsers(userIds: string[] | null, payload: { title: string; body: string; url?: string }) {
+  async sendToUsers(userIds: string[] | null, payload: PushPayload) {
     const rows =
       userIds === null
         ? await this.db.select().from(pushSubscriptions)
@@ -114,13 +131,32 @@ export class PushController {
   }
 
   @Post("subscribe")
-  subscribe(@CurrentUser() user: AuthUser, @Body({ schema: SubscribeBody }) body: z.infer<typeof SubscribeBody>) {
-    return this.svc.subscribe(user, body);
+  subscribe(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: SubscribeBody }) body: z.infer<typeof SubscribeBody>,
+    @Headers("user-agent") ua?: string,
+  ) {
+    return this.svc.subscribe(user, body, ua ?? "");
   }
 
   @Delete("subscribe")
-  unsubscribe(@CurrentUser() user: AuthUser, @Body({ schema: UnsubscribeBody }) body: z.infer<typeof UnsubscribeBody>) {
+  unsubscribeDelete(@CurrentUser() user: AuthUser, @Body({ schema: UnsubscribeBody }) body: z.infer<typeof UnsubscribeBody>) {
     return this.svc.unsubscribe(user, body.endpoint);
+  }
+
+  @Post("unsubscribe")
+  unsubscribePost(@CurrentUser() user: AuthUser, @Body({ schema: UnsubscribeBody }) body: z.infer<typeof UnsubscribeBody>) {
+    return this.svc.unsubscribe(user, body.endpoint);
+  }
+
+  @Post("test")
+  test(@CurrentUser() user: AuthUser) {
+    return this.svc.sendToUsers([user.id], {
+      title: "DAU Smart Campus · Thử thông báo đẩy",
+      body: `Xin chào ${user.name}, thông báo đẩy PWA đang hoạt động bình thường.`,
+      url: "/notifications",
+      tag: "dau-push-test",
+    });
   }
 }
 

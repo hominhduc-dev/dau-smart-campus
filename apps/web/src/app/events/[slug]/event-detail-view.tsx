@@ -88,8 +88,11 @@ export function EventDetailView({ slug, fallbackEvent }: { slug: string; fallbac
   const userId = apiMode ? (loadSession()?.user.id ?? "u-sv1") : "u-sv1";
 
   return (
-    <MobileShell className="bg-white">
-      <div className="relative bg-brand-ink px-5 pb-6 pt-4 text-white">
+    <MobileShell
+      web={{ active: "utilities", title: event.title, sub: `${event.type} · ${event.org}`, back: "/events", backLabel: "Sự kiện" }}
+      className="bg-white lg:bg-canvas"
+    >
+      <div className="relative bg-brand-ink px-5 pb-6 pt-4 text-white lg:hidden">
         <span
           aria-hidden
           className="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgb(255_255_255/.06)_0_1px,transparent_1px_22px),repeating-linear-gradient(90deg,rgb(255_255_255/.06)_0_1px,transparent_1px_22px)]"

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { Plus, Sparkles } from "lucide-react";
 import { AdminShell, Kpi, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";

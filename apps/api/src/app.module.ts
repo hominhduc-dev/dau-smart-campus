@@ -17,6 +17,7 @@ import { LostFoundModule } from "./lost-found/lost-found.module.js";
 import { AssistantModule } from "./assistant/assistant.module.js";
 import { UploadsModule } from "./uploads/uploads.module.js";
 import { PushModule } from "./push/push.module.js";
+import { CampusModule } from "./campus/campus.module.js";
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { PushModule } from "./push/push.module.js";
     AssistantModule,
     UploadsModule,
     PushModule,
+    CampusModule,
     HealthModule,
   ],
 })

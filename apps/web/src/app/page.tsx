@@ -13,7 +13,7 @@ const POINTS = [
 
 export default function LoginPage() {
   return (
-    <div className="min-h-dvh bg-[#e9edf2] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(480px,560px)] lg:bg-white">
+    <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(460px,560px)] lg:bg-white">
       <section aria-label="Giới thiệu hệ thống" className="hidden flex-col justify-between bg-brand-ink p-12 text-white lg:flex">
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 items-center justify-center rounded-control bg-white">
@@ -41,19 +41,24 @@ export default function LoginPage() {
         <p className="text-[13px] text-white/60">Đồ án tốt nghiệp · Hệ thống quản lý sự cố cơ sở vật chất thời gian thực</p>
       </section>
 
-      <main className="mx-auto flex min-h-dvh w-full max-w-(--app-w) flex-col bg-canvas px-6 pb-6 pt-8 lg:max-w-[460px] lg:justify-center lg:bg-white lg:px-0">
-        <div className="flex flex-col items-center gap-2.5 text-center lg:items-start lg:text-left">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/dau-logo.png" alt="Logo Trường Đại học Kiến trúc Đà Nẵng" width={72} height={72} className="h-[72px] w-[72px] object-contain lg:hidden" />
-          <h1 className="mt-1.5 text-2xl font-bold tracking-tight">
-            <span className="lg:hidden">DAU Smart Campus</span>
-            <span className="hidden lg:inline">Đăng nhập</span>
-          </h1>
-          <p className="max-w-[280px] text-[13.5px] leading-relaxed text-muted lg:max-w-none">
-            Báo cáo và theo dõi xử lý sự cố cơ sở vật chất – Trường Đại học Kiến trúc Đà Nẵng
-          </p>
+      <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col justify-center px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:px-6 lg:max-w-[480px] lg:bg-white lg:px-8 lg:py-10">
+        <div className="rounded-card border border-line bg-white p-5 shadow-[0_8px_24px_rgba(14,23,38,0.05)] sm:p-7 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+          <div className="flex flex-col items-center gap-2 text-center lg:items-start lg:text-left">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/dau-logo.png" alt="Logo Trường Đại học Kiến trúc Đà Nẵng" width={64} height={64} className="h-16 w-16 object-contain lg:hidden" />
+            <h1 className="mt-1 text-[22px] font-bold tracking-tight sm:text-2xl">
+              <span className="lg:hidden">DAU Smart Campus</span>
+              <span className="hidden lg:inline">Đăng nhập</span>
+            </h1>
+            <p className="max-w-[300px] text-[13px] leading-relaxed text-muted sm:text-[13.5px] lg:max-w-none">
+              Báo cáo và theo dõi xử lý sự cố cơ sở vật chất – Trường Đại học Kiến trúc Đà Nẵng
+            </p>
+          </div>
+          <LoginForm />
         </div>
-        <LoginForm />
+        <p className="mt-5 text-center text-xs text-muted lg:hidden">
+          ĐH Kiến trúc Đà Nẵng · Hỗ trợ báo sự cố ngoại tuyến (PWA)
+        </p>
       </main>
     </div>
   );
