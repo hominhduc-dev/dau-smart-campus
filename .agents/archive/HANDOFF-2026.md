@@ -4,6 +4,20 @@ Các mục chuyển từ `.agents/HANDOFF.md` khi quá 10 mục. Mới nhất �
 
 ---
 
+## 2026-12-05 22:10 · claude · T16
+
+**Đã làm:**
+- API: `src/alerts` (phát thông báo/cảnh báo khẩn idempotent, ack, thống kê, kết thúc) và `src/admin` (stats, audit-logs + domain events, sla-policies, categories, users). Seed thêm 4 thông báo và nhật ký khớp lịch sử sự cố. 42 test.
+- Web (chế độ API): màn Thông báo lấy từ `/alerts`, "Đánh dấu đã đọc" ghi "đã xem" lên server; cảnh báo khẩn hiện banner realtime, màn Cảnh báo khẩn gửi đã xem/an toàn/cần hỗ trợ; Admin: Dashboard, Thông báo & cảnh báo khẩn (theo dõi số liệu mỗi 2 s, nút Kết thúc cảnh báo), Nhật ký (tìm phía server, xuất CSV), Cấu hình SLA (lưu thật), Tài khoản.
+
+**Kiểm tra:** API typecheck + 42 test + build; web typegen, tsc, eslint, build cả hai chế độ. `scripts/e2e-admin.mjs` và `scripts/e2e-realtime.mjs` qua hết (banner khẩn tới SV sau ≈ 0,1–0,2 s; QL thấy "Báo an toàn" sau ≈ 1,8 s).
+
+**Còn giả lập:** tỷ lệ sử dụng tài nguyên + đề xuất AI trên Dashboard, hộp phân tích AI ở màn cảnh báo, ma trận quyền (RBAC thật nằm trong code), công tắc "Chỉ tính giờ làm việc" chưa có trong SLA engine, màn Cơ sở vật chất & QR.
+
+**Tiếp theo:** T14 AI LLM phân loại; sau đó T15 + thí nghiệm RQ1/RQ3, triển khai.
+
+---
+
 ## 2026-12-05 20:45 · claude · T12
 
 **Đã làm:**

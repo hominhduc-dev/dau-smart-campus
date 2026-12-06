@@ -15,6 +15,26 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 · claude · T26–T33 (hoàn thiện SRS)
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, mỗi task một commit)
+- T26 FR-REP-07 gộp báo cáo trùng (D24) · T27 FR-ALERT-06 thông báo theo khu vực/khoa/lớp/cá nhân (D25) · T28 FR-CHAT-04 màn Tin nhắn theo sự cố, đếm chưa đọc (D26).
+- T29 FR-ADM-05 sửa danh mục: `PATCH /categories/:code` (tổ, ưu tiên mặc định, từ khoá), mã cố định (D27) · T30 FR-ROOM-03 sơ đồ tô màu theo `GET /rooms/status`, ô WC mang mã `WC 2.1`… · T31 NFR-11 giới hạn tần suất đăng nhập sai / tạo sự cố, 429 + Retry-After (D28).
+- T32 FR-AUTH-06 thêm tài khoản (`POST /users`, mật khẩu tạm), khoá/mở khoá có hiệu lực ngay – guard đọc `users.active` (D29) · T33 FR-SLA-07 SLA chỉ tính giờ làm việc, migration 0008 `app_settings`, khẩn cấp vẫn 24/7 (D30).
+
+**Kiểm tra:** API typecheck → 119 test → build. Web typegen → tsc → eslint → build cả hai chế độ. Chế độ API: `e2e-admin`, `e2e-realtime`, `e2e-tech`, `e2e-facilities` qua (thêm bước cho từng task). Demo: `check-responsive` không màn nào tràn; thử nhanh /map, /messages, /admin/users, /admin/sla.
+
+**Dở dang:** không. Còn lại trong SRS chỉ là mục cần chủ dự án quyết (dưới đây) và T15/T19/T21/T22.
+
+**Tiếp theo:** benchmark T15/T19 phải chạy API với `RATE_LIMIT=off` (giới hạn 10 sự cố/10 phút/tài khoản, 5 lần đăng nhập sai/15 phút). Chạy lại e2e nhiều lần liên tiếp: `pnpm db:seed` và xoá khoá `rl:*` trong Redis.
+
+**Câu hỏi cho chủ dự án:**
+- FR-AUTH-06: ma trận quyền đang chỉ đọc (quyền gắn `@Roles`). Có cần bảng quyền động không?
+- FR-ADM-05: không thêm mã danh mục mới (gắn kỹ năng KTV + RQ3); loại mới đưa vào bằng từ khoá. Đồng ý không?
+- Mức C còn ⬜ cần quyết: FR-AUTH-07 SSO (hệ thống trường), FR-REP-08 lưu ảnh thật (lưu ở đâu, dung lượng), FR-DIS-05 tự phân công (trái nguyên tắc "AI chỉ đề xuất"), FR-ALERT-07 Web Push (gửi qua dịch vụ push của trình duyệt).
+
+---
+
 ## 2026-12-06 · claude · T25 (rà soát, FR-SLA-08)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
@@ -155,17 +175,3 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Kiểm tra:** typegen, tsc, eslint, build. Đo 34 route × 4 khổ (360/768/1024/1440): không màn nào tràn ngang; chụp ảnh đối chiếu từng khổ; thử menu ngăn kéo bằng Playwright.
 
 **Tiếp theo:** T14 AI LLM (chờ anh Đức chọn nhà cung cấp + API key).
-
----
-
-## 2026-12-05 22:10 · claude · T16
-
-**Đã làm:**
-- API: `src/alerts` (phát thông báo/cảnh báo khẩn idempotent, ack, thống kê, kết thúc) và `src/admin` (stats, audit-logs + domain events, sla-policies, categories, users). Seed thêm 4 thông báo và nhật ký khớp lịch sử sự cố. 42 test.
-- Web (chế độ API): màn Thông báo lấy từ `/alerts`, "Đánh dấu đã đọc" ghi "đã xem" lên server; cảnh báo khẩn hiện banner realtime, màn Cảnh báo khẩn gửi đã xem/an toàn/cần hỗ trợ; Admin: Dashboard, Thông báo & cảnh báo khẩn (theo dõi số liệu mỗi 2 s, nút Kết thúc cảnh báo), Nhật ký (tìm phía server, xuất CSV), Cấu hình SLA (lưu thật), Tài khoản.
-
-**Kiểm tra:** API typecheck + 42 test + build; web typegen, tsc, eslint, build cả hai chế độ. `scripts/e2e-admin.mjs` và `scripts/e2e-realtime.mjs` qua hết (banner khẩn tới SV sau ≈ 0,1–0,2 s; QL thấy "Báo an toàn" sau ≈ 1,8 s).
-
-**Còn giả lập:** tỷ lệ sử dụng tài nguyên + đề xuất AI trên Dashboard, hộp phân tích AI ở màn cảnh báo, ma trận quyền (RBAC thật nằm trong code), công tắc "Chỉ tính giờ làm việc" chưa có trong SLA engine, màn Cơ sở vật chất & QR.
-
-**Tiếp theo:** T14 AI LLM phân loại; sau đó T15 + thí nghiệm RQ1/RQ3, triển khai.
