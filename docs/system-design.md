@@ -339,6 +339,7 @@ Nguồn: `apps/api/src/domain/sla.ts` (hàm thuần) và `apps/api/src/sla/sla.m
   Không có `REDIS_URL` thì chỉ chạy lớp 2. `/health` báo chế độ (`bullmq` hoặc `sweep`).
 - **Idempotent:** `SlaService.run(id)` khoá dòng rồi gọi `dueStep` để xác định lại bước đến hạn. Job lặp, job của hạn cũ hay job chạy trễ đều không gây tác dụng phụ.
 - Thời hạn theo mức ưu tiên đọc từ `sla_policies` lúc tạo sự cố. Sửa qua `PUT /sla-policies` chỉ ảnh hưởng sự cố mới.
+- Chế độ "chỉ tính giờ làm việc" (FR-SLA-07, D30): `app_settings["sla.business_hours"]`, sửa qua `PUT /sla-settings`. Bật thì hạn = cộng phút làm việc 07:00–21:00 (UTC+7), bỏ Chủ nhật, lễ cố định 1/1, 30/4, 1/5, 2/9 và ngày khai trong `SLA_HOLIDAYS` (`domain/sla.ts#addWorkingMinutes`). EMERGENCY luôn 24/7. Áp dụng khi tạo sự cố, AI đổi mức, quản lý đổi mức; tạm hoãn vẫn cộng đúng khoảng đã dừng theo giờ đồng hồ; mốc nhắc 75% tính trên khoảng đồng hồ từ lúc tạo tới hạn.
 - **Đổi mức ưu tiên** (AI áp kết quả hoặc QL sửa tay – FR-AI-04, `reprioritize`): `deadline += phút(mức mới) − phút(mức cũ)`, giữ phần đã cộng khi tạm hoãn. Hạn lùi xa hơn và mốc 75% mới còn ở tương lai → xoá `sla_warned_at`. Hạn mới đã qua khi đồng hồ đang chạy → 409 `SLA_DEADLINE_PAST`, QL đồng ý thì lưu và SLA engine đặt `OVERDUE` ngay. Đang `OVERDUE` mà hạn mới còn ở tương lai → quay về trạng thái trước khi quá hạn (`overdueRevertTarget`), `escalation_level = 0`.
 
 ## 8. Dữ liệu
@@ -355,6 +356,7 @@ Nguồn chuẩn: `apps/api/src/db/schema.ts`. Migration ở `apps/api/drizzle/`:
 | 0005_work_reports | Bảng `work_reports`, enum `work_outcome`; `incident_status_events.meta` |
 | 0006_incident_followers | `incidents.follower_ids` (người báo trùng đã gộp) |
 | 0007_alert_audience | `alerts.audience_ids`, `alerts.target` (người nhận theo đối tượng) |
+| 0008_app_settings | bảng `app_settings(key, value jsonb)` – chế độ giờ làm việc của SLA |
 
 **Phòng cố định (D20):** bảng `rooms` nạp từ `apps/api/src/db/rooms.data.ts` (135 phòng/khu chức năng theo sơ đồ mặt bằng thật, kể cả `WC <tầng>.<thứ tự>`). Danh sách này phải khớp `ROOM_CELLS` trong `apps/web/src/lib/floorplan.ts` (mã, slug, tầng, khối, dãy) – test `rooms-data.test.ts` kiểm tra. Không có API thêm/sửa/xoá phòng. Thiết bị do Phòng Quản trị quản lý qua API.
 
@@ -617,6 +619,7 @@ erDiagram
 | GET | `/audit-logs?q=&limit=` | QL | FR-ADM-03 |
 | GET | `/audit-logs/events?aggregateId=` | QL | FR-ADM-04 |
 | GET/PUT | `/sla-policies` | QL | FR-SLA-06 |
+| GET/PUT | `/sla-settings` `{businessHours}` | QL | FR-SLA-07 |
 | GET | `/categories` | QL | FR-ADM-05 |
 | PATCH | `/categories/:code` `{team?, defaultPriority?, keywords?}` – mã cố định, từ khoá chuẩn hoá chữ thường, bỏ trùng | QL | FR-ADM-05 |
 | GET | `/users` | QL | FR-AUTH-05 |

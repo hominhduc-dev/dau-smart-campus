@@ -60,6 +60,7 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | GET | `/stats?range=7d\|30d\|semester` | quản lý | Số liệu Dashboard + kỳ liền trước |
 | GET | `/audit-logs?q=&limit=` · `/audit-logs/events?aggregateId=` | quản lý | Nhật ký hệ thống · chuỗi domain event của một sự cố |
 | GET/PUT | `/sla-policies` | quản lý | Thời hạn theo mức ưu tiên (phút), áp dụng cho sự cố mới, ghi audit |
+| GET/PUT | `/sla-settings` | quản lý | `{businessHours}` – chỉ tính giờ làm việc 07:00–21:00, trừ Chủ nhật/ngày lễ (`SLA_HOLIDAYS`); khẩn cấp luôn 24/7 |
 | GET | `/categories` · `/users` | quản lý | Danh mục kèm số sự cố 30 ngày · tài khoản (không có mật khẩu) |
 | POST | `/users` | quản lý | Thêm tài khoản (Idempotency-Key), trả mật khẩu tạm một lần; KTV cần `technician: {skill, floor}` |
 | PATCH | `/users/:id` | quản lý | `{active}` khoá / mở khoá – có hiệu lực ngay (guard đọc trạng thái từ DB) |

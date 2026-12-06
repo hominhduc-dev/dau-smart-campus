@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { type Db, InjectDb, type Tx } from "../db/db.module.js";
+import { deadlineCalculator } from "../db/settings.js";
 import {
   auditLogs,
   categories,
@@ -16,6 +17,7 @@ import {
   users,
   workReports,
   type IncidentStatus,
+  type Priority,
   type StatusEventMeta,
 } from "../db/schema.js";
 import type { AuthUser } from "../auth/auth.js";
@@ -149,7 +151,7 @@ export class IncidentsService {
         return this.replay(tx, user, prev);
       }
       const [policy] = await tx.select().from(slaPolicies).where(eq(slaPolicies.priority, ai.priority)).limit(1);
-      const slaDeadline = new Date(Date.now() + (policy?.minutes ?? 1440) * 60_000);
+      const slaDeadline = (await deadlineCalculator(tx))(new Date(), policy?.minutes ?? 1440, ai.priority);
 
       const [incident] = await tx
         .insert(incidents)
@@ -532,7 +534,10 @@ export class IncidentsService {
       let { slaDeadline, slaWarnedAt, status, escalationLevel } = inc;
       if (body.priority !== inc.priority) {
         const policies = await tx.select().from(slaPolicies);
-        const minutes = (p: string) => policies.find((x) => x.priority === p)?.minutes ?? 1440;
+        const deadlineOf = await deadlineCalculator(tx);
+        // Thời hạn hiệu dụng (phút đồng hồ) của mỗi mức tính từ lúc tạo – chế độ giờ làm việc kéo dài qua đêm/ngày nghỉ
+        const minutes = (p: Priority) =>
+          (deadlineOf(inc.createdAt, policies.find((x) => x.priority === p)?.minutes ?? 1440, p).getTime() - inc.createdAt.getTime()) / 60_000;
         const r = reprioritize(inc, minutes(inc.priority), minutes(body.priority), now);
         if (r.pastDue && !body.acknowledgePastDeadline) {
           throw new ConflictException({

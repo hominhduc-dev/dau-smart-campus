@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D30 · 2026-12-06 · SLA theo giờ làm việc: công tắc toàn hệ thống, khẩn cấp luôn 24/7 · claude
+**Bối cảnh:** FR-SLA-07 – công tắc đã có trên giao diện nhưng engine luôn tính 24/7.
+**Quyết định:** bảng `app_settings` (migration 0008), khoá `sla.business_hours`. `domain/sla.ts#addWorkingMinutes`: 07:00–21:00 UTC+7, nghỉ Chủ nhật, lễ dương lịch cố định + `SLA_HOLIDAYS` (Tết âm lịch thay đổi theo năm nên khai qua env). EMERGENCY không áp dụng (an toàn). Dùng ở tạo sự cố, AI đổi mức, quản lý đổi mức (so chênh lệch hạn hiệu dụng của hai mức). Mặc định tắt.
+**Hệ quả:** tạm hoãn vẫn cộng theo giờ đồng hồ và mốc nhắc 75% tính theo khoảng đồng hồ – xấp xỉ có chủ đích. Seed xoá `app_settings`.
+
 ## D29 · 2026-12-06 · Khoá tài khoản có hiệu lực ngay; ma trận quyền cố định · claude
 **Bối cảnh:** FR-AUTH-06 – khoá tài khoản mà JWT (8 giờ) vẫn dùng được thì vô nghĩa. Ma trận quyền sửa trên giao diện cần bảng quyền động thay `@Roles` – lớn so với mức C.
 **Quyết định:** AuthGuard và kết nối Socket.IO đọc `users.active`/`role` theo khoá chính mỗi yêu cầu (vai trò trong JWT chỉ để hiển thị). Khoá → outbox `user.updated`, relay ngắt socket của người đó. Không tự khoá mình; KTV còn việc mở phải phân công lại trước. `POST /users` sinh id + mật khẩu tạm (chỉ trả một lần), KTV mới có hồ sơ `staff` (chuyên môn chính = 1, chưa vào ca). Ma trận quyền: chỉ đọc ở chế độ API.

@@ -6,7 +6,8 @@ import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
 import { IdempotencyKey } from "../incidents/incidents.schemas.js";
 import { CreateUserBody, UpdateUserBody, UserIdParam, UsersService } from "./users.js";
-import { auditLogs, categories, categoryEnum, incidents, outboxEvents, priorityEnum, rooms, slaPolicies, staff, users } from "../db/schema.js";
+import { appSettings, auditLogs, categories, categoryEnum, incidents, outboxEvents, priorityEnum, rooms, slaPolicies, staff, users } from "../db/schema.js";
+import { BUSINESS_HOURS_KEY, businessHoursOn, slaCalendar } from "../db/settings.js";
 
 const RANGE_DAYS = { "7d": 7, "30d": 30, semester: 120 } as const;
 export const StatsQuery = z.object({ range: z.enum(["7d", "30d", "semester"]).default("30d") });
@@ -17,6 +18,7 @@ export const AuditQuery = z.object({
 export const EventsQuery = z.object({ aggregateId: z.string().regex(/^(SC|ALERT)-\d{4,}$/).optional() });
 const Minutes = z.number().int().min(15).max(14 * 24 * 60);
 export const SlaBody = z.object({ EMERGENCY: Minutes, HIGH: Minutes, MEDIUM: Minutes, LOW: Minutes });
+export const SlaSettingsBody = z.object({ businessHours: z.boolean() });
 export const CategoryParam = z.enum(categoryEnum.enumValues);
 /** Từ khoá: chữ thường, bỏ khoảng trắng thừa, không trùng – luật dự phòng so khớp `includes` trên mô tả đã hạ chữ thường */
 const Keywords = z
@@ -126,6 +128,34 @@ export class AdminService {
     });
   }
 
+  /** GET /sla-settings – chế độ tính hạn (FR-SLA-07) */
+  async slaSettings() {
+    const cal = slaCalendar();
+    return {
+      businessHours: await businessHoursOn(this.db),
+      window: { start: cal.startMin, end: cal.endMin },
+      closedWeekdays: cal.closedWeekdays,
+      holidays: [...cal.holidays].sort(),
+    };
+  }
+
+  /** PUT /sla-settings – áp dụng cho hạn tính sau thời điểm lưu (sự cố mới, đổi mức ưu tiên); EMERGENCY luôn 24/7 */
+  async saveSlaSettings(user: AuthUser, body: z.infer<typeof SlaSettingsBody>) {
+    await this.db.transaction(async (tx) => {
+      const [cur] = await tx.select().from(appSettings).where(eq(appSettings.key, BUSINESS_HOURS_KEY)).for("update").limit(1);
+      const before = cur?.value === true;
+      if (before === body.businessHours) return;
+      await tx
+        .insert(appSettings)
+        .values({ key: BUSINESS_HOURS_KEY, value: body.businessHours })
+        .onConflictDoUpdate({ target: appSettings.key, set: { value: body.businessHours, updatedAt: new Date() } });
+      const diff = { businessHours: [before, body.businessHours] };
+      await tx.insert(outboxEvents).values({ type: "sla.policy_updated", aggregateId: "SLA", payload: { diff } });
+      await tx.insert(auditLogs).values({ actorId: user.id, actorLabel: user.name, action: "sla.update", objectType: "sla_policy", objectId: "SLA_MODE", diff });
+    });
+    return this.slaSettings();
+  }
+
   /** GET /categories – kèm số sự cố 30 ngày */
   categories(now = new Date()) {
     const from = new Date(now.getTime() - 30 * 86_400_000);
@@ -214,6 +244,16 @@ export class AdminController {
   @Put("sla-policies")
   saveSla(@CurrentUser() user: AuthUser, @Body({ schema: SlaBody }) body: z.infer<typeof SlaBody>) {
     return this.admin.saveSla(user, body);
+  }
+
+  @Get("sla-settings")
+  slaSettings() {
+    return this.admin.slaSettings();
+  }
+
+  @Put("sla-settings")
+  saveSlaSettings(@CurrentUser() user: AuthUser, @Body({ schema: SlaSettingsBody }) body: z.infer<typeof SlaSettingsBody>) {
+    return this.admin.saveSlaSettings(user, body);
   }
 
   @Get("categories")

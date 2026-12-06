@@ -257,3 +257,25 @@ describe("MemoryStore – cửa sổ cố định (NFR-11)", () => {
     expect((await st.get("k")).count).toBe(0);
   });
 });
+
+describe("Giờ làm việc (FR-SLA-07)", () => {
+  it("cộng phút làm việc: qua đêm, Chủ nhật, ngày lễ, trước giờ mở cửa", async () => {
+    const { addWorkingMinutes, dauCalendar, slaDeadlineFor } = await import("../src/domain/sla.js");
+    const cal = dauCalendar();
+    // Thứ Hai 07/12/2026 20:00 (UTC+7) + 120 phút → 60 phút tối nay + 60 phút sáng thứ Ba → 08:00
+    expect(addWorkingMinutes(new Date("2026-12-07T13:00:00Z"), 120, cal).toISOString()).toBe("2026-12-08T01:00:00.000Z");
+    // Thứ Bảy 20:30 + 60 → 30 phút, nghỉ Chủ nhật, thứ Hai 07:30
+    expect(addWorkingMinutes(new Date("2026-12-05T13:30:00Z"), 60, cal).toISOString()).toBe("2026-12-07T00:30:00.000Z");
+    // 29/4 20:00 + 120 → 30/4, 1/5 nghỉ lễ → 2/5 08:00
+    expect(addWorkingMinutes(new Date("2026-04-29T13:00:00Z"), 120, cal).toISOString()).toBe("2026-05-02T01:00:00.000Z");
+    // 05:00 + 30 → 07:30
+    expect(addWorkingMinutes(new Date("2026-12-07T22:00:00Z"), 30, cal).toISOString()).toBe("2026-12-08T00:30:00.000Z");
+    // Ngày lễ khai thêm (Tết)
+    expect(addWorkingMinutes(new Date("2027-02-05T13:00:00Z"), 120, dauCalendar(["2027-02-06", "2027-02-08"])).toISOString()).toBe("2027-02-09T01:00:00.000Z");
+    // EMERGENCY luôn 24/7; tắt chế độ thì tính liên tục
+    const night = new Date("2026-12-07T15:00:00Z");
+    expect(slaDeadlineFor(night, 30, "EMERGENCY", true, cal).toISOString()).toBe("2026-12-07T15:30:00.000Z");
+    expect(slaDeadlineFor(night, 30, "HIGH", false, cal).toISOString()).toBe("2026-12-07T15:30:00.000Z");
+    expect(slaDeadlineFor(night, 30, "HIGH", true, cal).toISOString()).toBe("2026-12-08T00:30:00.000Z");
+  });
+});

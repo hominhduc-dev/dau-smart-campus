@@ -184,7 +184,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-SLA-05 | Mỗi bước SLA idempotent: chạy lặp, chạy trễ, job cũ của hạn đã đổi đều không gây tác dụng phụ. | M | ✅ | `SlaService.run` (khoá dòng + kiểm tra lại) | e2e |
 | FR-SLA-06 | Quản lý sửa thời hạn theo mức ưu tiên (15 phút – 14 ngày); áp dụng cho sự cố mới; ghi nhật ký. | S | ✅ | `GET/PUT /sla-policies`, `admin/sla` | e2e + `scripts/e2e-admin.mjs` |
 | FR-SLA-08 | Quản lý chuyển cấp thủ công lên bậc tiếp theo (trưởng tổ → Phòng Quản trị) trước khi SLA tự chuyển; bắt buộc lý do; bấm lặp không nhảy bậc; SLA engine không hạ bậc đã chuyển. | S | ✅ | `POST /incidents/:id/escalate`, `nextEscalationLevel`, `admin/incidents/escalation-box.tsx` (D23) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
-| FR-SLA-07 | Tuỳ chọn chỉ tính giờ làm việc (07:00–21:00, trừ Chủ nhật, ngày lễ). | C | 🟡 | Công tắc có trên giao diện, engine chưa hỗ trợ | — |
+| FR-SLA-07 | Tuỳ chọn chỉ tính giờ làm việc (07:00–21:00, trừ Chủ nhật, ngày lễ). | C | ✅ | `domain/sla.ts#addWorkingMinutes`, `PUT /sla-settings`, công tắc ở `/admin/sla`; khẩn cấp luôn 24/7; Tết âm lịch khai qua `SLA_HOLIDAYS` (D30) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 
 ### 3.8 Trao đổi và thông báo cá nhân (CHAT)
 
@@ -365,4 +365,4 @@ Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4
 | NFR-08 | T20 xong | Chủ dự án chọn: diễn đạt lại vế "độ lệch tải" hay giữ 🟡 (xem `bench/rq3/README.md`) |
 | NFR-16 | T21 | Hỏi chủ dự án nơi triển khai |
 | NFR-11 | T31 xong | |
-| FR-SLA-07 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |
+| FR-SLA-07 | T33 xong | |

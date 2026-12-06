@@ -398,7 +398,7 @@ export async function seed(url?: string) {
   try {
     await db.transaction(async (tx) => {
       await tx.execute(
-        sql`TRUNCATE alert_acks, alerts, audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies RESTART IDENTITY CASCADE`,
+        sql`TRUNCATE alert_acks, alerts, audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies, app_settings RESTART IDENTITY CASCADE`,
       );
       await tx.insert(s.users).values(SEED_USERS.map((u) => ({ ...u, passwordHash: hash })));
       await tx.insert(s.staff).values(STAFF);

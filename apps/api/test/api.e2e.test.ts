@@ -549,6 +549,28 @@ describe("Quản trị: dashboard, nhật ký, SLA, tài khoản", () => {
     await http().patch("/categories/FACILITY").set(as("manager")).send({ keywords: before.keywords, defaultPriority: before.defaultPriority }).expect(200);
   });
 
+  it("chế độ giờ làm việc: hạn sự cố mới kéo dài theo lịch, khẩn cấp vẫn 24/7 (FR-SLA-07)", async () => {
+    const { addWorkingMinutes } = await import("../src/domain/sla.js");
+    const { slaCalendar } = await import("../src/db/settings.js");
+    await http().put("/sla-settings").set(as("student")).send({ businessHours: true }).expect(403);
+    expect((await http().get("/sla-settings").set(as("manager")).expect(200)).body).toMatchObject({ businessHours: false, window: { start: 420, end: 1260 }, closedWeekdays: [0] });
+    const on = await http().put("/sla-settings").set(as("manager")).send({ businessHours: true }).expect(200);
+    expect(on.body.businessHours).toBe(true);
+    await http().put("/sla-settings").set(as("manager")).send({ businessHours: true }).expect(200); // không đổi → không ghi
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'sla.update' AND object_id = 'SLA_MODE'")).toBe(1);
+
+    const low = (await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ roomCode: "P.501", title: "Ghế gãy", description: "Ghế cuối lớp bị gãy chân" })).expect(201)).body.incident;
+    const minutes = Number((await pool.query("SELECT minutes FROM sla_policies WHERE priority = $1", [low.priority])).rows[0].minutes);
+    const expected = addWorkingMinutes(new Date(low.createdAt), minutes, slaCalendar()).getTime();
+    expect(Math.abs(Date.parse(low.slaDeadline) - expected)).toBeLessThan(5_000);
+    expect(Date.parse(low.slaDeadline) - Date.parse(low.createdAt)).toBeGreaterThan(minutes * 60_000);
+
+    const fire = (await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ roomCode: "P.503", title: "Có khói", description: "Có khói và mùi khét từ ổ điện" })).expect(201)).body.incident;
+    expect(fire.priority).toBe("EMERGENCY");
+    expect(Math.round((Date.parse(fire.slaDeadline) - Date.parse(fire.createdAt)) / 60_000)).toBe(30);
+    await http().put("/sla-settings").set(as("manager")).send({ businessHours: false }).expect(200);
+  });
+
   it("danh sách tài khoản không lộ mật khẩu", async () => {
     const r = await http().get("/users").set(as("manager")).expect(200);
     expect(r.body.length).toBeGreaterThanOrEqual(9);

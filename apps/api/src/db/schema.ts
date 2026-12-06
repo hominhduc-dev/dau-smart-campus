@@ -105,6 +105,13 @@ export const slaPolicies = pgTable("sla_policies", {
   minutes: integer("minutes").notNull(),
 });
 
+/** Cấu hình dạng khoá–giá trị, ví dụ `sla.business_hours` = true (FR-SLA-07) */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const incidents = pgTable(
   "incidents",
   {

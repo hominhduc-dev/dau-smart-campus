@@ -35,12 +35,16 @@ const fmt = (h: number) => (h < 1 ? `${Math.round(h * 60)} phút` : `${h} giờ`
 export function SlaView() {
   /** Bản đang sửa; null = hiển thị đúng giá trị đã lưu */
   const [draft, setHours] = useState<Record<Priority, number> | null>(null);
-  const [workHours, setWorkHours] = useState(true);
+  /** Bản đang sửa của công tắc giờ làm việc; null = theo giá trị đã lưu */
+  const [workDraft, setWorkHours] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Chế độ API: thời hạn đọc từ bảng sla_policies, danh mục kèm số sự cố 30 ngày thật
   const policies = useQuery({ queryKey: ["sla-policies"], queryFn: () => api<ApiSlaPolicy[]>("/sla-policies"), enabled: apiMode });
   const cats = useQuery({ queryKey: ["categories"], queryFn: () => api<ApiCategory[]>("/categories"), enabled: apiMode });
+  const settings = useQuery({ queryKey: ["sla-settings"], queryFn: () => api<{ businessHours: boolean }>("/sla-settings"), enabled: apiMode });
+  const storedWork = apiMode ? (settings.data?.businessHours ?? false) : true;
+  const workHours = workDraft ?? storedWork;
   const stored = policies.data ? (Object.fromEntries(policies.data.map((p) => [p.priority, p.minutes / 60])) as Record<Priority, number>) : SLA_HOURS;
   const hours = draft ?? stored;
   /** Chế độ giả lập: bản sửa danh mục giữ trong trang */
@@ -67,8 +71,11 @@ export function SlaView() {
     try {
       const minutes = Object.fromEntries(Object.entries(hours).map(([p, h]) => [p, Math.round(h * 60)]));
       await api("/sla-policies", { method: "PUT", body: minutes });
-      await policies.refetch();
+      // PUT /sla-settings → sla.policy_updated (FR-SLA-07: chỉ tính giờ làm việc, khẩn cấp vẫn 24/7)
+      if (workHours !== storedWork) await api("/sla-settings", { method: "PUT", body: { businessHours: workHours } });
+      await Promise.all([policies.refetch(), settings.refetch()]);
       setHours(null);
+      setWorkHours(null);
       setSaved(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không lưu được cấu hình");
@@ -141,6 +148,7 @@ export function SlaView() {
             />
             Chỉ tính giờ làm việc (07:00–21:00, trừ Chủ nhật và ngày lễ)
           </div>
+          <p className="mt-1.5 text-[12px] text-muted">Áp dụng cho hạn tính sau khi lưu. Khẩn cấp luôn tính liên tục 24/7.</p>
         </Panel>
 
         <Panel title="Chuyển cấp khi chậm xử lý" className="flex-[1_1_380px]">
