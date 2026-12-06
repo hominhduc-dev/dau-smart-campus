@@ -92,6 +92,7 @@ export interface WorkReport {
   note: string;
   materials: Material[];
   photos: number;
+  photoUrls?: string[];
   workMin?: number;
   by: string;
   at: string;
@@ -129,6 +130,7 @@ export interface Incident {
   /** Người báo trùng đã gộp vào sự cố này (FR-REP-07): xem, nhận cập nhật, trao đổi */
   followerIds?: string[];
   photos: number;
+  photoUrls?: string[];
   history: StatusEvent[];
   messages: ChatMessage[];
   /** Báo cáo kết quả của KTV, cũ trước mới sau */

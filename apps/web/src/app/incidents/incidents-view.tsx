@@ -43,7 +43,7 @@ export function IncidentsView() {
   // Sự cố đã xong nhưng chưa đánh giá vẫn nằm ở "Đang theo dõi" để mời người báo chấm sao
   const tracking = mine.filter((i) => i.status !== "RESOLVED" || !i.rating);
   const closed = mine.filter((i) => i.status === "RESOLVED" && i.rating);
-  const openCount = mine.filter((i) => i.status !== "RESOLVED").length + (isTech ? 0 : OTHER_REQUESTS.length);
+  const openCount = tracking.length + (isTech ? 0 : OTHER_REQUESTS.length);
   const closedCount = closed.length + (isTech ? 0 : CLOSED_REQUESTS.length + ARCHIVED_CLOSED);
 
   const incidentCard = (i: Incident) => (

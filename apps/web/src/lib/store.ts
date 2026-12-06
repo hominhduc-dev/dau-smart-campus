@@ -52,6 +52,7 @@ export interface NewReport {
   equipmentCode?: string;
   categoryHint?: CategoryCode;
   photos: number;
+  photoUrls?: string[];
 }
 
 export type RealtimeState = "connected" | "reconnecting" | "offline";

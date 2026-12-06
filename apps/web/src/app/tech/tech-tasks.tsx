@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ClipboardCheck, LogOut } from "lucide-react";
 import { EnsureRole } from "@/components/ensure-role";
 import { MobileShell, TechNav } from "@/components/mobile/shell";
 import { PriorityBadge, SlaCountdown } from "@/components/incident-bits";
@@ -28,7 +30,9 @@ const roomLabel = (code: string) => {
 };
 
 export function TechTasks() {
+  const router = useRouter();
   const userId = useApp((s) => s.userId);
+  const signOut = useApp((s) => s.signOut);
   const all = useApp((s) => s.incidents);
   const [onShift, setOnShift] = useState(true);
   const [tab, setTab] = useState<"open" | "done">("open");
@@ -63,6 +67,17 @@ export function TechTasks() {
           >
             {onShift ? "● Đang trực" : "○ Ngoài ca"}
           </button>
+          <button
+            type="button"
+            aria-label="Đăng xuất"
+            onClick={() => {
+              signOut();
+              router.push("/");
+            }}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-white/10 text-white hover:bg-white/20"
+          >
+            <LogOut className="h-[18px] w-[18px]" aria-hidden />
+          </button>
         </div>
         <div className="mt-4 flex gap-2.5">
           {[
@@ -89,6 +104,18 @@ export function TechTasks() {
         />
       </div>
       <div className="flex flex-col gap-2.5 p-4">
+        <Link
+          href="/tech/maintenance"
+          className="flex items-center gap-3 rounded-card border border-line bg-white p-3.5 hover:border-line-strong"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-success-soft text-success">
+            <ClipboardCheck className="h-5 w-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13.5px] font-semibold">Bảo trì máy chiếu tầng 3</span>
+            <span className="block text-xs text-muted">BT-1210 · Tiến độ 3/14 phòng · Checklist KTV</span>
+          </span>
+        </Link>
         {list.length === 0 && <EmptyState title={tab === "open" ? "Không còn việc nào" : "Chưa có việc đã xử lý"} hint="Việc mới được phân công sẽ hiện ở đây kèm thông báo realtime." />}
         {list.map((i) => (
           <Link

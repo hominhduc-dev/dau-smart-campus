@@ -15,6 +15,41 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 22:10 · antigravity · FR-REP-08, FR-ALERT-07, FR-ADM-06, bỏ FR-AUTH-07
+
+**Đã làm:** (trên nhánh `main`, commit `a5c2b2d` sau commit `683099e`)
+- **Upload ảnh thật (`FR-REP-08`, `FR-LIFE-08`):** thêm `UploadsModule` (`POST /uploads`, `GET /uploads/:name`, kiểm tra magic bytes PNG/JPEG/WebP, lưu tại `apps/api/uploads/`, đã thêm vào `.gitignore`), cột `photo_urls` trên `incidents` và `work_reports` (migration `0011_uploads_and_push.sql`), nối upload & preview ảnh thật ở `report-form.tsx` và `complete-form.tsx`.
+- **Web Push (`FR-ALERT-07`):** thêm `PushModule` dùng `web-push` (VAPID, ghi nhận ở `DECISIONS.md` D34), bảng `push_subscriptions`, `OutboxRelay` tự đẩy thông báo khi có cảnh báo/phân công; cập nhật `public/sw.js` (`v6`, lắng nghe `push` & `notificationclick`) và `profile-view.tsx` đăng ký `PushManager`.
+- **Thống kê sử dụng tài nguyên (`FR-ADM-06`):** `AdminService.stats()` tính `resourceUtilization` từ bảng `bookings`, hiển thị trên Dashboard Admin (`dashboard-view.tsx`).
+- **Bỏ SSO trường (`FR-AUTH-07`):** đánh dấu ⛔ trong `docs/srs.md` theo quyết định chủ dự án.
+
+**Kiểm tra:** API `tsc --noEmit` → `vitest run` (5/5 file, 129/129 test pass trên PostgreSQL thật) → `build` xanh. Web `next typegen` → `tsc --noEmit` → `eslint src` (0 lỗi) → `next build` cả hai chế độ demo và API (503/503 trang) đều qua.
+
+**Dở dang:** không.
+
+**Tiếp theo:** Push `main` lên `origin/main` (`git push origin main`). Còn lại: T10 (E2E Playwright trong CI), T21 (triển khai production sau khi chọn VPS/dịch vụ), T22 (báo cáo đồ án & slide).
+
+**Câu hỏi cho chủ dự án:** chọn VPS/dịch vụ cho T21 để triển khai và đo lại RQ2 (`NFR-06`) trên máy chủ thật.
+
+---
+
+## 2026-12-06 21:55 · antigravity · FR-OUT-01..06 (6 module mở rộng)
+
+**Đã làm:** (nhánh `check_pending_features` → merge fast-forward vào `main`)
+- Thêm schema + migration (`0009_bookings_maintenance.sql`, `0010_events_attendance_lostfound.sql`) + seed cho 6 module: Đặt phòng (`bookings`), Bảo trì định kỳ (`maintenance_plans`, `maintenance_tasks`), Sự kiện (`events`, `event_registrations`), Điểm danh QR (`attendance_sessions`, `attendance_records`), Đồ thất lạc (`lost_found_items`), và Trợ lý AI (`assistant`).
+- Hiện thực backend NestJS: `BookingsModule` (khoá phòng/thiết bị đang có sự cố hoặc bảo trì, chống trùng lịch bằng transaction `FOR UPDATE`, `Idempotency-Key`), `MaintenanceModule` (lịch tuần, tiến độ chu kỳ, gợi ý phòng ngừa từ thống kê sự cố), `EventsModule` (đăng ký, danh sách chờ tự thăng hạng, check-in, xuất CSV), `AttendanceModule` (token HMAC 30 giây, bật/tắt GPS, điểm danh thủ công), `LostFoundModule`, `AssistantModule` (Gemini kèm ngữ cảnh DB thật + fallback `RULE_DB` + đặt phòng trực tiếp `ACTION`).
+- Nối giao diện `apps/web` hai chế độ (demo & API thật) cho toàn bộ màn tương ứng; cập nhật `docs/srs.md` §3.11 (`FR-OUT-01..06` → ✅).
+
+**Kiểm tra:** API `tsc --noEmit` (0 lỗi) → `vitest run` (5/5 file, 127/127 test pass trên PostgreSQL thật, gồm `test/out-of-scope.e2e.test.ts`) → `build` xanh. Web `next typegen` → `tsc --noEmit` → `eslint src` → `next build` cả chế độ demo và API (503/503 trang) đều qua.
+
+**Dở dang:** không.
+
+**Tiếp theo:** T10 (chuyển `scripts/e2e-*.mjs` sang `@playwright/test` trong CI), T21 (triển khai production sau khi chủ dự án chọn VPS/dịch vụ), T22 (báo cáo & slide).
+
+**Câu hỏi cho chủ dự án:** vẫn chờ chọn nơi triển khai T21 và quyết định 4 mục mức C (`FR-AUTH-07`, `FR-REP-08`, `FR-DIS-05`, `FR-ALERT-07`).
+
+---
+
 ## 2026-12-06 · claude · rà toàn dự án – hàng đợi offline và lỗi gửi tin (D33)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, sau khi PR #1 đã merge: gộp `main` mới vào nhánh bằng merge commit `4305867`, không viết lại lịch sử)
