@@ -20,7 +20,7 @@ Cập nhật 2026-12-06 (sau PR #3). Phần code đã xong khoảng 85%. Cả we
 | AI phân loại bằng Gemini, rơi về luật từ khoá (D18, T14) + duyệt phân loại ở Quản lý sự cố (D19, T23) | xong | `apps/api/src/ai`, `admin/incidents/classification-box.tsx` |
 | Cơ sở vật chất & QR nối API (T18) + T20, T24–T33 | xong (PR #1 đã merge) | xem Giai đoạn B |
 | Thí nghiệm RQ3 (T20) | xong (PR #1) | `bench/rq3` |
-| Thí nghiệm RQ1, RQ2 (T19, T15) | **review** | `bench/rq1/results/`, `bench/rq2/results/` |
+| Thí nghiệm RQ1, RQ2 (T19, T15) | xong (PR #5) | `bench/rq1/results/`, `bench/rq2/results/` |
 | Triển khai, báo cáo | **chưa** | |
 
 Kiểm thử hiện có:
@@ -115,8 +115,8 @@ Các màn ngoài phạm vi (điểm danh, đặt phòng, sự kiện, trợ lý 
    - Chuyển `scripts/e2e-*.mjs` thành `@playwright/test` ở `apps/web/e2e/`.
    - Thêm job CI dựng API + web ở chế độ API (Postgres + Redis service).
    - Thêm devDependency `@playwright/test` và ghi DECISIONS.
-2. **T19 – RQ1, độ tin cậy:** đã đo (review) – `bench/rq1/`, kết quả ở `bench/rq1/results/`.
-3. **T15 – RQ2, realtime:** đã đo trên máy dev (review) – `bench/rq2/` (Node + socket.io-client, D32). Đo lại trên máy chủ thật sau T21.
+2. **T19 – RQ1, độ tin cậy:** xong (PR #5) – `bench/rq1/`, kết quả ở `bench/rq1/results/`.
+3. **T15 – RQ2, realtime:** xong trên máy dev (PR #5) – `bench/rq2/` (Node + socket.io-client, D32). Đo lại trên máy chủ thật sau T21.
 4. **T20 – RQ3, điều phối (xong trong PR #1):** script mô phỏng ở `bench/rq3/`:
    - Dùng cùng bộ sự cố và nhân viên, so `scoreCandidates` với phân công tuần tự (round-robin) và "người rảnh nhất".
    - Chỉ số: thời gian hoàn thành trung bình, tỷ lệ đúng SLA, độ lệch tải.
