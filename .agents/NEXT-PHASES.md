@@ -23,7 +23,7 @@ Cập nhật 2026-12-06 (sau PR #3). Phần code đã xong khoảng 85%. Cả we
 | Thí nghiệm RQ1, RQ2, triển khai, báo cáo | **chưa** | |
 
 Kiểm thử hiện có:
-- API: 120 test vitest trên PostgreSQL + Redis thật (gồm PR #1).
+- API: 122 test vitest trên PostgreSQL + Redis thật (gồm PR #1).
 - `scripts/e2e-{realtime,admin,tech,facilities}.mjs`: Playwright, 4 vai trò, chế độ API.
 - `scripts/check-responsive.mjs`: đo tràn ngang 34 route ở 4 khổ màn hình.
 
@@ -101,7 +101,7 @@ Yêu cầu:
    - Lần gộp đầu (`d15e5f4`): giữ cả bố cục `lg:` của bản web (D31) lẫn T18; ô gõ mã ở màn Quét tra phòng theo `ALL_ROOMS` (khớp bảng `rooms`), thiết bị qua `GET /equipment/:code` ở chế độ API.
    - Đã sửa theo review: QR base không đặt env thì lấy origin web (`useQrBase()`); `PATCH /equipment` so khớp cả `name`; QR vé sự kiện đổi sang `/ve/…`.
    - **Chưa sửa, cần chủ dự án quyết:** 19 commit tác giả `Claude <noreply@anthropic.com>` (sửa = viết lại lịch sử đã đẩy, AGENTS.md §10); dòng ghi công AI trong mô tả PR; commit nhận T20 nằm chung PR (tách cũng phải viết lại lịch sử).
-   - Đã kiểm sau khi gộp: API typecheck + 120 test + build; web typegen → tsc → eslint → build cả hai chế độ; `check-responsive.mjs`; 4 kịch bản e2e chế độ API.
+   - Đã kiểm sau khi gộp: API typecheck + 122 test + build; web typegen → tsc → eslint → build cả hai chế độ; `check-responsive.mjs`; 4 kịch bản e2e chế độ API.
 2. **Còn giả lập, cân nhắc nếu kịp:**
    - Đã làm trong PR #1: giờ làm việc SLA (T33), thêm/khoá tài khoản (T32, ma trận quyền giữ chỉ đọc), người nhận theo khu vực (T27).
    - Còn chờ chủ dự án quyết (mức C): FR-AUTH-07 SSO, FR-REP-08 lưu ảnh thật, FR-DIS-05 tự phân công, FR-ALERT-07 Web Push.

@@ -22,8 +22,9 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 - Sửa lỗi review PR #1: QR base không đặt `NEXT_PUBLIC_QR_BASE_URL` thì lấy origin web (`lib/qr.ts#useQrBase`, không lệch hydrate); `PATCH /equipment` so khớp `expected.name` (test đổi tên song song → 409); QR vé sự kiện `/ve/…`, QR điểm danh dùng cùng gốc.
 - Rà lại sau gộp theo D31: `/map` (sơ đồ, FR-ROOM-03) và màn "không tìm thấy thiết bị" của QR thiết bị chưa truyền `web` → thêm bản web (sơ đồ + thẻ phòng rộng 640 px). CI `82c3a22`, `b5de9c6`: api, web đều qua.
 - Gộp tiếp PR #3 (`6091e79`): `incidents-view` dùng `IncidentCard` của PR #3, giữ phần của nhánh (báo cáo KTV, ghi chú người theo dõi, chỉ người báo đầu xác nhận/chấm sao); `IncidentCard` đếm tin chưa đọc thật qua `lib/chat-read.ts` thay cho `messages.length - 2`. T25 của PR #3 đổi số thành **T35** (T25 của nhánh là FR-SLA-08).
+- Rà toàn dự án (tiếp): API production từ chối `JWT_SECRET` thiếu / giá trị mẫu / < 32 ký tự (`auth.module.ts#jwtSecret`, test NFR-10). Web: server ngắt socket (tài khoản bị khoá) → đăng xuất và về màn đăng nhập ngay; `auth_error` socket và REST 401 dùng chung `expireSession()` (trước đây `auth_error` chỉ xoá phiên, người dùng vẫn ở lại trang). `store.ts`: ghi chú route/event cho `rate`, `markAllRead`, `confirmRoomChange`; bỏ `triggerEmergency` không dùng; báo cáo xếp hàng ở chế độ API ghi giờ thật.
 
-**Kiểm tra:** API typecheck → 120 test → build. Web typegen → tsc → eslint → build cả hai chế độ. Demo: `check-responsive` không tràn, màn Quét gõ `p.302` / `TB-P302-01` / mã sai. Chế độ API: `e2e-facilities`, `e2e-admin`, `e2e-realtime`, `e2e-tech` qua; ảnh 1440 px màn Tin nhắn, Phòng đúng bố cục web.
+**Kiểm tra:** API typecheck → 122 test → build. Web typegen → tsc → eslint → build cả hai chế độ. Demo: `check-responsive` không tràn, màn Quét gõ `p.302` / `TB-P302-01` / mã sai. Chế độ API: `e2e-facilities`, `e2e-admin`, `e2e-realtime`, `e2e-tech` qua, thêm kịch bản khoá SV đang mở web → bị đăng xuất ngay; ảnh 1440 px màn Tin nhắn, Phòng đúng bố cục web.
 
 **Dở dang:** không.
 
@@ -31,6 +32,7 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 **Câu hỏi cho chủ dự án:**
 - 19 commit trên nhánh có tác giả `Claude <noreply@anthropic.com>` và mô tả PR #1 có dòng ghi công AI. Sửa tác giả phải viết lại lịch sử đã đẩy (force-push nhánh PR) – anh đồng ý thì làm; hoặc merge kiểu squash với tác giả là anh. Mô tả PR em sửa được ngay nếu anh cho phép.
+- Hàng đợi offline: server trả 4xx (429 vượt giới hạn, 422 dữ liệu sai) thì báo cáo nằm lại hàng đợi và gửi lại mãi. Đề xuất: 422 → đánh dấu lỗi để người dùng sửa/xoá; 429 → giữ, gửi lại sau. Cần anh chọn.
 - Vẫn chờ: 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
 
 ---

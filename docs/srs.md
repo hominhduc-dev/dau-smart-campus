@@ -114,7 +114,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-AUTH-03 | Phân quyền theo vai trò (`@Roles`) và theo quan hệ với sự cố (người báo / người được giao). Người không liên quan nhận 404, không phải 403, để không lộ sự tồn tại. | M | ✅ | `auth.ts`, `incidents.service.ts#getVisible` | e2e |
 | FR-AUTH-04 | Web lưu phiên, tự khôi phục khi mở lại; token hết hạn → xoá phiên, về màn đăng nhập; trang Admin chặn vai trò khác. | M | ✅ | `lib/api.ts`, `components/ensure-role.tsx` | `scripts/e2e-realtime.mjs` |
 | FR-AUTH-05 | Màn Tài khoản liệt kê người dùng, không trả mật khẩu. | S | ✅ | `GET /users` | e2e |
-| FR-AUTH-06 | Thêm, khoá tài khoản và sửa ma trận quyền từ giao diện. | C | ✅ | Thêm tài khoản (`POST /users`, mật khẩu tạm, KTV kèm hồ sơ điều phối) và khoá / mở khoá (`PATCH /users/:id`, hiệu lực ngay). Ma trận quyền chỉ đọc – quyền gắn với `@Roles` trong mã, chủ dự án chọn giữ (D29) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
+| FR-AUTH-06 | Thêm, khoá tài khoản và sửa ma trận quyền từ giao diện. | C | ✅ | Thêm tài khoản (`POST /users`, mật khẩu tạm, KTV kèm hồ sơ điều phối) và khoá / mở khoá (`PATCH /users/:id`, hiệu lực ngay: server ngắt socket, web đăng xuất về màn đăng nhập). Ma trận quyền chỉ đọc – quyền gắn với `@Roles` trong mã, chủ dự án chọn giữ (D29) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-AUTH-07 | Đăng nhập SSO tài khoản trường. | C | ⬜ | — | — |
 
 ### 3.2 QR, phòng và thiết bị (ROOM)
@@ -246,7 +246,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | NFR-07 | Hiệu năng | Client mất kết nối nhận bù đủ sự kiện qua `sync` (tối đa 500 sự kiện mỗi lần). | ✅ | e2e |
 | NFR-08 | Điều phối (RQ3) | So với phân công tuần tự, điều phối chấm điểm giảm thời gian xử lý trung bình và độ lệch tải trên cùng bộ dữ liệu mô phỏng. | 🟡 thời gian: đạt (giảm 65–91 % so với round-robin, 12–58 % so với round-robin theo tổ, 30 seed, CI 95 %); độ lệch tải: không đạt so với round-robin / người rảnh nhất | `bench/rq3` (T20), `results/summary.md` |
 | NFR-09 | Khả dụng offline | Các màn chính mở được khi offline (shell đã cache); điều hướng lỗi mạng rơi về `/offline`. | ✅ | `public/sw.js` |
-| NFR-10 | Bảo mật | Mật khẩu băm bcrypt; JWT ký bằng `JWT_SECRET`; CORS và Socket.IO chỉ nhận `WEB_ORIGIN`; validate mọi input bằng zod; không lộ sự cố của người khác. | ✅ | e2e |
+| NFR-10 | Bảo mật | Mật khẩu băm bcrypt; JWT ký bằng `JWT_SECRET` (production từ chối khoá thiếu/mẫu/< 32 ký tự); CORS và Socket.IO chỉ nhận `WEB_ORIGIN`; validate mọi input bằng zod; không lộ sự cố của người khác. | ✅ | e2e |
 | NFR-11 | Bảo mật | Giới hạn tần suất đăng nhập và tạo sự cố. | ✅ đăng nhập sai 5 lần / 15 phút theo (IP, email); 10 sự cố mới / 10 phút theo tài khoản; 429 + Retry-After (D28) | `api.e2e.test.ts` "Giới hạn tần suất", `domain.test.ts` |
 | NFR-12 | Truy vết | Mọi thay đổi dữ liệu nghiệp vụ có dòng `audit_logs`. | ✅ | e2e |
 | NFR-13 | Khả năng truy cập | Phần tử bấm được ≥ 44 px, nút chỉ có icon có `aria-label`, `text-subtle` chỉ dùng cho icon/placeholder (tương phản ≥ 3:1). | ✅ | rà soát + `design-system.md` |

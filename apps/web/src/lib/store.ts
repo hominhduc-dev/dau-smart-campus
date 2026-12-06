@@ -2,7 +2,7 @@
 
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { classifyByRules } from "./ai";
-import { API_URL, ApiError, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
+import { API_URL, ApiError, apiMode, clockOf, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
 import { connectRealtime, disconnectRealtime } from "./realtime";
 import * as remote from "./remote";
 import { enqueue, markSent, postReport, requestBackgroundSync, saveSwConfig, type SendResult } from "./offline-queue";
@@ -107,9 +107,11 @@ export interface AppState {
   checkIn: (id: string, qr: string) => Promise<void>;
   /** PATCH /incidents/:id/status { to, note, report } → incident.status_changed + work_reports (FR-LIFE-08) */
   submitWork: (id: string, w: WorkSubmission) => Promise<void>;
+  /** Chỉ chế độ demo – đổi phòng thuộc đặt phòng, ngoài phạm vi (D07, D23); không gọi API */
   confirmRoomChange: (id: string, room: string) => void;
   /** POST /incidents/:id/assignments → incident.assigned */
   assign: (id: string, staffId: string, staffName: string, score: string) => void;
+  /** POST /incidents/:id/rating → incident.rated */
   rate: (id: string, stars: number) => void;
   /** POST /incidents/:id/classification/confirm → incident.classification_confirmed */
   confirmClassification: (id: string) => Promise<void>;
@@ -123,12 +125,12 @@ export interface AppState {
    * Bậc vừa đổi bởi người khác → ApiError code ESCALATION_CHANGED; đã bậc 2 → MAX_ESCALATION.
    */
   escalate: (id: string, reason: string) => Promise<void>;
+  /** Chế độ API: POST /alerts/:id/ack { SEEN } cho từng thông báo chưa xem → alert.ack */
   markAllRead: () => void;
   /** POST /alerts/:id/ack { SAFE | HELP } → alert.ack */
   ackEmergency: (v: "safe" | "help") => void;
   /** Mở màn cảnh báo khẩn → POST /alerts/:id/ack { SEEN } */
   seenEmergency: () => void;
-  triggerEmergency: () => void;
   /** Đếm ngược SLA theo đồng hồ thật (chế độ API) */
   tickSla: () => void;
 }
@@ -170,7 +172,7 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     connectRealtime(session.token, session.user.id, {
       onEvents: (events, silent) => void remote.applyEvents(useApp, events, silent),
       onStatus: (st) => set({ realtime: st }),
-      onAuthError: () => get().signOut(),
+      onAuthError: () => expireSession(),
     });
   },
 
@@ -193,7 +195,7 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
         equipmentCode: r.equipmentCode,
         photos: r.photos,
         sizeMb: +(r.photos * 1.6).toFixed(1),
-        createdAt: DEMO_TIME,
+        createdAt: apiMode ? clockOf(Date.now()) : DEMO_TIME,
       };
       set((s) => ({ queue: [...s.queue, rec] }));
       void enqueue(rec).then(requestBackgroundSync);
@@ -473,15 +475,15 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     const { emergency, alerts } = get();
     if (apiMode && alerts.some((a) => a.id === emergency.id && a.myAck === null)) void remote.ackAlert(useApp, emergency.id, "SEEN").catch(() => {});
   },
-  triggerEmergency: () => set({ emergencyActive: true, emergencyAck: "none" }),
   tickSla: () => remote.tickSla(useApp),
 }));
 
-// Token hết hạn hoặc bị thu hồi → xoá phiên, về màn đăng nhập
-setUnauthorizedHandler(() => {
+/** Token hết hạn, bị thu hồi hoặc tài khoản bị khoá (REST 401 hay server ngắt socket) → xoá phiên, về màn đăng nhập */
+function expireSession() {
   useApp.getState().signOut();
   if (typeof window !== "undefined" && window.location.pathname !== "/") window.location.replace("/");
-});
+}
+setUnauthorizedHandler(expireSession);
 
 /** Chế độ API: thông báo sinh từ sự kiện realtime được giữ qua lần tải lại trang (mỗi tài khoản một danh sách) */
 const notifKey = (userId: string) => `dau.notifications.${userId}`;

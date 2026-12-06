@@ -733,7 +733,7 @@ flowchart TB
 
 ## 12. Bảo mật
 
-- **Xác thực:** bcrypt, so với `DUMMY_HASH` khi không có email để thời gian phản hồi như nhau. JWT HS256 ký bằng `JWT_SECRET`, hết hạn `JWT_EXPIRES_IN` (mặc định 8h).
+- **Xác thực:** bcrypt, so với `DUMMY_HASH` khi không có email để thời gian phản hồi như nhau. JWT HS256 ký bằng `JWT_SECRET`, hết hạn `JWT_EXPIRES_IN` (mặc định 8h). `NODE_ENV=production` mà `JWT_SECRET` thiếu, còn giá trị mẫu hoặc < 32 ký tự thì API dừng khi khởi động (`jwtSecret()`). Server ngắt socket của tài khoản bị khoá → web đăng xuất ngay.
 - **Phân quyền:** guard toàn cục, `@Public`, `@Roles`, kiểm tra quan hệ người báo / người được giao. Không lộ sự tồn tại sự cố của người khác (trả 404). Guard và Socket.IO đọc lại `users.active`/`role` theo khoá chính mỗi yêu cầu: khoá tài khoản có hiệu lực ngay, không chờ JWT hết hạn (FR-AUTH-06, D29).
 - **Đầu vào:** zod cho body, query, params; giới hạn độ dài chuỗi; mã định dạng bằng regex (`SC-\d{4,}`, `ALERT-\d{4,}`).
 - **CORS và Socket.IO:** chỉ nhận `WEB_ORIGIN`.
