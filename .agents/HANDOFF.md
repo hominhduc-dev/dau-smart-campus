@@ -15,6 +15,23 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 · claude · rà toàn dự án – hàng đợi offline và lỗi gửi tin (D32)
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, sau khi PR #1 đã merge: gộp `main` mới vào nhánh bằng merge commit `4305867`, không viết lại lịch sử)
+- Hàng đợi offline theo D32: server từ chối hẳn (4xx trừ 401/408/429) → báo cáo đánh dấu "Không gửi được" kèm lý do, các bản sau vẫn gửi; lỗi mạng/401/408/429/5xx giữ và thử lại. Áp dụng cho cả vòng gửi của trang (`store.flushQueue`) và Service Worker (`sw.js`, lên `v5`; báo về trang cả bản đã xử lý trước khi gặp lỗi tạm thời). Màn Hàng đợi có nút "Xoá khỏi hàng đợi"; số "chờ gửi" không đếm bản lỗi.
+- Chat: `sendMessage` ở chế độ API ném lỗi; màn trao đổi khoá nút khi đang gửi, gửi hỏng thì báo `role="alert"` và trả lại chữ. Tin đã lưu mà tải lại lỗi không bị báo nhầm là chưa gửi.
+- Thêm `scripts/e2e-offline.mjs` (chạy từ thư mục có playwright). TASKS T18 → xong.
+
+**Kiểm tra:** web tsc → eslint → build chế độ API; `e2e-offline` 9/9 qua; `e2e-realtime`, `e2e-tech`, `e2e-admin`, `e2e-facilities`, `e2e-lock`, `e2e-review` qua (mỗi script cần `pnpm db:seed` trước – chạy nối tiếp không seed thì `e2e-facilities`, `e2e-review` lỗi do dữ liệu của script trước). Kiểm tra đầy đủ API + web hai chế độ trước khi commit.
+
+**Dở dang:** không.
+
+**Tiếp theo:** mở PR từ nhánh này vào `main` (khi chủ dự án yêu cầu) để CI chạy; commit `8517c92` và commit này chưa có trong `main`.
+
+**Câu hỏi cho chủ dự án:** 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
+
+---
+
 ## 2026-12-06 · claude · T18 – gộp `main` (PR #2, PR #3) vào PR #1, sửa lỗi review
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
@@ -34,7 +51,6 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 **Câu hỏi cho chủ dự án:**
 - 19 commit trên nhánh có tác giả `Claude <noreply@anthropic.com>` và mô tả PR #1 có dòng ghi công AI. Sửa tác giả phải viết lại lịch sử đã đẩy (force-push nhánh PR) – anh đồng ý thì làm; hoặc merge kiểu squash với tác giả là anh. Mô tả PR em sửa được ngay nếu anh cho phép.
-- Hàng đợi offline: server trả 4xx (429 vượt giới hạn, 422 dữ liệu sai) thì báo cáo nằm lại hàng đợi và gửi lại mãi. Đề xuất: 422 → đánh dấu lỗi để người dùng sửa/xoá; 429 → giữ, gửi lại sau. Cần anh chọn.
 - Vẫn chờ: 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
 
 ---
@@ -169,20 +185,3 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Dở dang:** khung phải của màn Tin nhắn chỉ là lời nhắc mở chat sự cố (chat theo sự cố vẫn là trang riêng); danh sách tin nhắn vẫn là dữ liệu trình diễn.
 
 **Tiếp theo:** đã merge PR #2. Việc sau: nối danh sách Tin nhắn với API (lấy từ sự cố đang theo dõi).
-
----
-
-## 2026-12-05 23:03 · claude · T23 (FR-AI-04)
-
-**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, đã merge `main` 134ad26)
-- API: `POST /incidents/:id/classification/confirm` và `PATCH /incidents/:id/classification` (QL). So khớp `expected` thay vì `version` (D19). Sửa tay: nguồn `MANUAL`, hạn SLA dời theo mức (`domain/sla.ts#reprioritize`), hạn mới đã qua → `409 SLA_DEADLINE_PAST` cho tới khi đồng ý; hạ mức khi OVERDUE → quay về trạng thái trước (`domain/lifecycle.ts#overdueRevertTarget`). Sự kiện `incident.classification_confirmed`, `incident.reclassified`; audit `incident.classification_confirm`, `incident.reclassify`. Job AI không ghi đè phân loại đã duyệt. Migration 0004.
-- Web: `admin/incidents/classification-box.tsx` (Chấp nhận / Sửa phân loại, form RHF + Zod, cảnh báo hạn quá khứ → "Vẫn lưu", gợi ý phân công lại khi đổi danh mục), action store `confirmClassification` / `reclassify` (chế độ demo áp cùng luật), thông báo cho KTV/người báo khi đổi mức. Phụ đề `/admin/incidents` đúng theo chế độ + "Đang tải sự cố…". Nhãn nhật ký cho `ai.classify` và hai hành động mới.
-- Docs: `srs.md` FR-AI-01/02/04/05 → ✅; `system-design.md` §7, §8, §8.1–8.3, §9.2, §9.3; README API; D19; T23.
-
-**Kiểm tra:** API typecheck + 73 test (13 mới) + build; migration 0004 chạy trên DB sạch và DB dev. Web typegen, tsc, eslint, build cả hai chế độ. `e2e-admin.mjs` (thêm bước chấp nhận SC-0127, sửa SC-0122 có cảnh báo hạn quá khứ, thấy dòng nhật ký), `e2e-realtime.mjs`, `check-responsive.mjs` qua; thử tay chế độ giả lập.
-
-**Dở dang:** không.
-
-**Tiếp theo:** anh Đức xem lại T14 + T23 rồi merge nhánh vào `main`; sau đó T18.
-
----

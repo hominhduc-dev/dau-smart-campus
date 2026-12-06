@@ -128,7 +128,8 @@ export async function escalate(app: App, id: string, reason: string, expectedLev
 /** POST /incidents/:id/messages → chat.message_sent */
 export async function sendMessage(app: App, id: string, text: string) {
   await api(`/incidents/${id}/messages`, { body: { text } });
-  await refresh(app, id);
+  // Tin đã lưu: lỗi khi tải lại không được báo thành "chưa gửi" (Socket.IO sẽ đẩy bản mới về)
+  await refresh(app, id).catch(() => {});
 }
 
 /** POST /incidents/:id/rating → incident.rated */

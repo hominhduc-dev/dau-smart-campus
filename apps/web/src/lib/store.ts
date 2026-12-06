@@ -5,7 +5,7 @@ import { classifyByRules } from "./ai";
 import { API_URL, ApiError, apiMode, clockOf, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
 import { connectRealtime, disconnectRealtime } from "./realtime";
 import * as remote from "./remote";
-import { enqueue, markSent, postReport, requestBackgroundSync, saveSwConfig, type SendResult } from "./offline-queue";
+import { discard, enqueue, markFailed, markSent, postReport, QueueRejected, requestBackgroundSync, saveSwConfig, type QueueFailure, type SendResult } from "./offline-queue";
 import { categoryByCode, EMERGENCY, equipmentByCode, INCIDENTS, NOTIFICATIONS, roomBySlug, SEED_QUEUE, SLA_HOURS, userById } from "./mock-data";
 import { parseQr } from "./qr";
 import { OUTCOME_TO, workError, workingStatus, type WorkSubmission } from "./work";
@@ -89,15 +89,22 @@ export interface AppState {
   submitReport: (r: NewReport) => Promise<{ queued: boolean; id?: string; merged?: boolean }>;
   /** Mạng đổi trạng thái (sự kiện online/offline hoặc nút mô phỏng) – có mạng thì gửi lại hàng đợi */
   setOnline: (v: boolean) => void;
-  /** POST /incidents cho từng báo cáo chờ, header Idempotency-Key → incident.created (bản trùng bị server bỏ qua) */
+  /**
+   * POST /incidents cho từng báo cáo chờ, header Idempotency-Key → incident.created (bản trùng bị server bỏ qua).
+   * Server từ chối hẳn (4xx, D32) → đánh dấu failed, gửi tiếp bản sau; lỗi mạng/tạm thời → dừng, thử lại sau.
+   */
   flushQueue: () => Promise<void>;
   /** Kết quả gửi từ Service Worker (Background Sync) hoặc từ vòng gửi của client */
   applySent: (results: SendResult[]) => void;
+  /** POST /incidents bị từ chối hẳn (4xx, D32) – từ Service Worker hoặc vòng gửi của client; không phát event */
+  applyFailed: (failed: QueueFailure[]) => void;
+  /** Chỉ trên máy: người dùng xoá báo cáo không gửi được khỏi hàng đợi; không gọi API */
+  discardQueued: (key: string) => void;
   /** Nạp hàng đợi còn lưu trong IndexedDB khi mở lại ứng dụng */
   hydrateQueue: (pending: QueuedReport[], sent: QueuedReport[]) => void;
   setRealtime: (s: RealtimeState) => void;
-  /** POST /incidents/:id/messages → chat.message.sent */
-  sendMessage: (id: string, text: string) => void;
+  /** POST /incidents/:id/messages → chat.message.sent. Chế độ API: lỗi ném ra để màn chat báo và giữ lại chữ */
+  sendMessage: (id: string, text: string) => Promise<void>;
   /** PATCH /incidents/:id/status → incident.status_changed */
   transition: (id: string, to: IncidentStatus, note?: string) => void;
   /**
@@ -229,13 +236,19 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     if (flushing) return;
     flushing = true;
     try {
-      for (const q of get().queue.filter((x) => !x.sentAs)) {
+      for (const q of get().queue.filter((x) => !x.sentAs && !x.failed)) {
         if (!get().online) break;
         let res: SendResult;
         try {
           res = await postReport(q);
-        } catch {
-          break; // vẫn mất mạng – giữ nguyên hàng đợi, lần sau gửi tiếp
+        } catch (e) {
+          if (e instanceof QueueRejected) {
+            // Server từ chối hẳn – giữ lại kèm lý do cho người dùng xem, không chặn các bản phía sau
+            get().applyFailed([{ idempotencyKey: q.idempotencyKey, message: e.message }]);
+            await markFailed(q.idempotencyKey, e.message).catch(() => {});
+            continue;
+          }
+          break; // mất mạng / lỗi tạm thời – giữ nguyên hàng đợi, lần sau gửi tiếp
         }
         get().applySent([res]);
         await markSent(q.idempotencyKey, res.id).catch(() => {});
@@ -259,6 +272,16 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     }
   },
 
+  applyFailed: (failed) => {
+    const reason = new Map(failed.map((f) => [f.idempotencyKey, f.message]));
+    set((s) => ({ queue: s.queue.map((x) => (!x.sentAs && reason.has(x.idempotencyKey) ? { ...x, failed: reason.get(x.idempotencyKey) } : x)) }));
+  },
+
+  discardQueued: (key) => {
+    set((s) => ({ queue: s.queue.filter((x) => x.idempotencyKey !== key) }));
+    void discard(key).catch(() => {});
+  },
+
   hydrateQueue: (pending, sent) =>
     set((s) => {
       const known = new Set(s.queue.map((q) => q.idempotencyKey));
@@ -267,16 +290,16 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
 
   setRealtime: (s) => set({ realtime: s }),
 
-  sendMessage: (id, text) =>
-    apiMode
-      ? void remote.sendMessage(useApp, id, text).catch(() => {})
-      : set((s) => ({
+  sendMessage: async (id, text) => {
+    if (apiMode) return remote.sendMessage(useApp, id, text);
+    set((s) => ({
       incidents: s.incidents.map((i) =>
         i.id === id
           ? { ...i, messages: [...i.messages, { id: nextMsgId(), kind: "user", authorId: s.userId, text, at: DEMO_TIME }] }
           : i,
       ),
-    })),
+    }));
+  },
 
   transition: (id, to, note) =>
     apiMode

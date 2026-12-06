@@ -25,7 +25,7 @@ const NAV: { key: WebNavKey; href: string; label: string; Icon: typeof Home }[] 
 /** Menu bên của bản web sinh viên/giảng viên (WebSideNav.dc.html). Chỉ hiện từ 1024 px; nhỏ hơn dùng TabBar mobile. */
 export function WebSideNav({ active }: { active?: WebNavKey }) {
   const unread = useApp((s) => s.notifications.filter((n) => n.unread).length);
-  const queued = useApp((s) => s.queue.filter((q) => !q.sentAs).length);
+  const queued = useApp((s) => s.queue.filter((q) => !q.sentAs && !q.failed).length);
   const session = useApp((s) => s.session);
   const role = useApp((s) => s.role);
   const userId = useApp((s) => s.userId);

@@ -181,7 +181,7 @@ export function TechNav({ active }: { active: "tasks" | "chat" }) {
 /** Banner trạng thái mạng & realtime – minh hoạ luận điểm độ tin cậy */
 export function ConnectionBanner() {
   const realtime = useApp((s) => s.realtime);
-  const queued = useApp((s) => s.queue.filter((q) => !q.sentAs).length);
+  const queued = useApp((s) => s.queue.filter((q) => !q.sentAs && !q.failed).length);
   if (realtime === "connected") return null;
   return (
     <div

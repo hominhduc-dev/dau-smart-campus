@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D32 · 2026-12-06 · Chính sách mã lỗi khi gửi lại hàng đợi offline · claude
+**Bối cảnh:** hàng đợi coi mọi mã khác 2xx là "chưa gửi được": một báo cáo bị server từ chối hẳn (422 phòng không tồn tại, 400…) nằm đầu hàng đợi, chặn mọi bản phía sau, Background Sync thử lại vô hạn.
+**Quyết định:** lỗi mạng, 401, 408, 429, 5xx → giữ, dừng vòng gửi, thử lại sau. 4xx còn lại → đánh dấu `failed` kèm thông báo của server, bỏ qua và gửi tiếp các bản sau; màn Hàng đợi hiện lý do và nút "Xoá khỏi hàng đợi". Khoá idempotency giữ nguyên nên gửi lại sau 5xx không tạo trùng.
+**Hệ quả:** `isPermanent` có hai bản (`lib/offline-queue.ts`, `public/sw.js`) – sửa thì sửa cả hai. Đếm "chờ gửi" dùng `!sentAs && !failed`. Cùng đợt: `sendMessage` ở chế độ API ném lỗi để màn chat báo và trả lại chữ.
+
 ## D31 · 2026-12-06 · Bản web SV/GV dùng chung route, bật bằng prop `web` của MobileShell · claude
 **Bối cảnh:** canvas có trang "Web – Sinh viên & Giảng viên"; trước đó màn SV/GV trên máy tính chỉ là khung 640 px ở giữa.
 **Quyết định:** không thêm route. `MobileShell` nhận `web={{ active, title, sub, back }}`; từ 1024 px hiện `WebSideNav` + `WebTopBar`, ẩn TabBar và `PageHeader`, từng màn thêm lưới `lg:`. Dưới 1024 px giữ nguyên bản mobile (khác canvas: canvas dùng thanh menu ngang dưới 860 px, code dùng TabBar để thống nhất với PWA). KTV chỉ dùng mobile; Cảnh báo khẩn giữ toàn màn hình. Màn Quét QR thêm ô gõ mã (P.302, TB-P302-01) vì máy tính thường không có camera sau.

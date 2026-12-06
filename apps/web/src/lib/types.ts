@@ -179,6 +179,8 @@ export interface QueuedReport {
   sizeMb: number;
   createdAt: string;
   sentAs?: string;
+  /** Server từ chối hẳn (4xx không phải 401/408/429): lý do từ server, không gửi lại nữa (D32) */
+  failed?: string;
   /** Payload đầy đủ để gửi lại lên server */
   description?: string;
   equipmentCode?: string;
