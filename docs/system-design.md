@@ -731,7 +731,11 @@ flowchart TB
 - **Đầu vào:** zod cho body, query, params; giới hạn độ dài chuỗi; mã định dạng bằng regex (`SC-\d{4,}`, `ALERT-\d{4,}`).
 - **CORS và Socket.IO:** chỉ nhận `WEB_ORIGIN`.
 - **Dữ liệu:** không trả `password_hash`; repo public nên không có dữ liệu cá nhân thật trong seed.
-- **Chưa có (NFR-11):** giới hạn tần suất, refresh token, khoá tài khoản khi đăng nhập sai nhiều lần.
+- **Giới hạn tần suất (NFR-11, `auth/rate-limit.ts`, D28):** cửa sổ cố định, đếm trong Redis (có `REDIS_URL`) hoặc bộ nhớ.
+  - `POST /auth/login`: sai liên tiếp theo (IP, email) – mặc định 5 lần / 15 phút; đăng nhập đúng xoá bộ đếm. Sau Nginx đặt `TRUST_PROXY` để lấy IP thật.
+  - `POST /incidents`: báo cáo mới theo tài khoản – mặc định 10 / 10 phút; gửi lại cùng `Idempotency-Key` không tính.
+  - Vượt → 429 `{code: "RATE_LIMITED", retryAfter}` + header `Retry-After`. Hàng đợi offline gặp 429 thì giữ báo cáo, gửi lại sau. Kho đếm lỗi không chặn người dùng. `RATE_LIMIT=off` khi chạy benchmark.
+- **Chưa có:** refresh token, khoá tài khoản vĩnh viễn (quản trị khoá tay ở FR-AUTH-06).
 
 ## 13. Triển khai
 

@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D28 · 2026-12-06 · Giới hạn tần suất tự viết, không thêm thư viện · claude
+**Bối cảnh:** NFR-11 – chặn dò mật khẩu và spam báo cáo. `@nestjs/throttler` chưa chắc hợp Nest 12, và cần đếm "chỉ lần sai" / "chỉ báo cáo mới" mà throttler không có sẵn.
+**Quyết định:** `auth/rate-limit.ts`: interceptor + `@RateLimit(policy)`, cửa sổ cố định, Redis (`INCR` + `PEXPIRE NX`) khi có `REDIS_URL`, bộ nhớ khi không. Đăng nhập: đếm lần sai theo (IP, email), đúng thì xoá. Tạo sự cố: đếm báo cáo mới theo tài khoản, bỏ qua gửi lại cùng khoá. Giới hạn đọc từ env mỗi yêu cầu. Kho đếm lỗi → cho qua.
+**Hệ quả:** benchmark gửi dồn từ một IP / tài khoản (T15, T19) phải đặt `RATE_LIMIT=off` cho API. Triển khai sau Nginx đặt `TRUST_PROXY=1`.
+
 ## D27 · 2026-12-06 · Danh mục sự cố: mã cố định, sửa tổ / ưu tiên / từ khoá · claude
 **Bối cảnh:** FR-ADM-05 – QL cần thêm/sửa danh mục và từ khoá. Mã danh mục là enum gắn với `staff.skills`, nhãn/icon ở web và công thức điều phối (RQ3).
 **Quyết định:** `PATCH /categories/:code` sửa tổ phụ trách, ưu tiên mặc định, từ khoá (chữ thường, bỏ trùng, 1–40 từ). Không thêm mã mới: "loại sự cố mới" được đưa vào bằng từ khoá của danh mục gần nhất. Bỏ nút "Thêm danh mục", thay bằng nút sửa từng dòng. Audit `category.update`, outbox `category.updated` (chỉ QL). Chế độ demo: sửa giữ trong trang.

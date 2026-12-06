@@ -247,7 +247,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | NFR-08 | Điều phối (RQ3) | So với phân công tuần tự, điều phối chấm điểm giảm thời gian xử lý trung bình và độ lệch tải trên cùng bộ dữ liệu mô phỏng. | 🟡 thời gian: đạt (giảm 65–91 % so với round-robin, 12–58 % so với round-robin theo tổ, 30 seed, CI 95 %); độ lệch tải: không đạt so với round-robin / người rảnh nhất | `bench/rq3` (T20), `results/summary.md` |
 | NFR-09 | Khả dụng offline | Các màn chính mở được khi offline (shell đã cache); điều hướng lỗi mạng rơi về `/offline`. | ✅ | `public/sw.js` |
 | NFR-10 | Bảo mật | Mật khẩu băm bcrypt; JWT ký bằng `JWT_SECRET`; CORS và Socket.IO chỉ nhận `WEB_ORIGIN`; validate mọi input bằng zod; không lộ sự cố của người khác. | ✅ | e2e |
-| NFR-11 | Bảo mật | Giới hạn tần suất đăng nhập và tạo sự cố. | ⬜ | — |
+| NFR-11 | Bảo mật | Giới hạn tần suất đăng nhập và tạo sự cố. | ✅ đăng nhập sai 5 lần / 15 phút theo (IP, email); 10 sự cố mới / 10 phút theo tài khoản; 429 + Retry-After (D28) | `api.e2e.test.ts` "Giới hạn tần suất", `domain.test.ts` |
 | NFR-12 | Truy vết | Mọi thay đổi dữ liệu nghiệp vụ có dòng `audit_logs`. | ✅ | e2e |
 | NFR-13 | Khả năng truy cập | Phần tử bấm được ≥ 44 px, nút chỉ có icon có `aria-label`, `text-subtle` chỉ dùng cho icon/placeholder (tương phản ≥ 3:1). | ✅ | rà soát + `design-system.md` |
 | NFR-14 | Responsive | Không màn nào tràn ngang ở 360 / 768 / 1024 / 1440 px; Admin dưới 1024 px dùng menu ngăn kéo. | ✅ | `scripts/check-responsive.mjs` |
@@ -364,4 +364,5 @@ Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4
 | NFR-06 | T15 | |
 | NFR-08 | T20 xong | Chủ dự án chọn: diễn đạt lại vế "độ lệch tải" hay giữ 🟡 (xem `bench/rq3/README.md`) |
 | NFR-16 | T21 | Hỏi chủ dự án nơi triển khai |
-| FR-SLA-07, NFR-11 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |
+| NFR-11 | T31 xong | |
+| FR-SLA-07 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |

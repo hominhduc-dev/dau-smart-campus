@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Injectable, Module, Post, UnauthorizedException } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Injectable, Module, Post, UnauthorizedException, UseInterceptors } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { JwtModule, JwtService } from "@nestjs/jwt";
 import bcrypt from "bcryptjs";
@@ -7,6 +7,7 @@ import { z } from "zod";
 import { type Db, InjectDb } from "../db/db.module.js";
 import { users } from "../db/schema.js";
 import { AuthGuard, type AuthUser, CurrentUser, type JwtClaims, Public } from "./auth.js";
+import { RateLimit, RateLimitInterceptor } from "./rate-limit.js";
 
 const LoginBody = z.object({
   email: z.email().max(120),
@@ -50,10 +51,12 @@ export class AuthService {
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
-  /** POST /auth/login → { accessToken, user } */
+  /** POST /auth/login → { accessToken, user } · sai liên tiếp quá giới hạn → 429 RATE_LIMITED (NFR-11) */
   @Public()
   @Post("login")
   @HttpCode(200)
+  @RateLimit("loginFailure")
+  @UseInterceptors(RateLimitInterceptor)
   login(@Body({ schema: LoginBody }) body: z.infer<typeof LoginBody>) {
     return this.auth.login(body.email, body.password);
   }
@@ -75,6 +78,7 @@ export class AuthController {
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [AuthService, RateLimitInterceptor, { provide: APP_GUARD, useClass: AuthGuard }],
+  exports: [RateLimitInterceptor],
 })
 export class AuthModule {}

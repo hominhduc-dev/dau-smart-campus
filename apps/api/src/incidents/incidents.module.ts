@@ -1,7 +1,8 @@
-import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Module, Param, Patch, Post, Query, Res } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Module, Param, Patch, Post, Query, Res, UseInterceptors } from "@nestjs/common";
 import type { Response } from "express";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
+import { RateLimit, RateLimitInterceptor } from "../auth/rate-limit.js";
 import { IncidentsService } from "./incidents.service.js";
 import {
   AssignBody,
@@ -25,8 +26,11 @@ export class IncidentsController {
   /**
    * Tạo sự cố. Bắt buộc header Idempotency-Key.
    * 201 khi tạo mới · 200 + merged=true khi gộp vào sự cố trùng đang mở (FR-REP-07) · 200 + duplicate=true khi gửi lại cùng khoá (không tạo thêm).
+   * Quá số báo cáo mới cho phép trong cửa sổ → 429 RATE_LIMITED (NFR-11); gửi lại cùng khoá không bị tính.
    */
   @Post()
+  @RateLimit("incidentCreate")
+  @UseInterceptors(RateLimitInterceptor)
   async create(
     @CurrentUser() user: AuthUser,
     @Headers("idempotency-key") rawKey: string | undefined,

@@ -241,3 +241,19 @@ describe("summarizeRoomStatus (FR-ROOM-03)", () => {
     ]);
   });
 });
+
+describe("MemoryStore – cửa sổ cố định (NFR-11)", () => {
+  it("đếm trong cửa sổ, hết cửa sổ thì về 0", async () => {
+    const { MemoryStore } = await import("../src/auth/rate-limit.js");
+    let t = 0;
+    const st = new MemoryStore(() => t);
+    expect((await st.incr("k", 1000)).count).toBe(1);
+    t = 500;
+    expect(await st.incr("k", 1000)).toEqual({ count: 2, ttlMs: 500 });
+    t = 1000;
+    expect(await st.get("k")).toEqual({ count: 0, ttlMs: 0 });
+    expect((await st.incr("k", 1000)).count).toBe(1);
+    await st.del("k");
+    expect((await st.get("k")).count).toBe(0);
+  });
+});
