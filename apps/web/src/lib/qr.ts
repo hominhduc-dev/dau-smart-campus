@@ -3,14 +3,25 @@
  * Định dạng cố định – màn Quét đọc được, camera điện thoại mở thẳng được:
  *   <QR_BASE>/r/<slug phòng>     → /rooms/<slug>
  *   <QR_BASE>/e/<mã thiết bị>    → /report/<mã>
- * QR_BASE = NEXT_PUBLIC_QR_BASE_URL (địa chỉ web khi triển khai), mặc định https://dau.edu.vn.
+ * QR_BASE = NEXT_PUBLIC_QR_BASE_URL (địa chỉ web khi triển khai); không đặt thì lấy origin của web đang chạy,
+ * để QR in ra luôn mở đúng hệ thống này (không trỏ sang tên miền của trường khi chưa cấu hình).
  */
+import { useSyncExternalStore } from "react";
 import { encode } from "uqr";
 
-export const QR_BASE = (process.env.NEXT_PUBLIC_QR_BASE_URL || "https://dau.edu.vn").replace(/\/+$/, "");
+const ENV_BASE = (process.env.NEXT_PUBLIC_QR_BASE_URL || "").replace(/\/+$/, "");
+const noSubscribe = () => () => {};
 
-export const roomQrUrl = (slug: string) => `${QR_BASE}/r/${slug}`;
-export const equipmentQrUrl = (code: string) => `${QR_BASE}/e/${encodeURIComponent(code)}`;
+/**
+ * Gốc URL in trên QR. Lúc prerender chưa có origin → chuỗi rỗng (đường dẫn tương đối);
+ * hydrate xong đổi sang URL đầy đủ – useSyncExternalStore nên không lệch hydrate.
+ */
+export function useQrBase(): string {
+  return useSyncExternalStore(noSubscribe, () => ENV_BASE || window.location.origin, () => ENV_BASE);
+}
+
+export const roomQrUrl = (base: string, slug: string) => `${base}/r/${slug}`;
+export const equipmentQrUrl = (base: string, code: string) => `${base}/e/${encodeURIComponent(code)}`;
 
 export type QrTarget = { kind: "room"; slug: string } | { kind: "equipment"; code: string };
 

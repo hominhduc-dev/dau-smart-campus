@@ -122,7 +122,7 @@ export class EquipmentService {
 
   /**
    * PATCH /equipment/:code – đổi tên, chuyển phòng, đổi trạng thái.
-   * - Trạng thái/phòng khác bản quản lý đang thấy → 409 EQUIPMENT_CHANGED.
+   * - Tên/trạng thái/phòng khác bản quản lý đang thấy → 409 EQUIPMENT_CHANGED.
    * - Chuyển phòng khi còn sự cố đang mở → 409 MOVE_BLOCKED (sự cố gắn với phòng cũ).
    * - Đặt "Hoạt động" khi còn sự cố đang mở → 409 OPEN_INCIDENTS, trừ khi acknowledgeOpenIncidents.
    * Mã thiết bị không đổi khi chuyển phòng: QR đã dán vẫn dùng được.
@@ -131,7 +131,7 @@ export class EquipmentService {
     return this.db.transaction(async (tx) => {
       const [cur] = await tx.select().from(equipment).where(eq(equipment.code, code)).for("update").limit(1);
       if (!cur) throw new NotFoundException("Không có thiết bị này");
-      if (cur.status !== body.expected.status || cur.roomCode !== body.expected.roomCode) {
+      if (cur.name !== body.expected.name || cur.status !== body.expected.status || cur.roomCode !== body.expected.roomCode) {
         throw new ConflictException({ statusCode: 409, code: "EQUIPMENT_CHANGED", message: "Thiết bị vừa được người khác cập nhật – xem lại trước khi lưu" });
       }
 

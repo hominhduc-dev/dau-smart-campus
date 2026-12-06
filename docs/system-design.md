@@ -597,7 +597,7 @@ erDiagram
 | GET | `/equipment?roomCode=` | QL | FR-ROOM-04 – kèm `failures90d`, `openIncidents`, `lastIncidentAt`, `replaceSuggested` tính từ `incidents` |
 | GET | `/equipment/:code` | công khai | FR-ROOM-01 – trang báo sự cố mở từ QR thiết bị |
 | POST | `/equipment` `{roomCode, name, status?}` | QL + Idempotency-Key | FR-ROOM-04 |
-| PATCH | `/equipment/:code` `{name?, roomCode?, status?, expected, acknowledgeOpenIncidents?}` | QL | FR-ROOM-04 – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
+| PATCH | `/equipment/:code` `{name?, roomCode?, status?, expected{name,status,roomCode}, acknowledgeOpenIncidents?}` | QL | FR-ROOM-04 – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
 | POST | `/incidents` | đăng nhập + Idempotency-Key | FR-REP-01..07 – `201` tạo mới · `200 + merged: true` gộp vào sự cố trùng đang mở · `200 + duplicate: true` gửi lại cùng khoá |
 | GET | `/incidents?status=A,B` | theo vai trò | FR-ADM-02 |
 | GET | `/incidents/:id` | người liên quan, QL | FR-CHAT-01 – kèm `history[].meta`, `reports[]` |
@@ -763,7 +763,7 @@ flowchart LR
 
 Biến môi trường production:
 - API: `DATABASE_URL`, `JWT_SECRET` mới, `JWT_EXPIRES_IN`, `WEB_ORIGIN` = domain thật, `REDIS_URL`, `SLA_SWEEP_MS`.
-- Web: `NEXT_PUBLIC_API_URL`; `NEXT_PUBLIC_QR_BASE_URL` = địa chỉ web khi triển khai (nội dung QR in trên nhãn, mặc định `https://dau.edu.vn`).
+- Web: `NEXT_PUBLIC_API_URL`; `NEXT_PUBLIC_QR_BASE_URL` = địa chỉ web khi triển khai (nội dung QR in trên nhãn, không đặt thì lấy origin của web đang chạy – `useQrBase()`).
 
 ## 14. Hướng dẫn mở rộng cho agent
 

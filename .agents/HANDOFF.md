@@ -15,6 +15,24 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 · claude · T18 – gộp `main` vào PR #1, sửa lỗi review
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
+- Gộp `main` (`d15e5f4`, bản web PR #2): giải xung đột `messages`, `rooms/[slug]`, `scan` (ô gõ mã tra `ALL_ROOMS`, thiết bị qua `GET /equipment/:code` ở chế độ API); D20 của `main` đổi số thành **D31**, task bản web thành **T34**.
+- Sửa lỗi review PR #1: QR base không đặt `NEXT_PUBLIC_QR_BASE_URL` thì lấy origin web (`lib/qr.ts#useQrBase`, không lệch hydrate); `PATCH /equipment` so khớp `expected.name` (test đổi tên song song → 409); QR vé sự kiện `/ve/…`, QR điểm danh dùng cùng gốc.
+
+**Kiểm tra:** API typecheck → 120 test → build. Web typegen → tsc → eslint → build cả hai chế độ. Demo: `check-responsive` không tràn, màn Quét gõ `p.302` / `TB-P302-01` / mã sai. Chế độ API: `e2e-facilities`, `e2e-admin`, `e2e-realtime`, `e2e-tech` qua; ảnh 1440 px màn Tin nhắn, Phòng đúng bố cục web.
+
+**Dở dang:** không.
+
+**Tiếp theo:** chủ dự án review và merge PR #1.
+
+**Câu hỏi cho chủ dự án:**
+- 19 commit trên nhánh có tác giả `Claude <noreply@anthropic.com>` và mô tả PR #1 có dòng ghi công AI. Sửa tác giả phải viết lại lịch sử đã đẩy (force-push nhánh PR) – anh đồng ý thì làm; hoặc merge kiểu squash với tác giả là anh. Mô tả PR em sửa được ngay nếu anh cho phép.
+- Vẫn chờ: 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
+
+---
+
 ## 2026-12-06 · claude · T26–T33 (hoàn thiện SRS)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, mỗi task một commit)
@@ -167,17 +185,3 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Quy ước mới:** sửa hành vi thì cập nhật `srs.md` (trạng thái yêu cầu) và `system-design.md` trong cùng commit.
 
 ---
-
-## 2026-12-05 22:32 · claude · T14
-
-**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
-- API `src/ai/`: `GeminiClient` (fetch, `responseJsonSchema`), `classify()` thuần có timeout `AI_TIMEOUT_MS` và rơi về `classifyByRules`, che email/SĐT/MSSV trước khi gửi. `AiService.run` + `AiScheduler`: sau `incident.created` → job BullMQ `ai-classify` → transaction cập nhật phân loại + hạn SLA + outbox `incident.classified` + audit `ai.classify`. `GET /ai/insights` (đề xuất từ thống kê + báo cáo khẩn mới nhất). `/health` báo `ai`.
-- Web: `/admin/incidents` hiện nguồn thật (LLM / luật từ khoá) + gợi ý cho KTV; Dashboard "Đề xuất tối ưu từ AI" và hộp "AI phân tích báo cáo" ở `/admin/alerts` lấy từ `/ai/insights` (chế độ giả lập giữ nguyên); quản lý nhận thông báo khi AI đổi mức ưu tiên.
-
-**Kiểm tra:** API typecheck + 60 test (18 mới: LLM đúng, quá giờ, không phải JSON, sai schema, lỗi HTTP, không có key, che dữ liệu, hợp đồng REST Gemini, e2e áp kết quả / fallback / stale / luồng sự kiện / insights) + build. Web typegen, tsc, eslint, build cả hai chế độ. `scripts/e2e-admin.mjs`, `scripts/e2e-realtime.mjs`, `scripts/check-responsive.mjs` qua hết. Chạy thật với `AI_PROVIDER=gemini` + khoá giả: Gemini trả 400 "API key not valid" → audit `ai.classify` ghi lý do, sự cố giữ phân loại luật, `POST /incidents` vẫn ≈ 13 ms.
-
-**Dở dang:** chưa thử với khoá Gemini thật (container không có khoá). Nhánh BullMQ của `ai-classify` chỉ được thử bằng tay, test tự động đi nhánh chạy nền trong tiến trình. Nút "Chấp nhận" / "Sửa phân loại" ở `/admin/incidents` vẫn chưa có chức năng (có từ trước).
-
-**Tiếp theo:** anh Đức đặt `AI_PROVIDER=gemini` + `AI_API_KEY` vào `apps/api/.env`, chạy `pnpm dev:api`, xem `/health` có `"ai":{"provider":"gemini/gemini-flash-latest","mode":"bullmq"}`, báo một sự cố rồi xem `/admin/audit` có dòng `ai.classify` với `applied: true`. Nếu thường xuyên quá 3 s: đặt `AI_THINKING_LEVEL=low` hoặc chọn model Flash-Lite qua `AI_MODEL`. Sau đó merge vào `main`, nhận T18.
-
-**Câu hỏi cho chủ dự án:** có cần làm nút "Sửa phân loại" (quản lý sửa tay danh mục/mức ưu tiên, kèm audit) không? Hiện chưa có API cho việc này.

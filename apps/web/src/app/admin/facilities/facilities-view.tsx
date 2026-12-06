@@ -12,7 +12,7 @@ import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { ROOM_CELLS } from "@/lib/floorplan";
 import { roomByCode } from "@/lib/mock-data";
-import { downloadQrPng, equipmentQrUrl, pngName, roomQrUrl, shortUrl } from "@/lib/qr";
+import { downloadQrPng, equipmentQrUrl, pngName, roomQrUrl, shortUrl, useQrBase } from "@/lib/qr";
 import { EquipmentForm } from "./equipment-form";
 import { EQUIPMENT_STATUS } from "./labels";
 import { useEquipment } from "./use-equipment";
@@ -38,7 +38,8 @@ export function FacilitiesView() {
   const eq = rows.filter((e) => e.roomCode === room);
   const failures = eq.reduce((s, e) => s + e.failures90d, 0);
   const editing = form?.mode === "edit" ? rows.find((e) => e.code === form.code) : undefined;
-  const qrUrl = roomQrUrl(cell?.slug ?? "");
+  const qrBase = useQrBase();
+  const qrUrl = roomQrUrl(qrBase, cell?.slug ?? "");
 
   const pickRoom = (code: string) => {
     setRoom(code);
@@ -197,7 +198,7 @@ export function FacilitiesView() {
               <Table head={["Mã", "Thiết bị", "Trạng thái", "Sự cố gần nhất", "Hỏng / 90 ngày", <span key="a" className="sr-only">Thao tác</span>]}>
                 {eq.map((e) => {
                   const st = EQUIPMENT_STATUS[e.status];
-                  const url = equipmentQrUrl(e.code);
+                  const url = equipmentQrUrl(qrBase, e.code);
                   return (
                     <tr key={e.code}>
                       <Td className="whitespace-nowrap font-semibold">{e.code}</Td>

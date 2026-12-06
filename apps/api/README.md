@@ -43,7 +43,7 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | GET | `/equipment?roomCode=` | quản lý | Thiết bị kèm `failures90d`, `openIncidents`, `lastIncidentAt`, `replaceSuggested` (≥ 3 lần / 90 ngày) |
 | GET | `/equipment/:code` | công khai | Trang báo sự cố mở từ QR thiết bị (`roomSlug`, `failures90d`) |
 | POST | `/equipment` | quản lý | **Bắt buộc `Idempotency-Key`**. `{ roomCode, name, status? }` – mã `TB-<SLUG>-NN` do server sinh |
-| PATCH | `/equipment/:code` | quản lý | `{ name?, roomCode?, status?, expected: { status, roomCode }, acknowledgeOpenIncidents? }` – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
+| PATCH | `/equipment/:code` | quản lý | `{ name?, roomCode?, status?, expected: { name, status, roomCode }, acknowledgeOpenIncidents? }` – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
 | POST | `/incidents` | đã đăng nhập | **Bắt buộc header `Idempotency-Key`** (UUID). `201` tạo mới · `200 + merged: true` khi gộp vào sự cố trùng đang mở (cùng phòng, cùng thiết bị/danh mục, trong `DEDUPE_WINDOW_MIN` = 120 phút) · `200 + duplicate: true` khi gửi lại |
 | GET | `/incidents?status=NEW,ASSIGNED` | đã đăng nhập | SV/GV: sự cố mình báo · KTV: việc được giao · Quản lý: tất cả |
 | GET | `/incidents/:id` | người liên quan, quản lý | Kèm `history` và `messages` |

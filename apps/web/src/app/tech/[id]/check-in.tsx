@@ -53,12 +53,12 @@ export function CheckInSheet({ id, roomCode, onClose }: { id: string; roomCode: 
     else await submit(text);
   }
 
-  /** Mã in dưới QR: "dau.edu.vn/r/p302", "p302" (phòng) hoặc "TB-P302-01" (thiết bị) */
+  /** Mã in dưới QR: "<tên miền>/r/p302", "r/p302" (phòng) hoặc "TB-P302-01" (thiết bị) */
   function submitTyped() {
     const t = typed.trim();
     if (!t) return;
     const text = parseQr(t) ? t : /^tb-/i.test(t) ? `/e/${t}` : `/r/${t}`;
-    if (!parseQr(text)) return setError("Mã không hợp lệ – nhập đúng dòng chữ in dưới QR, ví dụ dau.edu.vn/r/p302");
+    if (!parseQr(text)) return setError("Mã không hợp lệ – nhập đúng dòng chữ in dưới QR, ví dụ p302 hoặc TB-P302-01");
     void stop();
     void submit(text);
   }
@@ -136,7 +136,7 @@ export function CheckInSheet({ id, roomCode, onClose }: { id: string; roomCode: 
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
                 aria-label="Mã in dưới QR"
-                placeholder="dau.edu.vn/r/p302 hoặc TB-P302-01"
+                placeholder="p302 hoặc TB-P302-01"
                 autoCapitalize="none"
                 autoCorrect="off"
                 className="h-12 min-w-0 flex-1 rounded-[14px] border border-white/20 bg-white/10 px-3 text-[14px] text-white placeholder:text-[#93a3bc]"

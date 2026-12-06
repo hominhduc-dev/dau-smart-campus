@@ -7,9 +7,11 @@ import { MobileShell } from "@/components/mobile/shell";
 import { QrCode } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
 import type { CampusEvent } from "@/lib/future-data";
+import { useQrBase } from "@/lib/qr";
 
 export function EventDetailView({ event }: { event: CampusEvent }) {
   const [reg, setReg] = useState(event.state === "reg");
+  const qrBase = useQrBase();
   const full = event.registered >= event.capacity && !reg;
   const count = event.registered + (reg && event.state !== "reg" ? 1 : 0) - (!reg && event.state === "reg" ? 1 : 0);
 
@@ -75,7 +77,7 @@ export function EventDetailView({ event }: { event: CampusEvent }) {
 
         {reg && (
           <div className="mt-3.5 flex items-center gap-3 rounded-card border-[1.5px] border-dashed border-brand/40 bg-brand-soft/50 p-3">
-            <QrCode value={`https://dau.edu.vn/e/${event.slug}/ticket/u-sv1`} size={64} className="shrink-0 rounded-md" />
+            <QrCode value={`${qrBase}/ve/${event.slug}/u-sv1`} size={64} className="shrink-0 rounded-md" />
             <div className="flex-1">
               <div className="text-[13.5px] font-bold">Vé check-in của bạn</div>
               <div className="mt-0.5 text-xs text-muted">Đưa mã cho BTC quét tại cửa · Nhắc lịch trước 30 phút</div>

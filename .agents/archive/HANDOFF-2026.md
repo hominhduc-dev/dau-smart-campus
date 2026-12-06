@@ -4,6 +4,22 @@ Các mục chuyển từ `.agents/HANDOFF.md` khi quá 10 mục. Mới nhất �
 
 ---
 
+## 2026-12-05 22:32 · claude · T14
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
+- API `src/ai/`: `GeminiClient` (fetch, `responseJsonSchema`), `classify()` thuần có timeout `AI_TIMEOUT_MS` và rơi về `classifyByRules`, che email/SĐT/MSSV trước khi gửi. `AiService.run` + `AiScheduler`: sau `incident.created` → job BullMQ `ai-classify` → transaction cập nhật phân loại + hạn SLA + outbox `incident.classified` + audit `ai.classify`. `GET /ai/insights` (đề xuất từ thống kê + báo cáo khẩn mới nhất). `/health` báo `ai`.
+- Web: `/admin/incidents` hiện nguồn thật (LLM / luật từ khoá) + gợi ý cho KTV; Dashboard "Đề xuất tối ưu từ AI" và hộp "AI phân tích báo cáo" ở `/admin/alerts` lấy từ `/ai/insights` (chế độ giả lập giữ nguyên); quản lý nhận thông báo khi AI đổi mức ưu tiên.
+
+**Kiểm tra:** API typecheck + 60 test (18 mới: LLM đúng, quá giờ, không phải JSON, sai schema, lỗi HTTP, không có key, che dữ liệu, hợp đồng REST Gemini, e2e áp kết quả / fallback / stale / luồng sự kiện / insights) + build. Web typegen, tsc, eslint, build cả hai chế độ. `scripts/e2e-admin.mjs`, `scripts/e2e-realtime.mjs`, `scripts/check-responsive.mjs` qua hết. Chạy thật với `AI_PROVIDER=gemini` + khoá giả: Gemini trả 400 "API key not valid" → audit `ai.classify` ghi lý do, sự cố giữ phân loại luật, `POST /incidents` vẫn ≈ 13 ms.
+
+**Dở dang:** chưa thử với khoá Gemini thật (container không có khoá). Nhánh BullMQ của `ai-classify` chỉ được thử bằng tay, test tự động đi nhánh chạy nền trong tiến trình. Nút "Chấp nhận" / "Sửa phân loại" ở `/admin/incidents` vẫn chưa có chức năng (có từ trước).
+
+**Tiếp theo:** anh Đức đặt `AI_PROVIDER=gemini` + `AI_API_KEY` vào `apps/api/.env`, chạy `pnpm dev:api`, xem `/health` có `"ai":{"provider":"gemini/gemini-flash-latest","mode":"bullmq"}`, báo một sự cố rồi xem `/admin/audit` có dòng `ai.classify` với `applied: true`. Nếu thường xuyên quá 3 s: đặt `AI_THINKING_LEVEL=low` hoặc chọn model Flash-Lite qua `AI_MODEL`. Sau đó merge vào `main`, nhận T18.
+
+**Câu hỏi cho chủ dự án:** có cần làm nút "Sửa phân loại" (quản lý sửa tay danh mục/mức ưu tiên, kèm audit) không? Hiện chưa có API cho việc này.
+
+---
+
 ## 2026-12-05 22:20 · claude · bàn giao giai đoạn cuối
 
 **Đã làm:** viết `.agents/NEXT-PHASES.md` – hiện trạng, cách dựng môi trường, các bẫy đã gặp, việc còn lại theo thứ tự (A: AI LLM · B: Cơ sở vật chất & QR · C: E2E CI, RQ1–RQ3, triển khai · D: báo cáo). Thêm T18–T22 vào TASKS, cập nhật ghi chú T08/T10/T14/T15.

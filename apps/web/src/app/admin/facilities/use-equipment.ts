@@ -67,7 +67,7 @@ export function useEquipment() {
       try {
         await api(`/equipment/${encodeURIComponent(row.code)}`, {
           method: "PATCH",
-          body: { ...patch, expected: { status: row.status, roomCode: row.roomCode }, ...(acknowledgeOpenIncidents ? { acknowledgeOpenIncidents } : {}) },
+          body: { ...patch, expected: { name: row.name, status: row.status, roomCode: row.roomCode }, ...(acknowledgeOpenIncidents ? { acknowledgeOpenIncidents } : {}) },
         });
       } finally {
         await refresh();

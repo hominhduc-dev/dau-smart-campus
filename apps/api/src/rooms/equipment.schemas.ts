@@ -22,8 +22,8 @@ export const UpdateEquipmentBody = z
     name: Name.optional(),
     roomCode: RoomCode.optional(),
     status: Status.optional(),
-    /** Trạng thái và phòng quản lý đang thấy – khác bản hiện tại thì 409 EQUIPMENT_CHANGED (giống D19) */
-    expected: z.object({ status: Status, roomCode: RoomCode }),
+    /** Tên, trạng thái và phòng quản lý đang thấy – khác bản hiện tại thì 409 EQUIPMENT_CHANGED (giống D19) */
+    expected: z.object({ name: Name, status: Status, roomCode: RoomCode }),
     /** Đã biết thiết bị còn sự cố đang mở mà vẫn đặt "Hoạt động" */
     acknowledgeOpenIncidents: z.boolean().optional(),
   })

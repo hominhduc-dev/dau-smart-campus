@@ -8,7 +8,7 @@ import { QrCode } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { ROOM_CELLS } from "@/lib/floorplan";
-import { equipmentQrUrl, roomQrUrl, shortUrl } from "@/lib/qr";
+import { equipmentQrUrl, roomQrUrl, shortUrl, useQrBase } from "@/lib/qr";
 import { useEquipment } from "../use-equipment";
 
 const FLOORS = [...new Set(ROOM_CELLS.map((c) => c.floor))];
@@ -38,13 +38,14 @@ export function PrintView() {
   const [floors, setFloors] = useState<number[]>([3]);
   const [kind, setKind] = useState<Kind>("both");
   const { rows, loading } = useEquipment();
+  const qrBase = useQrBase();
 
   const toggleFloor = (f: number) => setFloors((s) => (s.includes(f) ? s.filter((x) => x !== f) : [...s, f].sort((a, b) => a - b)));
 
   const labels: Label[] = ROOM_CELLS.filter((c) => floors.includes(c.floor)).flatMap((c) => [
-    ...(kind !== "equipment" ? [{ key: c.slug, url: roomQrUrl(c.slug), title: c.code, sub: `Tầng ${c.floor} · ${c.kind}` }] : []),
+    ...(kind !== "equipment" ? [{ key: c.slug, url: roomQrUrl(qrBase, c.slug), title: c.code, sub: `Tầng ${c.floor} · ${c.kind}` }] : []),
     ...(kind !== "rooms"
-      ? rows.filter((e) => e.roomCode === c.code).map((e) => ({ key: e.code, url: equipmentQrUrl(e.code), title: e.code, sub: `${e.name} · ${c.code}` }))
+      ? rows.filter((e) => e.roomCode === c.code).map((e) => ({ key: e.code, url: equipmentQrUrl(qrBase, e.code), title: e.code, sub: `${e.name} · ${c.code}` }))
       : []),
   ]);
   const pages = Math.ceil(labels.length / PER_PAGE);

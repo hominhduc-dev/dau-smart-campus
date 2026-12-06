@@ -891,21 +891,25 @@ describe("Thiết bị & phòng cố định (FR-ROOM-04)", () => {
 
   it("đổi trạng thái / tên: outbox + audit ghi thay đổi; không đổi gì → không ghi", async () => {
     const before = await outbox("TB-P302-03", "equipment.updated");
-    const r = await patch("TB-P302-03", { status: "MAINTENANCE", name: "Loa trợ giảng Aporo", expected: { status: "OK", roomCode: "P.302" } }).expect(200);
+    const r = await patch("TB-P302-03", { status: "MAINTENANCE", name: "Loa trợ giảng Aporo", expected: { name: "Loa trợ giảng", status: "OK", roomCode: "P.302" } }).expect(200);
     expect(r.body).toMatchObject({ changed: true, equipment: { status: "MAINTENANCE", name: "Loa trợ giảng Aporo" } });
     expect(await outbox("TB-P302-03", "equipment.updated")).toBe(before + 1);
     const [a] = (await pool.query("SELECT diff, actor_label FROM audit_logs WHERE object_id = 'TB-P302-03' AND action = 'equipment.update' ORDER BY id DESC LIMIT 1")).rows;
     expect(a).toMatchObject({ actor_label: "Phòng Quản trị", diff: { status: ["OK", "MAINTENANCE"], name: ["Loa trợ giảng", "Loa trợ giảng Aporo"] } });
 
-    const same = await patch("TB-P302-03", { status: "MAINTENANCE", expected: { status: "MAINTENANCE", roomCode: "P.302" } }).expect(200);
+    const same = await patch("TB-P302-03", { status: "MAINTENANCE", expected: { name: "Loa trợ giảng Aporo", status: "MAINTENANCE", roomCode: "P.302" } }).expect(200);
     expect(same.body.changed).toBe(false);
     expect(await outbox("TB-P302-03", "equipment.updated")).toBe(before + 1);
-    await patch("TB-P302-03", { expected: { status: "MAINTENANCE", roomCode: "P.302" } }).expect(400);
+    await patch("TB-P302-03", { expected: { name: "Loa trợ giảng Aporo", status: "MAINTENANCE", roomCode: "P.302" } }).expect(400);
   });
 
   it("người khác vừa đổi trạng thái → 409 EQUIPMENT_CHANGED, không ghi gì", async () => {
-    const r = await patch("TB-P302-04", { status: "BROKEN", expected: { status: "MAINTENANCE", roomCode: "P.302" } }).expect(409);
+    const r = await patch("TB-P302-04", { status: "BROKEN", expected: { name: "Bộ đèn LED trần (12)", status: "MAINTENANCE", roomCode: "P.302" } }).expect(409);
     expect(r.body.code).toBe("EQUIPMENT_CHANGED");
+    expect(await audit("TB-P302-04", "equipment.update")).toBe(0);
+    // Người khác vừa đổi tên (trạng thái/phòng giữ nguyên) → vẫn 409, không ghi đè tên mới
+    const renamed = await patch("TB-P302-04", { status: "BROKEN", expected: { name: "Bộ đèn LED trần", status: "OK", roomCode: "P.302" } }).expect(409);
+    expect(renamed.body.code).toBe("EQUIPMENT_CHANGED");
     expect(await audit("TB-P302-04", "equipment.update")).toBe(0);
   });
 
@@ -913,17 +917,17 @@ describe("Thiết bị & phòng cố định (FR-ROOM-04)", () => {
     // Tự tạo một sự cố mở cho máy chiếu – không phụ thuộc test trước đã đóng sự cố seed hay chưa
     await http().post("/incidents").set(as("student")).set("Idempotency-Key", key()).send(report({ title: "Máy chiếu không lên hình", equipmentCode: "TB-P302-01" })).expect(201);
     const open = (await pool.query("SELECT id FROM incidents WHERE equipment_code = 'TB-P302-01' AND status <> 'RESOLVED' ORDER BY id")).rows.map((r) => r.id);
-    const r = await patch("TB-P302-01", { status: "OK", expected: { status: "BROKEN", roomCode: "P.302" } }).expect(409);
+    const r = await patch("TB-P302-01", { status: "OK", expected: { name: "Máy chiếu Epson EB-X51", status: "BROKEN", roomCode: "P.302" } }).expect(409);
     expect(r.body).toMatchObject({ code: "OPEN_INCIDENTS", incidentIds: open });
-    const move = await patch("TB-P302-01", { roomCode: "P.304", expected: { status: "BROKEN", roomCode: "P.302" } }).expect(409);
+    const move = await patch("TB-P302-01", { roomCode: "P.304", expected: { name: "Máy chiếu Epson EB-X51", status: "BROKEN", roomCode: "P.302" } }).expect(409);
     expect(move.body.code).toBe("MOVE_BLOCKED");
-    await patch("TB-P302-01", { status: "OK", acknowledgeOpenIncidents: true, expected: { status: "BROKEN", roomCode: "P.302" } }).expect(200);
-    await patch("TB-P302-01", { status: "BROKEN", expected: { status: "OK", roomCode: "P.302" } }).expect(200);
+    await patch("TB-P302-01", { status: "OK", acknowledgeOpenIncidents: true, expected: { name: "Máy chiếu Epson EB-X51", status: "BROKEN", roomCode: "P.302" } }).expect(200);
+    await patch("TB-P302-01", { status: "BROKEN", expected: { name: "Máy chiếu Epson EB-X51", status: "OK", roomCode: "P.302" } }).expect(200);
   });
 
   it("chuyển phòng giữ nguyên mã (QR đã dán vẫn dùng được); phòng mới hiện thiết bị", async () => {
-    await patch("TB-P302-02", { roomCode: "P.999", expected: { status: "OK", roomCode: "P.302" } }).expect(422);
-    await patch("TB-P302-02", { roomCode: "P.304", expected: { status: "OK", roomCode: "P.302" } }).expect(200);
+    await patch("TB-P302-02", { roomCode: "P.999", expected: { name: "Điều hoà Daikin 2 HP", status: "OK", roomCode: "P.302" } }).expect(422);
+    await patch("TB-P302-02", { roomCode: "P.304", expected: { name: "Điều hoà Daikin 2 HP", status: "OK", roomCode: "P.302" } }).expect(200);
     const room = await http().get("/rooms/p304").expect(200);
     expect(room.body.equipment.map((e: { code: string }) => e.code)).toContain("TB-P302-02");
     // Mã mới của P.302 vẫn tăng tiếp, không lấy lại số của thiết bị đã chuyển đi

@@ -12,9 +12,9 @@ import { ALL_ROOMS, EQUIPMENT } from "@/lib/mock-data";
 import { parseQr } from "@/lib/qr";
 
 /**
- * Nội dung mã QR in tại trường:
- *   https://dau.edu.vn/r/<roomSlug>        – QR phòng
- *   https://dau.edu.vn/e/<equipmentCode>   – QR thiết bị
+ * Nội dung mã QR in tại trường (lib/qr.ts):
+ *   <QR_BASE>/r/<roomSlug>        – QR phòng
+ *   <QR_BASE>/e/<equipmentCode>   – QR thiết bị
  */
 export function resolveQr(text: string): string | null {
   const t = parseQr(text);
