@@ -24,7 +24,7 @@ export class IncidentsController {
 
   /**
    * Tạo sự cố. Bắt buộc header Idempotency-Key.
-   * 201 khi tạo mới · 200 + duplicate=true khi gửi lại cùng khoá (không tạo thêm).
+   * 201 khi tạo mới · 200 + merged=true khi gộp vào sự cố trùng đang mở (FR-REP-07) · 200 + duplicate=true khi gửi lại cùng khoá (không tạo thêm).
    */
   @Post()
   async create(
@@ -35,9 +35,9 @@ export class IncidentsController {
   ) {
     const key = IdempotencyKey.safeParse(rawKey);
     if (!key.success) throw new BadRequestException(key.error.issues[0]?.message ?? "Thiếu header Idempotency-Key");
-    const { incident, duplicate } = await this.incidents.create(user, key.data, body);
-    res.status(duplicate ? 200 : 201);
-    return { id: incident.id, duplicate, incident };
+    const { incident, duplicate, merged } = await this.incidents.create(user, key.data, body);
+    res.status(duplicate || merged ? 200 : 201);
+    return { id: incident.id, duplicate, merged, incident };
   }
 
   @Get()

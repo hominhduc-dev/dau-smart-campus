@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "../src/db/seed.js";
 import { classifyByRules } from "../src/domain/classify.js";
+import { findDuplicate, type DedupeTarget } from "../src/domain/dedupe.js";
 import { WEIGHTS, scoreCandidates } from "../src/domain/dispatch.js";
 import { checkReport, checkTransition, overdueRevertTarget } from "../src/domain/lifecycle.js";
 import { parseQr, requiresPresence } from "../src/domain/presence.js";
@@ -123,6 +124,34 @@ describe("SLA", () => {
     expect(overdueRevertTarget("IN_PROGRESS")).toBe("IN_PROGRESS");
     expect(overdueRevertTarget("ON_HOLD")).toBeNull();
     expect(overdueRevertTarget(null)).toBeNull();
+  });
+});
+
+describe("Gộp báo cáo trùng (FR-REP-07)", () => {
+  const now = new Date("2026-12-06T10:00:00Z");
+  const ago = (m: number) => new Date(now.getTime() - m * 60_000);
+  const t = (over: Partial<DedupeTarget>): DedupeTarget => ({ id: "SC-1", roomCode: "P.302", equipmentCode: null, category: "AV", status: "IN_PROGRESS", createdAt: ago(10), ...over });
+
+  it("cùng phòng + cùng danh mục (không có thiết bị) trong 2 giờ → gộp", () => {
+    expect(findDuplicate({ roomCode: "P.302", category: "AV" }, [t({})], now)?.id).toBe("SC-1");
+    expect(findDuplicate({ roomCode: "P.303", category: "AV" }, [t({})], now)).toBeNull();
+    expect(findDuplicate({ roomCode: "P.302", category: "WATER" }, [t({})], now)).toBeNull();
+    expect(findDuplicate({ roomCode: "P.302", category: "AV" }, [t({ createdAt: ago(121) })], now)).toBeNull();
+  });
+
+  it("cả hai có mã thiết bị → phải cùng thiết bị; một bên không có → xét danh mục", () => {
+    const tb = t({ equipmentCode: "TB-P302-01" });
+    expect(findDuplicate({ roomCode: "P.302", equipmentCode: "TB-P302-01", category: "AV" }, [tb], now)?.id).toBe("SC-1");
+    expect(findDuplicate({ roomCode: "P.302", equipmentCode: "TB-P302-03", category: "AV" }, [tb], now)).toBeNull();
+    expect(findDuplicate({ roomCode: "P.302", category: "AV" }, [tb], now)?.id).toBe("SC-1");
+    expect(findDuplicate({ roomCode: "P.302", equipmentCode: "TB-P302-01", category: "AV" }, [t({})], now)?.id).toBe("SC-1");
+  });
+
+  it("chỉ gộp vào sự cố còn đang xử lý; chọn bản tạo sớm nhất; cửa sổ 0 = tắt", () => {
+    for (const status of ["AWAITING_CONFIRMATION", "RESOLVED"] as const) expect(findDuplicate({ roomCode: "P.302", category: "AV" }, [t({ status })], now)).toBeNull();
+    const pick = findDuplicate({ roomCode: "P.302", category: "AV" }, [t({ id: "SC-2", createdAt: ago(5) }), t({ id: "SC-1", createdAt: ago(40) })], now);
+    expect(pick?.id).toBe("SC-1");
+    expect(findDuplicate({ roomCode: "P.302", category: "AV" }, [t({})], now, 0)).toBeNull();
   });
 });
 

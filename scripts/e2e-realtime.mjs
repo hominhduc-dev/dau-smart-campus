@@ -29,8 +29,15 @@ await ktv.p.getByText("SC-0128").first().waitFor(); step("KTV thấy SC-0128 t�
 await ql.p.goto(W + "/admin/dispatch");
 await ql.p.getByText("#SC-0127").first().waitFor(); step("QL thấy hàng đợi điều phối");
 
-// SV báo sự cố
+// Báo trùng (FR-REP-07): máy chiếu P.302 đang được xử lý ở SC-0128 → gộp, không tạo sự cố mới
 await sv.p.goto(W + "/report/p302");
+await sv.p.locator("textarea").fill("Máy chiếu phòng P.302 vẫn không lên hình");
+await sv.p.getByRole("button", { name: "Gửi báo cáo" }).click();
+await sv.p.getByRole("heading", { name: "Đã gộp vào sự cố #SC-0128" }).waitFor();
+step("SV báo lại máy chiếu P.302 → gộp vào SC-0128 (báo cáo trùng)");
+
+// SV báo sự cố mới
+await sv.p.goto(W + "/report/p305");
 await sv.p.locator("textarea").fill("Máy chiếu bị mất tín hiệu HDMI, không chiếu được slide");
 const t0 = Date.now();
 await sv.p.getByRole("button", { name: "Gửi báo cáo" }).click();

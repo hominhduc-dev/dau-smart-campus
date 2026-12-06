@@ -116,6 +116,7 @@ export interface ApiIncident {
   classificationReviewedAt: string | null;
   classificationReviewedBy: string | null;
   duplicates: number;
+  followerIds: string[];
   photos: number;
   slaDeadline: string;
   rating: number | null;
@@ -245,6 +246,7 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
     slaRemainingMin: done ? 0 : remainingMin(r.slaDeadline, now),
     slaDeadlineAt: r.slaDeadline,
     duplicates: r.duplicates,
+    followerIds: r.followerIds,
     photos: r.photos,
     history,
     messages,

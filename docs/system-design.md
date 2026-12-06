@@ -164,6 +164,8 @@ sequenceDiagram
 
 Request trùng khoá chạy song song sẽ chờ ở ràng buộc unique của `idempotency_keys` tới khi transaction đầu commit, rồi rơi vào nhánh "đã có". Test gửi 20 request song song chỉ tạo đúng 1 sự cố.
 
+**Gộp báo cáo trùng (FR-REP-07, D24):** trong transaction tạo, API khoá dòng phòng (các báo cáo cùng phòng xếp hàng), rồi tìm sự cố còn mở (`NEW`…`ON_HOLD`, `OVERDUE`) cùng phòng, tạo trong 120 phút (`DEDUPE_WINDOW_MIN`), cùng thiết bị khi cả hai có mã, nếu không thì cùng danh mục theo luật (`domain/dedupe.ts`). Khớp → tăng `duplicates`, cộng ảnh, thêm người báo vào `follower_ids`, tin hệ thống, outbox `incident.duplicate_merged`, audit `incident.merge_duplicate`; khoá idempotency trỏ tới sự cố đó. Không khớp → tạo mới như trên.
+
 ### 4.2 Điều phối và nhận việc (UC-02, UC-03)
 
 ```mermaid
@@ -349,6 +351,7 @@ Nguồn chuẩn: `apps/api/src/db/schema.ts`. Migration ở `apps/api/drizzle/`:
 | 0003_alerts | Thêm `alerts`, `alert_acks` |
 | 0004_classification_review | `ai_source` thêm `MANUAL`; thêm `classification_reviewed_at`, `classification_reviewed_by` |
 | 0005_work_reports | Bảng `work_reports`, enum `work_outcome`; `incident_status_events.meta` |
+| 0006_incident_followers | `incidents.follower_ids` (người báo trùng đã gộp) |
 
 **Phòng cố định (D20):** bảng `rooms` nạp từ `apps/api/src/db/rooms.data.ts` (135 phòng/khu chức năng theo sơ đồ mặt bằng thật, kể cả `WC <tầng>.<thứ tự>`). Danh sách này phải khớp `ROOM_CELLS` trong `apps/web/src/lib/floorplan.ts` (mã, slug, tầng, khối, dãy) – test `rooms-data.test.ts` kiểm tra. Không có API thêm/sửa/xoá phòng. Thiết bị do Phòng Quản trị quản lý qua API.
 
@@ -439,6 +442,7 @@ erDiagram
     timestamptz classification_reviewed_at
     text classification_reviewed_by
     int duplicates
+    text_array follower_ids
     int photos
     timestamptz sla_deadline
     timestamptz sla_paused_at
@@ -552,6 +556,7 @@ erDiagram
 | `incidents.id` / `seq` | `SC-` + `seq` 4 chữ số; `seq` cấp bằng `nextval` trong transaction tạo |
 | `incidents.version` | Tăng mỗi lần đổi trạng thái hoặc phân công; khoá lạc quan |
 | `incidents.sla_deadline` | Hạn xử lý; với sự cố đã xong thì bằng `resolved_at` (dữ liệu seed) |
+| `incidents.duplicates` / `follower_ids` | Số báo cáo trùng đã gộp và người báo trùng (FR-REP-07, D24). Người theo dõi xem, nhận realtime, nhắn tin; không xác nhận/đánh giá |
 | `incidents.escalation_level` | 0 chưa, 1 quá hạn → trưởng tổ, 2 quá 2 giờ → Phòng Quản trị; quản lý có thể chuyển sớm (FR-SLA-08) |
 | `incidents.ai_*` | Kết quả phân loại; `ai_note` rỗng nghĩa là giao diện không hiện hộp AI. `ai_source = MANUAL` khi quản lý sửa tay (`ai_confidence = 1`) |
 | `incidents.classification_reviewed_*` | Quản lý đã chấp nhận hoặc sửa phân loại (thời điểm, tên người duyệt); khác rỗng thì job AI không ghi đè |
@@ -587,7 +592,7 @@ erDiagram
 | GET | `/equipment/:code` | công khai | FR-ROOM-01 – trang báo sự cố mở từ QR thiết bị |
 | POST | `/equipment` `{roomCode, name, status?}` | QL + Idempotency-Key | FR-ROOM-04 |
 | PATCH | `/equipment/:code` `{name?, roomCode?, status?, expected, acknowledgeOpenIncidents?}` | QL | FR-ROOM-04 – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
-| POST | `/incidents` | đăng nhập + Idempotency-Key | FR-REP-01..06 |
+| POST | `/incidents` | đăng nhập + Idempotency-Key | FR-REP-01..07 – `201` tạo mới · `200 + merged: true` gộp vào sự cố trùng đang mở · `200 + duplicate: true` gửi lại cùng khoá |
 | GET | `/incidents?status=A,B` | theo vai trò | FR-ADM-02 |
 | GET | `/incidents/:id` | người liên quan, QL | FR-CHAT-01 – kèm `history[].meta`, `reports[]` |
 | PATCH | `/incidents/:id/status` `{to, note?, version?, presence?: {qr}, report?: {materials, photos, workMin}}` | theo máy trạng thái | FR-LIFE-01..05, 07, 08 – 422 `PRESENCE_REQUIRED` / `QR_INVALID` / `WRONG_ROOM` / `REPORT_INCOMPLETE` |
@@ -617,7 +622,7 @@ erDiagram
 - **Kết nối:** `io(API_URL, { auth: { token } })`. Token hợp lệ → vào phòng `user:<id>` và `role:<role>`, server phát `ready`; sai → `auth_error` rồi ngắt.
 - **Sự kiện:** server phát `event` với `{ id, type, incidentId, payload, createdAt }`, trong đó `id` là id outbox, tăng dần.
 - **Bù sự kiện:** client gửi `emitWithAck("sync", { afterId })`, nhận các sự kiện đã phát có `id > afterId` mà người đó được xem (tối đa 500). Web lưu `lastEventId` theo tài khoản trong localStorage.
-- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload. `broadcast: true` → mọi vai trò.
+- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload và `follower_ids` của sự cố (relay đọc theo lô lúc phát; `sync` cũng xét). `broadcast: true` → mọi vai trò.
 
 | Sự kiện | Phát khi | Payload chính |
 | --- | --- | --- |
@@ -629,6 +634,7 @@ erDiagram
 | `incident.classified` | job AI áp kết quả LLM | category, priority, previous, aiSource, confidence, slaDeadline, version |
 | `incident.classification_confirmed` | QL chấp nhận phân loại | category, priority, aiSource, reviewedBy |
 | `incident.reclassified` | QL sửa phân loại | category, priority, previous, slaDeadline, version, reassignSuggested |
+| `incident.duplicate_merged` | báo cáo trùng được gộp (FR-REP-07) | reporterId, assigneeId, followerId, duplicates, photos |
 | `incident.rated` | chấm sao | rating, reporterId, assigneeId |
 | `chat.message_sent` | tin nhắn | messageId, authorId, authorName, text, reporterId, assigneeId |
 | `alert.sent` / `alert.emergency` | phát thông báo | broadcast, kind, level, area, title, requireAck |

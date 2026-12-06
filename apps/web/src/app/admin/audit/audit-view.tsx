@@ -50,6 +50,7 @@ const ACTION: Record<string, [string, Tone]> = {
   "sla.breach": ["Quá hạn SLA", "danger"],
   "sla.escalate": ["Chuyển cấp", "danger"],
   "incident.escalate": ["Chuyển cấp thủ công", "danger"],
+  "incident.merge_duplicate": ["Gộp báo cáo trùng", "violet"],
   "sla.update": ["Sửa cấu hình SLA", "neutral"],
   "alert.send": ["Gửi thông báo", "success"],
   "alert.emergency": ["Phát cảnh báo khẩn", "danger"],

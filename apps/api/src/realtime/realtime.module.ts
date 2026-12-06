@@ -38,10 +38,11 @@ const toOutgoing = (e: OutboxRow): OutgoingEvent => ({
 });
 
 /** Phòng Socket.IO nhận một sự kiện: quản lý + người báo + người được giao (cả người cũ khi phân công lại) */
-export function audienceOf(payload: Record<string, unknown>): string[] {
+export function audienceOf(payload: Record<string, unknown>, followerIds: string[] = []): string[] {
   // Thông báo/cảnh báo phát cho mọi vai trò
   if (payload.broadcast === true) return ["role:STUDENT", "role:LECTURER", "role:TECHNICIAN", "role:MANAGER"];
-  const ids = [payload.reporterId, payload.assigneeId, payload.previousAssigneeId].filter((x): x is string => typeof x === "string");
+  // followerIds: người báo trùng đã gộp vào sự cố (FR-REP-07) – relay đọc từ bảng incidents lúc phát
+  const ids = [payload.reporterId, payload.assigneeId, payload.previousAssigneeId, ...followerIds].filter((x): x is string => typeof x === "string");
   return ["role:MANAGER", ...new Set(ids.map((id) => `user:${id}`))];
 }
 
@@ -90,7 +91,7 @@ export class EventsGateway implements OnGatewayConnection {
               this.db
                 .select({ id: incidents.id })
                 .from(incidents)
-                .where(or(eq(incidents.reporterId, user.id), eq(incidents.assigneeId, user.id))),
+                .where(or(eq(incidents.reporterId, user.id), eq(incidents.assigneeId, user.id), sql`${user.id} = ANY(${incidents.followerIds})`)),
             ),
             sql`(${outboxEvents.payload}->>'broadcast') = 'true'`,
           );
@@ -103,8 +104,8 @@ export class EventsGateway implements OnGatewayConnection {
     return rows.map(toOutgoing);
   }
 
-  publish(e: OutgoingEvent) {
-    this.server?.to(audienceOf(e.payload)).emit("event", e);
+  publish(e: OutgoingEvent, followerIds: string[] = []) {
+    this.server?.to(audienceOf(e.payload, followerIds)).emit("event", e);
   }
 
   logLag(e: OutboxRow) {
@@ -157,9 +158,16 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
           .limit(batch)
           .for("update", { skipLocked: true });
         const published: OutgoingEvent[] = [];
+        // Người theo dõi của các sự cố trong lô (một truy vấn cho cả lô)
+        const ids = [...new Set(rows.map((e) => e.aggregateId))];
+        const followers = new Map(
+          ids.length
+            ? (await tx.select({ id: incidents.id, f: incidents.followerIds }).from(incidents).where(inArray(incidents.id, ids))).map((r) => [r.id, r.f])
+            : [],
+        );
         for (const e of rows) {
           try {
-            this.gateway.publish(toOutgoing(e));
+            this.gateway.publish(toOutgoing(e), followers.get(e.aggregateId) ?? []);
             published.push(toOutgoing(e));
             await tx.update(outboxEvents).set({ publishedAt: new Date(), attempts: e.attempts + 1 }).where(eq(outboxEvents.id, e.id));
             this.gateway.logLag(e);

@@ -48,7 +48,8 @@ export function IncidentsView() {
   const [tab, setTab] = useState<Tab>("open");
 
   const isTech = role === "TECHNICIAN";
-  const mine = all.filter((i) => (isTech ? i.assigneeId === userId : i.reporterId === userId));
+  // Người báo trùng đã gộp (FR-REP-07) cũng theo dõi sự cố, nhưng chỉ người báo đầu xác nhận / đánh giá
+  const mine = all.filter((i) => (isTech ? i.assigneeId === userId : i.reporterId === userId || i.followerIds?.includes(userId)));
   // Sự cố đã xong nhưng chưa đánh giá vẫn nằm ở "Đang theo dõi" để mời người báo chấm sao
   const tracking = mine.filter((i) => i.status !== "RESOLVED" || !i.rating);
   const closed = mine.filter((i) => i.status === "RESOLVED" && i.rating);
@@ -81,7 +82,8 @@ export function IncidentsView() {
       </Link>
 
       {i.status === "AWAITING_CONFIRMATION" && !isTech && <WorkReports reports={i.reports} latestOnly className="mt-3" />}
-      {i.status === "AWAITING_CONFIRMATION" && !isTech && (
+      {i.reporterId !== userId && !isTech && <div className="mt-2 text-xs text-muted">Bạn đang theo dõi – báo cáo của bạn đã gộp vào sự cố này</div>}
+      {i.status === "AWAITING_CONFIRMATION" && !isTech && i.reporterId === userId && (
         <div className="mt-3 flex gap-2 border-t border-[#eef1f4] pt-3">
           <button type="button" onClick={() => transition(i.id, "RESOLVED")} className={buttonVariants({ variant: "success", size: "sm", className: "flex-1" })}>
             Xác nhận đã sửa xong
@@ -92,7 +94,7 @@ export function IncidentsView() {
         </div>
       )}
 
-      {i.status === "RESOLVED" && !isTech && (
+      {i.status === "RESOLVED" && !isTech && i.reporterId === userId && (
         <>
           <div className="mt-1.5 text-xs text-muted">{[resolvedIn(i), "Bạn đánh giá chất lượng thế nào?"].filter(Boolean).join(" · ")}</div>
           <div className="mt-2 flex gap-1" role="group" aria-label="Đánh giá">

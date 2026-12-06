@@ -123,6 +123,8 @@ export interface Incident {
   slaDeadline: string; // "15:06"
   slaRemainingMin: number; // phút còn lại tại thời điểm demo
   duplicates: number;
+  /** Người báo trùng đã gộp vào sự cố này (FR-REP-07): xem, nhận cập nhật, trao đổi */
+  followerIds?: string[];
   photos: number;
   history: StatusEvent[];
   messages: ChatMessage[];

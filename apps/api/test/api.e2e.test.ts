@@ -48,6 +48,9 @@ const report = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+// Các test tạo nhiều sự cố giống nhau ở P.302 – tắt gộp báo cáo trùng, describe FR-REP-07 bật lại
+process.env.DEDUPE_WINDOW_MIN = "0";
+
 beforeAll(async () => {
   await runMigrations();
   await seed();
@@ -813,6 +816,69 @@ describe("Thiết bị & phòng cố định (FR-ROOM-04)", () => {
     // Mã mới của P.302 vẫn tăng tiếp, không lấy lại số của thiết bị đã chuyển đi
     const next = await create({ roomCode: "P.302", name: "Bảng tương tác" }).expect(201);
     expect(next.body.equipment.code).toBe("TB-P302-06");
+  });
+});
+
+describe("Gộp báo cáo trùng (FR-REP-07)", () => {
+  beforeAll(() => {
+    process.env.DEDUPE_WINDOW_MIN = "120";
+  });
+  afterAll(() => {
+    process.env.DEDUPE_WINDOW_MIN = "0";
+  });
+  const send = (who: Who, body: Record<string, unknown>, key = randomUUID()) => http().post("/incidents").set(as(who)).set("Idempotency-Key", key).send(report(body));
+
+  it("báo lại cùng thiết bị → gộp vào sự cố đang mở, người báo sau theo dõi được, gửi lại cùng khoá không gộp thêm", async () => {
+    // Phòng riêng để không lẫn với test khác
+    const first = await send("lecturer", { roomCode: "P.305", title: "Máy chiếu không lên hình", description: "Máy chiếu báo lỗi đèn", photos: 1 }).expect(201);
+    const id = first.body.id as string;
+    expect(first.body.merged).toBe(false);
+
+    const key = randomUUID();
+    const dup = await send("student", { roomCode: "P.305", title: "Máy chiếu mất hình", description: "Máy chiếu không chiếu được slide", photos: 2 }, key).expect(200);
+    expect(dup.body).toMatchObject({ id, merged: true, duplicate: false });
+    expect(dup.body.incident).toMatchObject({ duplicates: 1, photos: 3 });
+    const again = await send("student", { roomCode: "P.305", title: "Máy chiếu mất hình", description: "Máy chiếu không chiếu được slide", photos: 2 }, key).expect(200);
+    expect(again.body).toMatchObject({ id, duplicate: true, merged: true });
+    expect(again.body.incident.duplicates).toBe(1);
+
+    // Người báo sau thấy sự cố trong danh sách, xem chi tiết, nhắn tin; không xác nhận/đánh giá thay người báo
+    const list = await http().get("/incidents").set(as("student")).expect(200);
+    expect(list.body.some((i: { id: string }) => i.id === id)).toBe(true);
+    const d = await http().get(`/incidents/${id}`).set(as("student")).expect(200);
+    expect(d.body.messages.some((m: { text: string }) => m.text.startsWith("Gộp báo cáo trùng của"))).toBe(true);
+    await http().post(`/incidents/${id}/messages`).set(as("student")).send({ text: "Lớp em cũng bị" }).expect(201);
+    await http().post(`/incidents/${id}/rating`).set(as("student")).send({ stars: 5 }).expect(403);
+
+    expect(await count("SELECT count(*) n FROM incidents WHERE room_code = 'P.305'")).toBe(1);
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.duplicate_merged'", [id])).toBe(1);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE object_id = $1 AND action = 'incident.merge_duplicate'", [id])).toBe(1);
+  });
+
+  it("khác danh mục, khác thiết bị, sự cố đã báo xong hoặc quá 2 giờ → tạo sự cố mới", async () => {
+    const base = await send("lecturer", { roomCode: "P.306", title: "Vòi nước rò rỉ", description: "Vòi nước bồn rửa rò liên tục" }).expect(201);
+    // Khác danh mục (điện) → sự cố mới
+    await send("student", { roomCode: "P.306", title: "Ổ cắm cháy", description: "Ổ cắm có tia lửa điện" }).expect(201);
+    // Quá cửa sổ 2 giờ → sự cố mới
+    await pool.query("UPDATE incidents SET created_at = now() - interval '3 hours' WHERE id = $1", [base.body.id]);
+    const late = await send("student", { roomCode: "P.306", title: "Vòi nước rò", description: "Vòi nước bồn rửa vẫn rò" }).expect(201);
+    expect(late.body.id).not.toBe(base.body.id);
+    // Sự cố đang chờ người báo xác nhận → không gộp
+    await pool.query("UPDATE incidents SET status = 'AWAITING_CONFIRMATION' WHERE id = $1", [late.body.id]);
+    const after = await send("student", { roomCode: "P.306", title: "Vòi nước rò", description: "Vòi nước bồn rửa vẫn rò nước" }).expect(201);
+    expect(after.body.merged).toBe(false);
+  });
+
+  it("người theo dõi nhận sự kiện realtime của sự cố đã gộp", async () => {
+    const first = await send("lecturer", { roomCode: "P.307", title: "Điều hoà không mát", description: "Điều hoà chạy nhưng không mát" }).expect(201);
+    await send("student", { roomCode: "P.307", title: "Điều hoà nóng", description: "Điều hoà không mát, phòng rất nóng" }).expect(200);
+    const sock: Socket = io(url, { auth: { token: tokens.student }, transports: ["websocket"] });
+    await new Promise<void>((r) => sock.once("ready", () => r()));
+    const got = new Promise<{ type: string }>((r) => sock.on("event", (e: { type: string; incidentId: string }) => e.incidentId === first.body.id && e.type === "incident.assigned" && r(e)));
+    await http().post(`/incidents/${first.body.id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
+    await relay.tick();
+    expect((await got).type).toBe("incident.assigned");
+    sock.close();
   });
 });
 

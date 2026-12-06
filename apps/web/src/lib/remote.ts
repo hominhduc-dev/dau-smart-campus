@@ -39,12 +39,12 @@ export async function refresh(app: App, id: string) {
 
 /** POST /incidents với Idempotency-Key → incident.created */
 export async function submit(app: App, r: NewReport, key: string) {
-  const res = await api<{ id: string; duplicate: boolean }>("/incidents", {
+  const res = await api<{ id: string; duplicate: boolean; merged: boolean }>("/incidents", {
     body: { title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, categoryHint: r.categoryHint, photos: r.photos },
     headers: { "Idempotency-Key": key },
   });
   await refresh(app, res.id);
-  return res.id;
+  return { id: res.id, merged: res.merged };
 }
 
 /** PATCH /incidents/:id/status kèm version → incident.status_changed. Xung đột 409 → tải lại để thấy trạng thái thật */
@@ -179,6 +179,12 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
         return p.assigneeId === me ? { ...base, href: `/tech/${e.incidentId}`, title: `Sự cố #${e.incidentId} đã được chuyển cấp – ưu tiên xử lý` } : null;
       }
       return manager ? { ...base, scope: "Khu vực", href: "/admin/incidents", title: `Sự cố #${e.incidentId} quá hạn 2 giờ – chuyển cấp bậc 2` } : null;
+    case "incident.duplicate_merged": {
+      // Báo cáo trùng được gộp (FR-REP-07): người báo trước biết có thêm người gặp cùng sự cố
+      const d = e.payload as { followerId?: string; duplicates?: number };
+      if (d.followerId === me) return { ...base, title: `Báo cáo của bạn đã gộp vào sự cố #${e.incidentId} đang được xử lý` };
+      return p.reporterId === me ? { ...base, title: `Thêm ${d.duplicates ?? 1} người báo cùng sự cố #${e.incidentId}` } : null;
+    }
     case "incident.classified":
       // AI đổi mức ưu tiên → báo điều phối (hạn SLA đã tính lại theo mức mới)
       return manager && p.priority && p.previous?.priority && p.priority !== p.previous.priority

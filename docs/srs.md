@@ -137,7 +137,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-REP-04 | Màn Hàng đợi offline hiện các báo cáo chờ gửi và đã gửi. | S | ✅ | `app/offline` | thủ công |
 | FR-REP-05 | Mã sự cố tăng dần dạng `SC-0128`, cấp trong transaction. | M | ✅ | `nextval(seq)` | e2e |
 | FR-REP-06 | Phòng không tồn tại hoặc thiết bị không thuộc phòng → 422. | M | ✅ | `create` | e2e |
-| FR-REP-07 | Gộp báo cáo trùng (cùng phòng/thiết bị trong khoảng thời gian ngắn) và hiện số báo cáo trùng. | S | 🟡 | Cột `duplicates` có sẵn và hiển thị; **chưa có logic tự gộp** | — |
+| FR-REP-07 | Gộp báo cáo trùng (cùng phòng, cùng thiết bị hoặc cùng danh mục, trong 2 giờ, sự cố còn đang xử lý) và hiện số báo cáo trùng; người báo sau theo dõi được sự cố. | S | ✅ | `domain/dedupe.ts`, `create` (khoá dòng phòng), cột `follower_ids`, `incident.duplicate_merged` (D24) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-realtime.mjs` |
 | FR-REP-08 | Tải ảnh thật lên lưu trữ. | C | ⬜ | Hiện chỉ lưu số ảnh (`photos`) | — |
 
 ### 3.4 Phân loại bằng AI (AI)
@@ -364,4 +364,4 @@ Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4
 | NFR-06 | T15 | |
 | NFR-08 | T20 xong | Chủ dự án chọn: diễn đạt lại vế "độ lệch tải" hay giữ 🟡 (xem `bench/rq3/README.md`) |
 | NFR-16 | T21 | Hỏi chủ dự án nơi triển khai |
-| FR-REP-07, FR-ALERT-06, FR-SLA-07, NFR-11 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |
+| FR-ALERT-06, FR-SLA-07, NFR-11 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |

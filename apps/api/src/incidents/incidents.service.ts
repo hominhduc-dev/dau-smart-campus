@@ -35,6 +35,7 @@ import {
   type ReportOutcome,
 } from "../domain/lifecycle.js";
 import { parseQr, requiresPresence } from "../domain/presence.js";
+import { DEDUPE_WINDOW_MIN, MERGEABLE, findDuplicate } from "../domain/dedupe.js";
 import type { ClassificationRef, CreateIncident, Escalate, Reclassify, Transition } from "./incidents.schemas.js";
 
 type IncidentRow = typeof incidents.$inferSelect;
@@ -68,13 +69,69 @@ export class IncidentsService {
    * Khoá, sự cố, lịch sử, tin nhắn hệ thống, outbox và audit ghi trong CÙNG một transaction:
    * hoặc tất cả cùng có, hoặc không có gì (RQ1 – không mất sự kiện, không tạo trùng).
    */
-  async create(user: AuthUser, key: string, body: CreateIncident): Promise<{ incident: IncidentRow; duplicate: boolean }> {
+  async create(user: AuthUser, key: string, body: CreateIncident): Promise<{ incident: IncidentRow; duplicate: boolean; merged: boolean }> {
     return this.db.transaction(async (tx) => {
-      const [room] = await tx.select().from(rooms).where(eq(rooms.code, body.roomCode)).limit(1);
+      // Khoá dòng phòng: các báo cáo cùng phòng xếp hàng, nên hai người báo cùng lúc vẫn gộp đúng (FR-REP-07)
+      const [room] = await tx.select().from(rooms).where(eq(rooms.code, body.roomCode)).limit(1).for("update");
       if (!room) throw new UnprocessableEntityException(`Không có phòng ${body.roomCode}`);
       if (body.equipmentCode) {
         const [eqp] = await tx.select().from(equipment).where(eq(equipment.code, body.equipmentCode)).limit(1);
         if (!eqp || eqp.roomCode !== room.code) throw new UnprocessableEntityException("Thiết bị không thuộc phòng đã chọn");
+      }
+
+      // Gửi lại cùng khoá → trả đúng kết quả lần đầu (tạo mới hoặc đã gộp)
+      const [seen] = await tx.select().from(idempotencyKeys).where(eq(idempotencyKeys.key, key)).limit(1);
+      if (seen) return this.replay(tx, user, seen);
+
+      const cats = await tx.select().from(categories);
+      const ai = classifyByRules(`${body.title} ${body.description}`, cats, body.categoryHint);
+
+      // Gộp báo cáo trùng: cùng phòng, cùng thiết bị (hoặc cùng danh mục), sự cố còn mở và mới tạo gần đây
+      const now = new Date();
+      const windowMin = Number(process.env.DEDUPE_WINDOW_MIN ?? DEDUPE_WINDOW_MIN);
+      const open =
+        windowMin > 0
+          ? await tx
+              .select()
+              .from(incidents)
+              .where(and(eq(incidents.roomCode, room.code), inArray(incidents.status, MERGEABLE), sql`${incidents.createdAt} >= ${new Date(now.getTime() - windowMin * 60_000)}`))
+          : [];
+      const hit = findDuplicate({ roomCode: room.code, equipmentCode: body.equipmentCode, category: ai.category }, open, now, windowMin);
+      if (hit) {
+        const target = open.find((i) => i.id === hit.id)!;
+        await tx.insert(idempotencyKeys).values({ key, userId: user.id, scope: "incident.create", resourceId: target.id });
+        const follow = target.reporterId !== user.id && !target.followerIds.includes(user.id);
+        const [merged] = await tx
+          .update(incidents)
+          .set({
+            duplicates: target.duplicates + 1,
+            photos: Math.min(99, target.photos + body.photos),
+            followerIds: follow ? [...target.followerIds, user.id] : target.followerIds,
+            updatedAt: now,
+          })
+          .where(eq(incidents.id, target.id))
+          .returning();
+        await tx.insert(messages).values({
+          incidentId: target.id,
+          kind: "SYSTEM",
+          text: `Gộp báo cáo trùng của ${user.name}: “${body.title}”${body.photos ? ` (+${body.photos} ảnh)` : ""} – sự cố này đã có ${merged.duplicates + 1} báo cáo`,
+        });
+        await emit(tx, "incident.duplicate_merged", target.id, {
+          reporterId: target.reporterId,
+          assigneeId: target.assigneeId,
+          followerId: user.id,
+          duplicates: merged.duplicates,
+          photos: merged.photos,
+        });
+        await tx.insert(auditLogs).values({
+          actorId: user.id,
+          actorLabel: user.name,
+          action: "incident.merge_duplicate",
+          objectType: "incident",
+          objectId: target.id,
+          diff: { duplicates: [target.duplicates, merged.duplicates], title: body.title, equipmentCode: body.equipmentCode ?? null, category: ai.category },
+        });
+        return { incident: merged, duplicate: false, merged: true };
       }
 
       // Cấp mã trước để ghi khoá idempotency. Request trùng khoá chạy song song sẽ chờ ở dòng INSERT
@@ -89,15 +146,8 @@ export class IncidentsService {
 
       if (claimed.length === 0) {
         const [prev] = await tx.select().from(idempotencyKeys).where(eq(idempotencyKeys.key, key)).limit(1);
-        if (prev.userId !== user.id || prev.scope !== "incident.create") {
-          throw new ConflictException("Idempotency-Key đã được dùng cho một yêu cầu khác");
-        }
-        const [existing] = await tx.select().from(incidents).where(eq(incidents.id, prev.resourceId)).limit(1);
-        return { incident: existing, duplicate: true };
+        return this.replay(tx, user, prev);
       }
-
-      const cats = await tx.select().from(categories);
-      const ai = classifyByRules(`${body.title} ${body.description}`, cats, body.categoryHint);
       const [policy] = await tx.select().from(slaPolicies).where(eq(slaPolicies.priority, ai.priority)).limit(1);
       const slaDeadline = new Date(Date.now() + (policy?.minutes ?? 1440) * 60_000);
 
@@ -139,8 +189,17 @@ export class IncidentsService {
         objectId: id,
         diff: { roomCode: room.code, equipmentCode: body.equipmentCode ?? null, category: ai.category, priority: ai.priority, aiSource: ai.source },
       });
-      return { incident, duplicate: false };
+      return { incident, duplicate: false, merged: false };
     });
+  }
+
+  /** Khoá idempotency đã dùng: trả bản ghi lần đầu. Đã gộp ⇔ khoá ghi sau thời điểm tạo sự cố (tạo mới thì cùng transaction, cùng now()) */
+  private async replay(tx: Tx, user: AuthUser, prev: typeof idempotencyKeys.$inferSelect) {
+    if (prev.userId !== user.id || prev.scope !== "incident.create") {
+      throw new ConflictException("Idempotency-Key đã được dùng cho một yêu cầu khác");
+    }
+    const [existing] = await tx.select().from(incidents).where(eq(incidents.id, prev.resourceId)).limit(1);
+    return { incident: existing, duplicate: true, merged: prev.createdAt.getTime() > existing.createdAt.getTime() };
   }
 
   /** GET /incidents – SV/GV thấy sự cố mình báo, KTV thấy việc được giao, quản lý thấy tất cả */
@@ -150,7 +209,7 @@ export class IncidentsService {
         ? undefined
         : user.role === "TECHNICIAN"
           ? or(eq(incidents.assigneeId, user.id), eq(incidents.reporterId, user.id))
-          : eq(incidents.reporterId, user.id);
+          : or(eq(incidents.reporterId, user.id), sql`${user.id} = ANY(${incidents.followerIds})`);
     const filter = status?.length ? inArray(incidents.status, status) : undefined;
     return this.db
       .select()
@@ -604,7 +663,7 @@ export class IncidentsService {
     const base = q.select().from(incidents).where(eq(incidents.id, id)).limit(1);
     const [inc] = lock ? await base.for("update") : await base;
     if (!inc) throw new NotFoundException(`Không có sự cố ${id}`);
-    if (user.role !== "MANAGER" && relationOf(inc, user) === "other") throw new NotFoundException(`Không có sự cố ${id}`);
+    if (user.role !== "MANAGER" && relationOf(inc, user) === "other" && !inc.followerIds.includes(user.id)) throw new NotFoundException(`Không có sự cố ${id}`);
     return inc;
   }
 }

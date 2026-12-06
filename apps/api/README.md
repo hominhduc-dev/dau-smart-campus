@@ -43,7 +43,7 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | GET | `/equipment/:code` | công khai | Trang báo sự cố mở từ QR thiết bị (`roomSlug`, `failures90d`) |
 | POST | `/equipment` | quản lý | **Bắt buộc `Idempotency-Key`**. `{ roomCode, name, status? }` – mã `TB-<SLUG>-NN` do server sinh |
 | PATCH | `/equipment/:code` | quản lý | `{ name?, roomCode?, status?, expected: { status, roomCode }, acknowledgeOpenIncidents? }` – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
-| POST | `/incidents` | đã đăng nhập | **Bắt buộc header `Idempotency-Key`** (UUID). `201` tạo mới · `200 + duplicate: true` khi gửi lại |
+| POST | `/incidents` | đã đăng nhập | **Bắt buộc header `Idempotency-Key`** (UUID). `201` tạo mới · `200 + merged: true` khi gộp vào sự cố trùng đang mở (cùng phòng, cùng thiết bị/danh mục, trong `DEDUPE_WINDOW_MIN` = 120 phút) · `200 + duplicate: true` khi gửi lại |
 | GET | `/incidents?status=NEW,ASSIGNED` | đã đăng nhập | SV/GV: sự cố mình báo · KTV: việc được giao · Quản lý: tất cả |
 | GET | `/incidents/:id` | người liên quan, quản lý | Kèm `history` và `messages` |
 | PATCH | `/incidents/:id/status` | theo máy trạng thái | `{ to, note?, version?, presence?: { qr }, report?: { materials, photos, workMin } }` – sai thứ tự `409`, sai quyền `403`, phiên bản cũ `409`. KTV bắt đầu/tiếp tục cần QR đúng phòng (`422 PRESENCE_REQUIRED / QR_INVALID / WRONG_ROOM`); báo xong / tạm hoãn / trả việc (`→ NEW`) cần báo cáo (`422 REPORT_INCOMPLETE`) |

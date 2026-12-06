@@ -85,7 +85,8 @@ export interface AppState {
   startSession: (s: Session) => void;
   signOut: () => void;
   /** POST /incidents (Idempotency-Key) → incident.created */
-  submitReport: (r: NewReport) => Promise<{ queued: boolean; id?: string }>;
+  /** merged: báo cáo được gộp vào sự cố trùng đang mở (FR-REP-07), id là sự cố đó */
+  submitReport: (r: NewReport) => Promise<{ queued: boolean; id?: string; merged?: boolean }>;
   /** Mạng đổi trạng thái (sự kiện online/offline hoặc nút mô phỏng) – có mạng thì gửi lại hàng đợi */
   setOnline: (v: boolean) => void;
   /** POST /incidents cho từng báo cáo chờ, header Idempotency-Key → incident.created (bản trùng bị server bỏ qua) */
@@ -199,9 +200,12 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
       return { queued: true };
     };
     if (!get().online) return queueIt();
-    if (!apiMode) return { queued: false, id: createIncident(set, get, r) };
+    if (!apiMode) {
+      const dup = mergeDemo(set, get, r);
+      return dup ? { queued: false, id: dup, merged: true } : { queued: false, id: createIncident(set, get, r) };
+    }
     try {
-      return { queued: false, id: await remote.submit(useApp, r, crypto.randomUUID()) };
+      return { queued: false, ...(await remote.submit(useApp, r, crypto.randomUUID())) };
     } catch (e) {
       // Mất mạng giữa chừng (fetch ném TypeError) → vào hàng đợi, gửi lại sau với khoá mới của hàng đợi
       if (e instanceof TypeError) return queueIt();
@@ -501,6 +505,45 @@ if (apiMode && typeof window !== "undefined") {
 }
 
 export const restoreSession = () => (apiMode ? loadSession() : null);
+
+/** Trạng thái sự cố còn nhận gộp báo cáo trùng (khớp apps/api/src/domain/dedupe.ts#MERGEABLE) */
+const MERGEABLE_DEMO: IncidentStatus[] = ["NEW", "ASSIGNED", "ACCEPTED", "IN_PROGRESS", "ON_HOLD", "OVERDUE"];
+
+/**
+ * Chế độ demo: cùng luật gộp với API (domain/dedupe.ts) – cùng phòng, cùng thiết bị (hoặc cùng danh mục),
+ * sự cố còn mở. Dữ liệu giả lập không có giờ tạo thật nên bỏ qua cửa sổ 2 giờ. Trả id sự cố được gộp vào.
+ */
+function mergeDemo(set: (fn: (s: AppState) => Partial<AppState>) => void, get: () => AppState, r: NewReport): string | null {
+  const category = classifyByRules(`${r.title} ${r.description}`, r.categoryHint).category;
+  const hit = get()
+    .incidents.filter(
+      (i) =>
+        i.roomCode === r.roomCode &&
+        MERGEABLE_DEMO.includes(i.status) &&
+        (r.equipmentCode && i.equipmentCode ? r.equipmentCode === i.equipmentCode : i.category === category),
+    )
+    .at(-1); // danh sách mới trước cũ sau → phần tử cuối là bản tạo sớm nhất
+  if (!hit) return null;
+  const me = get().userId;
+  const name = userById(me)?.name ?? "Bạn";
+  set((s) => ({
+    incidents: s.incidents.map((i) =>
+      i.id === hit.id
+        ? {
+            ...i,
+            duplicates: i.duplicates + 1,
+            photos: i.photos + r.photos,
+            followerIds: i.reporterId === me || i.followerIds?.includes(me) ? i.followerIds : [...(i.followerIds ?? []), me],
+            messages: [
+              ...i.messages,
+              { id: nextMsgId(), kind: "system", text: `Gộp báo cáo trùng của ${name}: “${r.title}” – sự cố này đã có ${i.duplicates + 2} báo cáo`, at: DEMO_TIME },
+            ],
+          }
+        : i,
+    ),
+  }));
+  return hit.id;
+}
 
 function createIncident(
   set: (fn: (s: AppState) => Partial<AppState>) => void,

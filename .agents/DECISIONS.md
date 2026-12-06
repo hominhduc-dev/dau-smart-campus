@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D24 · 2026-12-06 · Gộp báo cáo trùng phía server, người báo sau thành người theo dõi · claude
+**Bối cảnh:** FR-REP-07 – nhiều SV báo cùng một máy chiếu hỏng tạo nhiều sự cố, điều phối phải gộp tay.
+**Quyết định:** gộp ngay trong `POST /incidents` (cùng transaction, khoá dòng phòng để hai báo cáo đến cùng lúc không tạo hai sự cố). Luật `domain/dedupe.ts`: cùng phòng, trong 120 phút (`DEDUPE_WINDOW_MIN`, 0 = tắt), sự cố đang chờ/đang xử lý (không gộp vào sự cố đã báo xong – báo lại lúc đó nghĩa là chưa khắc phục), cùng thiết bị khi cả hai có mã, ngược lại cùng danh mục theo luật từ khoá (chưa chờ LLM). Người báo sau vào `incidents.follower_ids` (mảng, không thêm bảng): xem, nhận realtime, nhắn tin; không xác nhận/đánh giá. Trả `200 + merged: true` và id sự cố cũ.
+**Hệ quả:** test API tạo nhiều sự cố giống nhau phải đặt `DEDUPE_WINDOW_MIN=0` (đã làm trong `api.e2e.test.ts`). Báo cáo offline gửi lại sau 2 giờ có thể thành sự cố mới. Gộp nhầm (hai thiết bị khác nhau không quét mã thiết bị) thì QL xử lý bằng tay – chưa có thao tác tách.
+
 ## D23 · 2026-12-06 · Chuyển cấp thủ công (FR-SLA-08) và rà soát nút chưa chạy · claude
 **Bối cảnh:** chủ dự án yêu cầu rà toàn dự án, hoàn thiện code. Màn Quản lý sự cố có nút "Chuyển cấp" theo thiết kế nhưng chưa làm gì; SRS chỉ có chuyển cấp tự động theo SLA.
 **Quyết định:** thêm FR-SLA-08 (SRS 1.1): `POST /incidents/:id/escalate { reason, expectedLevel }` đẩy bậc 0 → 1 → 2, không đổi trạng thái, cùng transaction outbox `incident.escalated` (`manual: true`) + audit `incident.escalate`. So khớp `expectedLevel` thay vì `version` (KTV đổi trạng thái không gây 409 oan; bấm lặp trả 200). Bước breach của SLA giữ `max(1, bậc)`. Hạ mức ưu tiên làm sự cố hết quá hạn (D19) vẫn đặt bậc về 0. Các nút khác trong phạm vi được nối: xuất CSV, "Bỏ qua" đề xuất AI (chỉ trong phiên), "Lưu nháp" thông báo (localStorage, không gửi server), cài PWA từ Hồ sơ, "Gửi vị trí" trong chat; "Đính kèm ảnh" trong chat tắt vì chưa lưu tệp ảnh (D10). Đề xuất đổi phòng trong chat (đặt phòng – ngoài phạm vi) chỉ hiện ở chế độ demo.

@@ -43,7 +43,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
   const demo = equipment?.code === "TB-P302-01";
   const [photos, setPhotos] = useState(demo ? 2 : 0);
   const [cat, setCat] = useState<CategoryCode | undefined>(demo ? "AV" : undefined);
-  const [result, setResult] = useState<{ queued: boolean; id?: string } | null>(null);
+  const [result, setResult] = useState<{ queued: boolean; id?: string; merged?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -170,7 +170,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
   );
 }
 
-function SubmitResult({ result }: { result: { queued: boolean; id?: string } }) {
+function SubmitResult({ result }: { result: { queued: boolean; id?: string; merged?: boolean } }) {
   const incident = useApp((s) => s.incidents.find((i) => i.id === result.id));
   const on = "bg-success shadow-[inset_0_0_0_5px_var(--color-success-soft)]";
   const off = "border-2 border-[#c7ced8] bg-white";
@@ -178,8 +178,12 @@ function SubmitResult({ result }: { result: { queued: boolean; id?: string } }) 
     ? [
         { title: "Đã tiếp nhận", sub: `${incident.createdAt} · AI phân loại: ${categoryByCode(incident.category)?.name} · ${PRIORITY[incident.priority].label}`, done: true },
         { title: "Đã phân công", sub: incident.assigneeId ? "Đã có kỹ thuật viên phụ trách" : "Hệ thống đang chọn kỹ thuật viên phù hợp", done: !!incident.assigneeId },
-        { title: "Đang xử lý", sub: "Chờ kỹ thuật viên quét QR xác nhận tại phòng", done: false },
-        { title: "Hoàn thành & đánh giá", sub: "Bạn sẽ nhận thông báo khi xong", done: false },
+        {
+          title: "Đang xử lý",
+          sub: "Chờ kỹ thuật viên quét QR xác nhận tại phòng",
+          done: ["IN_PROGRESS", "ON_HOLD", "AWAITING_CONFIRMATION", "RESOLVED"].includes(incident.status),
+        },
+        { title: "Hoàn thành & đánh giá", sub: "Bạn sẽ nhận thông báo khi xong", done: incident.status === "RESOLVED" },
       ]
     : [
         { title: "Đã lưu trên máy", sub: "Kèm mã chống gửi trùng (Idempotency-Key)", done: true },
@@ -195,11 +199,15 @@ function SubmitResult({ result }: { result: { queued: boolean; id?: string } }) 
           <div className={cn("flex h-16 w-16 items-center justify-center rounded-full", result.queued ? "bg-warn-soft text-accent-ink" : "bg-success-soft text-success")}>
             {result.queued ? <CloudOff className="h-8 w-8" aria-hidden /> : <Check className="h-8 w-8" strokeWidth={2.4} aria-hidden />}
           </div>
-          <h2 className="text-xl font-bold">{result.queued ? "Đã lưu vào hàng đợi" : `Đã gửi báo cáo #${result.id}`}</h2>
+          <h2 className="text-xl font-bold">
+            {result.queued ? "Đã lưu vào hàng đợi" : result.merged ? `Đã gộp vào sự cố #${result.id}` : `Đã gửi báo cáo #${result.id}`}
+          </h2>
           <p className="max-w-[280px] text-[13.5px] text-muted">
             {result.queued
               ? "Báo cáo được lưu trên máy và sẽ tự gửi khi có mạng."
-              : "Hệ thống đã điều phối kỹ thuật viên và mở luồng chat cho sự cố này."}
+              : result.merged
+                ? `Sự cố này đã được báo trước đó${incident ? ` (${incident.duplicates + 1} báo cáo)` : ""} và đang được xử lý. Bạn sẽ nhận cập nhật và có thể trao đổi trong luồng chat.`
+                : "Hệ thống đã điều phối kỹ thuật viên và mở luồng chat cho sự cố này."}
           </p>
         </div>
         <ol className="flex flex-col gap-3.5 rounded-card border border-line bg-white p-4">

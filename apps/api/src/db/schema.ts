@@ -16,6 +16,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const roleEnum = pgEnum("role", ["STUDENT", "LECTURER", "TECHNICIAN", "MANAGER"]);
 export const priorityEnum = pgEnum("priority", ["EMERGENCY", "HIGH", "MEDIUM", "LOW"]);
@@ -134,6 +135,8 @@ export const incidents = pgTable(
     classificationReviewedBy: text("classification_reviewed_by"),
     /** Số báo cáo trùng đã gộp vào sự cố này */
     duplicates: integer("duplicates").notNull().default(0),
+    /** Người báo trùng đã gộp vào sự cố này (FR-REP-07): xem, nhận realtime, trao đổi – không xác nhận/đánh giá */
+    followerIds: text("follower_ids").array().notNull().default(sql`'{}'::text[]`),
     photos: integer("photos").notNull().default(0),
     slaDeadline: timestamp("sla_deadline", { withTimezone: true }).notNull(),
     rating: integer("rating"),
