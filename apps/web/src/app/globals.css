@@ -73,3 +73,11 @@ body {
 .no-scrollbar {
   scrollbar-width: none;
 }
+
+/* In nhãn QR hàng loạt (admin/facilities/print): khổ A4, lề 10 mm */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+}

@@ -1,7 +1,8 @@
-import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Module, Param, Patch, Post, Query, Res } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Module, Param, Patch, Post, Query, Res, UseInterceptors } from "@nestjs/common";
 import type { Response } from "express";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
+import { RateLimit, RateLimitInterceptor } from "../auth/rate-limit.js";
 import { IncidentsService } from "./incidents.service.js";
 import {
   AssignBody,
@@ -11,6 +12,7 @@ import {
   ListQuery,
   MessageBody,
   RatingBody,
+  EscalateBody,
   ReclassifyBody,
   TransitionBody,
 } from "./incidents.schemas.js";
@@ -23,9 +25,12 @@ export class IncidentsController {
 
   /**
    * Tạo sự cố. Bắt buộc header Idempotency-Key.
-   * 201 khi tạo mới · 200 + duplicate=true khi gửi lại cùng khoá (không tạo thêm).
+   * 201 khi tạo mới · 200 + merged=true khi gộp vào sự cố trùng đang mở (FR-REP-07) · 200 + duplicate=true khi gửi lại cùng khoá (không tạo thêm).
+   * Quá số báo cáo mới cho phép trong cửa sổ → 429 RATE_LIMITED (NFR-11); gửi lại cùng khoá không bị tính.
    */
   @Post()
+  @RateLimit("incidentCreate")
+  @UseInterceptors(RateLimitInterceptor)
   async create(
     @CurrentUser() user: AuthUser,
     @Headers("idempotency-key") rawKey: string | undefined,
@@ -34,9 +39,9 @@ export class IncidentsController {
   ) {
     const key = IdempotencyKey.safeParse(rawKey);
     if (!key.success) throw new BadRequestException(key.error.issues[0]?.message ?? "Thiếu header Idempotency-Key");
-    const { incident, duplicate } = await this.incidents.create(user, key.data, body);
-    res.status(duplicate ? 200 : 201);
-    return { id: incident.id, duplicate, incident };
+    const { incident, duplicate, merged } = await this.incidents.create(user, key.data, body);
+    res.status(duplicate || merged ? 200 : 201);
+    return { id: incident.id, duplicate, merged, incident };
   }
 
   @Get()
@@ -55,7 +60,7 @@ export class IncidentsController {
     @Param("id", { schema: IdParam }) id: string,
     @Body({ schema: TransitionBody }) body: z.infer<typeof TransitionBody>,
   ) {
-    return this.incidents.transition(user, id, body.to, body.note, body.version);
+    return this.incidents.transition(user, id, body);
   }
 
   @Roles("MANAGER")
@@ -95,6 +100,18 @@ export class IncidentsController {
     @Body({ schema: ReclassifyBody }) body: z.infer<typeof ReclassifyBody>,
   ) {
     return this.incidents.reclassify(user, id, body);
+  }
+
+  /** Chuyển cấp thủ công (FR-SLA-08) */
+  @Roles("MANAGER")
+  @Post(":id/escalate")
+  @HttpCode(200)
+  escalate(
+    @CurrentUser() user: AuthUser,
+    @Param("id", { schema: IdParam }) id: string,
+    @Body({ schema: EscalateBody }) body: z.infer<typeof EscalateBody>,
+  ) {
+    return this.incidents.escalate(user, id, body);
   }
 
   @Post(":id/messages")

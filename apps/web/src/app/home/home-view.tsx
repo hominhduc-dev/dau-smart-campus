@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bell, CalendarDays, DoorOpen, FileText, ListChecks, Map as MapIcon, MessageCircle, Search, Sparkles, TriangleAlert } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { IncidentCard } from "@/components/incident-card";
+import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
 
@@ -25,6 +26,10 @@ export function HomeView() {
   const userId = useApp((s) => s.userId);
   const incidents = useApp((s) => s.incidents);
   const open = incidents.filter((i) => i.reporterId === userId && i.status !== "RESOLVED").slice(0, 3);
+  const alerts = useApp((s) => s.alerts);
+  // Chế độ API: thông báo khu vực/toàn trường mới nhất chưa xem (cảnh báo khẩn có màn riêng; "Đánh dấu đã đọc" ẩn banner); demo: tin mẫu theo thiết kế
+  const live = alerts.find((a) => a.kind !== "EMERGENCY" && !a.resolvedAt && a.myAck === null);
+  const notice = apiMode ? (live ? { title: live.title, body: live.body, href: live.incidentId ? `/incidents/${live.incidentId}` : "/notifications" } : null) : { title: "Tạm ngắt điện khối nhà số 1", body: "Tạm ngắt điện tầng 2–3, 13:00–15:00", href: "/notifications" };
 
   return (
     <MobileShell nav={<TabBar active="home" />} web={{ active: "home", title: "Chào buổi sáng!", sub: "Hôm nay bạn có 2 buổi học." }}>
@@ -53,13 +58,15 @@ export function HomeView() {
           <p className="mt-1 text-sm text-muted">Hôm nay bạn có 2 buổi học.</p>
         </div>
 
-        <Link href="/notifications" className="flex items-center gap-3 rounded-[14px] border border-[#f8d9a8] bg-warn-soft px-3.5 py-3">
-          <TriangleAlert className="h-[22px] w-[22px] shrink-0 text-accent-ink" strokeWidth={1.8} aria-hidden />
-          <div className="min-w-0 flex-1">
-            <div className="text-[13.5px] font-semibold text-[#7c2d12]">Tạm ngắt điện khối nhà số 1</div>
-            <div className="text-xs text-accent-ink">Tạm ngắt điện tầng 2–3, 13:00–15:00</div>
-          </div>
-        </Link>
+        {notice && (
+          <Link href={notice.href} className="flex items-center gap-3 rounded-[14px] border border-[#f8d9a8] bg-warn-soft px-3.5 py-3">
+            <TriangleAlert className="h-[22px] w-[22px] shrink-0 text-accent-ink" strokeWidth={1.8} aria-hidden />
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-semibold text-[#7c2d12]">{notice.title}</div>
+              <div className="line-clamp-2 text-xs text-accent-ink">{notice.body}</div>
+            </div>
+          </Link>
+        )}
 
         {/* Từ 1024 px: lối tắt bên trái, sự cố đang theo dõi + hoạt động sắp tới bên phải */}
         <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">

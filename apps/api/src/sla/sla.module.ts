@@ -4,7 +4,7 @@ import { Redis } from "ioredis";
 import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
 import { type Db, InjectDb, type Tx } from "../db/db.module.js";
 import { auditLogs, incidentStatusEvents, incidents, messages, outboxEvents } from "../db/schema.js";
-import { ESCALATE_AFTER_MS, SLA_RUNNING, dueStep, planSla, type SlaStep } from "../domain/sla.js";
+import { ESCALATE_AFTER_MS, ESCALATION_TARGET, SLA_RUNNING, dueStep, planSla, type SlaStep } from "../domain/sla.js";
 import { OutboxRelay, RealtimeModule, type OutgoingEvent } from "../realtime/realtime.module.js";
 
 const ACTOR = "SLA engine";
@@ -45,16 +45,18 @@ export class SlaService {
       }
 
       if (step === "breach") {
-        const note = "Quá hạn SLA – chuyển cấp bậc 1 (trưởng tổ)";
+        // Quản lý có thể đã chuyển cấp thủ công trước hạn (FR-SLA-08) – không hạ bậc
+        const level = Math.max(1, inc.escalationLevel);
+        const note = level === 1 ? "Quá hạn SLA – chuyển cấp bậc 1 (trưởng tổ)" : `Quá hạn SLA – đã ở bậc ${level} (${ESCALATION_TARGET[2]})`;
         const [u] = await tx
           .update(incidents)
-          .set({ status: "OVERDUE", escalationLevel: 1, version: inc.version + 1, updatedAt: now })
+          .set({ status: "OVERDUE", escalationLevel: level, version: inc.version + 1, updatedAt: now })
           .where(eq(incidents.id, id))
           .returning();
         await tx.insert(incidentStatusEvents).values({ incidentId: id, from: inc.status, to: "OVERDUE", actorLabel: ACTOR, note, at: now });
         await tx.insert(messages).values({ incidentId: id, kind: "SYSTEM", text: note });
-        await emit(tx, "incident.status_changed", id, { from: inc.status, to: "OVERDUE", ...who, version: u.version, escalationLevel: 1 });
-        await audit(tx, "sla.breach", id, { status: [inc.status, "OVERDUE"], escalationLevel: [inc.escalationLevel, 1] });
+        await emit(tx, "incident.status_changed", id, { from: inc.status, to: "OVERDUE", ...who, version: u.version, escalationLevel: level });
+        await audit(tx, "sla.breach", id, { status: [inc.status, "OVERDUE"], escalationLevel: [inc.escalationLevel, level] });
         return step;
       }
 

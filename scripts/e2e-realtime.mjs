@@ -29,8 +29,15 @@ await ktv.p.getByText("SC-0128").first().waitFor(); step("KTV thấy SC-0128 t�
 await ql.p.goto(W + "/admin/dispatch");
 await ql.p.getByText("#SC-0127").first().waitFor(); step("QL thấy hàng đợi điều phối");
 
-// SV báo sự cố
+// Báo trùng (FR-REP-07): máy chiếu P.302 đang được xử lý ở SC-0128 → gộp, không tạo sự cố mới
 await sv.p.goto(W + "/report/p302");
+await sv.p.locator("textarea").fill("Máy chiếu phòng P.302 vẫn không lên hình");
+await sv.p.getByRole("button", { name: "Gửi báo cáo" }).click();
+await sv.p.getByRole("heading", { name: "Đã gộp vào sự cố #SC-0128" }).waitFor();
+step("SV báo lại máy chiếu P.302 → gộp vào SC-0128 (báo cáo trùng)");
+
+// SV báo sự cố mới
+await sv.p.goto(W + "/report/p305");
 await sv.p.locator("textarea").fill("Máy chiếu bị mất tín hiệu HDMI, không chiếu được slide");
 const t0 = Date.now();
 await sv.p.getByRole("button", { name: "Gửi báo cáo" }).click();
@@ -101,5 +108,40 @@ await ktv.p.goto(W + "/incidents/" + id);
 await ktv.p.getByText("Em cảm ơn, lớp đang chờ ạ").waitFor({ timeout: 5000 });
 step("Chat: KTV nhận tin nhắn của SV");
 await ktv.p.screenshot({ path: `${out}/6-thread.png` });
+
+// FR-CHAT-04: màn Tin nhắn liệt kê luồng theo sự cố, đếm tin chưa đọc; mở luồng thì hết chưa đọc
+await sv.p.goto(W + "/messages");
+await ktv.p.locator("input, textarea").last().fill("Em đang lên P.305 ạ");
+await ktv.p.keyboard.press("Enter");
+const row = sv.p.getByRole("link", { name: new RegExp(`#${id}`) });
+await row.getByText("Chưa đọc:").waitFor({ timeout: 5000 });
+step(`Tin nhắn: SV thấy luồng #${id} có tin chưa đọc từ KTV`);
+await row.click();
+await sv.p.getByText("Em đang lên P.305 ạ").waitFor();
+await sv.p.waitForTimeout(300); // effect ghi "đã đọc" chạy sau khi vẽ
+await sv.p.goto(W + "/messages");
+await sv.p.getByRole("link", { name: new RegExp(`#${id}`) }).waitFor();
+if (await sv.p.getByRole("link", { name: new RegExp(`#${id}`) }).getByText("Chưa đọc:").count()) throw new Error("Mở luồng rồi vẫn còn chưa đọc");
+step("Mở luồng → hết chưa đọc");
+
+// Sơ đồ (FR-ROOM-03): GV báo sự cố ở WC 2.1 qua API → SV (không liên quan) thấy ô WC tô đỏ nhờ /rooms/status
+const API = "http://localhost:4000";
+const gv = (await (await fetch(`${API}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "tung.dt@dau.edu.vn", password: "demo1234" }) })).json()).accessToken;
+const wc = await fetch(`${API}/incidents`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${gv}`, "Idempotency-Key": crypto.randomUUID() },
+  body: JSON.stringify({ title: "Vòi nước rò", description: "Vòi bồn rửa rò nước liên tục", roomCode: "WC 2.1", photos: 1 }),
+});
+if (!wc.ok) throw new Error(`Tạo sự cố WC 2.1 lỗi ${wc.status}`);
+await sv.p.goto(W + "/map");
+await sv.p.getByRole("tab", { name: "T2" }).click();
+const wcCell = sv.p.getByRole("button", { name: /^WC 2\.1, 1 sự cố đang xử lý$/ });
+await wcCell.waitFor({ timeout: 5000 });
+await wcCell.click();
+await sv.p.getByRole("heading", { name: "WC 2.1" }).waitFor();
+const reportHref = await sv.p.getByRole("link", { name: "Báo sự cố tại đây" }).getAttribute("href");
+if (reportHref !== "/report/wc-2-1") throw new Error("Link báo sự cố WC sai: " + reportHref);
+await sv.p.screenshot({ path: `${out}/r9-map-wc.png` });
+step("Sơ đồ: SV thấy WC 2.1 có 1 sự cố (của người khác), báo tại đây → /report/wc-2-1");
 console.log("errors:", errors.length ? errors : "không có");
 await browser.close();

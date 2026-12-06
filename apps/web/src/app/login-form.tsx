@@ -74,7 +74,7 @@ export function LoginForm() {
         </div>
         {authError && (
           <div role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
-            Email hoặc mật khẩu không đúng. Còn 4 lần thử trước khi tạm khoá 15 phút.
+            Email hoặc mật khẩu không đúng. Sai 5 lần liên tiếp sẽ tạm khoá đăng nhập 15 phút.
           </div>
         )}
         {netError && (

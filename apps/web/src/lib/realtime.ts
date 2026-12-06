@@ -62,7 +62,8 @@ export function connectRealtime(token: string, userId: string, h: Handlers) {
   });
   s.on("event", (e: RealtimeEvent) => accept([e], false));
   s.on("auth_error", () => h.onAuthError());
-  s.on("disconnect", () => h.onStatus(navigator.onLine ? "reconnecting" : "offline"));
+  // Server chủ động ngắt (tài khoản bị khoá, FR-AUTH-06) → socket không tự nối lại, đăng xuất ngay
+  s.on("disconnect", (reason) => (reason === "io server disconnect" ? h.onAuthError() : h.onStatus(navigator.onLine ? "reconnecting" : "offline")));
   s.on("connect_error", () => h.onStatus(navigator.onLine ? "reconnecting" : "offline"));
 }
 

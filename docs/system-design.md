@@ -164,6 +164,8 @@ sequenceDiagram
 
 Request trùng khoá chạy song song sẽ chờ ở ràng buộc unique của `idempotency_keys` tới khi transaction đầu commit, rồi rơi vào nhánh "đã có". Test gửi 20 request song song chỉ tạo đúng 1 sự cố.
 
+**Gộp báo cáo trùng (FR-REP-07, D24):** trong transaction tạo, API khoá dòng phòng (các báo cáo cùng phòng xếp hàng), rồi tìm sự cố còn mở (`NEW`…`ON_HOLD`, `OVERDUE`) cùng phòng, tạo trong 120 phút (`DEDUPE_WINDOW_MIN`), cùng thiết bị khi cả hai có mã, nếu không thì cùng danh mục theo luật (`domain/dedupe.ts`). Khớp → tăng `duplicates`, cộng ảnh, thêm người báo vào `follower_ids`, tin hệ thống, outbox `incident.duplicate_merged`, audit `incident.merge_duplicate`; khoá idempotency trỏ tới sự cố đó. Không khớp → tạo mới như trên.
+
 ### 4.2 Điều phối và nhận việc (UC-02, UC-03)
 
 ```mermaid
@@ -235,8 +237,8 @@ sequenceDiagram
   actor U as Mọi người dùng
 
   QL->>API: POST /alerts {kind: EMERGENCY, confirm: true} + Idempotency-Key
-  API->>DB: alerts(confirmed_by) + outbox(alert.emergency, broadcast:true) + audit
-  R-->>U: event alert.emergency (role:STUDENT, LECTURER, TECHNICIAN, MANAGER)
+  API->>DB: alerts(confirmed_by, audience_ids) + outbox(alert.emergency, broadcast | audienceIds) + audit
+  R-->>U: event alert.emergency (cả toà nhà: mọi vai trò; theo khu vực: người trong khu vực + mọi KTV + QL)
   U->>API: GET /alerts → banner đỏ, màn /emergency
   U->>API: POST /alerts/:id/ack {SEEN}
   U->>API: POST /alerts/:id/ack {SAFE | HELP}
@@ -247,6 +249,8 @@ sequenceDiagram
   QL->>API: POST /alerts/:id/resolve → event alert.resolved (broadcast)
 ```
 
+**Người nhận theo đối tượng (FR-ALERT-06, D25, `domain/audience.ts`):** toàn trường hoặc khu vực "Toà nhà chính" → mọi người (`audience_ids = null`, broadcast). Theo khu vực → người có hoạt động ở phòng thuộc khu vực trong 12 giờ (báo / theo dõi / được giao sự cố) + KTV trong ca phụ trách tầng đó + QL; khẩn cấp theo khu vực thêm mọi KTV. Theo khoa / lớp → người có `users.unit` chứa tên khoa / mã lớp + QL. Cá nhân → đúng người đó + QL. `recipients` lưu số người nhận lúc phát.
+
 ## 5. Máy trạng thái sự cố
 
 ```mermaid
@@ -256,9 +260,13 @@ stateDiagram-v2
   ASSIGNED --> ASSIGNED: phân công lại (QL)
   ASSIGNED --> ACCEPTED: nhận việc (KTV được giao)
   ACCEPTED --> ASSIGNED: phân công lại (QL)
-  ACCEPTED --> IN_PROGRESS: bắt đầu (KTV)
+  ACCEPTED --> IN_PROGRESS: quét QR có mặt (KTV)
   IN_PROGRESS --> ON_HOLD: tạm hoãn (KTV/QL) · SLA dừng
-  ON_HOLD --> IN_PROGRESS: tiếp tục (KTV/QL) · hạn lùi
+  ON_HOLD --> IN_PROGRESS: quét QR tiếp tục (KTV) / tiếp tục (QL) · hạn lùi
+  ACCEPTED --> NEW: trả việc (KTV)
+  IN_PROGRESS --> NEW: trả việc (KTV)
+  ON_HOLD --> NEW: trả việc (KTV)
+  OVERDUE --> NEW: trả việc (KTV)
   IN_PROGRESS --> AWAITING_CONFIRMATION: báo xong (KTV)
   AWAITING_CONFIRMATION --> RESOLVED: xác nhận (người báo/QL)
   AWAITING_CONFIRMATION --> IN_PROGRESS: trả lại (người báo/QL)
@@ -268,7 +276,7 @@ stateDiagram-v2
   IN_PROGRESS --> OVERDUE: quá hạn
   OVERDUE --> ASSIGNED: phân công lại (QL)
   OVERDUE --> ACCEPTED: nhận việc (KTV)
-  OVERDUE --> IN_PROGRESS: xử lý (KTV)
+  OVERDUE --> IN_PROGRESS: quét QR xử lý (KTV)
   OVERDUE --> AWAITING_CONFIRMATION: báo xong (KTV)
   RESOLVED --> [*]
 ```
@@ -278,6 +286,9 @@ Nguồn chuẩn: `apps/api/src/domain/lifecycle.ts`.
 - `ASSIGNABLE = NEW, ASSIGNED, ACCEPTED, OVERDUE`.
 - Chuyển sang `ASSIGNED` chỉ đi qua `POST /incidents/:id/assign`.
 - Chuyển sang `OVERDUE` chỉ do SLA engine.
+- **Có mặt (FR-LIFE-07, D22):** KTV được giao chuyển sang `IN_PROGRESS` từ `ACCEPTED` / `OVERDUE` / `ON_HOLD` phải gửi `presence.qr` – nội dung QR phòng (`/r/<slug>`) hoặc thiết bị (`/e/<mã>`) thuộc đúng phòng của sự cố (`domain/presence.ts`). Thiếu → 422 `PRESENCE_REQUIRED`; mã lạ → 422 `QR_INVALID`; phòng khác → 422 `WRONG_ROOM`. QL tiếp tục hộ không cần QR. Lịch sử lưu `meta.presence`.
+- **Báo kết quả (FR-LIFE-08):** khi KTV được giao chuyển sang `AWAITING_CONFIRMATION` / `ON_HOLD` / `NEW`, `report` bắt buộc theo `checkReport`: đã khắc phục cần ghi chú ≥ 5 ký tự và ≥ 1 ảnh; tạm hoãn và trả việc cần lý do ≥ 5 ký tự. Thiếu → 422 `REPORT_INCOMPLETE`. Mỗi lần báo ghi một dòng `work_reports`.
+- **Trả việc:** `→ NEW` xoá `assignee_id`, sự cố quay lại hàng chờ điều phối, hạn SLA giữ nguyên.
 - Sai thứ tự trả 409, sai người trả 403.
 
 ## 6. Thuật toán điều phối
@@ -301,7 +312,12 @@ Nguồn chuẩn: `apps/api/src/domain/lifecycle.ts`.
 
 **Độ phức tạp:** O(n log n) với n là số KTV trong ca (vài chục người), tính lại mỗi lần mở bảng điểm.
 
-**Hướng thí nghiệm RQ3 (T20):** cùng bộ sự cố mô phỏng, so với round-robin và "người ít việc nhất". Đo thời gian hoàn thành trung bình, tỷ lệ đúng SLA, độ lệch chuẩn số việc mỗi KTV.
+**Thí nghiệm RQ3 (T20, `bench/rq3`, D21):** mô phỏng sự kiện rời rạc gọi đúng `scoreCandidates`, so với round-robin, "người rảnh nhất" và round-robin theo tổ.
+- Thiết lập: 2 đội (5 và 10 KTV) × 3 mức tải (ρ = 0,5 / 0,7 / 0,85) × 30 seed. Bốn chiến lược chạy trên cùng luồng sự cố và cùng nhiễu (so sánh theo cặp).
+- Thời gian hoàn thành trung bình: chấm điểm thấp nhất ở cả 6 cấu hình (CI 95 %). Giảm 65–91 % so với round-robin và người rảnh nhất, 12–58 % so với round-robin theo tổ. Đạt SLA 96–99 %.
+- Kiểm tra độ nhạy (tay nghề ảnh hưởng ít): vẫn thắng round-robin và theo tổ ở cả 6 ô; thua "người rảnh nhất" 3 % ở đội 10 KTV tải thấp.
+- Độ lệch tải (CV phút làm việc) cao hơn round-robin và người rảnh nhất, vì việc dồn về người đúng nghề. NFR-08 đạt về thời gian, chưa đạt về cân bằng tải.
+- Số liệu đầy đủ: `bench/rq3/results/summary.md`; giả định và giới hạn: `bench/rq3/README.md`.
 
 ## 7. SLA engine
 
@@ -310,10 +326,11 @@ Nguồn: `apps/api/src/domain/sla.ts` (hàm thuần) và `apps/api/src/sla/sla.m
 | Mốc | Thời điểm | Điều kiện trạng thái | Tác dụng |
 | --- | --- | --- | --- |
 | warn | `createdAt + 0,75 · (deadline − createdAt)` | `SLA_RUNNING` và chưa nhắc | `sla_warned_at`, tin hệ thống, `incident.sla_warning` |
-| breach | `deadline` | `SLA_RUNNING` | `OVERDUE`, `escalation_level = 1`, `incident.status_changed` |
+| breach | `deadline` | `SLA_RUNNING` | `OVERDUE`, `escalation_level = max(1, bậc hiện tại)`, `incident.status_changed` |
 | escalate | `deadline + 2 giờ` | `OVERDUE` và bậc < 2 | `escalation_level = 2`, `incident.escalated` |
 
 - `SLA_RUNNING = NEW, ASSIGNED, ACCEPTED, IN_PROGRESS`. `ON_HOLD` và `AWAITING_CONFIRMATION` không chạy đồng hồ.
+- **Chuyển cấp thủ công (FR-SLA-08, D23):** quản lý gọi `POST /incidents/:id/escalate { reason, expectedLevel }` → bậc tiếp theo (`nextEscalationLevel`: 0 → 1 → 2), không đổi trạng thái. `expectedLevel` nhỏ hơn bậc hiện tại → 200 không ghi gì (bấm lặp); lớn hơn → 409 `ESCALATION_CHANGED`; đã bậc 2 → 409 `MAX_ESCALATION`. Phát `incident.escalated` kèm `manual: true`.
 - **Tạm hoãn:** vào `ON_HOLD` ghi `sla_paused_at`. Ra khỏi `ON_HOLD` thì `deadline += now − sla_paused_at` (`resumeDeadline`).
 - **Hai lớp bảo đảm:**
   1. BullMQ job trễ (chính xác tới giây, `attempts: 5`, backoff mũ).
@@ -322,6 +339,7 @@ Nguồn: `apps/api/src/domain/sla.ts` (hàm thuần) và `apps/api/src/sla/sla.m
   Không có `REDIS_URL` thì chỉ chạy lớp 2. `/health` báo chế độ (`bullmq` hoặc `sweep`).
 - **Idempotent:** `SlaService.run(id)` khoá dòng rồi gọi `dueStep` để xác định lại bước đến hạn. Job lặp, job của hạn cũ hay job chạy trễ đều không gây tác dụng phụ.
 - Thời hạn theo mức ưu tiên đọc từ `sla_policies` lúc tạo sự cố. Sửa qua `PUT /sla-policies` chỉ ảnh hưởng sự cố mới.
+- Chế độ "chỉ tính giờ làm việc" (FR-SLA-07, D30): `app_settings["sla.business_hours"]`, sửa qua `PUT /sla-settings`. Bật thì hạn = cộng phút làm việc 07:00–21:00 (UTC+7), bỏ Chủ nhật, lễ cố định 1/1, 30/4, 1/5, 2/9 và ngày khai trong `SLA_HOLIDAYS` (`domain/sla.ts#addWorkingMinutes`). EMERGENCY luôn 24/7. Áp dụng khi tạo sự cố, AI đổi mức, quản lý đổi mức; tạm hoãn vẫn cộng đúng khoảng đã dừng theo giờ đồng hồ; mốc nhắc 75% tính trên khoảng đồng hồ từ lúc tạo tới hạn.
 - **Đổi mức ưu tiên** (AI áp kết quả hoặc QL sửa tay – FR-AI-04, `reprioritize`): `deadline += phút(mức mới) − phút(mức cũ)`, giữ phần đã cộng khi tạm hoãn. Hạn lùi xa hơn và mốc 75% mới còn ở tương lai → xoá `sla_warned_at`. Hạn mới đã qua khi đồng hồ đang chạy → 409 `SLA_DEADLINE_PAST`, QL đồng ý thì lưu và SLA engine đặt `OVERDUE` ngay. Đang `OVERDUE` mà hạn mới còn ở tương lai → quay về trạng thái trước khi quá hạn (`overdueRevertTarget`), `escalation_level = 0`.
 
 ## 8. Dữ liệu
@@ -335,6 +353,12 @@ Nguồn chuẩn: `apps/api/src/db/schema.ts`. Migration ở `apps/api/drizzle/`:
 | 0002_sla_engine | Thêm cột cho SLA engine |
 | 0003_alerts | Thêm `alerts`, `alert_acks` |
 | 0004_classification_review | `ai_source` thêm `MANUAL`; thêm `classification_reviewed_at`, `classification_reviewed_by` |
+| 0005_work_reports | Bảng `work_reports`, enum `work_outcome`; `incident_status_events.meta` |
+| 0006_incident_followers | `incidents.follower_ids` (người báo trùng đã gộp) |
+| 0007_alert_audience | `alerts.audience_ids`, `alerts.target` (người nhận theo đối tượng) |
+| 0008_app_settings | bảng `app_settings(key, value jsonb)` – chế độ giờ làm việc của SLA |
+
+**Phòng cố định (D20):** bảng `rooms` nạp từ `apps/api/src/db/rooms.data.ts` (135 phòng/khu chức năng theo sơ đồ mặt bằng thật, kể cả `WC <tầng>.<thứ tự>`). Danh sách này phải khớp `ROOM_CELLS` trong `apps/web/src/lib/floorplan.ts` (mã, slug, tầng, khối, dãy) – test `rooms-data.test.ts` kiểm tra. Không có API thêm/sửa/xoá phòng. Thiết bị do Phòng Quản trị quản lý qua API.
 
 ### 8.1 ERD
 
@@ -349,6 +373,8 @@ erDiagram
   categories ||--o{ incidents : "phân loại"
   sla_policies ||--o{ incidents : "thời hạn theo priority"
   incidents ||--o{ incident_status_events : "lịch sử"
+  incidents ||--o{ work_reports : "kết quả xử lý"
+  users ||--o{ work_reports : "KTV báo"
   incidents ||--o{ messages : "luồng chat"
   users |o--o{ messages : "gửi"
   incidents |o--o{ alerts : "nguồn"
@@ -421,6 +447,7 @@ erDiagram
     timestamptz classification_reviewed_at
     text classification_reviewed_by
     int duplicates
+    text_array follower_ids
     int photos
     timestamptz sla_deadline
     timestamptz sla_paused_at
@@ -438,7 +465,19 @@ erDiagram
     text actor_id
     text actor_label
     text note
+    jsonb meta
     timestamptz at
+  }
+  work_reports {
+    bigserial id PK
+    text incident_id FK
+    text technician_id FK
+    work_outcome outcome
+    text note
+    jsonb materials
+    int photos
+    int work_min
+    timestamptz created_at
   }
   messages {
     bigserial id PK
@@ -509,6 +548,7 @@ erDiagram
 | `category_code` | ELECTRIC, WATER, AV, HVAC, IT, SAFETY, FACILITY |
 | `equipment_status` | OK, BROKEN, MAINTENANCE |
 | `ai_source` | LLM, RULE_FALLBACK, MANUAL (quản lý sửa tay) |
+| `work_outcome` | FIXED (đã khắc phục), ON_HOLD (tạm hoãn), RETURNED (trả việc) |
 | `message_kind` | USER, SYSTEM, SUGGESTION |
 | `alert_kind` | CAMPUS, FACULTY, CLASS, AREA, PERSONAL, EMERGENCY |
 | `alert_level` | CRITICAL, WARNING, INFO |
@@ -521,23 +561,28 @@ erDiagram
 | `incidents.id` / `seq` | `SC-` + `seq` 4 chữ số; `seq` cấp bằng `nextval` trong transaction tạo |
 | `incidents.version` | Tăng mỗi lần đổi trạng thái hoặc phân công; khoá lạc quan |
 | `incidents.sla_deadline` | Hạn xử lý; với sự cố đã xong thì bằng `resolved_at` (dữ liệu seed) |
-| `incidents.escalation_level` | 0 chưa, 1 quá hạn → trưởng tổ, 2 quá 2 giờ → Phòng Quản trị |
+| `incidents.duplicates` / `follower_ids` | Số báo cáo trùng đã gộp và người báo trùng (FR-REP-07, D24). Người theo dõi xem, nhận realtime, nhắn tin; không xác nhận/đánh giá |
+| `incidents.escalation_level` | 0 chưa, 1 quá hạn → trưởng tổ, 2 quá 2 giờ → Phòng Quản trị; quản lý có thể chuyển sớm (FR-SLA-08) |
 | `incidents.ai_*` | Kết quả phân loại; `ai_note` rỗng nghĩa là giao diện không hiện hộp AI. `ai_source = MANUAL` khi quản lý sửa tay (`ai_confidence = 1`) |
 | `incidents.classification_reviewed_*` | Quản lý đã chấp nhận hoặc sửa phân loại (thời điểm, tên người duyệt); khác rỗng thì job AI không ghi đè |
 | `incident_status_events.actor_label` | Tên hiển thị, kể cả tác nhân hệ thống ("SLA engine", "Hệ thống điều phối") |
-| `idempotency_keys.scope` | `incident.create` / `alert.create`; khoá dùng lại cho scope hoặc người khác → 409 |
+| `incident_status_events.meta` | `{ presence: { via: "room" \| "equipment", code } }` khi KTV quét QR có mặt |
+| `work_reports.materials` | `[{ name, qty }]`, tối đa 20 dòng; `photos` là số ảnh (D10: chưa lưu tệp ảnh); `work_min` 0–1440 |
+| `idempotency_keys.scope` | `incident.create` / `alert.create` / `equipment.create`; khoá dùng lại cho scope hoặc người khác → 409 |
+| `rooms.slug` | Nằm trong QR phòng đã in (`/r/<slug>`) – không đổi. Quy tắc: `roomSlug()` ở `lib/floorplan.ts` |
+| `equipment.code` | `TB-<SLUG PHÒNG IN HOA>-<số thứ tự>` (ví dụ `TB-P302-05`, `TB-WC-3-1-01`), server sinh khi thêm, có khoá dòng phòng. Không đổi khi chuyển phòng – QR thiết bị (`/e/<mã>`) vẫn dùng được |
 | `outbox_events.payload.broadcast` | `true` → phát cho mọi vai trò (thông báo, cảnh báo) |
 | `alert_acks` | Khoá (alert_id, user_id); `SEEN` không ghi đè `SAFE` / `HELP` |
 | `audit_logs.diff` | JSON; cặp `[cũ, mới]` cho trường thay đổi |
 
-**Chỉ mục:** `incidents(assignee_id)`, `incidents(sla_deadline)`, `messages(incident_id, at)`, `outbox(published_at, id)`, `audit(object_type, object_id)`, `audit(at)`, `alerts(created_at)`.
+**Chỉ mục:** `incidents(assignee_id)`, `work_reports(incident_id, created_at)`, `incidents(sla_deadline)`, `messages(incident_id, at)`, `outbox(published_at, id)`, `audit(object_type, object_id)`, `audit(at)`, `alerts(created_at)`.
 
 ## 9. Thiết kế API và realtime
 
 ### 9.1 Quy ước
 
 - REST JSON. Lỗi theo NestJS: `{ statusCode, message }`.
-- 400: dữ liệu sai · 401: chưa đăng nhập · 403: sai quyền · 404: không có hoặc không được xem · 409: xung đột trạng thái/phiên bản/khoá · 422: tham chiếu không hợp lệ.
+- 400: dữ liệu sai · 401: chưa đăng nhập · 403: sai quyền · 404: không có hoặc không được xem · 409: xung đột trạng thái/phiên bản/khoá · 422: tham chiếu không hợp lệ hoặc thiếu điều kiện nghiệp vụ (QR có mặt, báo cáo). Lỗi nghiệp vụ có thêm `code` để giao diện hiện đúng thông báo.
 - Validate bằng zod qua `@Body({ schema })`, `@Query({ schema })`, `@Param(name, { schema })`.
 - Tạo tài nguyên cần `Idempotency-Key` (8–64 ký tự `[A-Za-z0-9_-]`, nên dùng UUID). `201` tạo mới · `200 + duplicate: true` khi gửi lại.
 
@@ -548,18 +593,25 @@ erDiagram
 | POST | `/auth/login` | công khai | FR-AUTH-01 |
 | GET | `/auth/me` | đăng nhập | FR-AUTH-04 |
 | GET | `/rooms`, `/rooms/:slug` | công khai | FR-ROOM-02 |
-| POST | `/incidents` | đăng nhập + Idempotency-Key | FR-REP-01..06 |
-| GET | `/incidents?status=A,B` | theo vai trò | FR-ADM-02 |
-| GET | `/incidents/:id` | người liên quan, QL | FR-CHAT-01 |
-| PATCH | `/incidents/:id/status` `{to, note?, version?}` | theo máy trạng thái | FR-LIFE-01..05 |
+| GET | `/rooms/status` – mỗi phòng có sự cố mở: `{roomCode, open, priority}` (mức cao nhất), không có người báo/tiêu đề | công khai | FR-ROOM-03 |
+| GET | `/equipment?roomCode=` | QL | FR-ROOM-04 – kèm `failures90d`, `openIncidents`, `lastIncidentAt`, `replaceSuggested` tính từ `incidents` |
+| GET | `/equipment/:code` | công khai | FR-ROOM-01 – trang báo sự cố mở từ QR thiết bị |
+| POST | `/equipment` `{roomCode, name, status?}` | QL + Idempotency-Key | FR-ROOM-04 |
+| PATCH | `/equipment/:code` `{name?, roomCode?, status?, expected{name,status,roomCode}, acknowledgeOpenIncidents?}` | QL | FR-ROOM-04 – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
+| POST | `/incidents` | đăng nhập + Idempotency-Key | FR-REP-01..07 – `201` tạo mới · `200 + merged: true` gộp vào sự cố trùng đang mở · `200 + duplicate: true` gửi lại cùng khoá |
+| GET | `/incidents?status=A,B` | theo vai trò | FR-ADM-02 – kèm `reporterName`, `assigneeName` |
+| GET | `/incidents/:id` | người liên quan, QL | FR-CHAT-01 – kèm `history[].meta`, `reports[]`, `reporterName`, `assigneeName` |
+| PATCH | `/incidents/:id/status` `{to, note?, version?, presence?: {qr}, report?: {materials, photos, workMin}}` | theo máy trạng thái | FR-LIFE-01..05, 07, 08 – 422 `PRESENCE_REQUIRED` / `QR_INVALID` / `WRONG_ROOM` / `REPORT_INCOMPLETE` |
 | GET | `/incidents/:id/candidates` | QL | FR-DIS-01 |
 | POST | `/incidents/:id/assign` `{staffId}` | QL | FR-DIS-02 |
 | POST | `/incidents/:id/messages` `{text}` | người liên quan, QL | FR-CHAT-01 |
 | POST | `/incidents/:id/rating` `{stars}` | người báo | FR-LIFE-06 |
+| POST | `/incidents/:id/escalate` `{reason, expectedLevel}` | QL | FR-SLA-08 – 409 `ESCALATION_CHANGED` / `MAX_ESCALATION` |
 | POST | `/incidents/:id/classification/confirm` `{expected}` | QL | FR-AI-04 |
 | PATCH | `/incidents/:id/classification` `{category, priority, expected, acknowledgePastDeadline?}` | QL | FR-AI-04 |
-| POST | `/alerts` | QL + Idempotency-Key | FR-ALERT-01, 02 |
-| GET | `/alerts` | đăng nhập | FR-ALERT-03 |
+| POST | `/alerts` `{kind, target: {zone? \| unit? \| userId?}, …}` | QL + Idempotency-Key | FR-ALERT-01, 02, 06 |
+| GET | `/alerts/audience?kind=&zone=&unit=&userId=` | QL | FR-ALERT-06 – xem trước số người nhận |
+| GET | `/alerts` | đăng nhập | FR-ALERT-03 – chỉ thông báo gửi tới mình (QL thấy tất cả) |
 | POST | `/alerts/:id/ack` `{status}` | đăng nhập | FR-ALERT-04 |
 | GET | `/alerts/:id/stats` | QL | FR-ALERT-05 |
 | POST | `/alerts/:id/resolve` | QL | FR-ALERT-05 |
@@ -567,8 +619,12 @@ erDiagram
 | GET | `/audit-logs?q=&limit=` | QL | FR-ADM-03 |
 | GET | `/audit-logs/events?aggregateId=` | QL | FR-ADM-04 |
 | GET/PUT | `/sla-policies` | QL | FR-SLA-06 |
+| GET/PUT | `/sla-settings` `{businessHours}` | QL | FR-SLA-07 |
 | GET | `/categories` | QL | FR-ADM-05 |
+| PATCH | `/categories/:code` `{team?, defaultPriority?, keywords?}` – mã cố định, từ khoá chuẩn hoá chữ thường, bỏ trùng | QL | FR-ADM-05 |
 | GET | `/users` | QL | FR-AUTH-05 |
+| POST | `/users` `{name, email, role, unit, technician?: {skill, floor}}` + `Idempotency-Key` → `{user, tempPassword}` (mật khẩu tạm chỉ trả một lần) · 409 `EMAIL_TAKEN` | QL | FR-AUTH-06 |
+| PATCH | `/users/:id` `{active}` – khoá có hiệu lực ngay · 409 `SELF_LOCK`, `OPEN_TASKS` | QL | FR-AUTH-06 |
 | GET | `/ai/insights` | QL | FR-AI-05 |
 | GET | `/health` | công khai | NFR-05 |
 
@@ -577,24 +633,29 @@ erDiagram
 - **Kết nối:** `io(API_URL, { auth: { token } })`. Token hợp lệ → vào phòng `user:<id>` và `role:<role>`, server phát `ready`; sai → `auth_error` rồi ngắt.
 - **Sự kiện:** server phát `event` với `{ id, type, incidentId, payload, createdAt }`, trong đó `id` là id outbox, tăng dần.
 - **Bù sự kiện:** client gửi `emitWithAck("sync", { afterId })`, nhận các sự kiện đã phát có `id > afterId` mà người đó được xem (tối đa 500). Web lưu `lastEventId` theo tài khoản trong localStorage.
-- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload. `broadcast: true` → mọi vai trò.
+- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload, `audienceIds` của thông báo theo đối tượng và `follower_ids` của sự cố (relay đọc theo lô lúc phát; `sync` cũng xét). `broadcast: true` → mọi vai trò.
 
 | Sự kiện | Phát khi | Payload chính |
 | --- | --- | --- |
 | `incident.created` | tạo sự cố | reporterId, roomCode, floor, category, priority, slaDeadline |
 | `incident.assigned` | phân công | reporterId, assigneeId, previousAssigneeId, score, version |
-| `incident.status_changed` | đổi trạng thái (kể cả OVERDUE) | from, to, reporterId, assigneeId, version, escalationLevel? |
+| `incident.status_changed` | đổi trạng thái (kể cả OVERDUE, trả việc) | from, to, reporterId, assigneeId (khi trả việc: người vừa trả), version, escalationLevel?, outcome? (FIXED / ON_HOLD / RETURNED) |
 | `incident.sla_warning` | mốc 75% | assigneeId, slaDeadline |
-| `incident.escalated` | bậc 2 | reporterId, assigneeId, escalationLevel |
+| `incident.escalated` | SLA bậc 2, hoặc QL chuyển cấp thủ công | reporterId, assigneeId, escalationLevel, version; thủ công thêm manual, by, reason |
 | `incident.classified` | job AI áp kết quả LLM | category, priority, previous, aiSource, confidence, slaDeadline, version |
 | `incident.classification_confirmed` | QL chấp nhận phân loại | category, priority, aiSource, reviewedBy |
 | `incident.reclassified` | QL sửa phân loại | category, priority, previous, slaDeadline, version, reassignSuggested |
+| `incident.duplicate_merged` | báo cáo trùng được gộp (FR-REP-07) | reporterId, assigneeId, followerId, duplicates, photos |
 | `incident.rated` | chấm sao | rating, reporterId, assigneeId |
 | `chat.message_sent` | tin nhắn | messageId, authorId, authorName, text, reporterId, assigneeId |
-| `alert.sent` / `alert.emergency` | phát thông báo | broadcast, kind, level, area, title, requireAck |
+| `alert.sent` / `alert.emergency` | phát thông báo | broadcast (mọi người) hoặc audienceIds (theo đối tượng), kind, level, area, title, requireAck |
 | `alert.ack` | người nhận phản hồi | status, userId (chỉ QL) |
-| `alert.resolved` | kết thúc cảnh báo | broadcast, kind |
+| `alert.resolved` | kết thúc cảnh báo | broadcast hoặc audienceIds như lúc phát, kind |
 | `sla.policy_updated` | sửa SLA | diff (chỉ QL) |
+| `user.created`, `user.updated` | thêm / khoá tài khoản | userId, active (chỉ QL; khoá → relay ngắt socket của người đó) |
+| `category.updated` | sửa danh mục | code, diff (chỉ QL) |
+| `equipment.created` | thêm thiết bị | equipmentCode, roomCode, name, status (chỉ QL) |
+| `equipment.updated` | sửa / chuyển phòng / đổi trạng thái | equipmentCode, roomCode, status, changes (chỉ QL) |
 
 ## 10. Thiết kế phía web
 
@@ -635,11 +696,12 @@ flowchart TB
 | Nhóm | Route | Vai trò | Dữ liệu (chế độ API) |
 | --- | --- | --- | --- |
 | Chung | `/` (đăng nhập), `/offline` | mọi người | `POST /auth/login` · IndexedDB |
-| SV/GV | `/home`, `/scan`, `/rooms/[slug]`, `/report/[target]` | SV, GV | `/rooms`, `POST /incidents` |
-| SV/GV | `/incidents`, `/incidents/[id]`, `/messages`, `/notifications`, `/emergency`, `/profile`, `/map` | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |
-| KTV | `/tech`, `/tech/[id]`, `/tech/[id]/complete` | KTV | `/incidents`, `PATCH /status` |
+| SV/GV | `/home`, `/scan`, `/rooms/[slug]`, `/report/[target]` | SV, GV | `/rooms/:slug`, `/equipment/:code`, `POST /incidents` |
+| QR | `/r/[slug]` → `/rooms/[slug]`, `/e/[code]` → `/report/[code]` | công khai | chuyển hướng; nội dung QR `NEXT_PUBLIC_QR_BASE_URL` + đường dẫn (`lib/qr.ts`) |
+| SV/GV | `/incidents`, `/incidents/[id]`, `/messages` (luồng chat theo sự cố liên quan, tin chưa đọc lưu theo thiết bị – D26), `/notifications`, `/emergency`, `/profile`, `/map` (tô màu theo `/rooms/status`, tải lại khi có sự kiện và mỗi 30 giây; ô WC mang mã `WC <tầng>.<thứ tự>`) | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |
+| KTV | `/tech`, `/tech/[id]` (quét QR có mặt: `check-in.tsx` + `components/qr-scanner.tsx`), `/tech/[id]/complete` (báo kết quả / tạm hoãn / trả việc, luật ở `lib/work.ts`) | KTV | `/incidents`, `PATCH /status` kèm `presence` / `report` |
 | Admin | `/admin` (dashboard), `/admin/incidents`, `/admin/dispatch`, `/admin/alerts`, `/admin/sla`, `/admin/users`, `/admin/audit` | QL | `/stats`, `/incidents`, `/candidates`, `/alerts`, `/sla-policies`, `/users`, `/audit-logs` |
-| Admin (giả lập) | `/admin/facilities` | QL | chưa nối (T18) |
+| Admin | `/admin/facilities`, `/admin/facilities/print` | QL | `/equipment` (phòng lấy từ sơ đồ cố định) |
 | Ngoài phạm vi | `/attendance`, `/attendance/session`, `/events`, `/events/[slug]`, `/booking`, `/assistant`, `/lost-found`, `/admin/maintenance`, `/admin/bookings`, `/admin/events` | — | trình diễn (D07) |
 
 ### 10.4 Offline và Service Worker
@@ -653,7 +715,7 @@ flowchart TB
 
 - Khung mobile rộng `--app-w`: 430 px trên điện thoại, 640 px từ 768 px.
 - Admin từ 1024 px trở lên dùng menu trái 260 px; nhỏ hơn dùng `AdminTopBar` với menu ngăn kéo.
-- Màn SV/GV từ 1024 px trở lên là bản web (D20): `components/web/web-nav.tsx` (`WebSideNav`, `WebTopBar`) bật qua `MobileShell web={…}`; cùng route, cùng store, chỉ khác bố cục.
+- Màn SV/GV từ 1024 px trở lên là bản web (D31): `components/web/web-nav.tsx` (`WebSideNav`, `WebTopBar`) bật qua `MobileShell web={…}`; cùng route, cùng store, chỉ khác bố cục.
 - Kiểm tra bằng `scripts/check-responsive.mjs`.
 
 ## 11. Độ tin cậy
@@ -671,12 +733,16 @@ flowchart TB
 
 ## 12. Bảo mật
 
-- **Xác thực:** bcrypt, so với `DUMMY_HASH` khi không có email để thời gian phản hồi như nhau. JWT HS256 ký bằng `JWT_SECRET`, hết hạn `JWT_EXPIRES_IN` (mặc định 8h).
-- **Phân quyền:** guard toàn cục, `@Public`, `@Roles`, kiểm tra quan hệ người báo / người được giao. Không lộ sự tồn tại sự cố của người khác (trả 404).
+- **Xác thực:** bcrypt, so với `DUMMY_HASH` khi không có email để thời gian phản hồi như nhau. JWT HS256 ký bằng `JWT_SECRET`, hết hạn `JWT_EXPIRES_IN` (mặc định 8h). `NODE_ENV=production` mà `JWT_SECRET` thiếu, còn giá trị mẫu hoặc < 32 ký tự thì API dừng khi khởi động (`jwtSecret()`). Server ngắt socket của tài khoản bị khoá → web đăng xuất ngay.
+- **Phân quyền:** guard toàn cục, `@Public`, `@Roles`, kiểm tra quan hệ người báo / người được giao. Không lộ sự tồn tại sự cố của người khác (trả 404). Guard và Socket.IO đọc lại `users.active`/`role` theo khoá chính mỗi yêu cầu: khoá tài khoản có hiệu lực ngay, không chờ JWT hết hạn (FR-AUTH-06, D29).
 - **Đầu vào:** zod cho body, query, params; giới hạn độ dài chuỗi; mã định dạng bằng regex (`SC-\d{4,}`, `ALERT-\d{4,}`).
 - **CORS và Socket.IO:** chỉ nhận `WEB_ORIGIN`.
 - **Dữ liệu:** không trả `password_hash`; repo public nên không có dữ liệu cá nhân thật trong seed.
-- **Chưa có (NFR-11):** giới hạn tần suất, refresh token, khoá tài khoản khi đăng nhập sai nhiều lần.
+- **Giới hạn tần suất (NFR-11, `auth/rate-limit.ts`, D28):** cửa sổ cố định, đếm trong Redis (có `REDIS_URL`) hoặc bộ nhớ.
+  - `POST /auth/login`: sai liên tiếp theo (IP, email) – mặc định 5 lần / 15 phút; đăng nhập đúng xoá bộ đếm. Sau Nginx đặt `TRUST_PROXY` để lấy IP thật.
+  - `POST /incidents`: báo cáo mới theo tài khoản – mặc định 10 / 10 phút; gửi lại cùng `Idempotency-Key` không tính.
+  - Vượt → 429 `{code: "RATE_LIMITED", retryAfter}` + header `Retry-After`. Hàng đợi offline gặp 429 thì giữ báo cáo, gửi lại sau. Kho đếm lỗi không chặn người dùng. `RATE_LIMIT=off` khi chạy benchmark.
+- **Chưa có:** refresh token, khoá tài khoản vĩnh viễn (quản trị khoá tay ở FR-AUTH-06).
 
 ## 13. Triển khai
 
@@ -697,7 +763,7 @@ flowchart LR
 
 Biến môi trường production:
 - API: `DATABASE_URL`, `JWT_SECRET` mới, `JWT_EXPIRES_IN`, `WEB_ORIGIN` = domain thật, `REDIS_URL`, `SLA_SWEEP_MS`.
-- Web: `NEXT_PUBLIC_API_URL`.
+- Web: `NEXT_PUBLIC_API_URL`; `NEXT_PUBLIC_QR_BASE_URL` = địa chỉ web khi triển khai (nội dung QR in trên nhãn, không đặt thì lấy origin của web đang chạy – `useQrBase()`).
 
 ## 14. Hướng dẫn mở rộng cho agent
 

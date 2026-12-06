@@ -32,7 +32,11 @@ export function TechTasks() {
   const all = useApp((s) => s.incidents);
   const [onShift, setOnShift] = useState(true);
   const [tab, setTab] = useState<"open" | "done">("open");
-  const me = userById(userId);
+  const session = useApp((s) => s.session);
+  const mock = userById(userId);
+  // Chế độ API: KTV tạo mới ở màn Tài khoản không có trong dữ liệu giả lập → lấy tên từ phiên
+  const name = session?.user.name ?? mock?.name ?? "";
+  const me = { name, unit: session?.user.unit ?? mock?.unit ?? "", initials: mock?.initials ?? name.split(" ").slice(-2).map((w) => w[0]).join("").toUpperCase() };
 
   const mine = all.filter((i) => i.assigneeId === userId);
   const open = mine.filter((i) => i.status !== "RESOLVED");

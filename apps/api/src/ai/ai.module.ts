@@ -5,6 +5,7 @@ import { and, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { Roles } from "../auth/auth.js";
 import { AREA } from "../admin/admin.module.js";
 import { type Db, InjectDb } from "../db/db.module.js";
+import { deadlineCalculator } from "../db/settings.js";
 import { auditLogs, categories, equipment, incidents, messages, outboxEvents, rooms, slaPolicies, type CategoryCode } from "../db/schema.js";
 import { OutboxRelay, RealtimeModule } from "../realtime/realtime.module.js";
 import { PRIORITY_VI } from "../domain/labels.js";
@@ -104,7 +105,7 @@ export class AiService {
       let slaDeadline = cur.slaDeadline;
       if (r.priority !== cur.priority) {
         const [policy] = await tx.select().from(slaPolicies).where(eq(slaPolicies.priority, r.priority)).limit(1);
-        slaDeadline = new Date(cur.createdAt.getTime() + (policy?.minutes ?? 1440) * 60_000);
+        slaDeadline = (await deadlineCalculator(tx))(cur.createdAt, policy?.minutes ?? 1440, r.priority);
       }
       const [u] = await tx
         .update(incidents)

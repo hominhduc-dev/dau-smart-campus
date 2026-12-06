@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Injectable, Module, Post, UnauthorizedException } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Injectable, Module, Post, UnauthorizedException, UseInterceptors } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { JwtModule, JwtService } from "@nestjs/jwt";
 import bcrypt from "bcryptjs";
@@ -7,11 +7,28 @@ import { z } from "zod";
 import { type Db, InjectDb } from "../db/db.module.js";
 import { users } from "../db/schema.js";
 import { AuthGuard, type AuthUser, CurrentUser, type JwtClaims, Public } from "./auth.js";
+import { RateLimit, RateLimitInterceptor } from "./rate-limit.js";
 
 const LoginBody = z.object({
   email: z.email().max(120),
   password: z.string().min(1).max(200),
 });
+
+/** Khoá mặc định chỉ dùng khi phát triển; giá trị mẫu trong .env.example cũng coi là chưa đặt */
+const DEV_SECRET = "dev-secret-chi-dung-khi-phat-trien";
+const WEAK_SECRETS = new Set([DEV_SECRET, "doi-khoa-nay-khi-trien-khai"]);
+
+/**
+ * Khoá ký JWT (NFR-10). NODE_ENV=production mà chưa đặt, còn giá trị mẫu hoặc ngắn hơn 32 ký tự → không khởi động,
+ * vì ai biết khoá mặc định đều tự ký được token quản lý.
+ */
+export function jwtSecret(env: NodeJS.ProcessEnv = process.env): string {
+  const secret = env.JWT_SECRET?.trim();
+  if (env.NODE_ENV === "production" && (!secret || WEAK_SECRETS.has(secret) || secret.length < 32)) {
+    throw new Error("JWT_SECRET chưa đặt hoặc quá yếu – đặt chuỗi ngẫu nhiên ≥ 32 ký tự trước khi chạy production (ví dụ: openssl rand -base64 48)");
+  }
+  return secret || DEV_SECRET;
+}
 
 /** Hash giả để so sánh khi email không tồn tại – thời gian phản hồi như nhau */
 const DUMMY_HASH = bcrypt.hashSync("khong-ton-tai", 10);
@@ -50,10 +67,12 @@ export class AuthService {
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
-  /** POST /auth/login → { accessToken, user } */
+  /** POST /auth/login → { accessToken, user } · sai liên tiếp quá giới hạn → 429 RATE_LIMITED (NFR-11) */
   @Public()
   @Post("login")
   @HttpCode(200)
+  @RateLimit("loginFailure")
+  @UseInterceptors(RateLimitInterceptor)
   login(@Body({ schema: LoginBody }) body: z.infer<typeof LoginBody>) {
     return this.auth.login(body.email, body.password);
   }
@@ -69,12 +88,13 @@ export class AuthController {
     JwtModule.registerAsync({
       global: true,
       useFactory: () => ({
-        secret: process.env.JWT_SECRET ?? "dev-secret-chi-dung-khi-phat-trien",
+        secret: jwtSecret(),
         signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN ?? "8h") as `${number}h` },
       }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [AuthService, RateLimitInterceptor, { provide: APP_GUARD, useClass: AuthGuard }],
+  exports: [RateLimitInterceptor],
 })
 export class AuthModule {}

@@ -1,0 +1,1 @@
+ALTER TABLE "incidents" ADD COLUMN "follower_ids" text[] DEFAULT '{}'::text[] NOT NULL;

@@ -7,6 +7,7 @@ import { alertNotification, api, ApiError, clockOf, remainingMin, toEmergency, t
 import { PRIORITY, STATUS } from "./labels";
 import type { AppNotification, CategoryCode, Incident, IncidentStatus, Priority } from "./types";
 import type { AppState, NewReport } from "./store";
+import { OUTCOME_TO, type WorkSubmission } from "./work";
 
 type App = Pick<StoreApi<AppState>, "getState" | "setState">;
 
@@ -38,12 +39,12 @@ export async function refresh(app: App, id: string) {
 
 /** POST /incidents với Idempotency-Key → incident.created */
 export async function submit(app: App, r: NewReport, key: string) {
-  const res = await api<{ id: string; duplicate: boolean }>("/incidents", {
+  const res = await api<{ id: string; duplicate: boolean; merged: boolean }>("/incidents", {
     body: { title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, categoryHint: r.categoryHint, photos: r.photos },
     headers: { "Idempotency-Key": key },
   });
   await refresh(app, res.id);
-  return res.id;
+  return { id: res.id, merged: res.merged };
 }
 
 /** PATCH /incidents/:id/status kèm version → incident.status_changed. Xung đột 409 → tải lại để thấy trạng thái thật */
@@ -53,6 +54,30 @@ export async function transition(app: App, id: string, to: IncidentStatus, note?
     await api(`/incidents/${id}/status`, { method: "PATCH", body: { to, note, version: cur?.version } });
   } finally {
     await refresh(app, id);
+  }
+}
+
+/** PATCH /incidents/:id/status { to: IN_PROGRESS, presence.qr } → incident.status_changed (FR-LIFE-07) */
+export async function checkIn(app: App, id: string, qr: string) {
+  const cur = app.getState().incidents.find((i) => i.id === id);
+  try {
+    await api(`/incidents/${id}/status`, { method: "PATCH", body: { to: "IN_PROGRESS", presence: { qr }, version: cur?.version } });
+  } finally {
+    await refresh(app, id).catch(() => {});
+  }
+}
+
+/** PATCH /incidents/:id/status { to, note, report } → incident.status_changed + work_reports (FR-LIFE-08) */
+export async function submitWork(app: App, id: string, w: WorkSubmission) {
+  const cur = app.getState().incidents.find((i) => i.id === id);
+  try {
+    await api(`/incidents/${id}/status`, {
+      method: "PATCH",
+      body: { to: OUTCOME_TO[w.outcome], note: w.note, version: cur?.version, report: { materials: w.materials, photos: w.photos, workMin: w.workMin } },
+    });
+  } finally {
+    // Trả việc: KTV không còn quyền xem → refresh bỏ sự cố khỏi danh sách
+    await refresh(app, id).catch(() => {});
   }
 }
 
@@ -91,6 +116,15 @@ export async function reclassify(app: App, id: string, category: CategoryCode, p
   }
 }
 
+/** POST /incidents/:id/escalate → incident.escalated (FR-SLA-08) */
+export async function escalate(app: App, id: string, reason: string, expectedLevel: number) {
+  try {
+    await api(`/incidents/${id}/escalate`, { body: { reason, expectedLevel } });
+  } finally {
+    await refresh(app, id);
+  }
+}
+
 /** POST /incidents/:id/messages → chat.message_sent */
 export async function sendMessage(app: App, id: string, text: string) {
   await api(`/incidents/${id}/messages`, { body: { text } });
@@ -110,7 +144,10 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
     assigneeId?: string;
     authorId?: string;
     to?: IncidentStatus;
+    outcome?: "FIXED" | "ON_HOLD" | "RETURNED";
     escalationLevel?: number;
+    manual?: boolean;
+    by?: string;
     priority?: Priority;
     previous?: { priority?: Priority };
   };
@@ -125,13 +162,29 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
       // SLA engine đặt quá hạn: báo KTV và điều phối, kèm bậc chuyển cấp
       if (p.to === "OVERDUE" && (p.assigneeId === me || manager))
         return { ...base, scope: manager ? "Khu vực" : "Cá nhân", href: manager ? "/admin/incidents" : `/tech/${e.incidentId}`, title: `Sự cố #${e.incidentId} quá hạn SLA – chuyển cấp bậc ${p.escalationLevel ?? 1}` };
+      // KTV trả việc → điều phối phân công lại
+      if (p.outcome === "RETURNED") {
+        if (manager) return { ...base, scope: "Khu vực", href: "/admin/dispatch", title: `KTV trả việc #${e.incidentId} – cần phân công lại` };
+        return p.reporterId === me ? { ...base, title: `Sự cố #${e.incidentId} đang được phân công lại` } : null;
+      }
       return p.reporterId === me && p.to ? { ...base, title: `Sự cố #${e.incidentId}: ${STATUS[p.to].label.toLowerCase()}` } : null;
     case "incident.sla_warning":
       return p.assigneeId === me || manager
         ? { ...base, href: manager ? "/admin/incidents" : `/tech/${e.incidentId}`, title: `Sự cố #${e.incidentId} đã dùng 75% thời hạn SLA` }
         : null;
     case "incident.escalated":
+      if (p.manual) {
+        // Quản lý chuyển cấp thủ công: báo các quản lý khác và KTV đang giữ việc
+        if (manager) return { ...base, scope: "Khu vực", href: "/admin/incidents", title: `${p.by ?? "Quản lý"} chuyển cấp sự cố #${e.incidentId} lên bậc ${p.escalationLevel ?? 1}` };
+        return p.assigneeId === me ? { ...base, href: `/tech/${e.incidentId}`, title: `Sự cố #${e.incidentId} đã được chuyển cấp – ưu tiên xử lý` } : null;
+      }
       return manager ? { ...base, scope: "Khu vực", href: "/admin/incidents", title: `Sự cố #${e.incidentId} quá hạn 2 giờ – chuyển cấp bậc 2` } : null;
+    case "incident.duplicate_merged": {
+      // Báo cáo trùng được gộp (FR-REP-07): người báo trước biết có thêm người gặp cùng sự cố
+      const d = e.payload as { followerId?: string; duplicates?: number };
+      if (d.followerId === me) return { ...base, title: `Báo cáo của bạn đã gộp vào sự cố #${e.incidentId} đang được xử lý` };
+      return p.reporterId === me ? { ...base, title: `Thêm ${d.duplicates ?? 1} người báo cùng sự cố #${e.incidentId}` } : null;
+    }
     case "incident.classified":
       // AI đổi mức ưu tiên → báo điều phối (hạn SLA đã tính lại theo mức mới)
       return manager && p.priority && p.previous?.priority && p.priority !== p.previous.priority

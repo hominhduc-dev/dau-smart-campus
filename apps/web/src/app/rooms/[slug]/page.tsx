@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
-import { ROOMS, roomBySlug } from "@/lib/mock-data";
+import { ALL_ROOMS, roomBySlug } from "@/lib/mock-data";
 import { RoomView } from "./room-view";
 
 export function generateStaticParams() {
-  return ROOMS.map((r) => ({ slug: r.slug }));
+  return ALL_ROOMS.map((r) => ({ slug: r.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/rooms/[slug]">) {

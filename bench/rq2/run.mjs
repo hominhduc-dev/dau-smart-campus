@@ -39,6 +39,13 @@ const marker = `RQ2-${new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 
 if (samples < 10) throw new Error("RQ2_SAMPLES phải >= 10 để percentile có ý nghĩa.");
 if (clientCounts.some((n) => !Number.isInteger(n) || n < 1 || n > 2000)) throw new Error("RQ2_CLIENTS là danh sách số nguyên 1–2000, ví dụ 50,200,500.");
 
+const gitHead = await new Promise((resolve) => {
+  const git = spawn("git", ["rev-parse", "--short", "HEAD"], { cwd: root, windowsHide: true });
+  let out = "";
+  git.stdout.on("data", (b) => (out += b));
+  git.on("close", () => resolve(out.trim() || "?"));
+  git.on("error", () => resolve("?"));
+});
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (msg) => console.log(`[RQ2 ${new Date().toISOString().slice(11, 19)}] ${msg}`);
 const round = (v) => +v.toFixed(1);
@@ -53,7 +60,7 @@ const csv = (items) => `${items.map((row) => row.map(quote).join(",")).join("\n"
 const apiLog = [];
 const api = spawn(process.execPath, ["--input-type=module", "-e", `import { createApp } from "./dist/main.js"; const app = await createApp(); await app.listen(Number(process.env.PORT), "127.0.0.1");`], {
   cwd: apiDir,
-  env: { ...apiEnv, ...process.env, DATABASE_URL: databaseUrl, PORT: String(apiPort), OUTBOX_POLL_MS: String(pollMs), REDIS_URL: "", AI_PROVIDER: "", AI_API_KEY: "" },
+  env: { ...apiEnv, ...process.env, DATABASE_URL: databaseUrl, PORT: String(apiPort), OUTBOX_POLL_MS: String(pollMs), REDIS_URL: "", AI_PROVIDER: "", AI_API_KEY: "", RATE_LIMIT: "off", NODE_ENV: "development" },
   windowsHide: true,
   stdio: ["ignore", "pipe", "pipe"],
 });
@@ -184,7 +191,7 @@ try {
     "",
     `- Thời điểm: ${new Date().toISOString()} · marker \`${marker}\``,
     `- Máy đo: ${os.type()} ${os.release()} ${os.arch()}, ${cpu[0]?.model?.trim() ?? "CPU ?"} (${cpu.length} luồng), RAM ${Math.round(os.totalmem() / 2 ** 30)} GB, Node ${process.version}. API (1 tiến trình), PostgreSQL 16 trong Docker và mọi client chạy cùng máy, qua loopback.`,
-    `- Cấu hình: OUTBOX_POLL_MS=${pollMs}, không Redis, transport WebSocket. Mỗi mẫu là một cảnh báo khẩn đã xác nhận (POST /alerts); ${samples} mẫu mỗi mức tải, cách nhau ${gapMs} ms; chờ tối đa ${timeoutMs} ms.`,
+    `- Cấu hình (commit ${gitHead}): OUTBOX_POLL_MS=${pollMs}, RATE_LIMIT=off (D28), không Redis, transport WebSocket. Mỗi mẫu là một cảnh báo khẩn đã xác nhận (POST /alerts); ${samples} mẫu mỗi mức tải, cách nhau ${gapMs} ms; chờ tối đa ${timeoutMs} ms.`,
     "- Độ trễ đầu-cuối: từ lúc bắt đầu gửi POST tới lúc từng client nhận `alert.emergency`, cùng đồng hồ đơn điệu. Percentile tính trên mọi lượt nhận (client × mẫu).",
     "",
     "| Client đồng thời | Lượt nhận / kỳ vọng | Mất | Nhận trùng | Kết nối (ms) | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | POST p95 (ms) |",

@@ -18,7 +18,7 @@ import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Server, Socket } from "socket.io";
 import type { AuthUser, JwtClaims } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { incidents, outboxEvents } from "../db/schema.js";
+import { incidents, outboxEvents, users } from "../db/schema.js";
 
 export interface OutgoingEvent {
   id: number;
@@ -38,10 +38,13 @@ const toOutgoing = (e: OutboxRow): OutgoingEvent => ({
 });
 
 /** Phòng Socket.IO nhận một sự kiện: quản lý + người báo + người được giao (cả người cũ khi phân công lại) */
-export function audienceOf(payload: Record<string, unknown>): string[] {
+export function audienceOf(payload: Record<string, unknown>, followerIds: string[] = []): string[] {
   // Thông báo/cảnh báo phát cho mọi vai trò
   if (payload.broadcast === true) return ["role:STUDENT", "role:LECTURER", "role:TECHNICIAN", "role:MANAGER"];
-  const ids = [payload.reporterId, payload.assigneeId, payload.previousAssigneeId].filter((x): x is string => typeof x === "string");
+  // followerIds: người báo trùng đã gộp vào sự cố (FR-REP-07) – relay đọc từ bảng incidents lúc phát
+  // audienceIds: thông báo gửi theo khu vực / khoa / lớp / cá nhân (FR-ALERT-06)
+  const targeted = Array.isArray(payload.audienceIds) ? payload.audienceIds : [];
+  const ids = [payload.reporterId, payload.assigneeId, payload.previousAssigneeId, ...followerIds, ...targeted].filter((x): x is string => typeof x === "string");
   return ["role:MANAGER", ...new Set(ids.map((id) => `user:${id}`))];
 }
 
@@ -65,7 +68,10 @@ export class EventsGateway implements OnGatewayConnection {
     try {
       if (typeof token !== "string") throw new Error("no token");
       const c = await this.jwt.verifyAsync<JwtClaims>(token);
-      const user: AuthUser = { id: c.sub, role: c.role, name: c.name };
+      // Vai trò và trạng thái lấy từ DB: tài khoản bị khoá không kết nối được dù JWT còn hạn
+      const [u] = await this.db.select({ role: users.role, active: users.active }).from(users).where(eq(users.id, c.sub)).limit(1);
+      if (!u?.active) throw new Error("locked");
+      const user: AuthUser = { id: c.sub, role: u.role, name: c.name };
       client.data.user = user;
       await client.join([`user:${user.id}`, `role:${user.role}`]);
       client.emit("ready", { userId: user.id });
@@ -90,9 +96,10 @@ export class EventsGateway implements OnGatewayConnection {
               this.db
                 .select({ id: incidents.id })
                 .from(incidents)
-                .where(or(eq(incidents.reporterId, user.id), eq(incidents.assigneeId, user.id))),
+                .where(or(eq(incidents.reporterId, user.id), eq(incidents.assigneeId, user.id), sql`${user.id} = ANY(${incidents.followerIds})`)),
             ),
             sql`(${outboxEvents.payload}->>'broadcast') = 'true'`,
+            sql`jsonb_exists(${outboxEvents.payload}->'audienceIds', ${user.id})`,
           );
     const rows = await this.db
       .select()
@@ -103,8 +110,12 @@ export class EventsGateway implements OnGatewayConnection {
     return rows.map(toOutgoing);
   }
 
-  publish(e: OutgoingEvent) {
-    this.server?.to(audienceOf(e.payload)).emit("event", e);
+  publish(e: OutgoingEvent, followerIds: string[] = []) {
+    this.server?.to(audienceOf(e.payload, followerIds)).emit("event", e);
+    // Tài khoản vừa bị khoá (FR-AUTH-06): ngắt kết nối realtime đang mở, kết nối lại sẽ bị từ chối
+    if (e.type === "user.updated" && e.payload.active === false && typeof e.payload.userId === "string") {
+      this.server?.in(`user:${e.payload.userId}`).disconnectSockets(true);
+    }
   }
 
   logLag(e: OutboxRow) {
@@ -157,9 +168,16 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
           .limit(batch)
           .for("update", { skipLocked: true });
         const published: OutgoingEvent[] = [];
+        // Người theo dõi của các sự cố trong lô (một truy vấn cho cả lô)
+        const ids = [...new Set(rows.map((e) => e.aggregateId))];
+        const followers = new Map(
+          ids.length
+            ? (await tx.select({ id: incidents.id, f: incidents.followerIds }).from(incidents).where(inArray(incidents.id, ids))).map((r) => [r.id, r.f])
+            : [],
+        );
         for (const e of rows) {
           try {
-            this.gateway.publish(toOutgoing(e));
+            this.gateway.publish(toOutgoing(e), followers.get(e.aggregateId) ?? []);
             published.push(toOutgoing(e));
             await tx.update(outboxEvents).set({ publishedAt: new Date(), attempts: e.attempts + 1 }).where(eq(outboxEvents.id, e.id));
             this.gateway.logLag(e);

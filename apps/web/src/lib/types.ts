@@ -34,7 +34,7 @@ export interface Room {
   code: string; // "P.302"
   floor: number;
   block: "Khối nhà số 1" | "Khối nhà nối" | "Khối nhà số 2" | "Khối nhà số 3";
-  side: "dãy phía cổng" | "dãy phía sau";
+  side: "dãy phía cổng" | "dãy phía sau" | "khu xưởng phía sau";
   kind: string;
   capacity?: number;
   inClass?: { title: string; time: string };
@@ -70,8 +70,31 @@ export interface AiAnalysis {
 export interface StatusEvent {
   status: IncidentStatus;
   at: string; // "14:06"
+  /** Chế độ API: thời điểm ISO (tính thời gian làm từ lúc quét QR) */
+  atIso?: string;
   by: string;
   note?: string;
+  /** KTV quét QR xác nhận có mặt (FR-LIFE-07): QR phòng (slug) hoặc QR thiết bị (mã) */
+  presence?: { via: "room" | "equipment"; code: string };
+}
+
+/** Kết quả KTV báo: đã khắc phục · tạm hoãn · trả việc về điều phối (FR-LIFE-08) */
+export type WorkOutcome = "FIXED" | "ON_HOLD" | "RETURNED";
+
+export interface Material {
+  name: string;
+  qty: number;
+}
+
+export interface WorkReport {
+  id: string;
+  outcome: WorkOutcome;
+  note: string;
+  materials: Material[];
+  photos: number;
+  workMin?: number;
+  by: string;
+  at: string;
 }
 
 export interface ChatMessage {
@@ -92,6 +115,9 @@ export interface Incident {
   equipmentCode?: string;
   reporterId: string;
   assigneeId?: string;
+  /** Chế độ API: tên từ máy chủ; demo: tra USERS theo id */
+  reporterName?: string;
+  assigneeName?: string;
   priority: Priority;
   status: IncidentStatus;
   category: CategoryCode;
@@ -100,14 +126,20 @@ export interface Incident {
   slaDeadline: string; // "15:06"
   slaRemainingMin: number; // phút còn lại tại thời điểm demo
   duplicates: number;
+  /** Người báo trùng đã gộp vào sự cố này (FR-REP-07): xem, nhận cập nhật, trao đổi */
+  followerIds?: string[];
   photos: number;
   history: StatusEvent[];
   messages: ChatMessage[];
+  /** Báo cáo kết quả của KTV, cũ trước mới sau */
+  reports?: WorkReport[];
   rating?: number;
   /** Chế độ API: hạn SLA dạng ISO để tính lại số phút còn lại theo thời gian thực */
   slaDeadlineAt?: string;
   /** Quản lý đã duyệt phân loại (chấp nhận hoặc sửa tay) – AI không ghi đè nữa */
   classificationReviewed?: { by: string; at: string };
+  /** Bậc chuyển cấp: 0 chưa, 1 trưởng tổ, 2 Phòng Quản trị (SLA engine hoặc quản lý chuyển thủ công) */
+  escalationLevel?: number;
   /** Chế độ API: phiên bản bản ghi – gửi kèm khi đổi trạng thái (optimistic locking) */
   version?: number;
 }

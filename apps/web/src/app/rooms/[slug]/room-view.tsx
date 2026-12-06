@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, MessageSquare, Monitor, QrCode, TriangleAlert } from "lucide-react";
 import { IncidentCard } from "@/components/incident-card";
 import { MobileShell } from "@/components/mobile/shell";
 import { cn } from "@/lib/cn";
+import { type ApiRoomDetail, api, apiMode } from "@/lib/api";
 import { EQUIPMENT } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 import type { Room } from "@/lib/types";
@@ -28,7 +30,9 @@ export function RoomView({ room }: { room: Room }) {
     return () => clearInterval(t);
   }, []);
 
-  const equipment = EQUIPMENT.filter((e) => e.roomCode === room.code);
+  // Chế độ API: thiết bị lấy từ GET /rooms/:slug (công khai) – quản lý thêm/sửa ở màn Cơ sở vật chất
+  const live = useQuery({ queryKey: ["room", room.slug], queryFn: () => api<ApiRoomDetail>(`/rooms/${room.slug}`, { token: null }), enabled: apiMode });
+  const equipment = apiMode ? (live.data?.equipment ?? []) : EQUIPMENT.filter((e) => e.roomCode === room.code);
   const fixing = all.filter((i) => i.roomCode === room.code && i.equipmentCode && i.status !== "RESOLVED").length;
   const openHere = all.filter((i) => i.roomCode === room.code && i.status !== "RESOLVED");
 
@@ -49,7 +53,7 @@ export function RoomView({ room }: { room: Room }) {
           <span className="w-11" />
         </div>
         <div className="mt-5 text-[13px] text-[#b8c2d3] lg:mt-0">Cơ sở chính · Tầng {room.floor}</div>
-        <h1 className="mt-1 text-[34px] font-bold tracking-[-0.02em]">{room.code.startsWith("P.") ? `Phòng ${room.code}` : room.code}</h1>
+        <h1 className="mt-1 text-[34px] font-bold tracking-[-0.02em]">{/^P\.\d/.test(room.code) ? `Phòng ${room.code}` : room.code}</h1>
         <div className="mt-3 flex flex-wrap gap-2">
           {room.capacity ? <span className="rounded-full bg-white/[.12] px-2.5 py-[5px] text-xs">Sức chứa: {room.capacity} sinh viên</span> : null}
           {room.inClass ? (
@@ -140,8 +144,8 @@ export function RoomView({ room }: { room: Room }) {
                     {e.name}
                     <span className="block text-[11.5px] text-muted">{e.code}</span>
                   </span>
-                  {e.status === "BROKEN" ? (
-                    <span className="text-xs font-semibold text-[#b45309]">Đang sửa</span>
+                  {e.status !== "OK" ? (
+                    <span className="text-xs font-semibold text-[#b45309]">{e.status === "BROKEN" ? "Đang sửa" : "Đang bảo trì"}</span>
                   ) : (
                     <span className="text-xs font-semibold text-brand">Báo hỏng</span>
                   )}

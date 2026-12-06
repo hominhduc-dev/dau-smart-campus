@@ -46,6 +46,13 @@ const password = process.env.DEMO_PASSWORD ?? "demo1234";
 const reportSlug = process.env.RQ1_ROOM_SLUG ?? "p302";
 const marker = `RQ1-${new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14)}-${Math.random().toString(36).slice(2, 7)}`;
 
+const gitHead = await new Promise((resolve) => {
+  const git = spawn("git", ["rev-parse", "--short", "HEAD"], { cwd: root, windowsHide: true });
+  let out = "";
+  git.stdout.on("data", (b) => (out += b));
+  git.on("close", () => resolve(out.trim() || "?"));
+  git.on("error", () => resolve("?"));
+});
 const rows = [];
 const processLogs = new Map();
 const children = new Set();
@@ -69,7 +76,9 @@ function spawnApi(port, pollMs) {
   return track(
     spawn(process.execPath, ["--input-type=module", "-e", code], {
       cwd: apiDir,
-      env: { ...apiEnv, ...process.env, DATABASE_URL: databaseUrl, PORT: String(port), WEB_ORIGIN: webUrl, OUTBOX_POLL_MS: String(pollMs), REDIS_URL: "", AI_PROVIDER: "", AI_API_KEY: "" },
+      // RATE_LIMIT=off: gửi dồn từ một tài khoản (D28). DEDUPE_WINDOW_MIN=0: không gộp báo cáo cùng phòng (FR-REP-07),
+      // để mỗi báo cáo là một bản ghi và đếm được mất/trùng.
+      env: { ...apiEnv, ...process.env, DATABASE_URL: databaseUrl, PORT: String(port), WEB_ORIGIN: webUrl, OUTBOX_POLL_MS: String(pollMs), REDIS_URL: "", AI_PROVIDER: "", AI_API_KEY: "", RATE_LIMIT: "off", DEDUPE_WINDOW_MIN: "0", NODE_ENV: "development" },
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
     }),
@@ -362,6 +371,7 @@ try {
     "",
     `- Thời điểm: ${new Date().toISOString()} · marker \`${marker}\``,
     `- Máy đo: ${os.type()} ${os.release()} ${os.arch()}, ${cpu[0]?.model?.trim() ?? "CPU ?"} (${cpu.length} luồng), RAM ${Math.round(os.totalmem() / 2 ** 30)} GB, Node ${process.version}. PostgreSQL 16 trong Docker, cùng máy.`,
+    `- API (commit ${gitHead}): RATE_LIMIT=off (D28), DEDUPE_WINDOW_MIN=0 (không gộp báo cáo cùng phòng, để mỗi báo cáo là một bản ghi), không Redis, không LLM.`,
     `- Web: Next dev ở chế độ API, Chromium headless (Playwright). Service Worker chỉ đăng ký ở bản production nên không đo Background Sync; việc gửi lại do client làm khi mở lại ứng dụng.`,
     "",
     "| Kịch bản | Chỉ số | Kết quả | Ghi chú |",

@@ -62,22 +62,71 @@ export function isRoomCell(name: string) {
   return !name.startsWith("#");
 }
 
-/** Tìm tầng/khối/dãy của một ô theo tên */
+export interface RoomCell {
+  /** Mã phòng – trùng với `rooms.code` trong DB */
+  code: string;
+  /** Đường dẫn /rooms/<slug>, nằm trong QR phòng – không đổi khi đã in */
+  slug: string;
+  floor: number;
+  block: (typeof BLOCKS)[number]["full"];
+  side: (typeof SIDE_LABEL)[keyof typeof SIDE_LABEL];
+  /** Loại phòng suy từ tên ô (DB có thể ghi chi tiết hơn cho vài phòng) */
+  kind: string;
+}
+
+/** Slug đã in QR trước khi có quy tắc chung – giữ nguyên */
+const SLUG_FIXED: Record<string, string> = { "P. Studio": "studio", "Hội trường P.101": "hoi-truong-101" };
+
+/** "P.302" → "p302", "WC 3.1" → "wc-3-1", "Thư viện" → "thu-vien" */
+export function roomSlug(code: string) {
+  return (
+    SLUG_FIXED[code] ??
+    code
+      .replace(/^WC (\d)\.(\d)$/, "wc-$1-$2")
+      .replace(/\./g, "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/gi, "d")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+  );
+}
+
+export function roomKind(code: string) {
+  if (/^WC /.test(code)) return "Nhà vệ sinh";
+  if (/^P\.\d+$/.test(code)) return "Phòng học lý thuyết";
+  if (/Xưởng/.test(code)) return "Xưởng thực hành";
+  if (/^P\.\d+ TN /.test(code)) return "Phòng thí nghiệm";
+  if (/^(TH |Khu thực hành)/.test(code)) return "Phòng thực hành";
+  if (/^(Khoa |BM )/.test(code)) return "Văn phòng khoa – bộ môn";
+  if (code === "Phòng họp") return "Phòng họp";
+  if (/^Khách/.test(code)) return "Phòng khách";
+  return "Phòng chức năng";
+}
+
+const SIDE_LABEL = { top: "dãy phía cổng", bot: "dãy phía sau", extra: "khu xưởng phía sau" } as const;
+
+/**
+ * Danh sách phòng cố định của toà nhà, đúng thứ tự trên sơ đồ (tầng 1→8; dãy phía cổng → phía sau → khu xưởng; trái → phải).
+ * Ô "WC" trùng tên nên được đánh số `WC <tầng>.<thứ tự>` theo cùng thứ tự đó.
+ * Seed của API (`apps/api/src/db/rooms.data.ts`) phải khớp danh sách này – có test kiểm tra.
+ */
+export const ROOM_CELLS: RoomCell[] = Object.entries(FLOORS).flatMap(([f, floor]) => {
+  let wc = 0;
+  return (["top", "bot", "extra"] as const).flatMap((key) => {
+    let x = 0;
+    return (floor[key] ?? []).flatMap(([name, w]) => {
+      const mid = x + w / 2;
+      x += w;
+      if (!isRoomCell(name)) return [];
+      const code = name === "WC" ? `WC ${f}.${++wc}` : name;
+      return [{ code, slug: roomSlug(code), floor: Number(f), block: blockAt(mid).full, side: SIDE_LABEL[key], kind: roomKind(code) }];
+    });
+  });
+});
+
+/** Tìm tầng/khối/dãy của một phòng theo mã */
 export function locate(name: string) {
-  for (const [f, floor] of Object.entries(FLOORS)) {
-    for (const key of ["top", "bot", "extra"] as const) {
-      let x = 0;
-      for (const [n, w] of floor[key] ?? []) {
-        if (n === name) {
-          return {
-            floor: Number(f),
-            block: blockAt(x + w / 2).full,
-            side: key === "top" ? "dãy phía cổng" : key === "bot" ? "dãy phía sau" : "khu xưởng phía sau",
-          };
-        }
-        x += w;
-      }
-    }
-  }
-  return null;
+  return ROOM_CELLS.find((c) => c.code === name) ?? null;
 }
