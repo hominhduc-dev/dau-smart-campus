@@ -1,16 +1,42 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { BLOCKS, FLOORS, blockAt } from "@/lib/floorplan";
+import { api, apiMode } from "@/lib/api";
+import { BLOCKS, FLOORS, blockAt, locate } from "@/lib/floorplan";
 import { PRIORITY } from "@/lib/labels";
-import { ROOMS } from "@/lib/mock-data";
+import { roomByCode } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
+import type { Incident, Priority } from "@/lib/types";
 
-/** Phòng đang có lớp (giả lập lịch học) */
+/** GET /rooms/status – một dòng mỗi phòng có sự cố đang mở */
+interface RoomStatus {
+  roomCode: string;
+  open: number;
+  priority: Priority;
+}
+const RANK: Record<Priority, number> = { EMERGENCY: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+
+/** Chế độ giả lập: tính từ sự cố trong store (đủ mọi sự cố demo) */
+function statusFromIncidents(incidents: Incident[]): RoomStatus[] {
+  const m = new Map<string, RoomStatus>();
+  for (const i of incidents) {
+    if (i.status === "RESOLVED") continue;
+    const cur = m.get(i.roomCode);
+    if (!cur) m.set(i.roomCode, { roomCode: i.roomCode, open: 1, priority: i.priority });
+    else {
+      cur.open += 1;
+      if (RANK[i.priority] < RANK[cur.priority]) cur.priority = i.priority;
+    }
+  }
+  return [...m.values()];
+}
+
+/** Phòng đang có lớp (giả lập lịch học – chỉ hiện ở chế độ demo, chưa có thời khoá biểu thật) */
 const IN_CLASS = new Set(["3:P.302", "3:P.304", "3:P.306", "3:P.305", "2:P.204", "4:P.402", "6:P.608", "5:P.508", "7:P.704"]);
 
 /**
@@ -20,19 +46,26 @@ const IN_CLASS = new Set(["3:P.302", "3:P.304", "3:P.306", "3:P.305", "2:P.204",
 export function FloorPlan() {
   const incidents = useApp((s) => s.incidents);
   const [floor, setFloor] = useState(3);
+  /** Mã phòng đang chọn – ô WC dùng mã đánh số `WC <tầng>.<thứ tự>` như bảng rooms */
   const [sel, setSel] = useState<string>("P.302");
 
-  const incidentAt = useMemo(() => {
-    const m = new Map<string, (typeof incidents)[number]>();
-    for (const i of incidents) {
-      if (i.status === "RESOLVED") continue;
-      for (const [f, fl] of Object.entries(FLOORS)) {
-        const names = [...fl.top, ...fl.bot, ...(fl.extra ?? [])].map((c) => c[0]);
-        if (names.includes(i.roomCode)) m.set(`${f}:${i.roomCode}`, i);
-      }
-    }
-    return m;
-  }, [incidents]);
+  // Chế độ API: SV chỉ thấy sự cố của mình qua /incidents, nên màu phòng lấy từ /rooms/status (không lộ người báo).
+  // Tải lại khi store nhận sự kiện realtime và định kỳ 30 giây cho sự cố của người khác.
+  const { data: remote, refetch } = useQuery({
+    queryKey: ["room-status"],
+    queryFn: () => api<RoomStatus[]>("/rooms/status"),
+    enabled: apiMode,
+    refetchInterval: 30_000,
+  });
+  useEffect(() => {
+    if (apiMode) void refetch();
+  }, [incidents, refetch]);
+
+  const statusRows = apiMode ? (remote ?? statusFromIncidents(incidents)) : statusFromIncidents(incidents);
+  const statusAt = new Map(statusRows.map((r) => [r.roomCode, r]));
+  /** Sự cố người dùng xem được (của mình / được giao) – để mở thẳng luồng xử lý */
+  const mineAt = new Map(incidents.filter((i) => i.status !== "RESOLVED").map((i) => [i.roomCode, i]));
+  const inClass = (code: string) => !apiMode && IN_CLASS.has(`${floor}:${code}`);
 
   const d = FLOORS[floor];
   const cols: [keyof typeof d, number, number][] = d.extra
@@ -44,16 +77,17 @@ export function FloorPlan() {
   let selInfo: { name: string; where: string } | null = null;
   const cells: React.ReactNode[] = [];
 
+  let wc = 0;
   for (const [key, x0, x1] of cols) {
     let y = 0;
     for (const [name, h] of d[key] ?? []) {
       const y0 = y;
       y += h;
       if (name === "#G") continue;
-      const real = name.startsWith("#H:") ? name.slice(3) : name;
+      // Cùng thứ tự đánh số WC với ROOM_CELLS (dãy phía cổng → phía sau → khu xưởng)
+      const real = name.startsWith("#H:") ? name.slice(3) : name === "WC" ? `WC ${floor}.${++wc}` : name;
       if (name.startsWith("#H:")) entryY = 100 - (y0 + h / 2);
-      const k = `${floor}:${name}`;
-      const inc = incidentAt.get(k);
+      const st = statusAt.get(real);
       const clickable = !["#S", "#L", "#C"].includes(name);
       const isSel = clickable && real === sel;
       if (isSel) {
@@ -79,9 +113,9 @@ export function FloorPlan() {
                 ? "border border-dashed border-[#e5c07b] bg-[#fef9e7] text-[#854d0e]"
                 : isSel
                   ? "border border-brand bg-brand text-white"
-                  : inc
+                  : st
                     ? "border-[1.5px] border-[#f87171] bg-danger-soft text-danger-strong"
-                    : IN_CLASS.has(k)
+                    : inClass(real)
                       ? "border border-[#93c5fd] bg-brand-soft text-brand-ink"
                       : name === "WC"
                         ? "border border-line-strong bg-[#f1f3f6] text-muted"
@@ -93,7 +127,7 @@ export function FloorPlan() {
           key={`${key}-${y0}`}
           type="button"
           disabled={!clickable}
-          aria-label={name === "#S" ? "Cầu thang" : name === "#L" ? "Thang máy" : real}
+          aria-label={name === "#S" ? "Cầu thang" : name === "#L" ? "Thang máy" : st ? `${real}, ${st.open} sự cố đang xử lý` : real}
           aria-pressed={isSel || undefined}
           onClick={() => setSel(real)}
           style={style}
@@ -103,16 +137,17 @@ export function FloorPlan() {
             look,
           )}
         >
-          {name === "#S" || name === "#C" ? "" : name === "#L" ? "TM" : real}
+          {name === "#S" || name === "#C" ? "" : name === "#L" ? "TM" : name === "WC" ? "WC" : real}
         </button>,
       );
     }
   }
 
   const info = selInfo as { name: string; where: string } | null;
-  const selInc = info ? incidentAt.get(`${floor}:${info.name}`) : undefined;
-  const selRoom = info ? ROOMS.find((r) => r.code === info.name) : undefined;
-  const alertFloors = new Set([...incidentAt.keys()].map((k) => Number(k.split(":")[0])));
+  const selInc = info ? mineAt.get(info.name) : undefined;
+  const selStatus = info ? statusAt.get(info.name) : undefined;
+  const selRoom = info ? roomByCode(info.name) : undefined;
+  const alertFloors = new Set(statusRows.map((r) => locate(r.roomCode)?.floor));
 
   return (
     <MobileShell>
@@ -143,7 +178,7 @@ export function FloorPlan() {
         <div className="my-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[10.5px] text-[#334155]">
           {[
             ["border border-line-strong bg-white", "Phòng học"],
-            ["border border-[#93c5fd] bg-brand-soft", "Đang có lớp"],
+            ...(apiMode ? [] : [["border border-[#93c5fd] bg-brand-soft", "Đang có lớp"]]),
             ["border border-[#f87171] bg-danger-soft", "Có sự cố"],
             ["border border-line-strong bg-[#eef1f4]", "Khoa / phòng ban"],
             ["stair-pattern", "Cầu thang · TM"],
@@ -193,13 +228,22 @@ export function FloorPlan() {
             <span
               className={cn(
                 "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-                selInc ? "bg-danger-soft text-danger-strong" : IN_CLASS.has(`${floor}:${info.name}`) ? "bg-brand-soft text-brand-ink" : "bg-success-soft text-success-ink",
+                selStatus || selInc ? "bg-danger-soft text-danger-strong" : inClass(info.name) ? "bg-brand-soft text-brand-ink" : "bg-success-soft text-success-ink",
               )}
             >
-              {selInc ? `Sự cố · ${PRIORITY[selInc.priority].label}` : IN_CLASS.has(`${floor}:${info.name}`) ? "Đang có lớp" : "Bình thường"}
+              {selStatus
+                ? `${selStatus.open} sự cố · ${PRIORITY[selStatus.priority].label}`
+                : selInc
+                  ? `Sự cố · ${PRIORITY[selInc.priority].label}`
+                  : inClass(info.name)
+                    ? "Đang có lớp"
+                    : "Bình thường"}
             </span>
           )}
         </div>
+        {info && selStatus && !selInc && (
+          <p className="text-[12px] text-muted">Phòng đã có sự cố đang xử lý – báo cùng thiết bị/loại sự cố sẽ được gộp vào sự cố sẵn có.</p>
+        )}
         {info && (
           <div className="flex gap-2">
             {selInc ? (

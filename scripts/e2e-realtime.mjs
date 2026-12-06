@@ -123,5 +123,25 @@ await sv.p.goto(W + "/messages");
 await sv.p.getByRole("link", { name: new RegExp(`#${id}`) }).waitFor();
 if (await sv.p.getByRole("link", { name: new RegExp(`#${id}`) }).getByText("Chưa đọc:").count()) throw new Error("Mở luồng rồi vẫn còn chưa đọc");
 step("Mở luồng → hết chưa đọc");
+
+// Sơ đồ (FR-ROOM-03): GV báo sự cố ở WC 2.1 qua API → SV (không liên quan) thấy ô WC tô đỏ nhờ /rooms/status
+const API = "http://localhost:4000";
+const gv = (await (await fetch(`${API}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "tung.dt@dau.edu.vn", password: "demo1234" }) })).json()).accessToken;
+const wc = await fetch(`${API}/incidents`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${gv}`, "Idempotency-Key": crypto.randomUUID() },
+  body: JSON.stringify({ title: "Vòi nước rò", description: "Vòi bồn rửa rò nước liên tục", roomCode: "WC 2.1", photos: 1 }),
+});
+if (!wc.ok) throw new Error(`Tạo sự cố WC 2.1 lỗi ${wc.status}`);
+await sv.p.goto(W + "/map");
+await sv.p.getByRole("tab", { name: "T2" }).click();
+const wcCell = sv.p.getByRole("button", { name: /^WC 2\.1, 1 sự cố đang xử lý$/ });
+await wcCell.waitFor({ timeout: 5000 });
+await wcCell.click();
+await sv.p.getByRole("heading", { name: "WC 2.1" }).waitFor();
+const reportHref = await sv.p.getByRole("link", { name: "Báo sự cố tại đây" }).getAttribute("href");
+if (reportHref !== "/report/wc-2-1") throw new Error("Link báo sự cố WC sai: " + reportHref);
+await sv.p.screenshot({ path: `${out}/r9-map-wc.png` });
+step("Sơ đồ: SV thấy WC 2.1 có 1 sự cố (của người khác), báo tại đây → /report/wc-2-1");
 console.log("errors:", errors.length ? errors : "không có");
 await browser.close();

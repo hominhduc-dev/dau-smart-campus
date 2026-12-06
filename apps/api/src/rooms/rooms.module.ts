@@ -1,10 +1,10 @@
 import { BadRequestException, Body, Controller, Get, Headers, Module, NotFoundException, Param, Patch, Post, Query, Res } from "@nestjs/common";
 import type { Response } from "express";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Public, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { equipment, incidents, rooms } from "../db/schema.js";
+import { equipment, incidents, type Priority, rooms } from "../db/schema.js";
 import { OPEN_STATUSES } from "../domain/lifecycle.js";
 import { IdempotencyKey } from "../incidents/incidents.schemas.js";
 import { CreateEquipmentBody, EquipmentCode, ListEquipmentQuery, UpdateEquipmentBody } from "./equipment.schemas.js";
@@ -24,6 +24,21 @@ export class RoomsController {
     return this.db.select().from(rooms).orderBy(asc(rooms.floor), asc(rooms.code));
   }
 
+  /**
+   * GET /rooms/status – số sự cố đang mở theo phòng và mức cao nhất, để tô màu sơ đồ (FR-ROOM-03).
+   * Công khai như trang phòng: không có người báo, tiêu đề hay mô tả.
+   */
+  @Public()
+  @Get("status")
+  async status() {
+    const rows = await this.db
+      .select({ roomCode: incidents.roomCode, priority: incidents.priority, n: sql<number>`count(*)::int` })
+      .from(incidents)
+      .where(inArray(incidents.status, OPEN_STATUSES))
+      .groupBy(incidents.roomCode, incidents.priority);
+    return summarizeRoomStatus(rows);
+  }
+
   @Public()
   @Get(":slug")
   async detail(@Param("slug", { schema: z.string().regex(/^[a-z0-9-]{1,60}$/) }) slug: string) {
@@ -39,6 +54,22 @@ export class RoomsController {
     ]);
     return { ...room, equipment: items, openIncidents: open };
   }
+}
+
+const RANK: Record<Priority, number> = { EMERGENCY: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+
+/** Gộp các dòng (phòng, mức, số lượng) thành một dòng mỗi phòng: tổng số và mức cao nhất */
+export function summarizeRoomStatus(rows: { roomCode: string; priority: Priority; n: number }[]) {
+  const m = new Map<string, { roomCode: string; open: number; priority: Priority }>();
+  for (const r of rows) {
+    const cur = m.get(r.roomCode);
+    if (!cur) m.set(r.roomCode, { roomCode: r.roomCode, open: r.n, priority: r.priority });
+    else {
+      cur.open += r.n;
+      if (RANK[r.priority] < RANK[cur.priority]) cur.priority = r.priority;
+    }
+  }
+  return [...m.values()].sort((a, b) => a.roomCode.localeCompare(b.roomCode));
 }
 
 /** Quản lý thiết bị (FR-ROOM-04): chỉ Phòng Quản trị ghi; xem chi tiết một thiết bị là công khai (QR thiết bị) */

@@ -123,7 +123,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | --- | --- | --- | --- | --- | --- |
 | FR-ROOM-01 | Quét QR bằng camera hoặc chọn ảnh có QR, mở trang phòng/thiết bị. | M | ✅ | `app/scan`, html5-qrcode; camera điện thoại mở thẳng `/r/<slug>`, `/e/<mã>`; `GET /equipment/:code` cho thiết bị thêm sau | thủ công, `scripts/e2e-facilities.mjs` |
 | FR-ROOM-02 | Trang phòng hiện thông tin phòng, thiết bị, sự cố đang mở; công khai, không cần đăng nhập. | M | ✅ | `GET /rooms`, `GET /rooms/:slug`, `app/rooms/[slug]` (đủ 135 phòng; thiết bị từ API ở chế độ API) | e2e |
-| FR-ROOM-03 | Sơ đồ toà nhà 8 tầng số hoá từ mặt bằng thật, tô màu phòng có sự cố. | S | 🟡 | `app/map`, `lib/floorplan.ts` (dữ liệu tĩnh, sự cố lấy từ store) | thủ công |
+| FR-ROOM-03 | Sơ đồ toà nhà 8 tầng số hoá từ mặt bằng thật, tô màu phòng có sự cố. | S | ✅ | `components/floor-plan.tsx` + `lib/floorplan.ts`; chế độ API tô màu theo `GET /rooms/status` (mọi sự cố mở, không lộ người báo), ô WC dùng mã thật `WC 2.1`…; "Đang có lớp" chỉ ở demo (chưa có thời khoá biểu) | `api.e2e.test.ts`, `scripts/e2e-realtime.mjs` |
 | FR-ROOM-04 | Danh sách phòng cố định theo sơ đồ mặt bằng (135 phòng, D20); quản lý thiết bị: thêm, sửa tên, chuyển phòng, đổi trạng thái, kèm nhật ký và số lần hỏng 90 ngày tính từ sự cố thật. | S | ✅ | `GET/POST /equipment`, `PATCH /equipment/:code`, `db/rooms.data.ts`, `app/admin/facilities` | `api.e2e.test.ts`, `rooms-data.test.ts`, `scripts/e2e-facilities.mjs` |
 | FR-ROOM-05 | In nhãn QR hàng loạt cho phòng/thiết bị; tải QR từng phòng/thiết bị thành PNG. | S | ✅ | `app/admin/facilities/print` (A4, 3 × 5 nhãn, chọn tầng và loại nhãn), `lib/qr.ts` | `scripts/e2e-facilities.mjs` |
 

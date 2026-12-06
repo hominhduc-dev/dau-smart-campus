@@ -591,6 +591,7 @@ erDiagram
 | POST | `/auth/login` | công khai | FR-AUTH-01 |
 | GET | `/auth/me` | đăng nhập | FR-AUTH-04 |
 | GET | `/rooms`, `/rooms/:slug` | công khai | FR-ROOM-02 |
+| GET | `/rooms/status` – mỗi phòng có sự cố mở: `{roomCode, open, priority}` (mức cao nhất), không có người báo/tiêu đề | công khai | FR-ROOM-03 |
 | GET | `/equipment?roomCode=` | QL | FR-ROOM-04 – kèm `failures90d`, `openIncidents`, `lastIncidentAt`, `replaceSuggested` tính từ `incidents` |
 | GET | `/equipment/:code` | công khai | FR-ROOM-01 – trang báo sự cố mở từ QR thiết bị |
 | POST | `/equipment` `{roomCode, name, status?}` | QL + Idempotency-Key | FR-ROOM-04 |
@@ -691,7 +692,7 @@ flowchart TB
 | Chung | `/` (đăng nhập), `/offline` | mọi người | `POST /auth/login` · IndexedDB |
 | SV/GV | `/home`, `/scan`, `/rooms/[slug]`, `/report/[target]` | SV, GV | `/rooms/:slug`, `/equipment/:code`, `POST /incidents` |
 | QR | `/r/[slug]` → `/rooms/[slug]`, `/e/[code]` → `/report/[code]` | công khai | chuyển hướng; nội dung QR `NEXT_PUBLIC_QR_BASE_URL` + đường dẫn (`lib/qr.ts`) |
-| SV/GV | `/incidents`, `/incidents/[id]`, `/messages` (luồng chat theo sự cố liên quan, tin chưa đọc lưu theo thiết bị – D26), `/notifications`, `/emergency`, `/profile`, `/map` | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |
+| SV/GV | `/incidents`, `/incidents/[id]`, `/messages` (luồng chat theo sự cố liên quan, tin chưa đọc lưu theo thiết bị – D26), `/notifications`, `/emergency`, `/profile`, `/map` (tô màu theo `/rooms/status`, tải lại khi có sự kiện và mỗi 30 giây; ô WC mang mã `WC <tầng>.<thứ tự>`) | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |
 | KTV | `/tech`, `/tech/[id]` (quét QR có mặt: `check-in.tsx` + `components/qr-scanner.tsx`), `/tech/[id]/complete` (báo kết quả / tạm hoãn / trả việc, luật ở `lib/work.ts`) | KTV | `/incidents`, `PATCH /status` kèm `presence` / `report` |
 | Admin | `/admin` (dashboard), `/admin/incidents`, `/admin/dispatch`, `/admin/alerts`, `/admin/sla`, `/admin/users`, `/admin/audit` | QL | `/stats`, `/incidents`, `/candidates`, `/alerts`, `/sla-policies`, `/users`, `/audit-logs` |
 | Admin | `/admin/facilities`, `/admin/facilities/print` | QL | `/equipment` (phòng lấy từ sơ đồ cố định) |

@@ -94,6 +94,16 @@ describe("Xác thực & phân quyền", () => {
     expect(res.body.equipment.length).toBeGreaterThan(0);
   });
 
+  it("trạng thái phòng cho sơ đồ: số sự cố mở + mức cao nhất, không lộ người báo (FR-ROOM-03)", async () => {
+    const res = await http().get("/rooms/status").expect(200);
+    const p302 = res.body.find((r: { roomCode: string }) => r.roomCode === "P.302");
+    expect(p302).toMatchObject({ open: expect.any(Number), priority: expect.stringMatching(/^(EMERGENCY|HIGH|MEDIUM|LOW)$/) });
+    const { rows } = await pool.query("SELECT count(*)::int n FROM incidents WHERE room_code = 'P.302' AND status <> 'RESOLVED'");
+    expect(p302.open).toBe(rows[0].n);
+    expect(JSON.stringify(res.body)).not.toMatch(/reporter|title|u-sv/);
+    expect(res.body.every((r: { open: number }) => r.open > 0)).toBe(true);
+  });
+
   it("dữ liệu demo khớp kịch bản của web: đủ sự cố, đúng phạm vi theo vai trò", async () => {
     const all = await http().get("/incidents").set(as("manager")).expect(200);
     expect(all.body.map((i: { id: string }) => i.id)).toEqual(expect.arrayContaining(["SC-0133", "SC-0128", "SC-0126", "SC-0110"]));

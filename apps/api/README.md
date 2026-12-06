@@ -38,6 +38,7 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | --- | --- | --- | --- |
 | POST | `/auth/login` | công khai | `{ email, password }` → `{ accessToken, user }` |
 | GET | `/auth/me` | đã đăng nhập | |
+| GET | `/rooms/status` | công khai | Sơ đồ: số sự cố đang mở + mức cao nhất mỗi phòng (không lộ người báo) |
 | GET | `/rooms`, `/rooms/:slug` | công khai | Trang mở ra sau khi quét QR: thiết bị + sự cố đang mở. 135 phòng cố định theo sơ đồ (D20), không có route ghi |
 | GET | `/equipment?roomCode=` | quản lý | Thiết bị kèm `failures90d`, `openIncidents`, `lastIncidentAt`, `replaceSuggested` (≥ 3 lần / 90 ngày) |
 | GET | `/equipment/:code` | công khai | Trang báo sự cố mở từ QR thiết bị (`roomSlug`, `failures90d`) |

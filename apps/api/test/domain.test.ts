@@ -225,3 +225,19 @@ describe("Có mặt tại phòng & báo kết quả (FR-LIFE-07, 08)", () => {
     expect(checkReport("RETURNED", "Cần tổ điện lạnh", 0)).toEqual({ ok: true });
   });
 });
+
+describe("summarizeRoomStatus (FR-ROOM-03)", () => {
+  it("cộng số sự cố mỗi phòng và lấy mức cao nhất", async () => {
+    const { summarizeRoomStatus } = await import("../src/rooms/rooms.module.js");
+    expect(
+      summarizeRoomStatus([
+        { roomCode: "P.302", priority: "LOW", n: 1 },
+        { roomCode: "P.302", priority: "HIGH", n: 2 },
+        { roomCode: "WC 3.1", priority: "MEDIUM", n: 1 },
+      ]),
+    ).toEqual([
+      { roomCode: "P.302", open: 3, priority: "HIGH" },
+      { roomCode: "WC 3.1", open: 1, priority: "MEDIUM" },
+    ]);
+  });
+});
