@@ -709,7 +709,7 @@ flowchart TB
 - Precache khi cài: các trang `/`, `/home`, `/scan`, `/offline`, `/incidents`, `/notifications`, `/map`, `/emergency` và mọi `_next/static` chúng tham chiếu.
 - `_next/static` dùng cache-first. Điều hướng dùng network-first; lỗi mạng thì lấy cache, không có cache thì trả `/offline`.
 - Background Sync tag `report-queue`: đọc `queue`, gửi `POST /incidents` (API thật nếu `meta.config` có `apiUrl` + `token`, ngược lại dùng endpoint giả lập `/api/incidents`), chuyển sang `sent`, báo trang bằng `postMessage` `QUEUE_SYNCED` `{ results, failed }`.
-- Chính sách mã lỗi khi gửi lại (D32, dùng chung cho Service Worker và vòng gửi của trang):
+- Chính sách mã lỗi khi gửi lại (D33, dùng chung cho Service Worker và vòng gửi của trang):
 
   | Mã | Xử lý |
   | --- | --- |
@@ -730,9 +730,9 @@ flowchart TB
 | Rủi ro | Cơ chế | Ở đâu | Kiểm chứng |
 | --- | --- | --- | --- |
 | Gửi lặp khi mạng chập chờn | Idempotency-Key + unique + cùng transaction | `incidents.service.ts#create`, `alerts.module.ts` | e2e 20 song song |
-| Mất báo cáo khi offline | IndexedDB queue + Background Sync + gửi lại khi trang mở | `offline-queue.ts`, `sw.js` | `scripts/e2e-realtime.mjs` |
-| Ghi DB xong nhưng không phát sự kiện (hoặc ngược lại) | Transactional outbox | `emit(tx, …)` + `OutboxRelay` | e2e "lỗi giữa chừng không để lại gì" |
-| Hai relay phát trùng | `FOR UPDATE SKIP LOCKED`, đánh dấu `published_at` trong cùng transaction | `realtime.module.ts` | T19 |
+| Mất báo cáo khi offline | IndexedDB queue + Background Sync + gửi lại khi trang mở | `offline-queue.ts`, `sw.js` | `scripts/e2e-realtime.mjs`, `bench/rq1` (100 báo cáo, cắt phản hồi) |
+| Ghi DB xong nhưng không phát sự kiện (hoặc ngược lại) | Transactional outbox | `emit(tx, …)` + `OutboxRelay` | e2e "lỗi giữa chừng không để lại gì", `bench/rq1` (kết thúc API sau commit) |
+| Hai relay phát trùng | `FOR UPDATE SKIP LOCKED`, đánh dấu `published_at` trong cùng transaction | `realtime.module.ts` | rà soát thiết kế |
 | Client mất kết nối realtime | `sync` theo `lastEventId` | gateway + `lib/realtime.ts` | e2e |
 | Hai người sửa cùng lúc | `version` + `SELECT … FOR UPDATE` | `transition`, `assign` | e2e 409 |
 | Job SLA mất / API tắt đúng giờ | Vòng quét đối soát + bước idempotent | `sla.module.ts` | e2e sweep |

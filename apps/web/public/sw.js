@@ -121,7 +121,7 @@ function moveToSent(db, rec, id) {
   });
 }
 
-/** Chính sách mã lỗi (D32) – bản sao của isPermanent trong src/lib/offline-queue.ts, sửa thì sửa cả hai */
+/** Chính sách mã lỗi (D33) – bản sao của isPermanent trong src/lib/offline-queue.ts, sửa thì sửa cả hai */
 function isPermanent(status) {
   return status >= 400 && status < 500 && status !== 401 && status !== 408 && status !== 429;
 }

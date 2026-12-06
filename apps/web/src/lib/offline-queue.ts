@@ -84,7 +84,7 @@ export async function discard(key: string) {
 }
 
 /**
- * Chính sách mã lỗi (D32) – public/sw.js có bản sao, sửa thì sửa cả hai.
+ * Chính sách mã lỗi (D33) – public/sw.js có bản sao, sửa thì sửa cả hai.
  * 4xx là lỗi vĩnh viễn, trừ 401 (phiên hết hạn, gửi lại sau khi đăng nhập), 408 và 429 (tạm thời).
  */
 export const isPermanent = (status: number) => status >= 400 && status < 500 && status !== 401 && status !== 408 && status !== 429;

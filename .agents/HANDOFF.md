@@ -15,10 +15,10 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
-## 2026-12-06 · claude · rà toàn dự án – hàng đợi offline và lỗi gửi tin (D32)
+## 2026-12-06 · claude · rà toàn dự án – hàng đợi offline và lỗi gửi tin (D33)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, sau khi PR #1 đã merge: gộp `main` mới vào nhánh bằng merge commit `4305867`, không viết lại lịch sử)
-- Hàng đợi offline theo D32: server từ chối hẳn (4xx trừ 401/408/429) → báo cáo đánh dấu "Không gửi được" kèm lý do, các bản sau vẫn gửi; lỗi mạng/401/408/429/5xx giữ và thử lại. Áp dụng cho cả vòng gửi của trang (`store.flushQueue`) và Service Worker (`sw.js`, lên `v5`; báo về trang cả bản đã xử lý trước khi gặp lỗi tạm thời). Màn Hàng đợi có nút "Xoá khỏi hàng đợi"; số "chờ gửi" không đếm bản lỗi.
+- Hàng đợi offline theo D33: server từ chối hẳn (4xx trừ 401/408/429) → báo cáo đánh dấu "Không gửi được" kèm lý do, các bản sau vẫn gửi; lỗi mạng/401/408/429/5xx giữ và thử lại. Áp dụng cho cả vòng gửi của trang (`store.flushQueue`) và Service Worker (`sw.js`, lên `v5`; báo về trang cả bản đã xử lý trước khi gặp lỗi tạm thời). Màn Hàng đợi có nút "Xoá khỏi hàng đợi"; số "chờ gửi" không đếm bản lỗi.
 - Chat: `sendMessage` ở chế độ API ném lỗi; màn trao đổi khoá nút khi đang gửi, gửi hỏng thì báo `role="alert"` và trả lại chữ. Tin đã lưu mà tải lại lỗi không bị báo nhầm là chưa gửi.
 - Thêm `scripts/e2e-offline.mjs` (chạy từ thư mục có playwright). TASKS T18 → xong.
 
@@ -29,6 +29,16 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Tiếp theo:** mở PR từ nhánh này vào `main` (khi chủ dự án yêu cầu) để CI chạy; commit `8517c92` và commit này chưa có trong `main`.
 
 **Câu hỏi cho chủ dự án:** 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
+
+---
+
+## 2026-12-06 13:30 · claude · T19 + T15
+
+**Đã làm:** (nhánh `codex/bench/rq1-rq2`, tiếp từ khung của Codex) viết lại `bench/rq1/run.mjs`: báo cáo qua form thật khi offline / API không truy cập được, phát lại có cắt phản hồi sau commit, đối chiếu trong DB, outbox phục hồi qua `sync`. Viết lại `bench/rq2/run.mjs`: tự mở API trên DB benchmark, đo độ trễ đầu-cuối bằng cùng một đồng hồ. Thêm `playwright` (D32). Kết quả ở `bench/rq1/results/`, `bench/rq2/results/`; cập nhật `srs.md` (NFR-01/02/03/06), `system-design.md` §11, README, NEXT-PHASES.
+**Kết quả:** RQ1 – 100 báo cáo: 0 mất, 0 trùng (124 POST, 24 phản hồi bị cắt); 20 request cùng khoá → 1 bản ghi; API bị kết thúc sau commit → phát lại sau ~2,4 s. RQ2 – 50/200/500 client × 30: 0 mất, p95 116/114/117 ms, p99 180/120/265 ms (máy dev, loopback). Đo trên commit merge `c01b324` (đã gồm PR #1), API đặt `RATE_LIMIT=off` (D28) và `DEDUPE_WINDOW_MIN=0` để mỗi báo cáo là một bản ghi.
+**Kiểm tra:** web typegen, tsc, eslint, build qua; API không đổi code.
+**Dở dang:** chưa đo trên máy chủ 2 vCPU (NFR-06, sau T21); chưa đo hai relay song song (NFR-04). `pnpm db:migrate`/`db:seed` không chạy trên Windows (điều kiện `import.meta.url === file://…` trong `migrate.ts`, `seed.ts`) – README benchmark ghi cách gọi thẳng hàm. DB `dau_bench_rq` (dùng cho kết quả) và `dau_bench_20261205_codex` (cũ) còn trên Postgres local. Stash `claude-web-wip-profile-nav` giữ thay đổi giao diện hồ sơ/nav chưa commit; nhánh `claude/chore/drop-bench` (PR #4 đã đóng) còn trên remote.
+**Tiếp theo:** đã merge PR #5 (`d784cb7`). Còn lại: đo lại RQ2 trên máy chủ sau T21.
 
 ---
 
@@ -170,18 +180,3 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 3. Sau T18: T10 (E2E trong CI) → T19/T15/T20 (thí nghiệm RQ1–RQ3) → T21 (triển khai).
 
 **Câu hỏi cho chủ dự án:** có áp dụng cách Việt hoá SLA ("Thời hạn xử lý") vào giao diện không (đụng D13)? Có xoá nhánh `claude/feat/web-desktop` đã merge không?
-
----
-
-## 2026-12-06 02:40 · claude · T34 (bản web, trước đây ghi T24)
-
-**Đã làm:** (nhánh `claude/feat/web-desktop`)
-- `components/web/web-nav.tsx`: `WebSideNav` (menu bên, số chưa đọc/chờ gửi, thẻ người dùng) và `WebTopBar` (tiêu đề, quay lại, chuông, nút quét QR). `MobileShell` nhận prop `web`; `PageHeader` tự ẩn từ 1024 px.
-- Bản web cho 11 màn theo canvas: đăng nhập chia đôi; trang chủ (lối tắt + sự cố đang theo dõi + sự kiện); quét QR (khung camera + ô gõ mã + quét gần đây); phòng; báo cáo; kết quả gửi; hàng đợi offline; yêu cầu của tôi (lưới 2 cột); chat sự cố (thẻ, tin nhắn tự cuộn); tin nhắn (2 khung); thông báo (+ cột phạm vi nhận tin); cảnh báo khẩn (2 cột, vẫn toàn màn); cá nhân.
-- Docs: D31 (trước đây ghi D20), `design-system.md`, `system-design.md` §10.5, `srs.md` NFR-14.
-
-**Kiểm tra:** typegen, tsc, eslint, build qua. `check-responsive.mjs` ở 390/768/1024/1440: không màn nào tràn ngang; xem ảnh chụp 1440/1024/768/390 – dưới 1024 px giống hệt trước. Thử ô gõ mã: P.302, "p 308", TB-P302-01 mở đúng trang, mã sai báo lỗi.
-
-**Dở dang:** khung phải của màn Tin nhắn chỉ là lời nhắc mở chat sự cố (chat theo sự cố vẫn là trang riêng); danh sách tin nhắn vẫn là dữ liệu trình diễn.
-
-**Tiếp theo:** đã merge PR #2. Việc sau: nối danh sách Tin nhắn với API (lấy từ sự cố đang theo dõi).

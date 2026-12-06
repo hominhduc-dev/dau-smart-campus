@@ -70,7 +70,7 @@ export function OfflineView() {
             </div>
             {!q.sentAs && q.failed && (
               <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
-                {/* Server từ chối hẳn (D32): gửi lại cũng không khác – người dùng xem lý do rồi báo lại nếu cần */}
+                {/* Server từ chối hẳn (D33): gửi lại cũng không khác – người dùng xem lý do rồi báo lại nếu cần */}
                 <p className="min-w-0 flex-1 text-xs text-danger-strong">Máy chủ từ chối: {q.failed}</p>
                 <button
                   type="button"

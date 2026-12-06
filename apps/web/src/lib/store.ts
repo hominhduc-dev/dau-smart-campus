@@ -91,12 +91,12 @@ export interface AppState {
   setOnline: (v: boolean) => void;
   /**
    * POST /incidents cho từng báo cáo chờ, header Idempotency-Key → incident.created (bản trùng bị server bỏ qua).
-   * Server từ chối hẳn (4xx, D32) → đánh dấu failed, gửi tiếp bản sau; lỗi mạng/tạm thời → dừng, thử lại sau.
+   * Server từ chối hẳn (4xx, D33) → đánh dấu failed, gửi tiếp bản sau; lỗi mạng/tạm thời → dừng, thử lại sau.
    */
   flushQueue: () => Promise<void>;
   /** Kết quả gửi từ Service Worker (Background Sync) hoặc từ vòng gửi của client */
   applySent: (results: SendResult[]) => void;
-  /** POST /incidents bị từ chối hẳn (4xx, D32) – từ Service Worker hoặc vòng gửi của client; không phát event */
+  /** POST /incidents bị từ chối hẳn (4xx, D33) – từ Service Worker hoặc vòng gửi của client; không phát event */
   applyFailed: (failed: QueueFailure[]) => void;
   /** Chỉ trên máy: người dùng xoá báo cáo không gửi được khỏi hàng đợi; không gọi API */
   discardQueued: (key: string) => void;
