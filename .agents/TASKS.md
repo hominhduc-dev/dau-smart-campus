@@ -26,11 +26,11 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 | T16 | Nối Quản trị + thông báo với API: alerts/cảnh báo khẩn, stats, audit, SLA, users | xong | claude | claude/feat/admin-api | apps/api/src/{alerts,admin}/**, apps/web/src/app/admin/**, apps/web/src/app/{notifications,emergency}/** | Bảo trì/đặt phòng/sự kiện vẫn là trình diễn (D07) |
 | T17 | Responsive mọi màn (mobile giãn theo --app-w, Admin menu ngăn kéo < 1024 px) | xong | claude | claude/feat/responsive | apps/web/src/components/{mobile,admin}/**, globals.css | scripts/check-responsive.mjs |
 | T15 | Thí nghiệm RQ2: k6 đo độ trễ phát cảnh báo / sự kiện qua Socket.IO | chờ | | | bench/rq2/** | p50/p95/p99 ở 50/200/500 client |
-| T18 | Cơ sở vật chất & QR nối API: CRUD phòng/thiết bị, in nhãn QR hàng loạt | chờ | | | apps/api/src/rooms/**, apps/web/src/app/admin/facilities/** | Màn đang đọc EQUIPMENT giả lập |
+| T18 | Cơ sở vật chất & QR nối API: CRUD phòng/thiết bị, in nhãn QR hàng loạt | review (PR #1, xung đột) | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/rooms/**, apps/web/src/app/admin/facilities/** | Màn đang đọc EQUIPMENT giả lập |
 | T19 | Thí nghiệm RQ1: offline không mất/không trùng, idempotency song song, outbox khi API chết | chờ | | | bench/rq1/** | Xuất CSV + bảng |
 | T20 | Thí nghiệm RQ3: so điều phối chấm điểm với round-robin / người rảnh nhất | chờ | | | bench/rq3/** | Không đổi trọng số khi chưa hỏi |
 | T21 | Triển khai: Dockerfile api/web, compose prod + Nginx (WebSocket) + HTTPS, docs/deploy.md | chờ | | | Dockerfile*, docker-compose.prod.yml, deploy/**, docs/deploy.md | **Hỏi anh Đức chọn VPS/dịch vụ trước** |
 | T22 | Báo cáo đồ án + slide: ERD, kiến trúc, sơ đồ tuần tự, kết quả RQ1–RQ3 | chờ | duc | | docs/report/** | Agent hỗ trợ vẽ sơ đồ, tổng hợp số liệu |
-| T24 | Bản web SV/GV ≥ 1024 px theo canvas "Web – Sinh viên & Giảng viên": WebSideNav, WebTopBar, lưới nhiều cột | xong | claude | claude/feat/web-desktop | apps/web/src/components/{web,mobile}/**, apps/web/src/app/{home,scan,rooms,report,offline,incidents,messages,notifications,emergency,profile}/**, apps/web/src/app/{page,login-form}.tsx | D20; chờ merge vào main |
+| T24 | Bản web SV/GV ≥ 1024 px theo canvas "Web – Sinh viên & Giảng viên": WebSideNav, WebTopBar, lưới nhiều cột | xong | claude | claude/feat/web-desktop | apps/web/src/components/{web,mobile}/**, apps/web/src/app/{home,scan,rooms,report,offline,incidents,messages,notifications,emergency,profile}/**, apps/web/src/app/{page,login-form}.tsx | D20; đã merge PR #2 (08df7ce) |
 
 Thêm task mới: tăng ID, trạng thái `chờ`, ghi rõ phạm vi file để agent khác tránh.

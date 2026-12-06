@@ -15,6 +15,20 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 10:00 · claude · bàn giao
+
+**Trạng thái `main`:** `08df7ce` – đã gồm T12, T13, T14, T16, T17, T23, T24 (PR #2 merge, CI `api` + `web` xanh).
+**PR đang mở:** #1 (T18, `minhduc-dev/clever-babbage-sed274`) xung đột với `main` ở 3 file web + DECISIONS/HANDOFF; còn các lỗi review ghi ở `.agents/NEXT-PHASES.md` Giai đoạn B mục 1.
+
+**Tiếp theo cho agent nhận việc:**
+1. `git fetch origin && git checkout main && git pull` rồi đọc `.agents/NEXT-PHASES.md` (mục 1 đã cập nhật).
+2. T18: checkout nhánh PR #1, `git merge origin/main`, gộp xung đột theo NEXT-PHASES, sửa lỗi review, chạy kiểm tra, push để PR tự cập nhật. Không force push lên `main`.
+3. Sau T18: T10 (E2E trong CI) → T19/T15/T20 (thí nghiệm RQ1–RQ3) → T21 (triển khai).
+
+**Câu hỏi cho chủ dự án:** có áp dụng cách Việt hoá SLA ("Thời hạn xử lý") vào giao diện không (đụng D13)? Có xoá nhánh `claude/feat/web-desktop` đã merge không?
+
+---
+
 ## 2026-12-06 02:40 · claude · T24
 
 **Đã làm:** (nhánh `claude/feat/web-desktop`)
@@ -26,7 +40,7 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 **Dở dang:** khung phải của màn Tin nhắn chỉ là lời nhắc mở chat sự cố (chat theo sự cố vẫn là trang riêng); danh sách tin nhắn vẫn là dữ liệu trình diễn.
 
-**Tiếp theo:** anh Đức xem rồi merge `claude/feat/web-desktop`; sau đó nối danh sách Tin nhắn với API (lấy từ sự cố đang theo dõi).
+**Tiếp theo:** đã merge PR #2. Việc sau: nối danh sách Tin nhắn với API (lấy từ sự cố đang theo dõi).
 
 ---
 
