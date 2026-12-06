@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Bell, CalendarDays, DoorOpen, FileText, ListChecks, Map as MapIcon, MessageCircle, Search, Sparkles, TriangleAlert } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
-import { ProgressBar, StatusBadge } from "@/components/incident-bits";
+import { IncidentCard } from "@/components/incident-card";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
 
@@ -90,18 +90,7 @@ export function HomeView() {
             <p className="rounded-card border border-line bg-white p-4 text-[13.5px] text-muted">Chưa có sự cố nào đang mở. Quét QR tại phòng để báo khi có hỏng hóc.</p>
           )}
           {open.map((i) => (
-            <Link key={i.id} href={`/incidents/${i.id}`} className="block rounded-card border border-line bg-white p-3.5 hover:border-line-strong">
-              <span className="flex justify-between gap-2">
-                <span className="text-xs text-muted">
-                  #{i.id} · {i.roomCode}
-                </span>
-                <StatusBadge s={i.status} />
-              </span>
-              <span className="mt-1 block text-[14.5px] font-semibold">{i.title}</span>
-              <div className="mt-2.5">
-                <ProgressBar s={i.status} />
-              </div>
-            </Link>
+            <IncidentCard key={i.id} incident={i} href={`/incidents/${i.id}`} />
           ))}
         </section>
         <section className="flex flex-col gap-2.5">

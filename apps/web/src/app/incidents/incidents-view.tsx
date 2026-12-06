@@ -4,27 +4,17 @@ import Link from "next/link";
 import { useState } from "react";
 import { Plus, Star } from "lucide-react";
 import { MobileShell, PageHeader, TechNav } from "@/components/mobile/shell";
-import { ProgressBar, StatusBadge } from "@/components/incident-bits";
+import { IncidentCard, kindOf } from "@/components/incident-card";
 import { Badge, EmptyState, UnderlineTabs } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { CLOSED_REQUESTS, OTHER_REQUESTS } from "@/lib/future-data";
-import { categoryByCode } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 import type { Incident } from "@/lib/types";
 
 type Tab = "open" | "closed";
 /** Yêu cầu đã đóng cũ hơn, không nạp vào bản demo */
 const ARCHIVED_CLOSED = 8;
-
-const kindOf = (i: Incident) => (i.equipmentCode ? "Sự cố thiết bị" : (categoryByCode(i.category)?.name ?? "Sự cố"));
-const lastUpdate = (i: Incident) => {
-  const h = i.history.at(-1);
-  if (!h) return "";
-  if (h.status === "IN_PROGRESS") return `KTV đã có mặt · ${h.at}`;
-  if (h.status === "ASSIGNED") return `Đã phân công KTV · ${h.at}`;
-  return `Cập nhật ${h.at} · ${h.by}`;
-};
 
 /** Màn "Báo cáo & yêu cầu của tôi" (Requests.dc.html); KTV dùng làm danh sách trao đổi theo việc được giao */
 export function IncidentsView() {
@@ -44,30 +34,7 @@ export function IncidentsView() {
   const closedCount = closed.length + (isTech ? 0 : CLOSED_REQUESTS.length + ARCHIVED_CLOSED);
 
   const incidentCard = (i: Incident) => (
-    <div key={i.id} className="rounded-card border border-line bg-white p-3.5">
-      <Link href={isTech ? `/tech/${i.id}` : `/incidents/${i.id}`} className="block">
-        <div className="flex justify-between gap-2">
-          <span className="text-xs text-muted">
-            #{i.id} · {kindOf(i)}
-          </span>
-          <StatusBadge s={i.status} />
-        </div>
-        <div className="mt-1 text-[14.5px] font-semibold">
-          {i.title} – {i.roomCode}
-        </div>
-        {i.status !== "RESOLVED" && (
-          <>
-            <div className="mt-2.5">
-              <ProgressBar s={i.status} />
-            </div>
-            <div className="mt-2 flex justify-between text-xs text-muted">
-              <span>{lastUpdate(i)}</span>
-              {i.messages.length > 2 && <span className="font-semibold text-brand">{i.messages.length - 2} tin nhắn mới</span>}
-            </div>
-          </>
-        )}
-      </Link>
-
+    <IncidentCard key={i.id} incident={i} href={isTech ? `/tech/${i.id}` : `/incidents/${i.id}`}>
       {i.status === "AWAITING_CONFIRMATION" && !isTech && (
         <div className="mt-3 flex gap-2 border-t border-[#eef1f4] pt-3">
           <button type="button" onClick={() => transition(i.id, "RESOLVED")} className={buttonVariants({ variant: "success", size: "sm", className: "flex-1" })}>
@@ -91,7 +58,7 @@ export function IncidentsView() {
           </div>
         </>
       )}
-    </div>
+    </IncidentCard>
   );
 
   return (
