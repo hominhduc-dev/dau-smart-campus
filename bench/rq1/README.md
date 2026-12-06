@@ -26,7 +26,7 @@ $env:BENCH_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/dau_ben
 node bench/rq1/run.mjs
 ```
 
-Script tự mở API (cổng 4317, 4327, 4328) và `next dev` trên một bản sao tạm `apps/.bench-rq1-web-*` (cổng 4318), không đụng server dev đang chạy, và tự dọn sau khi xong. Biến tuỳ chọn: `RQ1_OFFLINE_REPORTS` (mặc định 100), `RQ1_DUPLICATE_REQUESTS` (20, tối thiểu 20), `RQ1_DROP_EVERY` (5), `DEMO_PASSWORD` (demo1234). Script từ chối chạy trên `dau_campus`.
+Script tự mở API (cổng 4317, 4327, 4328; đặt `RATE_LIMIT=off` theo D28 và `DEDUPE_WINDOW_MIN=0` để không gộp báo cáo cùng phòng – mỗi báo cáo là một bản ghi đếm được) và `next dev` trên một bản sao tạm `apps/.bench-rq1-web-*` (cổng 4318), không đụng server dev đang chạy, và tự dọn sau khi xong. Biến tuỳ chọn: `RQ1_OFFLINE_REPORTS` (mặc định 100), `RQ1_DUPLICATE_REQUESTS` (20, tối thiểu 20), `RQ1_DROP_EVERY` (5), `DEMO_PASSWORD` (demo1234). Script từ chối chạy trên `dau_campus`.
 
 ## Kết quả và giới hạn
 
