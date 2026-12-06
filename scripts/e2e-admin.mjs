@@ -24,6 +24,14 @@ await sv.getByText("Workshop đổi sang phòng P.308").waitFor();
 step("SV thấy thông báo khu vực/lớp từ API");
 
 await ql.goto(W + "/admin/alerts");
+// FR-ALERT-06: xem trước số người nhận theo khu vực; theo lớp chỉ SV lớp đó (+ quản lý)
+await ql.getByText(/\d+ người nhận/).waitFor();
+await ql.getByRole("button", { name: "Theo lớp" }).click();
+await ql.getByLabel("Mã lớp nhận").fill("23KT2");
+await ql.getByText("2 người nhận").waitFor();
+step("Xem trước người nhận: lớp 23KT2 → 2 người (SV lớp + quản lý)");
+await ql.getByRole("button", { name: "Khẩn cấp" }).click();
+await ql.getByLabel("Khu vực nhận").selectOption("MAIN");
 await ql.getByRole("button", { name: "Tôi xác nhận & phát cảnh báo" }).click();
 await ql.getByText(/Đã phát lúc .* bởi Phòng Quản trị/).waitFor();
 const t0 = Date.now();

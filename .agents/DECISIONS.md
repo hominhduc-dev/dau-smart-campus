@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D25 · 2026-12-06 · Thông báo theo đối tượng: khu vực ước lượng từ hoạt động gần đây · claude
+**Bối cảnh:** FR-ALERT-06 – thông báo khu vực trước đây phát cho mọi người. Chưa có thời khoá biểu, Wi-Fi hay vị trí người dùng (ngoài phạm vi).
+**Quyết định:** `domain/audience.ts`. Khu vực là danh sách cố định (khu xưởng, khối 1/2/3, toà nhà chính) suy từ `rooms.block/side`. "Người trong khu vực" = có hoạt động ở phòng thuộc khu vực trong 12 giờ (báo / theo dõi / được giao sự cố) + KTV trong ca có `staff.floor` thuộc khu vực; QL luôn nhận. Khẩn cấp theo khu vực gửi thêm mọi KTV; "Toà nhà chính" = mọi người. Khoa/lớp so khớp `users.unit` (không phân biệt hoa thường); cá nhân theo `userId`. Lưu `alerts.audience_ids` (mảng, null = mọi người) và phát `audienceIds` thay cho `broadcast`; `GET /alerts`, ack và `sync` chỉ cho người nhận.
+**Hệ quả:** khi có thời khoá biểu / điểm danh thật, chỉ cần thay cách tính `present` trong `AlertsService.audience`. Số người nhận ở chế độ demo là ước lượng cố định.
+
 ## D24 · 2026-12-06 · Gộp báo cáo trùng phía server, người báo sau thành người theo dõi · claude
 **Bối cảnh:** FR-REP-07 – nhiều SV báo cùng một máy chiếu hỏng tạo nhiều sự cố, điều phối phải gộp tay.
 **Quyết định:** gộp ngay trong `POST /incidents` (cùng transaction, khoá dòng phòng để hai báo cáo đến cùng lúc không tạo hai sự cố). Luật `domain/dedupe.ts`: cùng phòng, trong 120 phút (`DEDUPE_WINDOW_MIN`, 0 = tắt), sự cố đang chờ/đang xử lý (không gộp vào sự cố đã báo xong – báo lại lúc đó nghĩa là chưa khắc phục), cùng thiết bị khi cả hai có mã, ngược lại cùng danh mục theo luật từ khoá (chưa chờ LLM). Người báo sau vào `incidents.follower_ids` (mảng, không thêm bảng): xem, nhận realtime, nhắn tin; không xác nhận/đánh giá. Trả `200 + merged: true` và id sự cố cũ.

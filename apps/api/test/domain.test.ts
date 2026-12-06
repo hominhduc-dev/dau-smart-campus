@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "../src/db/seed.js";
 import { classifyByRules } from "../src/domain/classify.js";
+import { ZONES, selectAudience } from "../src/domain/audience.js";
 import { findDuplicate, type DedupeTarget } from "../src/domain/dedupe.js";
 import { WEIGHTS, scoreCandidates } from "../src/domain/dispatch.js";
 import { checkReport, checkTransition, overdueRevertTarget } from "../src/domain/lifecycle.js";
@@ -124,6 +125,33 @@ describe("SLA", () => {
     expect(overdueRevertTarget("IN_PROGRESS")).toBe("IN_PROGRESS");
     expect(overdueRevertTarget("ON_HOLD")).toBeNull();
     expect(overdueRevertTarget(null)).toBeNull();
+  });
+});
+
+describe("Đối tượng nhận thông báo (FR-ALERT-06)", () => {
+  const users = [
+    { id: "sv", role: "STUDENT" as const, unit: "Lớp 23KT2 · Khoa Kiến trúc", present: true },
+    { id: "gv", role: "LECTURER" as const, unit: "Khoa Xây dựng" },
+    { id: "ktv", role: "TECHNICIAN" as const, unit: "Tổ điện" },
+    { id: "ql", role: "MANAGER" as const, unit: "Phòng Quản trị" },
+  ];
+  it("toàn trường / cả toà nhà → mọi người; quản lý luôn nhận", () => {
+    expect(selectAudience("CAMPUS", {}, users)).toBeNull();
+    expect(selectAudience("AREA", { zone: "MAIN" }, users)).toBeNull();
+    expect(selectAudience("EMERGENCY", {}, users)).toBeNull();
+    expect(selectAudience("AREA", { zone: "WORKSHOP" }, users)).toEqual(["sv", "ql"]);
+    expect(selectAudience("EMERGENCY", { zone: "WORKSHOP" }, users)).toEqual(["sv", "ktv", "ql"]);
+  });
+  it("khoa / lớp theo đơn vị (không phân biệt hoa thường), cá nhân đúng một người", () => {
+    expect(selectAudience("CLASS", { unit: "23kt2" }, users)).toEqual(["sv", "ql"]);
+    expect(selectAudience("FACULTY", { unit: "Khoa Xây dựng" }, users)).toEqual(["gv", "ql"]);
+    expect(selectAudience("FACULTY", { unit: " " }, users)).toEqual(["ql"]);
+    expect(selectAudience("PERSONAL", { userId: "ktv" }, users)).toEqual(["ktv", "ql"]);
+  });
+  it("khu vực xác định theo khối / khu xưởng", () => {
+    expect(ZONES.WORKSHOP.has({ floor: 1, block: "Khối nhà số 1", side: "khu xưởng phía sau" })).toBe(true);
+    expect(ZONES.BLOCK_2.has({ floor: 3, block: "Khối nhà số 2", side: "dãy phía sau" })).toBe(true);
+    expect(ZONES.BLOCK_2.has({ floor: 3, block: "Khối nhà số 1", side: "dãy phía sau" })).toBe(false);
   });
 });
 

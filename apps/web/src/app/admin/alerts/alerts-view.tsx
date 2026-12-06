@@ -8,20 +8,24 @@ import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { api, apiMode, clockOf, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights } from "@/lib/api";
+import { api, apiMode, clockOf, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights, type ApiUser } from "@/lib/api";
 import { PRIORITY } from "@/lib/labels";
-import { categoryByCode } from "@/lib/mock-data";
+import { categoryByCode, USERS } from "@/lib/mock-data";
 import { EMERGENCY } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
 const TYPES = ["Toàn trường", "Theo khoa", "Theo lớp", "Theo khu vực", "Cá nhân", "Khẩn cấp"] as const;
 type AlertType = (typeof TYPES)[number];
 
-const AREAS = [
-  "Xưởng điêu khắc 1 & 2 · Tầng 1 (≈ 240 người)",
-  "Khối nhà số 2 · toàn bộ (≈ 1.240 người)",
-  "Toà nhà chính · toàn bộ 8 tầng (≈ 6.480 người)",
-];
+/** Khu vực nhận (khớp apps/api/src/domain/audience.ts#ZONES); số người ước lượng dùng ở chế độ demo */
+const ZONES = [
+  { code: "WORKSHOP", label: "Xưởng điêu khắc 1 & 2 · Tầng 1", demo: 240 },
+  { code: "BLOCK_1", label: "Khối nhà số 1 · toàn bộ", demo: 2180 },
+  { code: "BLOCK_2", label: "Khối nhà số 2 · toàn bộ", demo: 1240 },
+  { code: "BLOCK_3", label: "Khối nhà số 3 · toàn bộ", demo: 860 },
+  { code: "MAIN", label: "Toà nhà chính · toàn bộ 8 tầng", demo: 6480 },
+] as const;
+type ZoneCode = (typeof ZONES)[number]["code"];
 const LEVELS = ["Nghiêm trọng – sơ tán", "Cảnh báo", "Thông tin"];
 const TYPE_KIND: Record<AlertType, AlertKind> = {
   "Toàn trường": "CAMPUS",
@@ -65,7 +69,9 @@ interface Draft {
   type: AlertType;
   title: string;
   body: string;
-  area: string;
+  zone: ZoneCode;
+  unit: string;
+  userId: string;
   level: string;
   channels: Record<string, boolean>;
   savedAt: string;
@@ -99,7 +105,10 @@ export function AlertsView() {
   const [body, setBody] = useState(EMERGENCY.steps.join(" "));
   const [channels, setChannels] = useState<Record<string, boolean>>({ "Push (FCM)": true, "Realtime trong ứng dụng": true, Email: true, "Yêu cầu xác nhận an toàn": true });
   const [sent, setSent] = useState(false);
-  const [area, setArea] = useState(AREAS[0]);
+  /** Tiêu chí người nhận (FR-ALERT-06): khu vực / khoa-lớp / người */
+  const [zone, setZone] = useState<ZoneCode>("WORKSHOP");
+  const [unit, setUnit] = useState("Khoa Kiến trúc");
+  const [userId, setUserId] = useState("");
   const [level, setLevel] = useState(LEVELS[0]);
   /** Chế độ API: thông báo vừa phát + lỗi gửi */
   const [sentAlert, setSentAlert] = useState<ApiAlert | null>(null);
@@ -107,16 +116,46 @@ export function AlertsView() {
   const [busy, setBusy] = useState(false);
   const alerts = useApp((s) => s.alerts);
   const emergency = type === "Khẩn cấp";
+  const kind = TYPE_KIND[type];
+  const byZone = kind === "AREA" || kind === "EMERGENCY";
+  const byUnit = kind === "FACULTY" || kind === "CLASS";
+  const target: Record<string, string> = byZone ? { zone } : byUnit ? { unit: unit.trim() } : kind === "PERSONAL" ? { userId } : {};
+  const zoneInfo = ZONES.find((z) => z.code === zone) ?? ZONES[0];
+  const people = useQuery({ queryKey: ["users"], queryFn: () => api<ApiUser[]>("/users"), enabled: apiMode && kind === "PERSONAL" });
+  const personOptions = apiMode ? (people.data ?? []).filter((u) => u.active).map((u) => ({ id: u.id, name: u.name, unit: u.unit })) : USERS.map((u) => ({ id: u.id, name: u.name, unit: u.unit ?? "" }));
+  const person = personOptions.find((u) => u.id === userId);
+  const targetReady = byUnit ? unit.trim().length >= 2 : kind === "PERSONAL" ? !!person : true;
+  /** Nhãn khu vực hiển thị cho người nhận */
+  const areaLabel = byZone ? zoneInfo.label : byUnit ? unit.trim() : kind === "PERSONAL" ? (person?.name ?? "Cá nhân") : "Toàn trường";
+  // Xem trước số người nhận theo tiêu chí (chế độ API)
+  const audience = useQuery({
+    queryKey: ["alert-audience", kind, zone, byUnit ? unit.trim() : "", userId],
+    queryFn: () => api<{ recipients: number }>(`/alerts/audience?${new URLSearchParams({ kind, ...target }).toString()}`),
+    enabled: apiMode && targetReady,
+  });
+  const recipientsText = apiMode
+    ? audience.data
+      ? `${vnNum(audience.data.recipients)} người nhận`
+      : targetReady
+        ? "Đang đếm người nhận…"
+        : "Chưa đủ tiêu chí"
+    : byZone
+      ? `≈ ${vnNum(zoneInfo.demo)} người nhận`
+      : kind === "PERSONAL"
+        ? "1 người nhận"
+        : "Ước lượng theo danh sách đơn vị";
   const draft = parseDraft(useSyncExternalStore(subscribeDraft, readDraftRaw, () => null));
   const saveDraft = () => {
     const now = new Date();
-    writeDraft({ type, title, body, area, level, channels, savedAt: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}` });
+    writeDraft({ type, title, body, zone, unit, userId, level, channels, savedAt: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}` });
   };
   const openDraft = (d: Draft) => {
     setType(d.type);
     setTitle(d.title);
     setBody(d.body);
-    setArea(d.area);
+    if (d.zone) setZone(d.zone);
+    if (d.unit) setUnit(d.unit);
+    if (d.userId) setUserId(d.userId);
     setLevel(d.level);
     setChannels(d.channels);
   };
@@ -148,9 +187,10 @@ export function AlertsView() {
     try {
       const r = await api<{ alert: ApiAlert }>("/alerts", {
         body: {
-          kind: TYPE_KIND[type],
+          kind,
           level: LEVEL_CODE[LEVELS.indexOf(level)],
-          area: area.replace(/\s*\(.*\)$/, ""),
+          area: areaLabel,
+          target,
           title,
           body,
           requireAck: emergency || channels["Yêu cầu xác nhận an toàn"],
@@ -215,12 +255,43 @@ export function AlertsView() {
 
           <div className="flex flex-wrap gap-3">
             <div className="flex-[1_1_220px]">
-              <Label htmlFor="area">Khu vực nhận</Label>
-              <select id="area" value={area} onChange={(e) => setArea(e.target.value)} className={selectCls}>
-                {AREAS.map((a) => (
-                  <option key={a}>{a}</option>
-                ))}
-              </select>
+              {byZone ? (
+                <>
+                  <Label htmlFor="area">Khu vực nhận</Label>
+                  <select id="area" value={zone} onChange={(e) => setZone(e.target.value as ZoneCode)} className={selectCls}>
+                    {ZONES.map((z) => (
+                      <option key={z.code} value={z.code}>
+                        {z.label}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : byUnit ? (
+                <>
+                  <Label htmlFor="area">{kind === "CLASS" ? "Mã lớp nhận" : "Khoa nhận"}</Label>
+                  <Input id="area" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder={kind === "CLASS" ? "Ví dụ: 23KT2" : "Ví dụ: Khoa Kiến trúc"} className="h-11 text-[13.5px]" />
+                </>
+              ) : kind === "PERSONAL" ? (
+                <>
+                  <Label htmlFor="area">Người nhận</Label>
+                  <select id="area" value={userId} onChange={(e) => setUserId(e.target.value)} className={selectCls}>
+                    <option value="">Chọn người nhận…</option>
+                    {personOptions.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} · {u.unit}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <>
+                  <span className="mb-1.5 block text-[12.5px] font-semibold text-[#334155]">Người nhận</span>
+                  <p className="flex h-11 items-center rounded-control border border-line bg-canvas px-3 text-[13.5px]">Mọi người dùng</p>
+                </>
+              )}
+              <p className="mt-1 text-[12px] text-muted" aria-live="polite">
+                {recipientsText}
+              </p>
             </div>
             <div className="flex-[1_1_200px]">
               <Label htmlFor="lv">Mức độ</Label>
@@ -288,7 +359,7 @@ export function AlertsView() {
                   {error}
                 </p>
               )}
-              <Button variant={emergency ? "danger" : "primary"} size="lg" className="flex-[2_1_220px]" onClick={() => void send()} disabled={busy}>
+              <Button variant={emergency ? "danger" : "primary"} size="lg" className="flex-[2_1_220px]" onClick={() => void send()} disabled={busy || !targetReady}>
                 {emergency ? "Tôi xác nhận & phát cảnh báo" : "Gửi thông báo"}
               </Button>
               <Button variant="outline" size="lg" className="flex-[1_1_140px]" onClick={saveDraft}>

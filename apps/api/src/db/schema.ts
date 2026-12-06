@@ -260,6 +260,10 @@ export const alerts = pgTable(
     incidentId: text("incident_id").references(() => incidents.id),
     requireAck: boolean("require_ack").notNull().default(false),
     recipients: integer("recipients").notNull(),
+    /** Người nhận (FR-ALERT-06); null = mọi người. Quản lý luôn nhận nên có thể không nằm trong danh sách */
+    audienceIds: text("audience_ids").array(),
+    /** Tiêu chí chọn người nhận: khu vực / đơn vị / người */
+    target: jsonb("target").$type<{ zone?: string; unit?: string; userId?: string }>(),
     createdBy: text("created_by")
       .notNull()
       .references(() => users.id),

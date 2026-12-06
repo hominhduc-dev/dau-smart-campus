@@ -237,8 +237,8 @@ sequenceDiagram
   actor U as Mọi người dùng
 
   QL->>API: POST /alerts {kind: EMERGENCY, confirm: true} + Idempotency-Key
-  API->>DB: alerts(confirmed_by) + outbox(alert.emergency, broadcast:true) + audit
-  R-->>U: event alert.emergency (role:STUDENT, LECTURER, TECHNICIAN, MANAGER)
+  API->>DB: alerts(confirmed_by, audience_ids) + outbox(alert.emergency, broadcast | audienceIds) + audit
+  R-->>U: event alert.emergency (cả toà nhà: mọi vai trò; theo khu vực: người trong khu vực + mọi KTV + QL)
   U->>API: GET /alerts → banner đỏ, màn /emergency
   U->>API: POST /alerts/:id/ack {SEEN}
   U->>API: POST /alerts/:id/ack {SAFE | HELP}
@@ -248,6 +248,8 @@ sequenceDiagram
   end
   QL->>API: POST /alerts/:id/resolve → event alert.resolved (broadcast)
 ```
+
+**Người nhận theo đối tượng (FR-ALERT-06, D25, `domain/audience.ts`):** toàn trường hoặc khu vực "Toà nhà chính" → mọi người (`audience_ids = null`, broadcast). Theo khu vực → người có hoạt động ở phòng thuộc khu vực trong 12 giờ (báo / theo dõi / được giao sự cố) + KTV trong ca phụ trách tầng đó + QL; khẩn cấp theo khu vực thêm mọi KTV. Theo khoa / lớp → người có `users.unit` chứa tên khoa / mã lớp + QL. Cá nhân → đúng người đó + QL. `recipients` lưu số người nhận lúc phát.
 
 ## 5. Máy trạng thái sự cố
 
@@ -352,6 +354,7 @@ Nguồn chuẩn: `apps/api/src/db/schema.ts`. Migration ở `apps/api/drizzle/`:
 | 0004_classification_review | `ai_source` thêm `MANUAL`; thêm `classification_reviewed_at`, `classification_reviewed_by` |
 | 0005_work_reports | Bảng `work_reports`, enum `work_outcome`; `incident_status_events.meta` |
 | 0006_incident_followers | `incidents.follower_ids` (người báo trùng đã gộp) |
+| 0007_alert_audience | `alerts.audience_ids`, `alerts.target` (người nhận theo đối tượng) |
 
 **Phòng cố định (D20):** bảng `rooms` nạp từ `apps/api/src/db/rooms.data.ts` (135 phòng/khu chức năng theo sơ đồ mặt bằng thật, kể cả `WC <tầng>.<thứ tự>`). Danh sách này phải khớp `ROOM_CELLS` trong `apps/web/src/lib/floorplan.ts` (mã, slug, tầng, khối, dãy) – test `rooms-data.test.ts` kiểm tra. Không có API thêm/sửa/xoá phòng. Thiết bị do Phòng Quản trị quản lý qua API.
 
@@ -603,8 +606,9 @@ erDiagram
 | POST | `/incidents/:id/escalate` `{reason, expectedLevel}` | QL | FR-SLA-08 – 409 `ESCALATION_CHANGED` / `MAX_ESCALATION` |
 | POST | `/incidents/:id/classification/confirm` `{expected}` | QL | FR-AI-04 |
 | PATCH | `/incidents/:id/classification` `{category, priority, expected, acknowledgePastDeadline?}` | QL | FR-AI-04 |
-| POST | `/alerts` | QL + Idempotency-Key | FR-ALERT-01, 02 |
-| GET | `/alerts` | đăng nhập | FR-ALERT-03 |
+| POST | `/alerts` `{kind, target: {zone? \| unit? \| userId?}, …}` | QL + Idempotency-Key | FR-ALERT-01, 02, 06 |
+| GET | `/alerts/audience?kind=&zone=&unit=&userId=` | QL | FR-ALERT-06 – xem trước số người nhận |
+| GET | `/alerts` | đăng nhập | FR-ALERT-03 – chỉ thông báo gửi tới mình (QL thấy tất cả) |
 | POST | `/alerts/:id/ack` `{status}` | đăng nhập | FR-ALERT-04 |
 | GET | `/alerts/:id/stats` | QL | FR-ALERT-05 |
 | POST | `/alerts/:id/resolve` | QL | FR-ALERT-05 |
@@ -622,7 +626,7 @@ erDiagram
 - **Kết nối:** `io(API_URL, { auth: { token } })`. Token hợp lệ → vào phòng `user:<id>` và `role:<role>`, server phát `ready`; sai → `auth_error` rồi ngắt.
 - **Sự kiện:** server phát `event` với `{ id, type, incidentId, payload, createdAt }`, trong đó `id` là id outbox, tăng dần.
 - **Bù sự kiện:** client gửi `emitWithAck("sync", { afterId })`, nhận các sự kiện đã phát có `id > afterId` mà người đó được xem (tối đa 500). Web lưu `lastEventId` theo tài khoản trong localStorage.
-- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload và `follower_ids` của sự cố (relay đọc theo lô lúc phát; `sync` cũng xét). `broadcast: true` → mọi vai trò.
+- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload, `audienceIds` của thông báo theo đối tượng và `follower_ids` của sự cố (relay đọc theo lô lúc phát; `sync` cũng xét). `broadcast: true` → mọi vai trò.
 
 | Sự kiện | Phát khi | Payload chính |
 | --- | --- | --- |
@@ -637,9 +641,9 @@ erDiagram
 | `incident.duplicate_merged` | báo cáo trùng được gộp (FR-REP-07) | reporterId, assigneeId, followerId, duplicates, photos |
 | `incident.rated` | chấm sao | rating, reporterId, assigneeId |
 | `chat.message_sent` | tin nhắn | messageId, authorId, authorName, text, reporterId, assigneeId |
-| `alert.sent` / `alert.emergency` | phát thông báo | broadcast, kind, level, area, title, requireAck |
+| `alert.sent` / `alert.emergency` | phát thông báo | broadcast (mọi người) hoặc audienceIds (theo đối tượng), kind, level, area, title, requireAck |
 | `alert.ack` | người nhận phản hồi | status, userId (chỉ QL) |
-| `alert.resolved` | kết thúc cảnh báo | broadcast, kind |
+| `alert.resolved` | kết thúc cảnh báo | broadcast hoặc audienceIds như lúc phát, kind |
 | `sla.policy_updated` | sửa SLA | diff (chỉ QL) |
 | `equipment.created` | thêm thiết bị | equipmentCode, roomCode, name, status (chỉ QL) |
 | `equipment.updated` | sửa / chuyển phòng / đổi trạng thái | equipmentCode, roomCode, status, changes (chỉ QL) |

@@ -204,7 +204,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-ALERT-03 | Mọi người dùng đang kết nối nhận thông báo/cảnh báo ngay; người mất kết nối nhận bù khi kết nối lại. | M | ✅ | outbox `broadcast: true`, `sync` | e2e + `scripts/e2e-admin.mjs` |
 | FR-ALERT-04 | Người nhận báo "an toàn" hoặc "cần hỗ trợ"; mở cảnh báo hoặc đánh dấu đã đọc ghi "đã xem". "Đã xem" không ghi đè hai trạng thái kia. | M | ✅ | `POST /alerts/:id/ack` | e2e |
 | FR-ALERT-05 | Quản lý theo dõi số đã gửi / đã xem / an toàn / cần hỗ trợ gần thời gian thực và kết thúc cảnh báo. | M | ✅ | `GET /alerts/:id/stats`, `POST /alerts/:id/resolve` | e2e |
-| FR-ALERT-06 | Chỉ gửi tới người trong khu vực được chọn; số người nhận theo khu vực. | S | 🟡 | Hiện gửi mọi người, `recipients` = số tài khoản hoạt động | — |
+| FR-ALERT-06 | Chỉ gửi tới người trong khu vực / khoa / lớp / cá nhân được chọn; xem trước và lưu số người nhận theo tiêu chí. | S | ✅ | `domain/audience.ts`, `alerts.audience_ids`, `GET /alerts/audience`; "trong khu vực" = có hoạt động ở phòng thuộc khu vực trong 12 giờ hoặc KTV trong ca phụ trách tầng (D25) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-ALERT-07 | Đẩy thông báo hệ điều hành (Web Push/FCM) khi ứng dụng đóng. | C | ⬜ | — | — |
 
 ### 3.10 Quản trị: dashboard và nhật ký (ADM)
@@ -364,4 +364,4 @@ Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4
 | NFR-06 | T15 | |
 | NFR-08 | T20 xong | Chủ dự án chọn: diễn đạt lại vế "độ lệch tải" hay giữ 🟡 (xem `bench/rq3/README.md`) |
 | NFR-16 | T21 | Hỏi chủ dự án nơi triển khai |
-| FR-ALERT-06, FR-SLA-07, NFR-11 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |
+| FR-SLA-07, NFR-11 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |

@@ -423,6 +423,61 @@ describe("Thông báo & cảnh báo khẩn", () => {
   });
 });
 
+describe("Thông báo theo đối tượng (FR-ALERT-06)", () => {
+  const post = (body: Record<string, unknown>) => http().post("/alerts").set(as("manager")).set("Idempotency-Key", randomUUID()).send({ level: "INFO", title: "Thông báo thử", body: "Nội dung thông báo thử", ...body });
+  const sees = async (who: Who, id: string) => (await http().get("/alerts").set(as(who)).expect(200)).body.some((a: { id: string }) => a.id === id);
+
+  it("theo lớp / khoa / cá nhân: chỉ đúng người nhận, số người nhận đúng, người khác không thấy và không phản hồi được", async () => {
+    await post({ kind: "CLASS", area: "Lớp 23KT2" }).expect(400); // thiếu tiêu chí
+    const cls = await post({ kind: "CLASS", area: "Lớp 23KT2", target: { unit: "23KT2" } }).expect(201);
+    expect(cls.body.alert.recipients).toBe(2); // SV lớp 23KT2 + quản lý
+    expect(await sees("student", cls.body.id)).toBe(true);
+    expect(await sees("lecturer", cls.body.id)).toBe(false);
+    await http().post(`/alerts/${cls.body.id}/ack`).set(as("lecturer")).send({ status: "SEEN" }).expect(404);
+
+    const fac = await post({ kind: "FACULTY", area: "Khoa Kiến trúc", target: { unit: "Khoa Kiến trúc" } }).expect(201);
+    expect(fac.body.alert.recipients).toBe(3); // SV + GV khoa Kiến trúc + quản lý
+    expect(await sees("lecturer", fac.body.id)).toBe(true);
+    expect(await sees("techAv", fac.body.id)).toBe(false);
+
+    const one = await post({ kind: "PERSONAL", area: "Cá nhân", target: { userId: "u-ktv2" } }).expect(201);
+    expect(await sees("techWater", one.body.id)).toBe(true);
+    expect(await sees("techAv", one.body.id)).toBe(false);
+    await post({ kind: "PERSONAL", area: "Cá nhân", target: { userId: "u-khong-co" } }).expect(422);
+  });
+
+  it("theo khu vực: người có hoạt động gần đây ở khu vực + KTV trong ca phụ trách tầng; xem trước đúng số người nhận; realtime chỉ tới người nhận", async () => {
+    // GV báo sự cố ở Xưởng điêu khắc 1 → có mặt trong khu xưởng
+    await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ roomCode: "Xưởng điêu khắc 1", title: "Máy cắt xốp kẹt", description: "Máy cắt xốp bị kẹt dây" })).expect(201);
+    const pv = await http().get("/alerts/audience").query({ kind: "AREA", zone: "WORKSHOP" }).set(as("manager")).expect(200);
+    await http().get("/alerts/audience").query({ kind: "AREA", zone: "WORKSHOP" }).set(as("student")).expect(403);
+
+    await relay.tick(1000);
+    const sStudent = io(url, { auth: { token: tokens.student }, transports: ["websocket"], forceNew: true });
+    const sLecturer = io(url, { auth: { token: tokens.lecturer }, transports: ["websocket"], forceNew: true });
+    await Promise.all([new Promise((r) => sStudent.once("ready", r)), new Promise((r) => sLecturer.once("ready", r))]);
+    const got: Record<string, string[]> = { student: [], lecturer: [] };
+    sStudent.on("event", (e: OutgoingEvent) => got.student.push(e.type));
+    sLecturer.on("event", (e: OutgoingEvent) => got.lecturer.push(e.type));
+
+    const a = await post({ kind: "AREA", area: "Xưởng điêu khắc 1 & 2 · Tầng 1", target: { zone: "WORKSHOP" } }).expect(201);
+    expect(a.body.alert.recipients).toBe(pv.body.recipients);
+    expect(a.body.alert.audienceIds).toContain("u-gv1");
+    expect(a.body.alert.audienceIds).not.toContain("u-sv1");
+    await relay.tick();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(got.lecturer).toContain("alert.sent");
+    expect(got.student).not.toContain("alert.sent");
+    sStudent.close();
+    sLecturer.close();
+
+    // Toàn bộ toà nhà → mọi người (broadcast)
+    const all = await post({ kind: "AREA", area: "Toà nhà chính", target: { zone: "MAIN" } }).expect(201);
+    expect(all.body.alert.audienceIds).toBeNull();
+    expect(await sees("student", all.body.id)).toBe(true);
+  });
+});
+
 describe("Quản trị: dashboard, nhật ký, SLA, tài khoản", () => {
   it("chỉ quản lý được xem", async () => {
     for (const path of ["/stats", "/audit-logs", "/sla-policies", "/categories", "/users"]) await http().get(path).set(as("student")).expect(403);

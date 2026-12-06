@@ -51,8 +51,9 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | POST | `/incidents/:id/assign` | quản lý | `{ staffId }` |
 | POST | `/incidents/:id/messages` | người liên quan, quản lý | `{ text }` |
 | POST | `/incidents/:id/rating` | người báo | `{ stars: 1–5 }`, chỉ khi sự cố đã hoàn thành |
-| POST | `/alerts` | quản lý | **Bắt buộc `Idempotency-Key`**. `{ kind, level, area, title, body, requireAck?, confirm }` – `EMERGENCY` phải có `confirm: true` |
-| GET | `/alerts` | đã đăng nhập | 30 thông báo mới nhất, kèm `myAck` của người hỏi |
+| POST | `/alerts` | quản lý | **Bắt buộc `Idempotency-Key`**. `{ kind, level, area, title, body, requireAck?, confirm }` + `target: { zone | unit | userId }` theo loại (khu vực / khoa-lớp / cá nhân) – `EMERGENCY` phải có `confirm: true` |
+| GET | `/alerts/audience` | quản lý | `?kind=&zone=&unit=&userId=` → `{ recipients }` – xem trước số người nhận (FR-ALERT-06) |
+| GET | `/alerts` | đã đăng nhập | 30 thông báo mới nhất gửi tới người hỏi (quản lý: tất cả), kèm `myAck` |
 | POST | `/alerts/:id/ack` | đã đăng nhập | `{ status: SEEN \| SAFE \| HELP }` – "đã xem" không ghi đè "an toàn"/"cần hỗ trợ" |
 | GET | `/alerts/:id/stats` · POST `/alerts/:id/resolve` | quản lý | Đã gửi / đã xem / an toàn / cần hỗ trợ · kết thúc cảnh báo |
 | GET | `/stats?range=7d\|30d\|semester` | quản lý | Số liệu Dashboard + kỳ liền trước |
@@ -75,7 +76,7 @@ socket.on("connect", async () => {
 });
 ```
 
-Sự kiện: `alert.sent`, `alert.emergency`, `alert.resolved` (phát cho mọi người – cờ `broadcast`), `alert.ack`, `sla.policy_updated` (chỉ quản lý), `incident.created`, `incident.assigned`, `incident.status_changed`, `incident.sla_warning`, `incident.escalated`, `incident.classified`, `incident.classification_confirmed`, `incident.reclassified`, `incident.rated`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
+Sự kiện: `alert.sent`, `alert.emergency`, `alert.resolved` (cờ `broadcast` cho mọi người, hoặc `audienceIds` khi gửi theo đối tượng), `alert.ack`, `sla.policy_updated` (chỉ quản lý), `incident.created`, `incident.assigned`, `incident.status_changed`, `incident.sla_warning`, `incident.escalated`, `incident.classified`, `incident.classification_confirmed`, `incident.reclassified`, `incident.rated`, `chat.message_sent`. Người nhận: quản lý, người báo, người được giao.
 
 ## Độ tin cậy (RQ1)
 

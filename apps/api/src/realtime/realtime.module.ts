@@ -42,7 +42,9 @@ export function audienceOf(payload: Record<string, unknown>, followerIds: string
   // Thông báo/cảnh báo phát cho mọi vai trò
   if (payload.broadcast === true) return ["role:STUDENT", "role:LECTURER", "role:TECHNICIAN", "role:MANAGER"];
   // followerIds: người báo trùng đã gộp vào sự cố (FR-REP-07) – relay đọc từ bảng incidents lúc phát
-  const ids = [payload.reporterId, payload.assigneeId, payload.previousAssigneeId, ...followerIds].filter((x): x is string => typeof x === "string");
+  // audienceIds: thông báo gửi theo khu vực / khoa / lớp / cá nhân (FR-ALERT-06)
+  const targeted = Array.isArray(payload.audienceIds) ? payload.audienceIds : [];
+  const ids = [payload.reporterId, payload.assigneeId, payload.previousAssigneeId, ...followerIds, ...targeted].filter((x): x is string => typeof x === "string");
   return ["role:MANAGER", ...new Set(ids.map((id) => `user:${id}`))];
 }
 
@@ -94,6 +96,7 @@ export class EventsGateway implements OnGatewayConnection {
                 .where(or(eq(incidents.reporterId, user.id), eq(incidents.assigneeId, user.id), sql`${user.id} = ANY(${incidents.followerIds})`)),
             ),
             sql`(${outboxEvents.payload}->>'broadcast') = 'true'`,
+            sql`jsonb_exists(${outboxEvents.payload}->'audienceIds', ${user.id})`,
           );
     const rows = await this.db
       .select()
