@@ -114,7 +114,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-AUTH-03 | Phân quyền theo vai trò (`@Roles`) và theo quan hệ với sự cố (người báo / người được giao). Người không liên quan nhận 404, không phải 403, để không lộ sự tồn tại. | M | ✅ | `auth.ts`, `incidents.service.ts#getVisible` | e2e |
 | FR-AUTH-04 | Web lưu phiên, tự khôi phục khi mở lại; token hết hạn → xoá phiên, về màn đăng nhập; trang Admin chặn vai trò khác. | M | ✅ | `lib/api.ts`, `components/ensure-role.tsx` | `scripts/e2e-realtime.mjs` |
 | FR-AUTH-05 | Màn Tài khoản liệt kê người dùng, không trả mật khẩu. | S | ✅ | `GET /users` | e2e |
-| FR-AUTH-06 | Thêm, khoá tài khoản và sửa ma trận quyền từ giao diện. | C | ⬜ | Màn có sẵn, chưa có API | — |
+| FR-AUTH-06 | Thêm, khoá tài khoản và sửa ma trận quyền từ giao diện. | C | 🟡 | Thêm tài khoản (`POST /users`, mật khẩu tạm, KTV kèm hồ sơ điều phối) và khoá / mở khoá (`PATCH /users/:id`, hiệu lực ngay) ✅. Ma trận quyền chỉ đọc ở chế độ API – quyền gắn với `@Roles` trong mã (D29) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-AUTH-07 | Đăng nhập SSO tài khoản trường. | C | ⬜ | — | — |
 
 ### 3.2 QR, phòng và thiết bị (ROOM)

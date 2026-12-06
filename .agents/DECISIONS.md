@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D29 · 2026-12-06 · Khoá tài khoản có hiệu lực ngay; ma trận quyền cố định · claude
+**Bối cảnh:** FR-AUTH-06 – khoá tài khoản mà JWT (8 giờ) vẫn dùng được thì vô nghĩa. Ma trận quyền sửa trên giao diện cần bảng quyền động thay `@Roles` – lớn so với mức C.
+**Quyết định:** AuthGuard và kết nối Socket.IO đọc `users.active`/`role` theo khoá chính mỗi yêu cầu (vai trò trong JWT chỉ để hiển thị). Khoá → outbox `user.updated`, relay ngắt socket của người đó. Không tự khoá mình; KTV còn việc mở phải phân công lại trước. `POST /users` sinh id + mật khẩu tạm (chỉ trả một lần), KTV mới có hồ sơ `staff` (chuyên môn chính = 1, chưa vào ca). Ma trận quyền: chỉ đọc ở chế độ API.
+**Hệ quả:** mỗi yêu cầu có thêm một truy vấn theo khoá chính. Sửa ma trận thật cần bảng `role_permissions` + guard đọc bảng – hỏi chủ dự án nếu muốn làm.
+
 ## D28 · 2026-12-06 · Giới hạn tần suất tự viết, không thêm thư viện · claude
 **Bối cảnh:** NFR-11 – chặn dò mật khẩu và spam báo cáo. `@nestjs/throttler` chưa chắc hợp Nest 12, và cần đếm "chỉ lần sai" / "chỉ báo cáo mới" mà throttler không có sẵn.
 **Quyết định:** `auth/rate-limit.ts`: interceptor + `@RateLimit(policy)`, cửa sổ cố định, Redis (`INCR` + `PEXPIRE NX`) khi có `REDIS_URL`, bộ nhớ khi không. Đăng nhập: đếm lần sai theo (IP, email), đúng thì xoá. Tạo sự cố: đếm báo cáo mới theo tài khoản, bỏ qua gửi lại cùng khoá. Giới hạn đọc từ env mỗi yêu cầu. Kho đếm lỗi → cho qua.

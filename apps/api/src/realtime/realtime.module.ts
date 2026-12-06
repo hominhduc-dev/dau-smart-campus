@@ -18,7 +18,7 @@ import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Server, Socket } from "socket.io";
 import type { AuthUser, JwtClaims } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { incidents, outboxEvents } from "../db/schema.js";
+import { incidents, outboxEvents, users } from "../db/schema.js";
 
 export interface OutgoingEvent {
   id: number;
@@ -68,7 +68,10 @@ export class EventsGateway implements OnGatewayConnection {
     try {
       if (typeof token !== "string") throw new Error("no token");
       const c = await this.jwt.verifyAsync<JwtClaims>(token);
-      const user: AuthUser = { id: c.sub, role: c.role, name: c.name };
+      // Vai trò và trạng thái lấy từ DB: tài khoản bị khoá không kết nối được dù JWT còn hạn
+      const [u] = await this.db.select({ role: users.role, active: users.active }).from(users).where(eq(users.id, c.sub)).limit(1);
+      if (!u?.active) throw new Error("locked");
+      const user: AuthUser = { id: c.sub, role: u.role, name: c.name };
       client.data.user = user;
       await client.join([`user:${user.id}`, `role:${user.role}`]);
       client.emit("ready", { userId: user.id });
@@ -109,6 +112,10 @@ export class EventsGateway implements OnGatewayConnection {
 
   publish(e: OutgoingEvent, followerIds: string[] = []) {
     this.server?.to(audienceOf(e.payload, followerIds)).emit("event", e);
+    // Tài khoản vừa bị khoá (FR-AUTH-06): ngắt kết nối realtime đang mở, kết nối lại sẽ bị từ chối
+    if (e.type === "user.updated" && e.payload.active === false && typeof e.payload.userId === "string") {
+      this.server?.in(`user:${e.payload.userId}`).disconnectSockets(true);
+    }
   }
 
   logLag(e: OutboxRow) {

@@ -1116,3 +1116,55 @@ describe("Giới hạn tần suất (NFR-11)", () => {
     await http().get("/incidents").set({ authorization: `Bearer ${token}` }).expect(200); // route khác vẫn dùng được
   });
 });
+
+describe("Quản lý tài khoản (FR-AUTH-06)", () => {
+  const create = (body: Record<string, unknown>, key = randomUUID()) => http().post("/users").set(as("manager")).set("Idempotency-Key", key).send(body);
+  const sv = { name: "Trần Thu Hằng", email: "Hang.TT@st.dau.edu.vn", role: "STUDENT", unit: "Lớp 24KT1" };
+
+  it("thêm tài khoản: mật khẩu tạm đăng nhập được, gửi lại cùng khoá không tạo thêm, email trùng → 409", async () => {
+    await http().post("/users").set(as("student")).set("Idempotency-Key", randomUUID()).send(sv).expect(403);
+    await http().post("/users").set(as("manager")).send(sv).expect(400); // thiếu Idempotency-Key
+    const key = randomUUID();
+    const r = await create(sv, key).expect(201);
+    expect(r.body.user).toMatchObject({ email: "hang.tt@st.dau.edu.vn", role: "STUDENT", active: true });
+    expect(r.body.tempPassword).toMatch(/^[\w-]{12}$/);
+    expect(JSON.stringify(r.body.user)).not.toContain("password");
+    const again = await create(sv, key).expect(200);
+    expect(again.body).toMatchObject({ duplicate: true, tempPassword: null, user: { id: r.body.user.id } });
+    expect((await create(sv).expect(409)).body.code).toBe("EMAIL_TAKEN");
+    await http().post("/auth/login").send({ email: sv.email, password: r.body.tempPassword }).expect(200);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'user.create'")).toBe(1);
+  });
+
+  it("KTV mới cần chuyên môn + tầng, có hồ sơ điều phối (chưa vào ca)", async () => {
+    const ktv = { name: "Lý Văn H", email: "h.lv@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện" };
+    await create(ktv).expect(400);
+    const r = await create({ ...ktv, technician: { skill: "ELECTRIC", floor: 4 } }).expect(201);
+    expect(r.body.user.team).toBe("Tổ điện");
+    const { rows } = await pool.query("SELECT skills, floor, on_shift FROM staff WHERE user_id = $1", [r.body.user.id]);
+    expect(rows[0]).toMatchObject({ skills: { ELECTRIC: 1 }, floor: 4, on_shift: false });
+  });
+
+  it("khoá có hiệu lực ngay: token cũ → 401, đăng nhập → 401; mở khoá dùng lại được", async () => {
+    const r = await create({ name: "Phan Văn K", email: "k.pv@st.dau.edu.vn", role: "STUDENT", unit: "Lớp 24KT2" }).expect(201);
+    const { id } = r.body.user;
+    const token = (await http().post("/auth/login").send({ email: "k.pv@st.dau.edu.vn", password: r.body.tempPassword }).expect(200)).body.accessToken;
+    await http().get("/incidents").set({ authorization: `Bearer ${token}` }).expect(200);
+    await http().patch(`/users/${id}`).set(as("student")).send({ active: false }).expect(403);
+    const locked = await http().patch(`/users/${id}`).set(as("manager")).send({ active: false }).expect(200);
+    expect(locked.body.active).toBe(false);
+    await http().get("/incidents").set({ authorization: `Bearer ${token}` }).expect(401);
+    await http().post("/auth/login").send({ email: "k.pv@st.dau.edu.vn", password: r.body.tempPassword }).expect(401);
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE type = 'user.updated' AND aggregate_id = $1", [id])).toBe(1);
+    await http().patch(`/users/${id}`).set(as("manager")).send({ active: true }).expect(200);
+    await http().get("/incidents").set({ authorization: `Bearer ${token}` }).expect(200);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action IN ('user.lock','user.unlock') AND object_id = $1", [id])).toBe(2);
+  });
+
+  it("không tự khoá mình; KTV còn việc đang mở → 409 OPEN_TASKS", async () => {
+    expect((await http().patch("/users/u-ql1").set(as("manager")).send({ active: false }).expect(409)).body.code).toBe("SELF_LOCK");
+    const { rows } = await pool.query("SELECT assignee_id FROM incidents WHERE assignee_id IS NOT NULL AND status NOT IN ('RESOLVED','AWAITING_CONFIRMATION') LIMIT 1");
+    expect((await http().patch(`/users/${rows[0].assignee_id}`).set(as("manager")).send({ active: false }).expect(409)).body.code).toBe("OPEN_TASKS");
+    await http().patch("/users/khong-co").set(as("manager")).send({ active: false }).expect(404);
+  });
+});

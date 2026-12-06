@@ -620,6 +620,8 @@ erDiagram
 | GET | `/categories` | QL | FR-ADM-05 |
 | PATCH | `/categories/:code` `{team?, defaultPriority?, keywords?}` – mã cố định, từ khoá chuẩn hoá chữ thường, bỏ trùng | QL | FR-ADM-05 |
 | GET | `/users` | QL | FR-AUTH-05 |
+| POST | `/users` `{name, email, role, unit, technician?: {skill, floor}}` + `Idempotency-Key` → `{user, tempPassword}` (mật khẩu tạm chỉ trả một lần) · 409 `EMAIL_TAKEN` | QL | FR-AUTH-06 |
+| PATCH | `/users/:id` `{active}` – khoá có hiệu lực ngay · 409 `SELF_LOCK`, `OPEN_TASKS` | QL | FR-AUTH-06 |
 | GET | `/ai/insights` | QL | FR-AI-05 |
 | GET | `/health` | công khai | NFR-05 |
 
@@ -647,6 +649,7 @@ erDiagram
 | `alert.ack` | người nhận phản hồi | status, userId (chỉ QL) |
 | `alert.resolved` | kết thúc cảnh báo | broadcast hoặc audienceIds như lúc phát, kind |
 | `sla.policy_updated` | sửa SLA | diff (chỉ QL) |
+| `user.created`, `user.updated` | thêm / khoá tài khoản | userId, active (chỉ QL; khoá → relay ngắt socket của người đó) |
 | `category.updated` | sửa danh mục | code, diff (chỉ QL) |
 | `equipment.created` | thêm thiết bị | equipmentCode, roomCode, name, status (chỉ QL) |
 | `equipment.updated` | sửa / chuyển phòng / đổi trạng thái | equipmentCode, roomCode, status, changes (chỉ QL) |
@@ -727,7 +730,7 @@ flowchart TB
 ## 12. Bảo mật
 
 - **Xác thực:** bcrypt, so với `DUMMY_HASH` khi không có email để thời gian phản hồi như nhau. JWT HS256 ký bằng `JWT_SECRET`, hết hạn `JWT_EXPIRES_IN` (mặc định 8h).
-- **Phân quyền:** guard toàn cục, `@Public`, `@Roles`, kiểm tra quan hệ người báo / người được giao. Không lộ sự tồn tại sự cố của người khác (trả 404).
+- **Phân quyền:** guard toàn cục, `@Public`, `@Roles`, kiểm tra quan hệ người báo / người được giao. Không lộ sự tồn tại sự cố của người khác (trả 404). Guard và Socket.IO đọc lại `users.active`/`role` theo khoá chính mỗi yêu cầu: khoá tài khoản có hiệu lực ngay, không chờ JWT hết hạn (FR-AUTH-06, D29).
 - **Đầu vào:** zod cho body, query, params; giới hạn độ dài chuỗi; mã định dạng bằng regex (`SC-\d{4,}`, `ALERT-\d{4,}`).
 - **CORS và Socket.IO:** chỉ nhận `WEB_ORIGIN`.
 - **Dữ liệu:** không trả `password_hash`; repo public nên không có dữ liệu cá nhân thật trong seed.

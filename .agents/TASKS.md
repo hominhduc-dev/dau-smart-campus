@@ -37,6 +37,7 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 | T29 | Sửa danh mục sự cố: tổ, ưu tiên mặc định, từ khoá luật dự phòng (FR-ADM-05) | xong | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/admin/**, apps/web/src/app/admin/{sla,audit}/** | D27 |
 | T30 | Sơ đồ tô màu theo trạng thái phòng thật, mã WC đúng (FR-ROOM-03) | xong | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/rooms/rooms.module.ts, apps/web/src/components/floor-plan.tsx | `GET /rooms/status` công khai |
 | T31 | Giới hạn tần suất đăng nhập và tạo sự cố (NFR-11) | xong | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/auth/**, apps/api/src/main.ts, apps/api/src/incidents/incidents.module.ts | D28 · benchmark đặt RATE_LIMIT=off |
+| T32 | Thêm tài khoản, khoá / mở khoá có hiệu lực ngay (FR-AUTH-06) | xong | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/{admin,auth,realtime}/**, apps/web/src/app/admin/{users,audit}/** | D29; ma trận quyền chỉ đọc |
 | T21 | Triển khai: Dockerfile api/web, compose prod + Nginx (WebSocket) + HTTPS, docs/deploy.md | chờ | | | Dockerfile*, docker-compose.prod.yml, deploy/**, docs/deploy.md | **Hỏi anh Đức chọn VPS/dịch vụ trước** |
 | T22 | Báo cáo đồ án + slide: ERD, kiến trúc, sơ đồ tuần tự, kết quả RQ1–RQ3 | chờ | duc | | docs/report/** | Agent hỗ trợ vẽ sơ đồ, tổng hợp số liệu |
 

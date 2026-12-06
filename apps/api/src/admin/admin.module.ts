@@ -1,8 +1,11 @@
-import { Body, Controller, Get, Injectable, Module, NotFoundException, Param, Patch, Put, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Headers, Injectable, Module, NotFoundException, Param, Patch, Post, Put, Query, Res } from "@nestjs/common";
+import type { Response } from "express";
 import { and, desc, eq, gte, ilike, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
+import { IdempotencyKey } from "../incidents/incidents.schemas.js";
+import { CreateUserBody, UpdateUserBody, UserIdParam, UsersService } from "./users.js";
 import { auditLogs, categories, categoryEnum, incidents, outboxEvents, priorityEnum, rooms, slaPolicies, staff, users } from "../db/schema.js";
 
 const RANGE_DAYS = { "7d": 7, "30d": 30, semester: 120 } as const;
@@ -183,7 +186,10 @@ export class AdminService {
 @Controller()
 @Roles("MANAGER")
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly usersSvc: UsersService,
+  ) {}
 
   @Get("stats")
   stats(@Query({ schema: StatsQuery }) q: z.infer<typeof StatsQuery>) {
@@ -228,7 +234,32 @@ export class AdminController {
   users() {
     return this.admin.users();
   }
+
+  /** Thêm tài khoản (FR-AUTH-06). Bắt buộc Idempotency-Key · 201 tạo mới kèm mật khẩu tạm · 200 + duplicate khi gửi lại */
+  @Post("users")
+  async createUser(
+    @CurrentUser() user: AuthUser,
+    @Headers("idempotency-key") rawKey: string | undefined,
+    @Body({ schema: CreateUserBody }) body: z.infer<typeof CreateUserBody>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const key = IdempotencyKey.safeParse(rawKey);
+    if (!key.success) throw new BadRequestException(key.error.issues[0]?.message ?? "Thiếu header Idempotency-Key");
+    const r = await this.usersSvc.create(user, key.data, body);
+    res.status(r.duplicate ? 200 : 201);
+    return r;
+  }
+
+  /** Khoá / mở khoá tài khoản (FR-AUTH-06) */
+  @Patch("users/:id")
+  setActive(
+    @CurrentUser() user: AuthUser,
+    @Param("id", { schema: UserIdParam }) id: string,
+    @Body({ schema: UpdateUserBody }) body: z.infer<typeof UpdateUserBody>,
+  ) {
+    return this.usersSvc.setActive(user, id, body.active);
+  }
 }
 
-@Module({ controllers: [AdminController], providers: [AdminService] })
+@Module({ controllers: [AdminController], providers: [AdminService, UsersService] })
 export class AdminModule {}
