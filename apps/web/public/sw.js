@@ -3,7 +3,7 @@
  * 2. Background Sync "report-queue": gửi lại báo cáo trong IndexedDB kể cả khi đã đóng tab.
  * Schema IndexedDB phải khớp src/lib/offline-queue.ts.
  */
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL = `dau-shell-${VERSION}`;
 const STATIC = `dau-static-${VERSION}`;
 const SHELL_URLS = ["/", "/home", "/scan", "/offline", "/incidents", "/notifications", "/map", "/emergency", "/dau-logo.png"];
@@ -121,29 +121,66 @@ function moveToSent(db, rec, id) {
   });
 }
 
+/** Chính sách mã lỗi (D33) – bản sao của isPermanent trong src/lib/offline-queue.ts, sửa thì sửa cả hai */
+function isPermanent(status) {
+  return status >= 400 && status < 500 && status !== 401 && status !== 408 && status !== 429;
+}
+
+async function errorMessage(res) {
+  try {
+    const m = (await res.json()).message;
+    if (typeof m === "string" && m) return m;
+    if (Array.isArray(m) && m.length) return m.map(String).join("; ");
+  } catch {
+    // body không phải JSON
+  }
+  return `HTTP ${res.status}`;
+}
+
+function markFailed(db, rec, message) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("queue", "readwrite");
+    tx.objectStore("queue").put({ ...rec, failed: message });
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
 async function flushQueue() {
   const db = await openDb();
-  const pending = await getAll(db, "queue");
+  const pending = (await getAll(db, "queue")).filter((r) => !r.failed);
   // Chế độ API: client lưu địa chỉ API + token khi đăng nhập; không có thì dùng endpoint giả lập
   const cfg = await getConfig(db);
   const target = cfg ? `${cfg.apiUrl}/incidents` : "/api/incidents";
   const auth = cfg ? { Authorization: `Bearer ${cfg.token}` } : {};
   const results = [];
-  for (const r of pending) {
-    // Lỗi mạng ném ra ngoài → trình duyệt tự lên lịch sync lại
-    const res = await fetch(target, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Idempotency-Key": r.idempotencyKey, ...auth },
-      body: JSON.stringify({ title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, photos: r.photos }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    await moveToSent(db, r, data.id);
-    results.push({ idempotencyKey: r.idempotencyKey, id: data.id, duplicate: data.duplicate });
-  }
-  if (results.length) {
-    const clients = await self.clients.matchAll({ includeUncontrolled: true });
-    clients.forEach((c) => c.postMessage({ type: "QUEUE_SYNCED", results }));
+  const failed = [];
+  try {
+    for (const r of pending) {
+      // Lỗi mạng / lỗi tạm thời ném ra ngoài → trình duyệt tự lên lịch sync lại
+      const res = await fetch(target, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": r.idempotencyKey, ...auth },
+        body: JSON.stringify({ title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, photos: r.photos }),
+      });
+      if (!res.ok) {
+        if (!isPermanent(res.status)) throw new Error(`HTTP ${res.status}`);
+        // Server từ chối hẳn: ghi lý do, bỏ qua bản này và gửi tiếp các bản sau
+        const message = await errorMessage(res);
+        await markFailed(db, r, message);
+        failed.push({ idempotencyKey: r.idempotencyKey, message });
+        continue;
+      }
+      const data = await res.json();
+      await moveToSent(db, r, data.id);
+      results.push({ idempotencyKey: r.idempotencyKey, id: data.id, duplicate: data.duplicate });
+    }
+  } finally {
+    // Báo cả những bản đã xử lý trước khi gặp lỗi tạm thời
+    if (results.length || failed.length) {
+      const clients = await self.clients.matchAll({ includeUncontrolled: true });
+      clients.forEach((c) => c.postMessage({ type: "QUEUE_SYNCED", results, failed }));
+    }
   }
 }
 

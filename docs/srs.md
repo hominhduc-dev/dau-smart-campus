@@ -133,7 +133,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | --- | --- | --- | --- | --- | --- |
 | FR-REP-01 | Báo sự cố từ trang phòng/thiết bị: mô tả (bắt buộc), loại gợi ý (Điện, Thiết bị, Nước, Vệ sinh, An toàn), số ảnh. Phòng và thiết bị điền sẵn từ QR. | M | ✅ | `app/report/[target]`, `POST /incidents` | e2e |
 | FR-REP-02 | Mọi yêu cầu tạo sự cố **bắt buộc** header `Idempotency-Key`. Gửi lại cùng khoá trả `200 + duplicate: true` và sự cố cũ; khoá đã dùng cho yêu cầu khác trả 409. | M | ✅ | `incidents.service.ts#create`, bảng `idempotency_keys` | e2e: 20 request song song chỉ tạo 1 |
-| FR-REP-03 | Mất mạng khi gửi: báo cáo vào hàng đợi IndexedDB, hiện "Đã lưu vào hàng đợi"; có mạng lại thì tự gửi (Background Sync hoặc khi trang mở). Không mất, không trùng. | M | ✅ | `lib/offline-queue.ts`, `public/sw.js` | `scripts/e2e-realtime.mjs` |
+| FR-REP-03 | Mất mạng khi gửi: báo cáo vào hàng đợi IndexedDB, hiện "Đã lưu vào hàng đợi"; có mạng lại thì tự gửi (Background Sync hoặc khi trang mở). Không mất, không trùng. Server từ chối hẳn (4xx) thì báo cáo hiện "Không gửi được" kèm lý do, không chặn các báo cáo sau (D33). | M | ✅ | `lib/offline-queue.ts`, `public/sw.js` | `scripts/e2e-realtime.mjs` |
 | FR-REP-04 | Màn Hàng đợi offline hiện các báo cáo chờ gửi và đã gửi. | S | ✅ | `app/offline` | thủ công |
 | FR-REP-05 | Mã sự cố tăng dần dạng `SC-0128`, cấp trong transaction. | M | ✅ | `nextval(seq)` | e2e |
 | FR-REP-06 | Phòng không tồn tại hoặc thiết bị không thuộc phòng → 422. | M | ✅ | `create` | e2e |
@@ -190,7 +190,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 
 | Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
 | --- | --- | --- | --- | --- | --- |
-| FR-CHAT-01 | Mỗi sự cố có một luồng trao đổi giữa người báo, KTV, điều phối; có tin hệ thống cho mỗi thay đổi. | M | ✅ | `POST /incidents/:id/messages`, `app/incidents/[id]` | e2e |
+| FR-CHAT-01 | Mỗi sự cố có một luồng trao đổi giữa người báo, KTV, điều phối; có tin hệ thống cho mỗi thay đổi. Gửi tin không thành công thì báo lỗi và giữ lại nội dung đã gõ. | M | ✅ | `POST /incidents/:id/messages`, `app/incidents/[id]` | e2e |
 | FR-CHAT-02 | Người liên quan nhận tin mới và thay đổi trạng thái theo thời gian thực, không cần tải lại. | M | ✅ | Socket.IO, `lib/realtime.ts` | `scripts/e2e-realtime.mjs` |
 | FR-CHAT-03 | Thông báo cá nhân sinh từ sự kiện (đã tiếp nhận, đã phân công, được giao việc, quá hạn, tin nhắn mới); giữ qua lần tải lại trang. | S | ✅ | `lib/remote.ts#notificationOf` | e2e |
 | FR-CHAT-04 | Màn Tin nhắn liệt kê hội thoại theo sự cố. | S | ✅ | `app/messages` dựng luồng từ sự cố người dùng liên quan (báo, theo dõi, được giao; QL thấy tất cả), sắp theo tin chưa đọc; trạng thái đã đọc lưu theo thiết bị (`lib/chat-read.ts`, D26) | `scripts/e2e-realtime.mjs` (KTV gửi → SV thấy "Chưa đọc", mở luồng → hết) |

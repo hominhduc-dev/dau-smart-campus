@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D33 · 2026-12-06 · Chính sách mã lỗi khi gửi lại hàng đợi offline · claude
+**Bối cảnh:** hàng đợi coi mọi mã khác 2xx là "chưa gửi được": một báo cáo bị server từ chối hẳn (422 phòng không tồn tại, 400…) nằm đầu hàng đợi, chặn mọi bản phía sau, Background Sync thử lại vô hạn.
+**Quyết định:** lỗi mạng, 401, 408, 429, 5xx → giữ, dừng vòng gửi, thử lại sau. 4xx còn lại → đánh dấu `failed` kèm thông báo của server, bỏ qua và gửi tiếp các bản sau; màn Hàng đợi hiện lý do và nút "Xoá khỏi hàng đợi". Khoá idempotency giữ nguyên nên gửi lại sau 5xx không tạo trùng.
+**Hệ quả:** `isPermanent` có hai bản (`lib/offline-queue.ts`, `public/sw.js`) – sửa thì sửa cả hai. Đếm "chờ gửi" dùng `!sentAs && !failed`. Cùng đợt: `sendMessage` ở chế độ API ném lỗi để màn chat báo và trả lại chữ.
+
 ## D32 · 2026-12-06 · Benchmark RQ1/RQ2 bằng Node + Playwright, không dùng k6 · codex, claude
 **Bối cảnh:** T19 phải đo hàng đợi IndexedDB trên trình duyệt thật (không chỉ gửi HTTP); T15 cần client Socket.IO có JWT. k6 không chạy được client Socket.IO (giao thức riêng trên WebSocket).
 **Quyết định:** thêm `playwright` (devDependency của `apps/web`) cho RQ1; RQ2 dùng `socket.io-client` sẵn có trong `apps/api`. Mỗi script tự khởi động API (và web dev bản sao tạm) trên database benchmark riêng `BENCH_DATABASE_URL`, đối chiếu kết quả trực tiếp trong PostgreSQL. RQ2 đo độ trễ đầu-cuối bằng cùng một đồng hồ của tiến trình đo (tránh lệch giờ giữa máy và container).

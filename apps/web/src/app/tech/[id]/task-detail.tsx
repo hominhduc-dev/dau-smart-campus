@@ -80,8 +80,11 @@ export function TechTaskDetail({ id }: { id: string }) {
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex items-center gap-3 rounded-card border border-[#fed7aa] bg-[#fff7ed] px-3.5 py-3">
           <div className="flex-1">
-            <div className="text-xs text-accent-ink">Hạn SLA · {incident.slaDeadline}</div>
-            <SlaCountdown minutes={incident.slaRemainingMin} live className="text-2xl font-bold text-accent-ink" />
+            <div className="text-xs text-accent-ink">
+              Hạn SLA · {incident.slaDeadline}
+              {incident.slaPaused && " · đồng hồ dừng khi tạm hoãn"}
+            </div>
+            <SlaCountdown minutes={incident.slaRemainingMin} deadlineAt={incident.slaDeadlineAt} live={!incident.slaPaused} className="text-2xl font-bold text-accent-ink" />
           </div>
           <div className="max-w-[130px] text-right text-[11.5px] text-accent-ink">Quá hạn sẽ tự chuyển cấp cho tổ trưởng</div>
         </div>

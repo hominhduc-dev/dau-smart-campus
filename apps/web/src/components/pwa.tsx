@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { apiMode } from "@/lib/api";
 import { captureInstallPrompt } from "@/lib/install-prompt";
-import { loadAll, type SendResult } from "@/lib/offline-queue";
+import { loadAll, type QueueFailure, type SendResult } from "@/lib/offline-queue";
 import { restoreSession, useApp } from "@/lib/store";
 
 /**
@@ -16,7 +16,7 @@ import { restoreSession, useApp } from "@/lib/store";
  */
 export function Pwa() {
   useEffect(() => {
-    const { hydrateQueue, setOnline, applySent, flushQueue, startSession, tickSla } = useApp.getState();
+    const { hydrateQueue, setOnline, applySent, applyFailed, flushQueue, startSession, tickSla } = useApp.getState();
 
     const releaseInstall = captureInstallPrompt();
     let slaTimer: ReturnType<typeof setInterval> | undefined;
@@ -39,8 +39,10 @@ export function Pwa() {
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
 
-    const onMsg = (e: MessageEvent<{ type?: string; results?: SendResult[] }>) => {
-      if (e.data?.type === "QUEUE_SYNCED" && e.data.results) applySent(e.data.results);
+    const onMsg = (e: MessageEvent<{ type?: string; results?: SendResult[]; failed?: QueueFailure[] }>) => {
+      if (e.data?.type !== "QUEUE_SYNCED") return;
+      if (e.data.results?.length) applySent(e.data.results);
+      if (e.data.failed?.length) applyFailed(e.data.failed);
     };
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.addEventListener("message", onMsg);

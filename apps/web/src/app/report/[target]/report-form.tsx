@@ -118,7 +118,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
                   type="button"
                   aria-pressed={cat === c.code}
                   onClick={() => setCat(cat === c.code ? undefined : c.code)}
-                  className={cn("h-9 rounded-full border px-3.5 text-[13px] font-medium", cat === c.code ? "border-ink bg-ink text-white" : "border-line-strong bg-white")}
+                  className={cn("hit-44 relative h-9 rounded-full border px-3.5 text-[13px] font-medium", cat === c.code ? "border-ink bg-ink text-white" : "border-line-strong bg-white")}
                 >
                   {c.label}
                 </button>

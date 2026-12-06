@@ -78,7 +78,7 @@ const toRow = (r: ApiAuditRow) => {
     : r.diff?.presence
       ? "PWA · quét QR"
       : "Web / PWA";
-  return { at: clockSec(r.at), who: r.actorLabel, via, act, tone, obj: r.objectId, diff: fmtDiff(r.diff) };
+  return { key: String(r.id), at: clockSec(r.at), who: r.actorLabel, via, act, tone, obj: r.objectId, diff: fmtDiff(r.diff) };
 };
 
 /** Tải các dòng đang hiển thị thành CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt) */
@@ -112,7 +112,7 @@ export function AuditView() {
   const focus = events.data?.aggregateId ?? "—";
   const rows = apiMode
     ? (live.data ?? []).map(toRow)
-    : LOG.filter((r) => !q || `${r.who} ${r.act} ${r.obj} ${r.diff}`.toLowerCase().includes(q.toLowerCase()));
+    : LOG.map((r, i) => ({ ...r, key: `demo-${i}` })).filter((r) => !q || `${r.who} ${r.act} ${r.obj} ${r.diff}`.toLowerCase().includes(q.toLowerCase()));
   const chain: [string, string][] = apiMode ? (events.data?.events ?? []).map((e) => [e.type, clockSec(e.createdAt).slice(0, 8)]) : EVENTS;
 
   return (
@@ -144,7 +144,7 @@ export function AuditView() {
           {rows.length ? (
             <Table head={["Thời gian", "Người thực hiện", "Hành động", "Đối tượng", "Thay đổi"]}>
               {rows.map((r) => (
-                <tr key={r.at + r.obj + r.act}>
+                <tr key={r.key}>
                   <Td className="whitespace-nowrap font-mono text-xs tabular-nums">{r.at}</Td>
                   <Td className="whitespace-nowrap">
                     <b>{r.who}</b>

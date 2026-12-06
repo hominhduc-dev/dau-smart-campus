@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { ChevronLeft, Home, ListChecks, MessageCircle, Bell, QrCode, User, WifiOff, RefreshCw } from "lucide-react";
 import { WebSideNav, WebTopBar, type WebNavKey } from "@/components/web/web-nav";
+import { apiMode } from "@/lib/api";
+import { chatReadServer, chatReadSnapshot, parseChatRead, subscribeChatRead, unreadOf } from "@/lib/chat-read";
 import { cn } from "@/lib/cn";
+import { CHATS } from "@/lib/future-data";
 import { useApp } from "@/lib/store";
 
 /** Thông tin bản web (≥ 1024 px) của một trang SV/GV – xem canvas "Web – Sinh viên & Giảng viên" */
@@ -108,6 +111,15 @@ export function PageHeader({
 
 /** Thanh tab sinh viên/giảng viên (TabBar.dc.html) – active truyền từ trang, không dùng usePathname để giữ prerender */
 export function TabBar({ active }: { active?: "home" | "chat" | "notif" | "me" }) {
+  // Badge Chat = số hội thoại có tin chưa đọc (cùng cách đếm với màn Tin nhắn, FR-CHAT-04)
+  const userId = useApp((s) => s.userId);
+  const incidents = useApp((s) => s.incidents);
+  const read = parseChatRead(useSyncExternalStore(subscribeChatRead, chatReadSnapshot(userId), chatReadServer));
+  const incidentUnread = incidents.filter(
+    (i) => (i.reporterId === userId || i.assigneeId === userId || i.followerIds?.includes(userId)) && unreadOf(i, userId, read) > 0,
+  ).length;
+  // Hội thoại lớp/khoa/sự kiện chỉ có ở chế độ demo (D07)
+  const chatUnread = incidentUnread + (apiMode ? 0 : CHATS.filter((c) => c.tag !== "Sự cố" && c.unread > 0).length);
   const item = (key: NonNullable<typeof active>, href: string, label: string, Icon: typeof Home, badge?: number) => (
     <Link
       href={href}
@@ -118,6 +130,7 @@ export function TabBar({ active }: { active?: "home" | "chat" | "notif" | "me" }
       {label}
       {!!badge && (
         <span className="absolute right-3 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+          <span className="sr-only">Chưa đọc: </span>
           {badge}
         </span>
       )}
@@ -129,7 +142,7 @@ export function TabBar({ active }: { active?: "home" | "chat" | "notif" | "me" }
       className="fixed bottom-0 left-1/2 z-30 flex h-20 w-full max-w-(--app-w) -translate-x-1/2 items-start justify-around border-t border-line bg-white pt-2"
     >
       {item("home", "/home", "Trang chủ", Home)}
-      {item("chat", "/messages", "Chat", MessageCircle, 3)}
+      {item("chat", "/messages", "Chat", MessageCircle, chatUnread)}
       <Link
         href="/scan"
         aria-label="Quét QR"
@@ -168,7 +181,7 @@ export function TechNav({ active }: { active: "tasks" | "chat" }) {
 /** Banner trạng thái mạng & realtime – minh hoạ luận điểm độ tin cậy */
 export function ConnectionBanner() {
   const realtime = useApp((s) => s.realtime);
-  const queued = useApp((s) => s.queue.filter((q) => !q.sentAs).length);
+  const queued = useApp((s) => s.queue.filter((q) => !q.sentAs && !q.failed).length);
   if (realtime === "connected") return null;
   return (
     <div

@@ -165,12 +165,17 @@ export function FloorPlan() {
                 setSel("");
               }}
               className={cn(
-                "relative h-[38px] flex-1 rounded-[10px] border text-[12.5px] font-semibold",
+                "hit-44 relative h-[38px] flex-1 rounded-[10px] border text-[12.5px] font-semibold",
                 n === floor ? "border-ink bg-ink text-white" : "border-line-strong bg-white",
               )}
             >
               T{n}
-              {alertFloors.has(n) && <span className="absolute right-1 top-1 h-[7px] w-[7px] rounded-full bg-[#dc2626]" aria-label="Có sự cố" />}
+              {alertFloors.has(n) && (
+                <>
+                  <span className="absolute right-1 top-1 h-[7px] w-[7px] rounded-full bg-danger" aria-hidden />
+                  <span className="sr-only">, có sự cố</span>
+                </>
+              )}
             </button>
           ))}
         </div>
