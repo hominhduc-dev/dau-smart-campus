@@ -34,6 +34,7 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 | T26 | Gộp báo cáo trùng (FR-REP-07): dedupe khi tạo, người theo dõi, realtime | xong | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/{incidents,domain,realtime,db}/**, apps/web/src/{lib,app/report,app/incidents}/** | D24 |
 | T27 | Thông báo theo khu vực / khoa / lớp / cá nhân, xem trước số người nhận (FR-ALERT-06) | xong | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/{alerts,domain,realtime,db}/**, apps/web/src/app/admin/alerts/** | D25 |
 | T28 | Màn Tin nhắn liệt kê luồng theo sự cố, đếm tin chưa đọc (FR-CHAT-04) | xong | claude | minhduc-dev/clever-babbage-sed274 | apps/web/src/app/{messages,incidents}/**, apps/web/src/lib/{chat-read,api}.ts | D26 |
+| T29 | Sửa danh mục sự cố: tổ, ưu tiên mặc định, từ khoá luật dự phòng (FR-ADM-05) | xong | claude | minhduc-dev/clever-babbage-sed274 | apps/api/src/admin/**, apps/web/src/app/admin/{sla,audit}/** | D27 |
 | T21 | Triển khai: Dockerfile api/web, compose prod + Nginx (WebSocket) + HTTPS, docs/deploy.md | chờ | | | Dockerfile*, docker-compose.prod.yml, deploy/**, docs/deploy.md | **Hỏi anh Đức chọn VPS/dịch vụ trước** |
 | T22 | Báo cáo đồ án + slide: ERD, kiến trúc, sơ đồ tuần tự, kết quả RQ1–RQ3 | chờ | duc | | docs/report/** | Agent hỗ trợ vẽ sơ đồ, tổng hợp số liệu |
 

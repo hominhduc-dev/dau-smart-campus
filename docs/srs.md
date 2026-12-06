@@ -215,7 +215,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-ADM-02 | Danh sách sự cố cho quản lý: lọc theo trạng thái, ưu tiên, khu vực; xem chi tiết; xuất danh sách đang lọc ra CSV. | M | ✅ | `GET /incidents`, `admin/incidents` (CSV UTF-8 có BOM, chặn công thức Excel) | `scripts/e2e-admin.mjs` |
 | FR-ADM-03 | Nhật ký mọi thay đổi dữ liệu (ai, lúc nào, đối tượng, thay đổi); tìm kiếm phía server; xuất CSV. | M | ✅ | `audit_logs`, `GET /audit-logs`, `admin/audit` | e2e |
 | FR-ADM-04 | Xem chuỗi domain event (outbox) của một sự cố. | S | ✅ | `GET /audit-logs/events` | e2e |
-| FR-ADM-05 | Danh mục sự cố kèm số sự cố 30 ngày; thêm/sửa danh mục và từ khoá. | S | 🟡 | Xem: `GET /categories`; sửa: chưa có | e2e |
+| FR-ADM-05 | Danh mục sự cố kèm số sự cố 30 ngày; thêm/sửa danh mục và từ khoá. | S | ✅ | `GET /categories`, `PATCH /categories/:code` (tổ, ưu tiên mặc định, từ khoá; audit `category.update`); `app/admin/sla/category-form.tsx`. Mã danh mục cố định – loại mới thêm bằng từ khoá (D27) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-ADM-06 | Tỷ lệ sử dụng tài nguyên (phòng, studio). | C | ⛔ | Thuộc module đặt phòng ngoài phạm vi | — |
 
 ### 3.11 Màn ngoài phạm vi (OUT)

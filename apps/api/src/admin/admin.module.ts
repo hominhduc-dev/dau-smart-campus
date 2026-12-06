@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Injectable, Module, Put, Query } from "@nestjs/common";
+import { Body, Controller, Get, Injectable, Module, NotFoundException, Param, Patch, Put, Query } from "@nestjs/common";
 import { and, desc, eq, gte, ilike, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { auditLogs, categories, incidents, outboxEvents, rooms, slaPolicies, staff, users } from "../db/schema.js";
+import { auditLogs, categories, categoryEnum, incidents, outboxEvents, priorityEnum, rooms, slaPolicies, staff, users } from "../db/schema.js";
 
 const RANGE_DAYS = { "7d": 7, "30d": 30, semester: 120 } as const;
 export const StatsQuery = z.object({ range: z.enum(["7d", "30d", "semester"]).default("30d") });
@@ -14,6 +14,16 @@ export const AuditQuery = z.object({
 export const EventsQuery = z.object({ aggregateId: z.string().regex(/^(SC|ALERT)-\d{4,}$/).optional() });
 const Minutes = z.number().int().min(15).max(14 * 24 * 60);
 export const SlaBody = z.object({ EMERGENCY: Minutes, HIGH: Minutes, MEDIUM: Minutes, LOW: Minutes });
+export const CategoryParam = z.enum(categoryEnum.enumValues);
+/** Từ khoá: chữ thường, bỏ khoảng trắng thừa, không trùng – luật dự phòng so khớp `includes` trên mô tả đã hạ chữ thường */
+const Keywords = z
+  .array(z.string().trim().toLowerCase().min(2, "Từ khoá cần ít nhất 2 ký tự").max(40))
+  .min(1, "Cần ít nhất 1 từ khoá")
+  .max(40)
+  .transform((ks) => [...new Set(ks.map((k) => k.replace(/\s+/g, " ")))]);
+export const CategoryBody = z
+  .object({ team: z.string().trim().min(2).max(60).optional(), defaultPriority: z.enum(priorityEnum.enumValues).optional(), keywords: Keywords.optional() })
+  .refine((b) => b.team !== undefined || b.defaultPriority !== undefined || b.keywords !== undefined, "Không có gì để sửa");
 
 /** Khu vực trên Dashboard: xưởng tách riêng, còn lại theo khối nhà */
 export const AREA = sql<string>`CASE WHEN ${rooms.kind} LIKE 'Xưởng%' THEN 'Khu xưởng'
@@ -128,6 +138,29 @@ export class AdminService {
       .from(categories);
   }
 
+  /**
+   * PATCH /categories/:code – sửa tổ phụ trách, ưu tiên mặc định, từ khoá luật dự phòng (FR-ADM-05).
+   * Mã danh mục cố định (gắn với kỹ năng KTV và công thức điều phối – D27); áp dụng cho lần phân loại sau.
+   */
+  async updateCategory(user: AuthUser, code: z.infer<typeof CategoryParam>, body: z.infer<typeof CategoryBody>) {
+    await this.db.transaction(async (tx) => {
+      const [cur] = await tx.select().from(categories).where(eq(categories.code, code)).for("update");
+      if (!cur) throw new NotFoundException("Không có danh mục này");
+      const diff: Record<string, [unknown, unknown]> = {};
+      if (body.team !== undefined && body.team !== cur.team) diff.team = [cur.team, body.team];
+      if (body.defaultPriority !== undefined && body.defaultPriority !== cur.defaultPriority) diff.defaultPriority = [cur.defaultPriority, body.defaultPriority];
+      if (body.keywords !== undefined && body.keywords.join("|") !== cur.keywords.join("|")) diff.keywords = [cur.keywords, body.keywords];
+      if (!Object.keys(diff).length) return;
+      await tx
+        .update(categories)
+        .set({ team: body.team ?? cur.team, defaultPriority: body.defaultPriority ?? cur.defaultPriority, keywords: body.keywords ?? cur.keywords })
+        .where(eq(categories.code, code));
+      await tx.insert(outboxEvents).values({ type: "category.updated", aggregateId: code, payload: { code, diff } });
+      await tx.insert(auditLogs).values({ actorId: user.id, actorLabel: user.name, action: "category.update", objectType: "category", objectId: code, diff });
+    });
+    return (await this.categories()).find((c) => c.code === code);
+  }
+
   /** GET /users – tài khoản (không trả mật khẩu) kèm tổ và số việc đang mở của nhân viên */
   users() {
     return this.db
@@ -180,6 +213,15 @@ export class AdminController {
   @Get("categories")
   categories() {
     return this.admin.categories();
+  }
+
+  @Patch("categories/:code")
+  updateCategory(
+    @CurrentUser() user: AuthUser,
+    @Param("code", { schema: CategoryParam }) code: z.infer<typeof CategoryParam>,
+    @Body({ schema: CategoryBody }) body: z.infer<typeof CategoryBody>,
+  ) {
+    return this.admin.updateCategory(user, code, body);
   }
 
   @Get("users")

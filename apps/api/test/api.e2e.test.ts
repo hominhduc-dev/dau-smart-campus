@@ -513,6 +513,29 @@ describe("Quản trị: dashboard, nhật ký, SLA, tài khoản", () => {
     await http().put("/sla-policies").set(as("manager")).send(cur).expect(200);
   });
 
+  it("sửa từ khoá danh mục: chuẩn hoá, ghi nhật ký, luật dự phòng dùng ngay (FR-ADM-05)", async () => {
+    await http().patch("/categories/FACILITY").set(as("student")).send({ keywords: ["rèm"] }).expect(403);
+    await http().patch("/categories/NOPE").set(as("manager")).send({ keywords: ["rèm"] }).expect(400);
+    await http().patch("/categories/FACILITY").set(as("manager")).send({}).expect(400);
+    await http().patch("/categories/FACILITY").set(as("manager")).send({ keywords: [] }).expect(400);
+    const before = (await http().get("/categories").set(as("manager")).expect(200)).body.find((c: { code: string }) => c.code === "FACILITY");
+    const r = await http()
+      .patch("/categories/FACILITY")
+      .set(as("manager"))
+      .send({ keywords: [...before.keywords, "  Rèm   Cửa ", "rèm cửa"], defaultPriority: "MEDIUM" })
+      .expect(200);
+    expect(r.body).toMatchObject({ code: "FACILITY", defaultPriority: "MEDIUM", count30d: expect.any(Number) });
+    expect(r.body.keywords.filter((k: string) => k === "rèm cửa")).toHaveLength(1);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'category.update' AND object_id = 'FACILITY'")).toBe(1);
+    expect(await count("SELECT count(*) n FROM outbox_events WHERE type = 'category.updated'")).toBe(1);
+    // gửi lại y nguyên → không ghi thêm
+    await http().patch("/categories/FACILITY").set(as("manager")).send({ keywords: r.body.keywords, defaultPriority: "MEDIUM" }).expect(200);
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE action = 'category.update'")).toBe(1);
+    const created = await http().post("/incidents").set(as("lecturer")).set("Idempotency-Key", randomUUID()).send(report({ title: "Rèm cửa rách", description: "Rèm cửa phòng bị rách một mảng lớn" })).expect(201);
+    expect(created.body.incident).toMatchObject({ category: "FACILITY", priority: "MEDIUM", aiSource: "RULE_FALLBACK" });
+    await http().patch("/categories/FACILITY").set(as("manager")).send({ keywords: before.keywords, defaultPriority: before.defaultPriority }).expect(200);
+  });
+
   it("danh sách tài khoản không lộ mật khẩu", async () => {
     const r = await http().get("/users").set(as("manager")).expect(200);
     expect(r.body.length).toBeGreaterThanOrEqual(9);

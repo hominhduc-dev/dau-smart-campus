@@ -617,6 +617,7 @@ erDiagram
 | GET | `/audit-logs/events?aggregateId=` | QL | FR-ADM-04 |
 | GET/PUT | `/sla-policies` | QL | FR-SLA-06 |
 | GET | `/categories` | QL | FR-ADM-05 |
+| PATCH | `/categories/:code` `{team?, defaultPriority?, keywords?}` – mã cố định, từ khoá chuẩn hoá chữ thường, bỏ trùng | QL | FR-ADM-05 |
 | GET | `/users` | QL | FR-AUTH-05 |
 | GET | `/ai/insights` | QL | FR-AI-05 |
 | GET | `/health` | công khai | NFR-05 |
@@ -645,6 +646,7 @@ erDiagram
 | `alert.ack` | người nhận phản hồi | status, userId (chỉ QL) |
 | `alert.resolved` | kết thúc cảnh báo | broadcast hoặc audienceIds như lúc phát, kind |
 | `sla.policy_updated` | sửa SLA | diff (chỉ QL) |
+| `category.updated` | sửa danh mục | code, diff (chỉ QL) |
 | `equipment.created` | thêm thiết bị | equipmentCode, roomCode, name, status (chỉ QL) |
 | `equipment.updated` | sửa / chuyển phòng / đổi trạng thái | equipmentCode, roomCode, status, changes (chỉ QL) |
 

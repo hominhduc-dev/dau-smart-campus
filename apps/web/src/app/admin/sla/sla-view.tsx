@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, Minus, Pencil, Plus } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { PriorityBadge } from "@/components/incident-bits";
@@ -12,7 +12,8 @@ import { api, apiMode, type ApiCategory, type ApiSlaPolicy } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { PRIORITY } from "@/lib/labels";
 import { CATEGORIES, SLA_HOURS } from "@/lib/mock-data";
-import type { Priority } from "@/lib/types";
+import type { CategoryCode, Priority } from "@/lib/types";
+import { CategoryForm, type CategoryPatch } from "./category-form";
 
 const STEPS = [0.5, 1, 2, 4, 8, 12, 24, 48, 72, 120];
 const ORDER: { p: Priority; ex: string }[] = [
@@ -42,7 +43,22 @@ export function SlaView() {
   const cats = useQuery({ queryKey: ["categories"], queryFn: () => api<ApiCategory[]>("/categories"), enabled: apiMode });
   const stored = policies.data ? (Object.fromEntries(policies.data.map((p) => [p.priority, p.minutes / 60])) as Record<Priority, number>) : SLA_HOURS;
   const hours = draft ?? stored;
-  const categoryRows = apiMode && cats.data ? cats.data : CATEGORIES.map((c) => ({ ...c, count30d: COUNT_30D[c.code] ?? 0 }));
+  /** Chế độ giả lập: bản sửa danh mục giữ trong trang */
+  const [demoCats, setDemoCats] = useState<Partial<Record<CategoryCode, CategoryPatch>>>({});
+  const [editing, setEditing] = useState<CategoryCode | null>(null);
+  const [catNote, setCatNote] = useState<string | null>(null);
+  const categoryRows = apiMode && cats.data ? cats.data : CATEGORIES.map((c) => ({ ...c, ...demoCats[c.code], count30d: COUNT_30D[c.code] ?? 0 }));
+  const editingRow = categoryRows.find((c) => c.code === editing);
+
+  /** PATCH /categories/:code → category.updated (luật dự phòng dùng ngay cho sự cố mới, ghi nhật ký) */
+  const saveCategory = async (code: CategoryCode, patch: CategoryPatch) => {
+    if (apiMode) {
+      await api(`/categories/${code}`, { method: "PATCH", body: patch });
+      await cats.refetch();
+    } else setDemoCats((d) => ({ ...d, [code]: patch }));
+    setEditing(null);
+    setCatNote(`Đã lưu danh mục “${categoryRows.find((c) => c.code === code)?.name ?? code}”`);
+  };
 
   /** PUT /sla-policies → sla.policy_updated (áp dụng cho sự cố mới, ghi nhật ký) */
   const save = async () => {
@@ -145,8 +161,13 @@ export function SlaView() {
         </Panel>
       </div>
 
-      <Panel title="Danh mục sự cố" action={<Button variant="outline" size="sm">Thêm danh mục</Button>} className="px-2 pb-2">
-        <Table head={["Danh mục", "Tổ phụ trách", "Ưu tiên mặc định", "Từ khoá luật dự phòng (khi AI lỗi)", "Sự cố 30 ngày"]}>
+      <Panel title="Danh mục sự cố" className="px-2 pb-2">
+        {catNote && (
+          <p role="status" className="mx-2 mb-2 rounded-lg bg-success-soft px-3 py-2 text-[12.5px] font-semibold text-success-ink">
+            {catNote}
+          </p>
+        )}
+        <Table head={["Danh mục", "Tổ phụ trách", "Ưu tiên mặc định", "Từ khoá luật dự phòng (khi AI lỗi)", "Sự cố 30 ngày", ""]}>
           {categoryRows.map((c) => (
             <tr key={c.code}>
               <Td className="whitespace-nowrap font-semibold">{c.name}</Td>
@@ -154,9 +175,26 @@ export function SlaView() {
               <Td className="whitespace-nowrap">{PRIORITY[c.defaultPriority].label}</Td>
               <Td className="text-muted">{c.keywords.join(", ")}</Td>
               <Td className="tabular-nums">{c.count30d}</Td>
+              <Td>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(c.code);
+                    setCatNote(null);
+                  }}
+                  aria-label={`Sửa danh mục ${c.name}`}
+                  className="flex size-11 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"
+                >
+                  <Pencil size={16} aria-hidden />
+                </button>
+              </Td>
             </tr>
           ))}
         </Table>
+        {editingRow && (
+          <CategoryForm key={editingRow.code} category={editingRow} onSave={(patch) => saveCategory(editingRow.code, patch)} onCancel={() => setEditing(null)} />
+        )}
+        <p className="mx-2 mt-3 text-[12px] text-muted">Mã danh mục cố định vì gắn với kỹ năng kỹ thuật viên và công thức điều phối; loại sự cố mới thêm bằng từ khoá vào danh mục phù hợp.</p>
       </Panel>
     </AdminShell>
   );

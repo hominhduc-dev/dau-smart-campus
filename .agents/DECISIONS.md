@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D27 · 2026-12-06 · Danh mục sự cố: mã cố định, sửa tổ / ưu tiên / từ khoá · claude
+**Bối cảnh:** FR-ADM-05 – QL cần thêm/sửa danh mục và từ khoá. Mã danh mục là enum gắn với `staff.skills`, nhãn/icon ở web và công thức điều phối (RQ3).
+**Quyết định:** `PATCH /categories/:code` sửa tổ phụ trách, ưu tiên mặc định, từ khoá (chữ thường, bỏ trùng, 1–40 từ). Không thêm mã mới: "loại sự cố mới" được đưa vào bằng từ khoá của danh mục gần nhất. Bỏ nút "Thêm danh mục", thay bằng nút sửa từng dòng. Audit `category.update`, outbox `category.updated` (chỉ QL). Chế độ demo: sửa giữ trong trang.
+**Hệ quả:** thêm mã danh mục thật cần đổi enum, kỹ năng KTV, nhãn web và chạy lại RQ3 – phải hỏi chủ dự án.
+
 ## D26 · 2026-12-06 · Tin chưa đọc lưu theo thiết bị · claude
 **Bối cảnh:** FR-CHAT-04 – màn Tin nhắn cần đếm tin chưa đọc; backend chưa có bảng `message_reads`.
 **Quyết định:** `lib/chat-read.ts` lưu `{incidentId: số tin đã xem}` trong localStorage theo người dùng (`dau.chatRead.<userId>`), đọc bằng `useSyncExternalStore`. Mở luồng chat ghi lại số tin hiện có; chưa đọc = tin `user` của người khác sau mốc đó. Không thêm bảng/route mới.
