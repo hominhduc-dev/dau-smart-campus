@@ -19,8 +19,8 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 **Đã làm:** (nhánh `claude/feat/web-parity`) `components/incident-card.tsx` dùng ở Yêu cầu, Trang chủ và Phòng (bản web thêm mục "Sự cố đang mở trong phòng"); `WebTopBar` có ô tìm kiếm (combobox, lọc không dấu sự cố/phòng/thiết bị) + đường dẫn + nút "Báo sự cố" màu accent; công tắc "Thông báo đẩy" ở Cá nhân xin quyền `Notification` thật và báo khi bị chặn/không hỗ trợ.
 **Kiểm tra:** typegen, tsc, eslint, build qua; `check-responsive.mjs` 4 khổ không tràn; xem ảnh 1440 (tìm "may chieu" ra sự cố + 2 máy chiếu) và 390 (danh sách Yêu cầu giữ nguyên).
-**Dở dang:** chưa merge. 8 màn mới ở trang canvas "Hướng phát triển" (Tab Tiện ích, Tiện ích giảng dạy, Mượn thiết bị, Tạo sự kiện cho lớp, Checklist bảo trì, Chỉ đường tới sự cố, Admin Đồ thất lạc, Thống kê điểm danh) và 2 mục mới của AdminNav **chưa có trong code** – ngoài phạm vi (D01, D07), chỉ làm khi chủ dự án yêu cầu.
-**Tiếp theo:** merge PR của nhánh này, rồi làm T18 theo NEXT-PHASES.
+**Dở dang:** không – đã merge PR #3 vào `main`. 8 màn mới ở trang canvas "Hướng phát triển" (Tab Tiện ích, Tiện ích giảng dạy, Mượn thiết bị, Tạo sự kiện cho lớp, Checklist bảo trì, Chỉ đường tới sự cố, Admin Đồ thất lạc, Thống kê điểm danh) và 2 mục mới của AdminNav **chưa có trong code** – ngoài phạm vi (D01, D07), chỉ làm khi chủ dự án yêu cầu.
+**Tiếp theo:** `git pull` trên `main`, rồi làm T18 (PR #1) theo `.agents/NEXT-PHASES.md` Giai đoạn B mục 1 – PR #1 hiện xung đột ở HANDOFF, TASKS và `incidents/incidents-view.tsx`.
 
 ---
 
