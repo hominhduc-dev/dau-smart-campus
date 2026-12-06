@@ -15,7 +15,9 @@ export type AdminSection =
   | "audit"
   | "maintenance"
   | "bookings"
-  | "events";
+  | "events"
+  | "lostFound"
+  | "attendanceStats";
 
 /** Thứ tự và nhãn theo AdminNav.dc.html */
 /** Số trên mục menu tính ở nav-links.tsx từ dữ liệu thật */
@@ -27,6 +29,8 @@ export const NAV: { key: AdminSection; label: string; href: string }[] = [
   { key: "maintenance", label: "Bảo trì định kỳ", href: "/admin/maintenance" },
   { key: "bookings", label: "Duyệt đặt phòng", href: "/admin/bookings" },
   { key: "events", label: "Sự kiện", href: "/admin/events" },
+  { key: "lostFound", label: "Đồ thất lạc", href: "/admin/lost-found" },
+  { key: "attendanceStats", label: "Thống kê điểm danh", href: "/admin/attendance" },
   { key: "alerts", label: "Thông báo & khẩn cấp", href: "/admin/alerts" },
   { key: "sla", label: "Cấu hình SLA & danh mục", href: "/admin/sla" },
   { key: "users", label: "Tài khoản & phân quyền", href: "/admin/users" },

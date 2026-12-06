@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronLeft, SendHorizontal, Sparkles } from "lucide-react";
-import { MobileShell } from "@/components/mobile/shell";
+import { MobileShell, TabBar } from "@/components/mobile/shell";
+import { cn } from "@/lib/cn";
 
 type Msg = { me: boolean; node: React.ReactNode };
 
@@ -90,9 +91,17 @@ const QUICK: [string, React.ReactNode][] = [
   ],
 ];
 
+const RECENT_TOPICS = [
+  "Phòng trống chiều nay",
+  "Quy định mượn máy chiếu",
+  "Báo vòi nước rò WC tầng 2",
+  "Lịch thi học kỳ I",
+];
+
 export function AssistantView() {
   const [msgs, setMsgs] = useState(SEED);
   const [text, setText] = useState("");
+  const [topic, setTopic] = useState(RECENT_TOPICS[0]);
 
   const ask = (q: string, a: React.ReactNode) =>
     setMsgs((m) => [...m, { me: true, node: q }, { me: false, node: a }]);
@@ -105,8 +114,18 @@ export function AssistantView() {
   };
 
   return (
-    <MobileShell className="bg-white">
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-white px-3 py-2.5">
+    <MobileShell
+      nav={<TabBar active="home" />}
+      web={{
+        active: "utilities",
+        title: "Trợ lý AI",
+        sub: "Truy xuất dữ liệu phòng, sự cố, sự kiện và quy định",
+        back: "/utilities",
+        backLabel: "Tiện ích",
+      }}
+      className="bg-white lg:bg-canvas"
+    >
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-white px-3 py-2.5 lg:hidden">
         <Link href="/home" aria-label="Quay lại" className="flex h-11 w-11 items-center justify-center rounded-control hover:bg-canvas">
           <ChevronLeft className="h-5 w-5" />
         </Link>
@@ -122,50 +141,81 @@ export function AssistantView() {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col gap-3 bg-canvas px-4 py-4" aria-live="polite">
-        <div className="text-center text-[11.5px] text-muted">Hôm nay · 11:20</div>
-        {msgs.map((m, i) =>
-          m.me ? (
-            <div key={i} className="max-w-[82%] self-end rounded-[18px] rounded-br-md bg-brand px-3.5 py-2.5 text-[13.5px] text-white">
-              {m.node}
-            </div>
-          ) : (
-            <div key={i} className="max-w-[88%] self-start rounded-[18px] rounded-bl-md border border-violet/15 bg-violet-soft px-3.5 py-2.5 text-[13.5px] leading-relaxed">
-              {m.node}
-            </div>
-          ),
-        )}
-      </div>
-
-      <div className="sticky bottom-0 flex flex-col gap-2.5 border-t border-line bg-white px-4 pb-6 pt-3">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
-          {QUICK.map(([q, a]) => (
-            <button key={q} type="button" onClick={() => ask(q, a)} className="h-9 shrink-0 rounded-full border border-violet/25 bg-white px-3 text-[12.5px] font-medium text-violet">
-              {q}
-            </button>
-          ))}
-        </div>
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send();
-          }}
-        >
-          <label htmlFor="msg" className="sr-only">
-            Tin nhắn cho trợ lý
-          </label>
-          <input
-            id="msg"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Hỏi về phòng, sự cố, sự kiện…"
-            className="h-12 flex-1 rounded-[14px] border border-line-strong px-3.5 text-[14px]"
-          />
-          <button type="submit" aria-label="Gửi" className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-violet text-white">
-            <SendHorizontal size={19} aria-hidden />
+      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[260px_1fr] lg:gap-5">
+        <aside className="hidden flex-col gap-3 rounded-card border border-line bg-white p-4 lg:flex">
+          <button
+            type="button"
+            onClick={() => setMsgs(SEED)}
+            className="min-h-11 rounded-control bg-ink px-4 text-sm font-semibold text-white hover:bg-ink/90"
+          >
+            Cuộc trò chuyện mới
           </button>
-        </form>
+          <div className="pt-1 text-xs font-semibold text-muted">Gần đây</div>
+          <ul className="flex flex-col gap-1">
+            {RECENT_TOPICS.map((t) => (
+              <li key={t}>
+                <button
+                  type="button"
+                  onClick={() => setTopic(t)}
+                  className={cn(
+                    "min-h-11 w-full rounded-control px-3 text-left text-[13px]",
+                    topic === t ? "bg-brand-soft font-semibold text-brand" : "text-ink hover:bg-canvas",
+                  )}
+                >
+                  {t}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </aside>
+
+        <div className="flex flex-1 flex-col overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white">
+          <div className="flex flex-1 flex-col gap-3 bg-canvas px-4 py-4 lg:bg-white lg:p-5" aria-live="polite">
+            <div className="text-center text-[11.5px] text-muted lg:hidden">Hôm nay · 11:20</div>
+            {msgs.map((m, i) =>
+              m.me ? (
+                <div key={i} className="max-w-[82%] self-end rounded-[18px] rounded-br-md bg-brand px-3.5 py-2.5 text-[13.5px] text-white">
+                  {m.node}
+                </div>
+              ) : (
+                <div key={i} className="max-w-[88%] self-start rounded-[18px] rounded-bl-md border border-violet/15 bg-violet-soft px-3.5 py-2.5 text-[13.5px] leading-relaxed lg:max-w-[75%] lg:border-line lg:bg-canvas/70">
+                  {m.node}
+                </div>
+              ),
+            )}
+          </div>
+
+          <div className="sticky bottom-0 flex flex-col gap-2.5 border-t border-line bg-white px-4 pb-6 pt-3 lg:static lg:p-4">
+            <div className="no-scrollbar flex gap-2 overflow-x-auto">
+              {QUICK.map(([q, a]) => (
+                <button key={q} type="button" onClick={() => ask(q, a)} className="h-9 shrink-0 rounded-full border border-violet/25 bg-white px-3 text-[12.5px] font-medium text-violet">
+                  {q}
+                </button>
+              ))}
+            </div>
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send();
+              }}
+            >
+              <label htmlFor="msg" className="sr-only">
+                Tin nhắn cho trợ lý
+              </label>
+              <input
+                id="msg"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Hỏi về phòng, sự cố, sự kiện…"
+                className="h-12 flex-1 rounded-[14px] border border-line-strong px-3.5 text-[14px]"
+              />
+              <button type="submit" aria-label="Gửi" className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-violet text-white lg:bg-brand">
+                <SendHorizontal size={19} aria-hidden />
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     </MobileShell>
   );

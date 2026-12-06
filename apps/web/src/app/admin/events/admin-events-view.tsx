@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { Plus, Sparkles } from "lucide-react";
@@ -7,12 +8,34 @@ import { AdminShell, Kpi, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
+import { apiMode } from "@/lib/api";
+import { campusApi } from "@/lib/campus-api";
 import { cn } from "@/lib/cn";
 import { ADMIN_EVENTS, ADMIN_EVENT_STATE } from "@/lib/future-data";
 
 export function AdminEventsView() {
   const [sel, setSel] = useState(0);
-  const d = ADMIN_EVENTS[sel];
+  const { data: remoteEvents } = useQuery({
+    queryKey: ["campus-events"],
+    queryFn: campusApi.events,
+    enabled: apiMode,
+  });
+  const rows =
+    apiMode && remoteEvents
+      ? remoteEvents.map((e) => ({
+          t: e.title,
+          org: e.org,
+          d: e.date,
+          place: e.place.split(" · ")[0],
+          n: e.registered,
+          cap: e.capacity,
+          s: e.adminState,
+          chk: e.checkedIn,
+          fb: e.feedbackCount,
+          ai: e.aiSummary || "Chưa có phản hồi mới.",
+        }))
+      : ADMIN_EVENTS;
+  const d = rows[sel] ?? rows[0];
   const max = d.n || 1;
 
   return (
@@ -41,7 +64,7 @@ export function AdminEventsView() {
       <div className="flex flex-wrap items-start gap-4">
         <section className="min-w-0 flex-[2_1_560px] rounded-card border border-line bg-white p-2">
           <Table head={["Sự kiện", "Ngày", "Địa điểm", "Đăng ký", "Trạng thái"]}>
-            {ADMIN_EVENTS.map((r, i) => (
+            {rows.map((r, i) => (
               <tr key={r.t} className={cn(i === sel && "bg-brand-soft/50")}>
                 <Td>
                   <button type="button" onClick={() => setSel(i)} aria-pressed={i === sel} className="text-left font-semibold hover:text-brand">

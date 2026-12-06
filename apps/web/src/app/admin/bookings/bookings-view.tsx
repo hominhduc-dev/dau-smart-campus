@@ -1,10 +1,13 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
+import { apiMode } from "@/lib/api";
+import { campusApi } from "@/lib/campus-api";
 import { cn } from "@/lib/cn";
 import { BOOKING_LANES, BOOKING_REQUESTS, type LaneKind } from "@/lib/future-data";
 
@@ -18,8 +21,32 @@ const BLOCK_CLS: Record<LaneKind, string> = {
 };
 
 export function BookingsView() {
+  const qc = useQueryClient();
   const [dec, setDec] = useState<Record<string, "ok" | "no">>({});
-  const pending = BOOKING_REQUESTS.filter((r) => !dec[r.id]).length;
+  const { data: remoteBookings } = useQuery({
+    queryKey: ["campus-bookings"],
+    queryFn: campusApi.bookings,
+    enabled: apiMode,
+  });
+  const patchMut = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "approved" | "rejected" }) => campusApi.patchBooking(id, status),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["campus-bookings"] }),
+  });
+  const requests =
+    apiMode && remoteBookings
+      ? remoteBookings.map((b) => ({
+          id: b.id,
+          via: b.via,
+          res: b.resourceName,
+          time: b.timeRange,
+          who: b.requesterName,
+          purpose: b.purpose,
+          check: b.checkNote,
+          ok: b.ok,
+          status: b.status,
+        }))
+      : BOOKING_REQUESTS.map((r) => ({ ...r, status: dec[r.id] === "ok" ? "approved" : dec[r.id] === "no" ? "rejected" : "pending" }));
+  const pending = requests.filter((r) => r.status === "pending").length;
 
   return (
     <AdminShell
@@ -97,8 +124,8 @@ export function BookingsView() {
 
       <Panel title={`Yêu cầu chờ duyệt (${pending})`}>
         <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
-          {BOOKING_REQUESTS.map((r) => {
-            const d = dec[r.id];
+          {requests.map((r) => {
+            const d = r.status === "approved" ? "ok" : r.status === "rejected" ? "no" : undefined;
             return (
               <div key={r.id} className="flex flex-col gap-1.5 rounded-control border border-line p-3.5">
                 <div className="flex items-center justify-between gap-2">
@@ -120,10 +147,21 @@ export function BookingsView() {
                   </div>
                 ) : (
                   <div className="mt-1 flex gap-2">
-                    <Button size="sm" className="flex-1" disabled={!r.ok} onClick={() => setDec({ ...dec, [r.id]: "ok" })}>
+                    <Button
+                      size="sm"
+                      className="flex-1"
+                      disabled={!r.ok || patchMut.isPending}
+                      onClick={() => (apiMode ? patchMut.mutate({ id: r.id, status: "approved" }) : setDec({ ...dec, [r.id]: "ok" }))}
+                    >
                       Duyệt
                     </Button>
-                    <Button size="sm" variant="outline" className="flex-1" onClick={() => setDec({ ...dec, [r.id]: "no" })}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="flex-1"
+                      disabled={patchMut.isPending}
+                      onClick={() => (apiMode ? patchMut.mutate({ id: r.id, status: "rejected" }) : setDec({ ...dec, [r.id]: "no" }))}
+                    >
                       Từ chối
                     </Button>
                   </div>
