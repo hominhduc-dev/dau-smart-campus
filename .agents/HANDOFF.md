@@ -15,6 +15,15 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 · claude · bỏ thí nghiệm RQ1–RQ3 (D21)
+
+**Đã làm:** (nhánh `claude/chore/drop-bench`) theo yêu cầu chủ dự án: xoá `bench/` (chưa từng được git theo dõi), trả `apps/web/package.json` + `pnpm-lock.yaml` về như `HEAD` (gỡ `playwright`), thay D21 của Codex bằng D21 "Bỏ thí nghiệm đo RQ1–RQ3"; bỏ T15/T19/T20 khỏi TASKS; sửa `srs.md` (NFR-01/03/04/06/08, ma trận truy vết, mục 8), `system-design.md` (§6, §11), `NEXT-PHASES.md` (giai đoạn C, D), `README.md`. Mục T15 + T19 của Codex bên dưới không còn hiệu lực.
+**Kiểm tra:** typegen, tsc, eslint, build web qua. Không đụng API.
+**Dở dang:** thư mục làm việc còn thay đổi web chưa commit không thuộc benchmark (`profile-view.tsx`, `admin/shell.tsx`, `web-nav.tsx`, phần hồ sơ cá nhân trong `srs.md`/`system-design.md`) – cần tách hoặc commit riêng. DB `dau_bench_20261205_codex` trên Postgres local vẫn còn.
+**Tiếp theo:** T18 (PR #1) → T10 → T21.
+
+---
+
 ## 2026-12-06 10:30 · claude · T25
 
 **Đã làm:** (nhánh `claude/feat/web-parity`) `components/incident-card.tsx` dùng ở Yêu cầu, Trang chủ và Phòng (bản web thêm mục "Sự cố đang mở trong phòng"); `WebTopBar` có ô tìm kiếm (combobox, lọc không dấu sự cố/phòng/thiết bị) + đường dẫn + nút "Báo sự cố" màu accent; công tắc "Thông báo đẩy" ở Cá nhân xin quyền `Notification` thật và báo khi bị chặn/không hỗ trợ.
@@ -50,6 +59,21 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Dở dang:** khung phải của màn Tin nhắn chỉ là lời nhắc mở chat sự cố (chat theo sự cố vẫn là trang riêng); danh sách tin nhắn vẫn là dữ liệu trình diễn.
 
 **Tiếp theo:** đã merge PR #2. Việc sau: nối danh sách Tin nhắn với API (lấy từ sự cố đang theo dõi).
+
+## 2026-12-06 00:10 · codex · T15 + T19
+
+**Đã làm:**
+- Tạo nhánh `codex/bench/rq1-rq2`; thêm khung benchmark `bench/rq1/` (Playwright, idempotency/outbox) và `bench/rq2/` (Socket.IO client, 50/200/500, p50/p95/p99, CSV/Markdown). Thêm Playwright devDependency và D20.
+- Tạo database riêng `dau_bench_20261205_codex`, migrate + seed; thử chạy T19 nhiều lượt, nhưng chưa tạo được kết quả CSV/bảng đạt tiêu chí. Script RQ1 còn phải chỉnh và chạy lại; DB riêng giữ lại để tiếp tục.
+- RQ2 script sẵn sàng nhưng chưa đo: API hiện có `http://localhost:4000` từ chối tài khoản demo (401); cần xác nhận credentials/DB sạch và chạy API benchmark riêng.
+
+**Kiểm tra:** `node --check bench/rq1/run.mjs`, `node --check bench/rq2/run.mjs` qua; API build và Chromium install qua. Chưa chạy bộ kiểm tra cuối phiên vì harness chưa ổn định. T19 quan sát được các incident offline tạo trong DB trong một lần chạy, nhưng IndexedDB replay chưa đạt 100/100; không dùng làm kết quả nghiên cứu.
+
+**Dở dang:** `bench/rq1/run.mjs` còn thất bại ở điều kiện replay; các thư mục `apps/.bench-rq1-web-*` là bản copy thử nghiệm còn sót, cần dọn bằng cách kiểm tra từng đường dẫn nằm trong `apps/` trước khi xóa. Benchmark API từng báo lỗi poll outbox `FOR UPDATE SKIP LOCKED`; cần kiểm tra DB URL/schema và tiến trình nào đang đọc DB. Chưa sửa system-design/SRS vì chưa có số liệu hợp lệ.
+
+**Tiếp theo:** xem `bench/rq1/run.mjs` phần Playwright/offline flow; seed database benchmark riêng bằng `BENCH_DATABASE_URL`, chạy lại `corepack pnpm exec node bench/rq1/run.mjs`. Với T15, chạy API trên đúng DB đã seed và cấp `RQ2_API_URL`, `RQ2_MANAGER_EMAIL`, `DEMO_PASSWORD`, rồi `corepack pnpm exec node bench/rq2/run.mjs`. Chỉ cập nhật RQ và đánh dấu `review` sau khi CSV/bảng có kết quả.
+
+**Câu hỏi cho chủ dự án:** tài khoản/mật khẩu demo đang dùng cho API localhost:4000 là gì, hay tiếp tục benchmark trên DB riêng `dau_bench_20261205_codex`?
 
 ---
 

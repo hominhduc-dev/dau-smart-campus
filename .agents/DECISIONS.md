@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D21 · 2026-12-06 · Bỏ thí nghiệm đo RQ1–RQ3 (`bench/`) · claude
+**Bối cảnh:** T15/T19 (Codex) dựng `bench/rq1`, `bench/rq2` nhưng không ra được số liệu hợp lệ (hàng đợi phát lại chưa đạt 100/100, API benchmark lỗi poll outbox, đăng nhập 401); T20 chưa bắt đầu. Hạn đồ án ngắn.
+**Quyết định:** chủ dự án bỏ hẳn phần thí nghiệm: xoá `bench/`, bỏ T15/T19/T20, gỡ `playwright` khỏi `apps/web` (mục D21 cũ của Codex). Giữ ba câu hỏi nghiên cứu làm khung lập luận; bằng chứng chỉ còn test và kịch bản có sẵn.
+**Hệ quả:** RQ1 dựa vào `api.e2e.test.ts` (idempotency 20 song song, outbox phát lại, vòng quét SLA) + kịch bản offline thủ công trong README. RQ2/RQ3 chỉ trả lời định tính bằng thiết kế, `scripts/e2e-*.mjs` và `domain.test.ts`; NFR-06, NFR-08 không đo. Không thêm benchmark mới nếu chủ dự án chưa yêu cầu.
+
 ## D20 · 2026-12-06 · Bản web SV/GV dùng chung route, bật bằng prop `web` của MobileShell · claude
 **Bối cảnh:** canvas có trang "Web – Sinh viên & Giảng viên"; trước đó màn SV/GV trên máy tính chỉ là khung 640 px ở giữa.
 **Quyết định:** không thêm route. `MobileShell` nhận `web={{ active, title, sub, back }}`; từ 1024 px hiện `WebSideNav` + `WebTopBar`, ẩn TabBar và `PageHeader`, từng màn thêm lưới `lg:`. Dưới 1024 px giữ nguyên bản mobile (khác canvas: canvas dùng thanh menu ngang dưới 860 px, code dùng TabBar để thống nhất với PWA). KTV chỉ dùng mobile; Cảnh báo khẩn giữ toàn màn hình. Màn Quét QR thêm ô gõ mã (P.302, TB-P302-01) vì máy tính thường không có camera sau.

@@ -297,11 +297,11 @@ Nguồn chuẩn: `apps/api/src/domain/lifecycle.ts`.
 
 - Ứng viên là KTV có `on_shift = true` và tài khoản đang hoạt động; sắp xếp giảm dần theo điểm, làm tròn 3 chữ số.
 - Tổng trọng số bằng 1 (có test).
-- **Đổi trọng số phải hỏi chủ dự án và ghi DECISIONS**, vì ảnh hưởng thí nghiệm RQ3.
+- **Đổi trọng số phải hỏi chủ dự án và ghi DECISIONS**, vì ảnh hưởng lập luận RQ3.
 
 **Độ phức tạp:** O(n log n) với n là số KTV trong ca (vài chục người), tính lại mỗi lần mở bảng điểm.
 
-**Hướng thí nghiệm RQ3 (T20):** cùng bộ sự cố mô phỏng, so với round-robin và "người ít việc nhất". Đo thời gian hoàn thành trung bình, tỷ lệ đúng SLA, độ lệch chuẩn số việc mỗi KTV.
+**RQ3:** không mô phỏng so sánh với round-robin (D21); bằng chứng là công thức, bảng điểm `GET /incidents/:id/candidates` và `domain.test.ts`.
 
 ## 7. SLA engine
 
@@ -663,7 +663,7 @@ flowchart TB
 | Gửi lặp khi mạng chập chờn | Idempotency-Key + unique + cùng transaction | `incidents.service.ts#create`, `alerts.module.ts` | e2e 20 song song |
 | Mất báo cáo khi offline | IndexedDB queue + Background Sync + gửi lại khi trang mở | `offline-queue.ts`, `sw.js` | `scripts/e2e-realtime.mjs` |
 | Ghi DB xong nhưng không phát sự kiện (hoặc ngược lại) | Transactional outbox | `emit(tx, …)` + `OutboxRelay` | e2e "lỗi giữa chừng không để lại gì" |
-| Hai relay phát trùng | `FOR UPDATE SKIP LOCKED`, đánh dấu `published_at` trong cùng transaction | `realtime.module.ts` | T19 |
+| Hai relay phát trùng | `FOR UPDATE SKIP LOCKED`, đánh dấu `published_at` trong cùng transaction | `realtime.module.ts` | rà soát thiết kế |
 | Client mất kết nối realtime | `sync` theo `lastEventId` | gateway + `lib/realtime.ts` | e2e |
 | Hai người sửa cùng lúc | `version` + `SELECT … FOR UPDATE` | `transition`, `assign` | e2e 409 |
 | Job SLA mất / API tắt đúng giờ | Vòng quét đối soát + bước idempotent | `sla.module.ts` | e2e sweep |

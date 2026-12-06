@@ -40,9 +40,11 @@
 
 | # | Câu hỏi | Cách đánh giá |
 | --- | --- | --- |
-| RQ1 | Kiến trúc hướng sự kiện + outbox pattern có đảm bảo không mất sự kiện khi một thành phần lỗi? | Tắt worker/Redis giữa chừng, so tỷ lệ mất sự kiện có và không có outbox |
-| RQ2 | Cảnh báo khẩn đến N người dùng với độ trễ bao nhiêu? | k6 với 1.000–5.000 kết nối WebSocket, đo p50/p95; 1 so với 2 instance (Redis adapter) |
-| RQ3 | Thuật toán chấm điểm cải thiện điều phối bao nhiêu so với phân công tuần tự? | Mô phỏng 30 ngày sự cố, so thời gian xử lý TB và tỷ lệ vi phạm SLA |
+| RQ1 | Kiến trúc hướng sự kiện + outbox pattern có đảm bảo không mất sự kiện khi một thành phần lỗi? | Test API trên PostgreSQL thật: 20 request song song cùng `Idempotency-Key`, outbox không để lại gì khi lỗi giữa chừng, vòng quét SLA; kịch bản offline thủ công |
+| RQ2 | Cảnh báo khẩn đến N người dùng với độ trễ bao nhiêu? | Định tính: outbox → Socket.IO + bù sự kiện `sync`, kiểm bằng `scripts/e2e-*.mjs` (không đo tải) |
+| RQ3 | Thuật toán chấm điểm cải thiện điều phối bao nhiêu so với phân công tuần tự? | Định tính: công thức có trọng số, bảng điểm ứng viên, `domain.test.ts` (không mô phỏng so sánh) |
+
+Thí nghiệm đo tải/mô phỏng cho RQ1–RQ3 đã bỏ (`.agents/DECISIONS.md` D21).
 
 ## Ảnh màn hình
 
@@ -73,7 +75,7 @@
 | Web ↔ API | Đăng nhập thật, REST, realtime Socket.IO, hàng đợi offline gửi lên API | ✅ Chạy thật |
 | SLA engine | BullMQ: nhắc ở 75% thời hạn, quá hạn → OVERDUE + chuyển cấp bậc 1, quá 2 giờ → bậc 2; vòng quét đối soát; tạm hoãn dừng đồng hồ | ✅ Chạy thật, 35 bài test API |
 | Quản trị ↔ API | Thông báo khu vực/toàn trường, cảnh báo khẩn có xác nhận + theo dõi an toàn/cần hỗ trợ realtime, Dashboard, Nhật ký (xuất CSV), cấu hình SLA, tài khoản | ✅ Chạy thật, 42 bài test API |
-| Backend tiếp theo | AI LLM phân loại, thí nghiệm RQ1–RQ3, triển khai | 🚧 Đang làm |
+| Backend tiếp theo | AI LLM phân loại, triển khai | 🚧 Đang làm |
 
 ## Kiến trúc
 
@@ -269,7 +271,7 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 - [x] SLA engine (BullMQ) + chuyển cấp + vòng quét đối soát
 - [x] Nối giao diện với API thật: đăng nhập JWT, REST, Socket.IO + bù sự kiện, hàng đợi offline gửi lên API
 - [ ] Tích hợp AI phân loại + luật dự phòng
-- [ ] Kiểm thử: Jest, Playwright, k6; thí nghiệm RQ1–RQ3
+- [ ] Kiểm thử E2E Playwright trong CI
 - [x] CI GitHub Actions (test API trên PostgreSQL, build web)
 - [ ] Triển khai Docker + Nginx
 

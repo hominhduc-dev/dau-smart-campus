@@ -236,14 +236,14 @@ Kiến trúc chi tiết ở `system-design.md`.
 
 | Mã | Nhóm | Yêu cầu (đo được) | Trạng thái | Cách kiểm chứng |
 | --- | --- | --- | --- | --- |
-| NFR-01 | Độ tin cậy (RQ1) | 0 báo cáo bị mất và 0 bị trùng khi gửi lúc offline rồi online lại, với N ≥ 100 báo cáo. | 🟡 đã chạy với số nhỏ | T19 `bench/rq1` |
+| NFR-01 | Độ tin cậy (RQ1) | 0 báo cáo bị mất và 0 bị trùng khi gửi lúc offline rồi online lại, với N ≥ 100 báo cáo. | 🟡 đã chạy với số nhỏ; không đo N ≥ 100 (D21) | `scripts/e2e-realtime.mjs` + kịch bản thủ công |
 | NFR-02 | Độ tin cậy | M ≥ 20 request song song cùng `Idempotency-Key` tạo đúng 1 bản ghi. | ✅ | e2e (20 song song) |
-| NFR-03 | Độ tin cậy | Thay đổi nghiệp vụ, sự kiện outbox và nhật ký nằm trong cùng một transaction; tiến trình chết sau commit thì sự kiện vẫn được phát sau khi khởi động lại. | 🟡 thiết kế + test phát lại; chưa đo kịch bản kill | T19 |
-| NFR-04 | Độ tin cậy | Relay outbox chạy nhiều instance không phát trùng (`FOR UPDATE SKIP LOCKED`). | ✅ thiết kế | T19 |
+| NFR-03 | Độ tin cậy | Thay đổi nghiệp vụ, sự kiện outbox và nhật ký nằm trong cùng một transaction; tiến trình chết sau commit thì sự kiện vẫn được phát sau khi khởi động lại. | 🟡 thiết kế + test phát lại; không đo kịch bản kill (D21) | e2e "lỗi giữa chừng không để lại gì" |
+| NFR-04 | Độ tin cậy | Relay outbox chạy nhiều instance không phát trùng (`FOR UPDATE SKIP LOCKED`). | ✅ thiết kế | rà soát `realtime.module.ts` |
 | NFR-05 | Độ tin cậy | Mốc SLA không bị sót khi Redis mất job hoặc API tắt đúng lúc: vòng quét đối soát bắt trễ tối đa một chu kỳ (`SLA_SWEEP_MS`, mặc định 60 s). | ✅ | e2e (sweep) |
-| NFR-06 | Hiệu năng (RQ2) | Độ trễ phát sự kiện tới client p95 ≤ 1 s với 200 kết nối đồng thời trên máy chủ 2 vCPU. Mục tiêu sẽ chốt sau khi đo. | ⬜ | T15 `bench/rq2` (k6) |
+| NFR-06 | Hiệu năng (RQ2) | Độ trễ phát sự kiện tới client p95 ≤ 1 s với 200 kết nối đồng thời trên máy chủ 2 vCPU. Mục tiêu sẽ chốt sau khi đo. | ⬜ không đo (D21) | — |
 | NFR-07 | Hiệu năng | Client mất kết nối nhận bù đủ sự kiện qua `sync` (tối đa 500 sự kiện mỗi lần). | ✅ | e2e |
-| NFR-08 | Điều phối (RQ3) | So với phân công tuần tự, điều phối chấm điểm giảm thời gian xử lý trung bình và độ lệch tải trên cùng bộ dữ liệu mô phỏng. | ⬜ | T20 `bench/rq3` |
+| NFR-08 | Điều phối (RQ3) | So với phân công tuần tự, điều phối chấm điểm giảm thời gian xử lý trung bình và độ lệch tải trên cùng bộ dữ liệu mô phỏng. | ⬜ không mô phỏng (D21) | — |
 | NFR-09 | Khả dụng offline | Các màn chính mở được khi offline (shell đã cache); điều hướng lỗi mạng rơi về `/offline`. | ✅ | `public/sw.js` |
 | NFR-10 | Bảo mật | Mật khẩu băm bcrypt; JWT ký bằng `JWT_SECRET`; CORS và Socket.IO chỉ nhận `WEB_ORIGIN`; validate mọi input bằng zod; không lộ sự cố của người khác. | ✅ | e2e |
 | NFR-11 | Bảo mật | Giới hạn tần suất đăng nhập và tạo sự cố. | ⬜ | — |
@@ -351,17 +351,16 @@ Biểu đồ use case và sơ đồ tuần tự ở `system-design.md` §3–§4
 
 | Câu hỏi nghiên cứu | Yêu cầu | Bằng chứng khi bảo vệ |
 | --- | --- | --- |
-| RQ1 | FR-REP-02, FR-REP-03, FR-LIFE-03, FR-LIFE-04, FR-SLA-05, NFR-01..05 | `api.e2e.test.ts`, `scripts/e2e-realtime.mjs`, `bench/rq1` (T19) |
-| RQ2 | FR-CHAT-02, FR-ALERT-03, NFR-06, NFR-07 | `scripts/e2e-*.mjs` (độ trễ đơn lẻ), `bench/rq2` (T15) |
-| RQ3 | FR-DIS-01..04, NFR-08 | `domain.test.ts`, `bench/rq3` (T20) |
+| RQ1 | FR-REP-02, FR-REP-03, FR-LIFE-03, FR-LIFE-04, FR-SLA-05, NFR-01..05 | `api.e2e.test.ts`, `scripts/e2e-realtime.mjs`, kịch bản offline thủ công (README) |
+| RQ2 | FR-CHAT-02, FR-ALERT-03, NFR-06, NFR-07 | `scripts/e2e-*.mjs` (độ trễ đơn lẻ) – không đo tải (D21) |
+| RQ3 | FR-DIS-01..04, NFR-08 | `domain.test.ts`, bảng điểm `GET /incidents/:id/candidates` – không mô phỏng so sánh (D21) |
+
+Thí nghiệm đo RQ1–RQ3 (`bench/`, T15/T19/T20) đã bỏ theo D21: các câu hỏi nghiên cứu được trả lời bằng thiết kế và test có sẵn, không có số liệu benchmark.
 
 ## 8. Việc mở theo yêu cầu (cho agent)
 
 | Yêu cầu | Task | Ghi chú |
 | --- | --- | --- |
 | FR-ROOM-04, 05 | T18 | |
-| NFR-01, NFR-03 | T19 | |
-| NFR-06 | T15 | |
-| NFR-08 | T20 | Không đổi trọng số |
 | NFR-16 | T21 | Hỏi chủ dự án nơi triển khai |
 | FR-REP-07, FR-LIFE-07, FR-LIFE-08, FR-ALERT-06, FR-SLA-07, NFR-11 | chưa có task | Thêm task vào `.agents/TASKS.md` nếu làm |

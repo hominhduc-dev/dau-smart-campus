@@ -19,7 +19,7 @@ Cập nhật 2026-12-06 (sau PR #3). Phần code đã xong khoảng 85%. Cả we
 | Thông báo khu vực, cảnh báo khẩn, Dashboard, Nhật ký, cấu hình SLA, tài khoản (D16) | xong | `apps/api/src/{alerts,admin}` + màn Admin |
 | AI phân loại bằng Gemini, rơi về luật từ khoá (D18, T14) + duyệt phân loại ở Quản lý sự cố (D19, T23) | xong | `apps/api/src/ai`, `admin/incidents/classification-box.tsx` |
 | Cơ sở vật chất & QR nối API (T18) | **PR #1 mở, đang xung đột** | xem Giai đoạn B |
-| Thí nghiệm RQ1–RQ3, triển khai, báo cáo | **chưa** | |
+| Triển khai, báo cáo | **chưa** | Thí nghiệm RQ1–RQ3 đã bỏ (D21) |
 
 Kiểm thử hiện có:
 - API: 73 test vitest trên PostgreSQL + Redis thật (PR #1 nâng lên 85).
@@ -109,26 +109,13 @@ Yêu cầu:
 
 Các màn ngoài phạm vi (điểm danh, đặt phòng, sự kiện, trợ lý AI, đồ thất lạc) giữ là giao diện trình diễn (D07). **Không nối backend cho các màn này.**
 
-### Giai đoạn C – Kiểm thử, thí nghiệm, triển khai
+### Giai đoạn C – Kiểm thử, triển khai
 
 1. **T10 – E2E trong CI:**
    - Chuyển `scripts/e2e-*.mjs` thành `@playwright/test` ở `apps/web/e2e/`.
    - Thêm job CI dựng API + web ở chế độ API (Postgres + Redis service).
    - Thêm devDependency `@playwright/test` và ghi DECISIONS.
-2. **T19 – RQ1, độ tin cậy:** script ở `bench/rq1/` đo:
-   - N báo cáo gửi khi offline rồi online lại: số mất bằng 0, số trùng bằng 0.
-   - M request song song cùng `Idempotency-Key`: tạo đúng 1.
-   - Dừng API giữa chừng (kill tiến trình sau khi commit, trước khi relay phát): sự kiện vẫn phát sau khi khởi động lại, vì outbox.
-   - Xuất CSV + bảng kết quả.
-3. **T15 – RQ2, realtime:** k6 (có thư viện socket.io hoặc k6 ws) ở `bench/rq2/`:
-   - 50 / 200 / 500 client kết nối.
-   - Đo độ trễ từ lúc tạo sự cố hoặc phát cảnh báo khẩn đến lúc client nhận, báo p50/p95/p99.
-   - Ghi cấu hình máy đo.
-4. **T20 – RQ3, điều phối:** script mô phỏng ở `bench/rq3/`:
-   - Dùng cùng bộ sự cố và nhân viên, so `scoreCandidates` với phân công tuần tự (round-robin) và "người rảnh nhất".
-   - Chỉ số: thời gian hoàn thành trung bình, tỷ lệ đúng SLA, độ lệch tải.
-   - Trọng số công thức **không được đổi** nếu chưa hỏi chủ dự án.
-5. **T21 – Triển khai:**
+2. **T21 – Triển khai:**
    - `Dockerfile` cho api (Node 22) và web (Next standalone), `docker-compose.prod.yml` với Nginx reverse proxy (WebSocket upgrade cho `/socket.io`) + HTTPS.
    - Biến môi trường production: `JWT_SECRET` mới, `WEB_ORIGIN` đúng domain, `DATABASE_URL` (Supabase session pooler hoặc Postgres trên VPS), `REDIS_URL`.
    - Viết `docs/deploy.md`.
@@ -140,7 +127,7 @@ Các màn ngoài phạm vi (điểm danh, đặt phòng, sự kiện, trợ lý 
 - Sơ đồ kiến trúc: web PWA → API → PostgreSQL/Redis, outbox → Socket.IO.
 - Sơ đồ tuần tự cho báo sự cố offline và cảnh báo khẩn.
 - Máy trạng thái của sự cố.
-- Bảng kết quả RQ1–RQ3 từ giai đoạn C.
+- Bằng chứng RQ1–RQ3 từ test có sẵn (`api.e2e.test.ts`, `domain.test.ts`, `scripts/e2e-*.mjs`) – không có benchmark (D21).
 - Ảnh chụp màn hình lấy từ `docs/screenshots/` hoặc chụp lại bằng Playwright.
 
 ## 5. Quy trình mỗi phiên
