@@ -20,6 +20,7 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
 - Gộp `main` (`d15e5f4`, bản web PR #2): giải xung đột `messages`, `rooms/[slug]`, `scan` (ô gõ mã tra `ALL_ROOMS`, thiết bị qua `GET /equipment/:code` ở chế độ API); D20 của `main` đổi số thành **D31**, task bản web thành **T34**.
 - Sửa lỗi review PR #1: QR base không đặt `NEXT_PUBLIC_QR_BASE_URL` thì lấy origin web (`lib/qr.ts#useQrBase`, không lệch hydrate); `PATCH /equipment` so khớp `expected.name` (test đổi tên song song → 409); QR vé sự kiện `/ve/…`, QR điểm danh dùng cùng gốc.
+- Rà lại sau gộp theo D31: `/map` (sơ đồ, FR-ROOM-03) và màn "không tìm thấy thiết bị" của QR thiết bị chưa truyền `web` → thêm bản web (sơ đồ + thẻ phòng rộng 640 px). CI `82c3a22`: api, web đều qua.
 
 **Kiểm tra:** API typecheck → 120 test → build. Web typegen → tsc → eslint → build cả hai chế độ. Demo: `check-responsive` không tràn, màn Quét gõ `p.302` / `TB-P302-01` / mã sai. Chế độ API: `e2e-facilities`, `e2e-admin`, `e2e-realtime`, `e2e-tech` qua; ảnh 1440 px màn Tin nhắn, Phòng đúng bố cục web.
 

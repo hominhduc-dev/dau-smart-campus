@@ -150,9 +150,9 @@ export function FloorPlan() {
   const alertFloors = new Set(statusRows.map((r) => locate(r.roomCode)?.floor));
 
   return (
-    <MobileShell>
+    <MobileShell web={{ active: "home", title: "Sơ đồ mặt bằng", sub: "Toà nhà chính · 566 Núi Thành · 8 tầng", back: "/home", backLabel: "Trang chủ" }}>
       <PageHeader back="/home" title="Sơ đồ mặt bằng" subtitle="Toà nhà chính · 566 Núi Thành · 8 tầng" />
-      <div className="flex flex-1 flex-col px-4 pt-2.5">
+      <div className="flex flex-1 flex-col px-4 pt-2.5 lg:w-full lg:max-w-[640px] lg:flex-none lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5">
         <div role="tablist" aria-label="Chọn tầng" className="flex gap-1.5">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
             <button
@@ -218,7 +218,7 @@ export function FloorPlan() {
         </div>
       </div>
 
-      <div className="sticky bottom-0 mt-2 flex flex-col gap-2 rounded-t-[20px] bg-white px-5 pb-6 pt-3 shadow-[0_-6px_20px_rgba(14,23,38,.08)]">
+      <div className="sticky bottom-0 mt-2 flex flex-col gap-2 rounded-t-[20px] bg-white px-5 pb-6 pt-3 shadow-[0_-6px_20px_rgba(14,23,38,.08)] lg:static lg:mt-4 lg:w-full lg:max-w-[640px] lg:rounded-card lg:border lg:border-line lg:pb-5 lg:shadow-none">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-[11.5px] text-muted">{info?.where ?? `Tầng ${floor}`}</div>

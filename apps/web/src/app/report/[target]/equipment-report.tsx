@@ -26,9 +26,9 @@ export function EquipmentReport({ code, demo }: { code: string; demo?: Equipment
 
   const loading = apiMode && live.isPending;
   return (
-    <MobileShell>
+    <MobileShell web={{ active: "scan", title: "Báo cáo sự cố", sub: `Thiết bị ${code}`, back: "/scan", backLabel: "Quét QR phòng" }}>
       <PageHeader back="/scan" title="Báo cáo sự cố" className="px-4 pb-3 pt-4" />
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center lg:flex-none lg:rounded-card lg:border lg:border-line lg:bg-white lg:py-12">
         {loading ? (
           <p className="text-sm text-muted" role="status">
             Đang tải thông tin thiết bị {code}…
