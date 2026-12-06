@@ -12,6 +12,7 @@ export interface WorkSubmission {
   note: string;
   materials: Material[];
   photos: number;
+  photoUrls?: string[];
   workMin?: number;
 }
 

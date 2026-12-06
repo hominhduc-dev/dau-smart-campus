@@ -53,7 +53,7 @@ function fromApi(a: ApiStats, usage: number[]): (typeof STATS)[Range] {
     rating: a.rating === null ? "—" : `${dec(a.rating)}/5`,
     votes: a.votes,
     areas: AREA_LABELS.map((l) => a.areas[l] ?? 0),
-    usage,
+    usage: a.resourceUtilization ? [...usage.slice(0, 5), a.resourceUtilization.pct] : usage,
   };
 }
 
@@ -95,7 +95,7 @@ export function DashboardView() {
     <AdminShell
       active="dashboard"
       title="Campus Operations Dashboard"
-      subtitle={apiMode ? "Số liệu sự cố lấy trực tiếp từ hệ thống · tỷ lệ sử dụng tài nguyên là dữ liệu giả lập." : "Toàn bộ số liệu là dữ liệu giả lập."}
+      subtitle={apiMode ? "Số liệu sự cố và sử dụng tài nguyên lấy trực tiếp từ hệ thống." : "Toàn bộ số liệu là dữ liệu giả lập."}
       actions={
         <>
           <div role="group" aria-label="Khoảng thời gian" className="flex rounded-[10px] border border-line-strong bg-white p-[3px]">

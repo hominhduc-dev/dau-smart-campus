@@ -40,7 +40,7 @@ export async function refresh(app: App, id: string) {
 /** POST /incidents với Idempotency-Key → incident.created */
 export async function submit(app: App, r: NewReport, key: string) {
   const res = await api<{ id: string; duplicate: boolean; merged: boolean }>("/incidents", {
-    body: { title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, categoryHint: r.categoryHint, photos: r.photos },
+    body: { title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, categoryHint: r.categoryHint, photos: r.photos, photoUrls: r.photoUrls ?? [] },
     headers: { "Idempotency-Key": key },
   });
   await refresh(app, res.id);
@@ -73,7 +73,7 @@ export async function submitWork(app: App, id: string, w: WorkSubmission) {
   try {
     await api(`/incidents/${id}/status`, {
       method: "PATCH",
-      body: { to: OUTCOME_TO[w.outcome], note: w.note, version: cur?.version, report: { materials: w.materials, photos: w.photos, workMin: w.workMin } },
+      body: { to: OUTCOME_TO[w.outcome], note: w.note, version: cur?.version, report: { materials: w.materials, photos: w.photos, photoUrls: w.photoUrls ?? [], workMin: w.workMin } },
     });
   } finally {
     // Trả việc: KTV không còn quyền xem → refresh bỏ sự cố khỏi danh sách

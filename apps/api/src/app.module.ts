@@ -15,6 +15,8 @@ import { EventsModule } from "./events/events.module.js";
 import { AttendanceModule } from "./attendance/attendance.module.js";
 import { LostFoundModule } from "./lost-found/lost-found.module.js";
 import { AssistantModule } from "./assistant/assistant.module.js";
+import { UploadsModule } from "./uploads/uploads.module.js";
+import { PushModule } from "./push/push.module.js";
 
 @Module({
   imports: [
@@ -33,6 +35,8 @@ import { AssistantModule } from "./assistant/assistant.module.js";
     AttendanceModule,
     LostFoundModule,
     AssistantModule,
+    UploadsModule,
+    PushModule,
     HealthModule,
   ],
 })

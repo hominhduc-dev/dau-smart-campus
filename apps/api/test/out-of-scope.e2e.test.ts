@@ -182,3 +182,50 @@ describe("Đồ thất lạc & Trợ lý AI", () => {
     expect(aiBook.body.booking.id).toMatch(/^BK-\d{4,}$/);
   });
 });
+
+describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {
+  it("upload PNG thật, phục vụ lại qua GET và lưu vào sự cố", async () => {
+    // 1x1 PNG hợp lệ
+    const pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const up = await http()
+      .post("/uploads")
+      .set(as("student"))
+      .send({ dataUrl: `data:image/png;base64,${pngBase64}` })
+      .expect(201);
+    expect(up.body.url).toMatch(/^\/uploads\/[a-f0-9-]+\.png$/);
+
+    const img = await http().get(up.body.url).expect(200);
+    expect(img.headers["content-type"]).toContain("image/png");
+
+    // Từ chối nội dung giả mạo không phải PNG/JPEG/WebP
+    await http()
+      .post("/uploads")
+      .set(as("student"))
+      .send({ dataUrl: "data:image/png;base64,aGVsbG8gd29ybGQ=" })
+      .expect(400);
+  });
+
+  it("lấy VAPID public key, đăng ký/huỷ Web Push và thống kê sử dụng tài nguyên", async () => {
+    const keyRes = await http().get("/push/vapid-public-key").expect(200);
+    expect(keyRes.body.publicKey).toBeTruthy();
+
+    await http()
+      .post("/push/subscribe")
+      .set(as("student"))
+      .send({
+        endpoint: "https://fcm.googleapis.com/fcm/send/test-endpoint-1",
+        keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7Dk=", auth: "tBHItJI5svbpez7KI4CCXg==" },
+      })
+      .expect(201);
+
+    await http()
+      .delete("/push/subscribe")
+      .set(as("student"))
+      .send({ endpoint: "https://fcm.googleapis.com/fcm/send/test-endpoint-1" })
+      .expect(200);
+
+    const stats = await http().get("/stats?range=30d").set(as("manager")).expect(200);
+    expect(stats.body.resourceUtilization).toBeDefined();
+    expect(typeof stats.body.resourceUtilization.pct).toBe("number");
+  });
+});

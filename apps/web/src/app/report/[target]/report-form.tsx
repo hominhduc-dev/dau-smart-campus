@@ -9,6 +9,7 @@ import { Camera, Check, CloudOff, QrCode, Sparkles } from "lucide-react";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { buttonVariants } from "@/components/ui/button";
+import { API_URL, apiMode, uploadImage } from "@/lib/api";
 import { classifyByRules } from "@/lib/ai";
 import { cn } from "@/lib/cn";
 import { PRIORITY } from "@/lib/labels";
@@ -42,6 +43,8 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
   // Kịch bản demo (máy chiếu P.302) điền sẵn ảnh và mô tả; thiết bị khác để trống
   const demo = equipment?.code === "TB-P302-01";
   const [photos, setPhotos] = useState(demo ? 2 : 0);
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [cat, setCat] = useState<CategoryCode | undefined>(demo ? "AV" : undefined);
   const [result, setResult] = useState<{ queued: boolean; id?: string; merged?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -63,7 +66,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
 
   const onSubmit = async (v: Form) => {
     try {
-      setResult(await submitReport({ title: titleFrom(v.description), description: v.description, roomCode: room.code, equipmentCode: equipment?.code, categoryHint: cat, photos }));
+      setResult(await submitReport({ title: titleFrom(v.description), description: v.description, roomCode: room.code, equipmentCode: equipment?.code, categoryHint: cat, photos: Math.max(photos, photoUrls.length), photoUrls }));
     } catch (e) {
       setError("description", { message: `Chưa gửi được báo cáo: ${e instanceof Error ? e.message : "lỗi không xác định"}` });
     }
@@ -91,21 +94,50 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
           <div>
             <span className="mb-2 block text-[12.5px] font-semibold text-[#334155]">Hình ảnh</span>
             <div className="flex gap-2">
-              {Array.from({ length: photos }).map((_, i) => (
-                <PhotoPlaceholder key={i} label={`Ảnh ${i + 1}`} className="h-[84px] w-[84px]" />
+              {photoUrls.map((u, i) => (
+                <img key={u} src={`${API_URL}${u}`} alt={`Ảnh sự cố ${i + 1}`} className="h-[84px] w-[84px] rounded-xl border border-line object-cover" />
               ))}
-              {photos < 3 && (
+              {Array.from({ length: Math.max(0, photos - photoUrls.length) }).map((_, i) => (
+                <PhotoPlaceholder key={i} label={`Ảnh ${photoUrls.length + i + 1}`} className="h-[84px] w-[84px]" />
+              ))}
+              {Math.max(photos, photoUrls.length) < 3 && (
                 <button
                   type="button"
                   aria-label="Thêm ảnh"
+                  disabled={uploading}
                   onClick={() => fileRef.current?.click()}
-                  className="flex h-[84px] w-[84px] flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-[#a3adbd] bg-white text-[11px] font-medium text-muted"
+                  className="flex h-[84px] w-[84px] flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-[#a3adbd] bg-white text-[11px] font-medium text-muted disabled:opacity-50"
                 >
                   <Camera className="h-5 w-5" strokeWidth={1.8} aria-hidden />
-                  Chụp
+                  {uploading ? "Đang tải..." : "Chụp"}
                 </button>
               )}
-              <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={() => setPhotos((p) => Math.min(3, p + 1))} />
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  if (apiMode && navigator.onLine) {
+                    setUploading(true);
+                    try {
+                      const up = await uploadImage(file);
+                      setPhotoUrls((prev) => [...prev, up.url].slice(0, 3));
+                      setPhotos((p) => Math.min(3, p + 1));
+                    } catch {
+                      setPhotos((p) => Math.min(3, p + 1));
+                    } finally {
+                      setUploading(false);
+                    }
+                  } else {
+                    setPhotos((p) => Math.min(3, p + 1));
+                  }
+                }}
+              />
             </div>
           </div>
 

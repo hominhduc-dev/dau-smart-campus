@@ -145,6 +145,7 @@ export const incidents = pgTable(
     /** Người báo trùng đã gộp vào sự cố này (FR-REP-07): xem, nhận realtime, trao đổi – không xác nhận/đánh giá */
     followerIds: text("follower_ids").array().notNull().default(sql`'{}'::text[]`),
     photos: integer("photos").notNull().default(0),
+    photoUrls: jsonb("photo_urls").$type<string[]>().notNull().default([]),
     slaDeadline: timestamp("sla_deadline", { withTimezone: true }).notNull(),
     rating: integer("rating"),
     /** SLA tạm dừng từ lúc này (ON_HOLD); tiếp tục thì cộng phần đã dừng vào hạn */
@@ -205,6 +206,7 @@ export const workReports = pgTable(
     materials: jsonb("materials").$type<Material[]>().notNull().default([]),
     /** Số ảnh đính kèm (tải ảnh thật lên lưu trữ là FR-REP-08) */
     photos: integer("photos").notNull().default(0),
+    photoUrls: jsonb("photo_urls").$type<string[]>().notNull().default([]),
     /** Thời gian làm (phút) do KTV khai */
     workMin: integer("work_min"),
     createdAt: createdAt(),
@@ -488,4 +490,20 @@ export const lostFoundItems = pgTable(
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
   },
   (t) => [index("lost_found_kind_idx").on(t.kind, t.status)],
+);
+
+/* ---------- Web Push Subscriptions (FR-ALERT-07) ---------- */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("push_subs_user_idx").on(t.userId)],
 );

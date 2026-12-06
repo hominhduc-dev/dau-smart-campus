@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { ChevronRight } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, Switch } from "@/components/ui/primitives";
-import { apiMode } from "@/lib/api";
+import { apiMode, fetchVapidPublicKey, subscribeWebPush, unsubscribeWebPush } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { installState, installStateServer, promptInstall, subscribeInstall } from "@/lib/install-prompt";
 import { userById } from "@/lib/mock-data";
@@ -42,9 +42,32 @@ export function ProfileView() {
   const perm = useSyncExternalStore(noSubscribe, readPerm, (): Perm => "default");
   const push = pushWanted && perm === "granted";
   const togglePush = async (on: boolean) => {
-    // Bật thì xin quyền thật của trình duyệt; tắt chỉ ngừng nhận trên máy này
     if (on && perm === "default") await Notification.requestPermission();
     setPushWanted(on);
+    if (!apiMode || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if (!reg.pushManager) return;
+      if (on && Notification.permission === "granted") {
+        const { publicKey } = await fetchVapidPublicKey();
+        const pad = "=".repeat((4 - (publicKey.length % 4)) % 4);
+        const raw = atob((publicKey + pad).replace(/-/g, "+").replace(/_/g, "/"));
+        const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+        const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
+        const json = sub.toJSON();
+        if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
+          await subscribeWebPush({ endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } });
+        }
+      } else if (!on) {
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          await unsubscribeWebPush(sub.endpoint).catch(() => {});
+          await sub.unsubscribe().catch(() => {});
+        }
+      }
+    } catch {
+      // Trình duyệt không hỗ trợ PushManager
+    }
   };
   const [sound, setSound] = useState(true);
   const install = useSyncExternalStore(subscribeInstall, installState, installStateServer);

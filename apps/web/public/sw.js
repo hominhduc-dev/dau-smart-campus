@@ -3,7 +3,7 @@
  * 2. Background Sync "report-queue": gửi lại báo cáo trong IndexedDB kể cả khi đã đóng tab.
  * Schema IndexedDB phải khớp src/lib/offline-queue.ts.
  */
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL = `dau-shell-${VERSION}`;
 const STATIC = `dau-static-${VERSION}`;
 const SHELL_URLS = ["/", "/home", "/scan", "/offline", "/incidents", "/notifications", "/map", "/emergency", "/dau-logo.png"];
@@ -186,4 +186,38 @@ async function flushQueue() {
 
 self.addEventListener("sync", (event) => {
   if (event.tag === "report-queue") event.waitUntil(flushQueue());
+});
+
+self.addEventListener("push", (event) => {
+  const data = (() => {
+    try {
+      return event.data ? event.data.json() : {};
+    } catch {
+      return { title: "DAU Smart Campus", body: event.data ? event.data.text() : "" };
+    }
+  })();
+  const title = data.title || "DAU Smart Campus";
+  const options = {
+    body: data.body || "Có thông báo mới từ hệ thống",
+    icon: "/dau-logo.png",
+    badge: "/dau-logo.png",
+    data: { url: data.url || "/notifications" },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/notifications";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ("focus" in c) {
+          c.navigate?.(target);
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
 });

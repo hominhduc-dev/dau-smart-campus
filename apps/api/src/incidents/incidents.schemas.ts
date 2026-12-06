@@ -8,6 +8,7 @@ export const CreateIncidentBody = z.object({
   equipmentCode: z.string().trim().max(40).optional(),
   categoryHint: z.enum(categoryEnum.enumValues).optional(),
   photos: z.number().int().min(0).max(10).default(0),
+  photoUrls: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
 });
 export type CreateIncident = z.infer<typeof CreateIncidentBody>;
 
@@ -26,6 +27,7 @@ export const TransitionBody = z.object({
         .max(20)
         .default([]),
       photos: z.number().int().min(0).max(10).default(0),
+      photoUrls: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
       workMin: z.number().int().min(0).max(1440).optional(),
     })
     .optional(),

@@ -176,3 +176,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 **Bối cảnh:** Làm một mình, dưới 3 tháng, trọng tâm realtime & độ tin cậy.
 **Quyết định:** chỉ làm quản lý & điều phối sự cố; điểm danh, đặt phòng, sự kiện… là hướng phát triển.
 **Hệ quả:** không code tính năng ngoài phạm vi nếu chủ dự án chưa yêu cầu.
+
+---
+
+## D34 · Mở rộng 6 module, thêm `web-push`, bỏ SSO trường (2026-12-06)
+
+- **Bối cảnh:** Chủ dự án yêu cầu bỏ SSO trường (`FR-AUTH-07`), đồng thời triển khai thật 6 module mở rộng (`FR-OUT-01..06`), upload ảnh thật (`FR-REP-08`), Web Push (`FR-ALERT-07`), và thống kê sử dụng tài nguyên (`FR-ADM-06`).
+- **Quyết định:** Thêm thư viện `web-push` (và `@types/web-push`) cho `apps/api` để ký VAPID và mã hoá payload theo chuẩn RFC 8291/8292 thay vì tự cài đặt crypto thuần. Upload ảnh lưu cục bộ trong `apps/api/uploads/` (gitignored) kèm kiểm tra magic bytes PNG/JPEG/WebP.
+- **Hệ quả:** Không cần dịch vụ trả phí bên thứ ba; chạy được hoàn toàn cục bộ và trên VPS.

@@ -121,6 +121,7 @@ export interface ApiIncident {
   duplicates: number;
   followerIds: string[];
   photos: number;
+  photoUrls?: string[];
   slaDeadline: string;
   /** Đang tạm hoãn (ON_HOLD): đồng hồ SLA dừng từ thời điểm này (FR-SLA-04) */
   slaPausedAt?: string | null;
@@ -145,6 +146,7 @@ export interface ApiIncidentDetail extends ApiIncident {
     note: string;
     materials: WorkReport["materials"];
     photos: number;
+    photoUrls?: string[];
     workMin: number | null;
     technicianName: string;
     createdAt: string;
@@ -225,6 +227,7 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
         note: w.note,
         materials: w.materials,
         photos: w.photos,
+        photoUrls: w.photoUrls,
         workMin: w.workMin ?? undefined,
         by: w.technicianName,
         at: whenLabel(w.createdAt, now),
@@ -257,6 +260,7 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
     duplicates: r.duplicates,
     followerIds: r.followerIds,
     photos: r.photos,
+    photoUrls: r.photoUrls,
     history,
     messages,
     reports,
@@ -347,6 +351,7 @@ export interface ApiStats {
   prev: { total: number; avgHours: number | null };
   areas: Record<string, number>;
   slaHighHours: number;
+  resourceUtilization?: { pct: number; approvedHours: number; approvedCount: number; pendingCount: number };
 }
 
 /** GET /ai/insights – đề xuất từ thống kê + phân tích báo cáo khẩn mới nhất (T14) */
@@ -688,3 +693,22 @@ export interface ApiAssistantReply {
 }
 
 export const askAssistant = (message: string) => api<ApiAssistantReply>("/assistant/chat", { method: "POST", body: { message } });
+
+/* ---------- Upload ảnh & Web Push ---------- */
+export function uploadImage(file: File): Promise<{ url: string; size: number; mime: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Không đọc được tệp ảnh"));
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      api<{ url: string; size: number; mime: string }>("/uploads", { body: { dataUrl } }).then(resolve, reject);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export const fetchVapidPublicKey = () => api<{ publicKey: string }>("/push/vapid-public-key", { token: null });
+export const subscribeWebPush = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }) =>
+  api<{ ok: boolean }>("/push/subscribe", { body: sub });
+export const unsubscribeWebPush = (endpoint: string) =>
+  api<{ ok: boolean }>("/push/subscribe", { method: "DELETE", body: { endpoint } });
