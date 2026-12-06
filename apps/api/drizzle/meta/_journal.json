@@ -64,6 +64,20 @@
       "when": 1796518388301,
       "tag": "0008_app_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796568159684,
+      "tag": "0009_bookings_maintenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796568290714,
+      "tag": "0010_events_attendance_lostfound",
+      "breakpoints": true
     }
   ]
 }

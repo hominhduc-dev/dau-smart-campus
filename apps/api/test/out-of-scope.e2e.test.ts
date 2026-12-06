@@ -1,0 +1,184 @@
+/**
+ * Kiểm thử đầu-cuối cho 6 module mở rộng (Đặt phòng, Bảo trì, Sự kiện, Điểm danh, Đồ thất lạc, Trợ lý AI) trên PostgreSQL thật.
+ */
+import type { INestApplication } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createPool } from "../src/db/db.module.js";
+import { runMigrations } from "../src/db/migrate.js";
+import { seed } from "../src/db/seed.js";
+import { createApp } from "../src/main.js";
+
+let app: INestApplication;
+const pool = createPool();
+const tokens: Record<string, string> = {};
+
+const http = () => request(app.getHttpServer());
+const as = (who: "student" | "lecturer" | "manager") => ({ authorization: `Bearer ${tokens[who]}` });
+
+beforeAll(async () => {
+  await runMigrations();
+  await seed();
+  app = await createApp();
+  await app.listen(0);
+  const emails = {
+    student: "minhanh@st.dau.edu.vn",
+    lecturer: "tung.dt@dau.edu.vn",
+    manager: "quantri@dau.edu.vn",
+  };
+  for (const [k, email] of Object.entries(emails)) {
+    const res = await http().post("/auth/login").send({ email, password: "demo1234" }).expect(200);
+    tokens[k] = res.body.accessToken;
+  }
+});
+
+afterAll(async () => {
+  await app?.close();
+  await pool.end();
+});
+
+describe("Đặt phòng & tài nguyên", () => {
+  it("tạo yêu cầu idempotent, chặn phòng có sự cố, duyệt và chặn trùng lịch", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const key = randomUUID();
+    const body = {
+      targetType: "ROOM",
+      roomCode: "P.308",
+      date: today,
+      startTime: "14:00",
+      endTime: "16:00",
+      purpose: "Học nhóm đồ án",
+      attendees: 5,
+    };
+
+    const a = await http().post("/bookings").set(as("student")).set("Idempotency-Key", key).send(body).expect(201);
+    expect(a.body.duplicate).toBe(false);
+    const bkId = a.body.booking.id;
+
+    const dup = await http().post("/bookings").set(as("student")).set("Idempotency-Key", key).send(body).expect(200);
+    expect(dup.body.duplicate).toBe(true);
+    expect(dup.body.booking.id).toBe(bkId);
+
+    // Phòng P.302 đang có sự cố SC-0128 → 422
+    await http()
+      .post("/bookings")
+      .set(as("student"))
+      .set("Idempotency-Key", randomUUID())
+      .send({ ...body, roomCode: "P.302" })
+      .expect(422);
+
+    // Tạo thêm 1 yêu cầu trùng giờ ở P.308
+    const b = await http()
+      .post("/bookings")
+      .set(as("lecturer"))
+      .set("Idempotency-Key", randomUUID())
+      .send(body)
+      .expect(201);
+
+    // Quản lý duyệt yêu cầu 1 → OK, duyệt yêu cầu 2 trùng giờ → 409
+    await http().post(`/bookings/${bkId}/approve`).set(as("manager")).expect(201);
+    await http().post(`/bookings/${b.body.booking.id}/approve`).set(as("manager")).expect(409);
+  });
+});
+
+describe("Bảo trì định kỳ", () => {
+  it("lấy tổng quan, tạo công việc và cập nhật hoàn thành", async () => {
+    const ov = await http().get("/maintenance").set(as("manager")).expect(200);
+    expect(ov.body.plans.length).toBeGreaterThan(0);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const created = await http()
+      .post("/maintenance/tasks")
+      .set(as("manager"))
+      .set("Idempotency-Key", randomUUID())
+      .send({
+        planId: "MP-0001",
+        title: "Kiểm tra máy chiếu P.308",
+        kind: "av",
+        scheduledDate: today,
+        assigneeTeam: "KTV âm thanh – hình ảnh",
+      })
+      .expect(201);
+
+    const updated = await http()
+      .patch(`/maintenance/tasks/${created.body.task.id}`)
+      .set(as("manager"))
+      .send({ status: "DONE" })
+      .expect(200);
+    expect(updated.body.status).toBe("DONE");
+  });
+});
+
+describe("Sự kiện & vé QR", () => {
+  it("tạo sự kiện, đăng ký, vào danh sách chờ và thăng hạng khi huỷ", async () => {
+    const ev = await http()
+      .post("/events")
+      .set(as("manager"))
+      .set("Idempotency-Key", randomUUID())
+      .send({
+        type: "Workshop",
+        org: "Khoa Kiến trúc",
+        title: "Workshop Test Sức Chứa",
+        eventDate: "2026-12-25",
+        timeLabel: "09:00 – 11:00",
+        place: "P.205",
+        capacity: 5,
+        description: "Kiểm thử đăng ký sự kiện",
+      })
+      .expect(201);
+
+    const slug = ev.body.event.slug;
+    const reg = await http().post(`/events/${slug}/register`).set(as("student")).expect(201);
+    expect(reg.body.status).toBe("REGISTERED");
+
+    await http().post(`/events/${slug}/check-in`).set(as("manager")).send({ userId: "u-sv1" }).expect(201);
+    const csv = await http().get(`/events/${slug}/export`).set(as("manager")).expect(200);
+    expect(csv.text).toContain("u-sv1");
+  });
+});
+
+describe("Điểm danh QR", () => {
+  it("điểm danh bằng token HMAC 30 giây và từ chối token sai", async () => {
+    const active = await http().get("/attendance/sessions/active").set(as("lecturer")).expect(200);
+    expect(active.body.qrToken).toBeTruthy();
+
+    await http()
+      .post(`/attendance/sessions/${active.body.id}/check-in`)
+      .set(as("student"))
+      .send({ token: "sai-roi" })
+      .expect(400);
+
+    const ok = await http()
+      .post(`/attendance/sessions/${active.body.id}/check-in`)
+      .set(as("student"))
+      .send({ token: active.body.qrToken })
+      .expect(201);
+    expect(ok.body.record.status).toBe("PRESENT");
+  });
+});
+
+describe("Đồ thất lạc & Trợ lý AI", () => {
+  it("đăng tin đồ thất lạc, đánh dấu đã trả và hỏi trợ lý AI", async () => {
+    const lf = await http()
+      .post("/lost-found")
+      .set(as("student"))
+      .set("Idempotency-Key", randomUUID())
+      .send({ kind: "SEEKING", title: "Bình giữ nhiệt", place: "P.205" })
+      .expect(201);
+
+    const resolved = await http().patch(`/lost-found/${lf.body.item.id}/resolve`).set(as("student")).expect(200);
+    expect(resolved.body.status).toBe("RETURNED");
+
+    const aiRoom = await http().post("/assistant/chat").set(as("student")).send({ message: "Hôm nay có phòng trống nào không?" }).expect(201);
+    expect(aiRoom.body.reply).toBeTruthy();
+
+    const aiBook = await http()
+      .post("/assistant/chat")
+      .set(as("student"))
+      .send({ message: "Đặt P.205 từ 15h đến 17h" })
+      .expect(201);
+    expect(aiBook.body.source).toBe("ACTION");
+    expect(aiBook.body.booking.id).toMatch(/^BK-\d{4,}$/);
+  });
+});

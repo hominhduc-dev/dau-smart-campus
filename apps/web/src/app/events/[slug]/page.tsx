@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { apiMode } from "@/lib/api";
 import { EVENTS, eventBySlug } from "@/lib/future-data";
 import { EventDetailView } from "./event-detail-view";
 
@@ -14,6 +15,6 @@ export async function generateMetadata({ params }: PageProps<"/events/[slug]">) 
 export default async function EventDetailPage({ params }: PageProps<"/events/[slug]">) {
   const { slug } = await params;
   const event = eventBySlug(slug);
-  if (!event) notFound();
-  return <EventDetailView event={event} />;
+  if (!event && !apiMode) notFound();
+  return <EventDetailView slug={slug} fallbackEvent={event} />;
 }

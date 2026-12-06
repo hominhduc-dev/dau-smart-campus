@@ -451,3 +451,240 @@ export interface ApiEquipmentPublic {
 /** Giờ:phút:giây theo giờ Việt Nam (nhật ký) */
 export const clockSec = (at: string) =>
   new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: TZ }).format(new Date(at));
+
+/* ---------- Đặt phòng & tài nguyên ---------- */
+export interface ApiBookingResource {
+  targetType: "ROOM" | "EQUIPMENT";
+  code: string;
+  name: string;
+  kind: "Studio" | "Phòng máy" | "Phòng học" | "Thiết bị";
+  meta: string;
+  state: "free" | "busy" | "fix";
+  lockReason: string | null;
+  takenSlots: string[];
+}
+
+export interface ApiBooking {
+  id: string;
+  targetType: "ROOM" | "EQUIPMENT";
+  roomCode: string | null;
+  equipmentCode: string | null;
+  resourceLabel: string;
+  requesterId: string;
+  requesterName: string;
+  date: string;
+  startMin: number;
+  endMin: number;
+  startTime: string;
+  endTime: string;
+  purpose: string;
+  attendees: number;
+  via: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+  rejectReason: string | null;
+  createdAt: string;
+}
+
+export const fetchBookingResources = (date: string) => api<ApiBookingResource[]>(`/bookings/resources?date=${encodeURIComponent(date)}`);
+export const fetchBookings = (params?: { date?: string; mine?: "0" | "1" }) => {
+  const qs = new URLSearchParams();
+  if (params?.date) qs.set("date", params.date);
+  if (params?.mine) qs.set("mine", params.mine);
+  const q = qs.toString();
+  return api<ApiBooking[]>(`/bookings${q ? `?${q}` : ""}`);
+};
+export const createBooking = (
+  body: {
+    targetType: "ROOM" | "EQUIPMENT";
+    roomCode?: string;
+    equipmentCode?: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    purpose: string;
+    attendees?: number;
+    via?: "Web" | "PWA" | "Trợ lý AI";
+  },
+  idemKey: string,
+) => api<{ booking: ApiBooking; duplicate: boolean }>("/bookings", { body, headers: { "Idempotency-Key": idemKey } });
+export const approveBooking = (id: string) => api<ApiBooking>(`/bookings/${encodeURIComponent(id)}/approve`, { method: "POST" });
+export const rejectBooking = (id: string, reason?: string) =>
+  api<ApiBooking>(`/bookings/${encodeURIComponent(id)}/reject`, { method: "POST", body: { reason } });
+export const cancelBooking = (id: string) => api<ApiBooking>(`/bookings/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+
+/* ---------- Bảo trì định kỳ ---------- */
+export type MaintKind = "dien" | "lanh" | "av" | "pccc" | "it";
+export interface ApiMaintenancePlan {
+  id: string;
+  groupName: string;
+  kind: MaintKind;
+  deviceCount: number;
+  cycleDays: number;
+  cycleLabel: string;
+  nextDate: string;
+  assigneeTeam: string;
+  progressPct: number;
+}
+export interface ApiMaintenanceTask {
+  id: string;
+  planId: string | null;
+  title: string;
+  kind: MaintKind;
+  scheduledDate: string;
+  scheduledTime: string;
+  assigneeTeam: string;
+  roomCode: string | null;
+  equipmentCode: string | null;
+  status: "SCHEDULED" | "IN_PROGRESS" | "DONE" | "SKIPPED";
+  source: string;
+  notes: string | null;
+}
+export interface ApiMaintenanceSuggestion {
+  key: string;
+  title: string;
+  why: string;
+  kind: MaintKind;
+  roomCode?: string;
+  equipmentCode?: string;
+  assigneeTeam: string;
+  added: boolean;
+}
+export interface ApiMaintenanceOverview {
+  weekStart: string;
+  weekEnd: string;
+  weekTasks: ApiMaintenanceTask[];
+  tasks: ApiMaintenanceTask[];
+  plans: ApiMaintenancePlan[];
+  suggestions: ApiMaintenanceSuggestion[];
+}
+
+export const fetchMaintenance = (weekStart?: string) =>
+  api<ApiMaintenanceOverview>(`/maintenance${weekStart ? `?weekStart=${encodeURIComponent(weekStart)}` : ""}`);
+export const createMaintenanceTask = (
+  body: {
+    planId?: string;
+    title: string;
+    kind: MaintKind;
+    scheduledDate: string;
+    scheduledTime?: string;
+    assigneeTeam: string;
+    roomCode?: string;
+    equipmentCode?: string;
+    source?: "MANUAL" | "PLAN" | "AI_SUGGESTION";
+    notes?: string;
+  },
+  idemKey: string,
+) => api<{ task: ApiMaintenanceTask; duplicate: boolean }>("/maintenance/tasks", { body, headers: { "Idempotency-Key": idemKey } });
+export const updateMaintenanceTask = (id: string, status: ApiMaintenanceTask["status"]) =>
+  api<ApiMaintenanceTask>(`/maintenance/tasks/${encodeURIComponent(id)}`, { method: "PATCH", body: { status } });
+
+/* ---------- Sự kiện & vé QR ---------- */
+export interface ApiEvent {
+  id: string;
+  slug: string;
+  type: "Workshop" | "Triển lãm" | "Hội thảo" | "Cuộc thi";
+  org: string;
+  title: string;
+  eventDate: string;
+  timeLabel: string;
+  place: string;
+  placeNote: string | null;
+  capacity: number;
+  description: string;
+  status: string;
+  aiSummary: string | null;
+  registered: number;
+  checkedIn: number;
+  feedbackCount: number;
+  avgRating: number | null;
+  myStatus: "REGISTERED" | "WAITLIST" | "CHECKED_IN" | "CANCELLED" | null;
+  state: "reg" | "open" | "wait";
+}
+
+export const fetchEvents = () => api<ApiEvent[]>("/events");
+export const fetchEventDetail = (slug: string) => api<ApiEvent>(`/events/${encodeURIComponent(slug)}`);
+export const createEvent = (
+  body: {
+    type: ApiEvent["type"];
+    org: string;
+    title: string;
+    eventDate: string;
+    timeLabel: string;
+    place: string;
+    capacity: number;
+    description: string;
+  },
+  idemKey: string,
+) => api<{ event: ApiEvent; duplicate: boolean }>("/events", { body, headers: { "Idempotency-Key": idemKey } });
+export const registerEvent = (slug: string) => api<{ status: string; duplicate: boolean }>(`/events/${encodeURIComponent(slug)}/register`, { method: "POST" });
+export const unregisterEvent = (slug: string) => api<{ status: string }>(`/events/${encodeURIComponent(slug)}/register`, { method: "DELETE" });
+
+/* ---------- Điểm danh QR ---------- */
+export interface ApiAttendanceSummary {
+  attended: number;
+  total: number;
+  pct: number;
+  late: number;
+  absent: number;
+  excused: number;
+  today: { id: string; subject: string; time: string; room: string; active: boolean; state: "present" | "open" | "closed"; at: string | null }[];
+  subjects: { name: string; attended: number; total: number }[];
+}
+export interface ApiAttendanceSession {
+  id: string;
+  subject: string;
+  roomCode: string;
+  sessionDate: string;
+  timeLabel: string;
+  totalStudents: number;
+  requireGps: boolean;
+  active: boolean;
+  qrToken: string;
+  ttlSeconds: number;
+  present: number;
+  late: number;
+  absent: number;
+  recent: { studentId: string; name: string; unit: string; status: string; via: string; checkedInAt: string }[];
+}
+
+export const fetchAttendanceSummary = () => api<ApiAttendanceSummary>("/attendance/summary");
+export const fetchActiveAttendanceSession = () => api<ApiAttendanceSession | null>("/attendance/sessions/active");
+export const toggleAttendanceGps = (id: string, requireGps: boolean) =>
+  api(`/attendance/sessions/${encodeURIComponent(id)}/gps`, { method: "PATCH", body: { requireGps } });
+export const endAttendanceSession = (id: string) => api(`/attendance/sessions/${encodeURIComponent(id)}/end`, { method: "POST" });
+export const checkInAttendance = (id: string, body: { token?: string; studentId?: string; status?: "PRESENT" | "LATE" | "EXCUSED" }) =>
+  api<{ duplicate: boolean }>(`/attendance/sessions/${encodeURIComponent(id)}/check-in`, { method: "POST", body });
+
+/* ---------- Đồ thất lạc ---------- */
+export interface ApiLostFoundItem {
+  id: string;
+  kind: "FOUND" | "SEEKING";
+  title: string;
+  place: string;
+  description: string | null;
+  status: "KEEPING" | "SEEKING" | "RETURNED";
+  reporterId: string;
+  reporterName: string;
+  createdAt: string;
+}
+
+export const fetchLostFound = (params?: { kind?: "FOUND" | "SEEKING"; q?: string }) => {
+  const qs = new URLSearchParams();
+  if (params?.kind) qs.set("kind", params.kind);
+  if (params?.q) qs.set("q", params.q);
+  const q = qs.toString();
+  return api<ApiLostFoundItem[]>(`/lost-found${q ? `?${q}` : ""}`);
+};
+export const createLostFound = (body: { kind: "FOUND" | "SEEKING"; title: string; place: string; description?: string }, idemKey: string) =>
+  api<{ item: ApiLostFoundItem; duplicate: boolean }>("/lost-found", { body, headers: { "Idempotency-Key": idemKey } });
+export const resolveLostFound = (id: string) => api<ApiLostFoundItem>(`/lost-found/${encodeURIComponent(id)}/resolve`, { method: "PATCH" });
+
+/* ---------- Trợ lý AI ---------- */
+export interface ApiAssistantReply {
+  reply: string;
+  source: "GEMINI" | "RULE_DB" | "ACTION";
+  links?: { label: string; href: string }[];
+  booking?: { id: string; resource: string; time: string; status: string };
+}
+
+export const askAssistant = (message: string) => api<ApiAssistantReply>("/assistant/chat", { method: "POST", body: { message } });

@@ -15,6 +15,23 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 21:55 · antigravity · FR-OUT-01..06 (6 module mở rộng)
+
+**Đã làm:** (nhánh `check_pending_features` → merge fast-forward vào `main`)
+- Thêm schema + migration (`0009_bookings_maintenance.sql`, `0010_events_attendance_lostfound.sql`) + seed cho 6 module: Đặt phòng (`bookings`), Bảo trì định kỳ (`maintenance_plans`, `maintenance_tasks`), Sự kiện (`events`, `event_registrations`), Điểm danh QR (`attendance_sessions`, `attendance_records`), Đồ thất lạc (`lost_found_items`), và Trợ lý AI (`assistant`).
+- Hiện thực backend NestJS: `BookingsModule` (khoá phòng/thiết bị đang có sự cố hoặc bảo trì, chống trùng lịch bằng transaction `FOR UPDATE`, `Idempotency-Key`), `MaintenanceModule` (lịch tuần, tiến độ chu kỳ, gợi ý phòng ngừa từ thống kê sự cố), `EventsModule` (đăng ký, danh sách chờ tự thăng hạng, check-in, xuất CSV), `AttendanceModule` (token HMAC 30 giây, bật/tắt GPS, điểm danh thủ công), `LostFoundModule`, `AssistantModule` (Gemini kèm ngữ cảnh DB thật + fallback `RULE_DB` + đặt phòng trực tiếp `ACTION`).
+- Nối giao diện `apps/web` hai chế độ (demo & API thật) cho toàn bộ màn tương ứng; cập nhật `docs/srs.md` §3.11 (`FR-OUT-01..06` → ✅).
+
+**Kiểm tra:** API `tsc --noEmit` (0 lỗi) → `vitest run` (5/5 file, 127/127 test pass trên PostgreSQL thật, gồm `test/out-of-scope.e2e.test.ts`) → `build` xanh. Web `next typegen` → `tsc --noEmit` → `eslint src` → `next build` cả chế độ demo và API (503/503 trang) đều qua.
+
+**Dở dang:** không.
+
+**Tiếp theo:** T10 (chuyển `scripts/e2e-*.mjs` sang `@playwright/test` trong CI), T21 (triển khai production sau khi chủ dự án chọn VPS/dịch vụ), T22 (báo cáo & slide).
+
+**Câu hỏi cho chủ dự án:** vẫn chờ chọn nơi triển khai T21 và quyết định 4 mục mức C (`FR-AUTH-07`, `FR-REP-08`, `FR-DIS-05`, `FR-ALERT-07`).
+
+---
+
 ## 2026-12-06 · claude · rà toàn dự án – hàng đợi offline và lỗi gửi tin (D33)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, sau khi PR #1 đã merge: gộp `main` mới vào nhánh bằng merge commit `4305867`, không viết lại lịch sử)

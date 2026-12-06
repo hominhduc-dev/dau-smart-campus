@@ -39,6 +39,7 @@ const EQUIPMENT = [
   { code: "TB-P302-03", name: "Loa trợ giảng", roomCode: "P.302", status: "OK" },
   { code: "TB-P302-04", name: "Bộ đèn LED trần (12)", roomCode: "P.302", status: "OK" },
   { code: "TB-P203-01", name: "Máy chiếu Panasonic PT-LB", roomCode: "P.203", status: "OK" },
+  { code: "TB-X1-3D02", name: "Máy in 3D số 02", roomCode: "Xưởng điêu khắc 1", status: "MAINTENANCE" },
 ] as const;
 
 export const CATEGORIES = [
@@ -391,6 +392,118 @@ async function insertAlerts(tx: Tx, now: number) {
   await tx.execute(sql`SELECT setval(pg_get_serial_sequence('alerts', 'seq'), ${40 + rows.length - 1})`);
 }
 
+async function insertBookingsAndMaintenance(tx: Tx, now: number) {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const bookingRows = [
+    { id: "BK-0001", seq: 1, targetType: "ROOM" as const, roomCode: "P. Studio", equipmentCode: null, requesterId: "u-gv1", date: today, startMin: 8 * 60, endMin: 11 * 60, purpose: "Đồ án 3 · 23KT1", attendees: 25, via: "Web", status: "APPROVED" as const, reviewedBy: "u-ql1" },
+    { id: "BK-0002", seq: 2, targetType: "ROOM" as const, roomCode: "P. Studio", equipmentCode: null, requesterId: "u-sv1", date: today, startMin: 14 * 60, endMin: 16 * 60, purpose: "Làm đồ án nhóm 5 người", attendees: 5, via: "Trợ lý AI", status: "PENDING" as const, reviewedBy: null },
+    { id: "BK-0003", seq: 3, targetType: "ROOM" as const, roomCode: "Phòng Lab", equipmentCode: null, requesterId: "u-gv1", date: today, startMin: 13 * 60, endMin: 17 * 60, purpose: "Workshop Revit CLB BIM", attendees: 35, via: "Web", status: "PENDING" as const, reviewedBy: null },
+    { id: "BK-0004", seq: 4, targetType: "ROOM" as const, roomCode: "P.205", equipmentCode: null, requesterId: "u-sv1", date: today, startMin: 15 * 60, endMin: 18 * 60, purpose: "Họp nhóm thi thiết kế", attendees: 6, via: "PWA", status: "PENDING" as const, reviewedBy: null },
+  ];
+  await tx.insert(s.bookings).values(bookingRows);
+  await tx.execute(sql`SELECT setval(pg_get_serial_sequence('bookings', 'seq'), ${bookingRows.length})`);
+
+  const day = (offset: number) => new Date(now + offset * 86_400_000).toISOString().slice(0, 10);
+  const plans = [
+    { id: "MP-0001", groupName: "Máy chiếu", kind: "av" as const, deviceCount: 86, cycleDays: 90, cycleLabel: "3 tháng", nextDate: day(3), assigneeTeam: "KTV âm thanh – hình ảnh", progressPct: 50 },
+    { id: "MP-0002", groupName: "Điều hoà", kind: "lanh" as const, deviceCount: 142, cycleDays: 180, cycleLabel: "6 tháng", nextDate: day(2), assigneeTeam: "Tổ điện lạnh", progressPct: 40 },
+    { id: "MP-0003", groupName: "Bình chữa cháy", kind: "pccc" as const, deviceCount: 210, cycleDays: 180, cycleLabel: "6 tháng", nextDate: day(1), assigneeTeam: "Đội PCCC", progressPct: 100 },
+    { id: "MP-0004", groupName: "Tủ điện tầng", kind: "dien" as const, deviceCount: 38, cycleDays: 30, cycleLabel: "1 tháng", nextDate: day(0), assigneeTeam: "Tổ điện", progressPct: 100 },
+  ];
+  await tx.insert(s.maintenancePlans).values(plans);
+
+  const tasks = [
+    { id: "MT-0001", seq: 1, planId: "MP-0004", title: "Kiểm tra tủ điện tầng 1–4", kind: "dien" as const, scheduledDate: day(0), scheduledTime: "08:00", assigneeTeam: "Tổ điện", status: "DONE" as const, source: "PLAN", completedAt: new Date(now) },
+    { id: "MT-0002", seq: 2, planId: "MP-0003", title: "Bình chữa cháy khu xưởng", kind: "pccc" as const, scheduledDate: day(1), scheduledTime: "09:00", assigneeTeam: "Đội PCCC", status: "DONE" as const, source: "PLAN", completedAt: new Date(now) },
+    { id: "MT-0003", seq: 3, planId: "MP-0002", title: "Vệ sinh điều hoà P.302–P.312", kind: "lanh" as const, scheduledDate: day(2), scheduledTime: "07:00", assigneeTeam: "Tổ điện lạnh", status: "SCHEDULED" as const, source: "PLAN" },
+    { id: "MT-0004", seq: 4, planId: "MP-0001", title: "Máy chiếu tầng 3 (14)", kind: "av" as const, scheduledDate: day(3), scheduledTime: "13:30", assigneeTeam: "KTV âm thanh – hình ảnh", status: "SCHEDULED" as const, source: "PLAN" },
+    { id: "MT-0005", seq: 5, planId: "MP-0001", title: "Bảo trì máy chiếu P.203", kind: "av" as const, scheduledDate: day(4), scheduledTime: "09:00", assigneeTeam: "KTV âm thanh – hình ảnh", status: "DONE" as const, source: "PLAN", completedAt: new Date(now) },
+  ];
+  await tx.insert(s.maintenanceTasks).values(tasks);
+  await tx.execute(sql`SELECT setval(pg_get_serial_sequence('maintenance_tasks', 'seq'), ${tasks.length})`);
+}
+
+async function insertOutOfScopeSeed(tx: Tx, now: number) {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const day = (offset: number) => new Date(now + offset * 86_400_000).toISOString().slice(0, 10);
+
+  const evRows = [
+    {
+      id: "EV-0001",
+      slug: "workshop-thiet-ke",
+      type: "Workshop" as const,
+      org: "Khoa Kiến trúc",
+      title: "Workshop thiết kế kiến trúc",
+      eventDate: today,
+      timeLabel: "14:00 – 16:30",
+      place: "P.308 · Tầng 3, khối nhà số 1",
+      placeNote: "Đã đổi từ P.302 do sự cố thiết bị",
+      capacity: 60,
+      description: "Thực hành phát triển ý tưởng mặt bằng và khối công trình theo nhóm. Tham gia được ghi nhận hoạt động rèn luyện.",
+      status: "ONGOING",
+      aiSummary: "Phòng đã đổi từ P.302 sang P.308, người đăng ký đã nhận thông báo.",
+      createdBy: "u-ql1",
+    },
+    {
+      id: "EV-0002",
+      slug: "trien-lam-do-an",
+      type: "Triển lãm" as const,
+      org: "Nhà trường",
+      title: "Triển lãm đồ án tốt nghiệp K2021",
+      eventDate: day(7),
+      timeLabel: "Cả ngày",
+      place: "Hội trường P.101 · Tầng 1",
+      placeNote: null,
+      capacity: 200,
+      description: "Trưng bày đồ án tốt nghiệp xuất sắc của sinh viên khoá 2021 các ngành Kiến trúc, Quy hoạch và Nội thất.",
+      status: "OPEN",
+      aiSummary: "Đăng ký tăng mạnh từ sinh viên khoa Kiến trúc và Quy hoạch.",
+      createdBy: "u-ql1",
+    },
+    {
+      id: "EV-0003",
+      slug: "kien-truc-xanh",
+      type: "Hội thảo" as const,
+      org: "Phòng KHCN",
+      title: "Kiến trúc xanh và đô thị bền vững",
+      eventDate: day(12),
+      timeLabel: "08:00 – 11:30",
+      place: "Hội trường P.101 · Tầng 1",
+      placeNote: null,
+      capacity: 300,
+      description: "Hội thảo khoa học với báo cáo viên từ các hội nghề nghiệp về vật liệu xanh và quy hoạch thích ứng biến đổi khí hậu.",
+      status: "OPEN",
+      aiSummary: "Chủ đề nhận được nhiều quan tâm từ giảng viên và sinh viên năm cuối.",
+      createdBy: "u-ql1",
+    },
+  ];
+  await tx.insert(s.events).values(evRows);
+  await tx.insert(s.eventRegistrations).values([
+    { eventId: "EV-0001", userId: "u-sv1", status: "REGISTERED" },
+    { eventId: "EV-0001", userId: "u-gv1", status: "CHECKED_IN", checkedInAt: new Date(now - 30 * 60_000) },
+    { eventId: "EV-0002", userId: "u-gv1", status: "REGISTERED" },
+  ]);
+
+  await tx.insert(s.attendanceSessions).values([
+    { id: "AS-0001", seq: 1, subject: "Đồ án kiến trúc 3", roomCode: "P.203", lecturerId: "u-gv1", sessionDate: today, timeLabel: "07:30 – 11:00", totalStudents: 45, requireGps: true, secret: "seed-secret-1", active: false, endedAt: new Date(now - 120 * 60_000) },
+    { id: "AS-0002", seq: 2, subject: "Workshop thiết kế kiến trúc", roomCode: "P.308", lecturerId: "u-gv1", sessionDate: today, timeLabel: "14:00 – 16:30", totalStudents: 60, requireGps: true, secret: "seed-secret-2", active: true },
+  ]);
+  await tx.execute(sql`SELECT setval(pg_get_serial_sequence('attendance_sessions', 'seq'), 2)`);
+  await tx.insert(s.attendanceRecords).values([
+    { sessionId: "AS-0001", studentId: "u-sv1", status: "PRESENT", via: "QR", checkedInAt: new Date(now - 240 * 60_000) },
+  ]);
+
+  const lfRows = [
+    { id: "LF-0001", seq: 1, kind: "FOUND" as const, title: "Thẻ sinh viên", place: "Thư viện, tầng 8", status: "KEEPING" as const, reporterId: "u-ql1" },
+    { id: "LF-0002", seq: 2, kind: "FOUND" as const, title: "Bút kỹ thuật 0.3", place: "P. Studio, tầng 2", status: "KEEPING" as const, reporterId: "u-gv1" },
+    { id: "LF-0003", seq: 3, kind: "FOUND" as const, title: "Thước T 60 cm", place: "Xưởng điêu khắc 2", status: "RETURNED" as const, reporterId: "u-ql1", resolvedBy: "u-ql1", resolvedAt: new Date(now - DAY) },
+    { id: "LF-0004", seq: 4, kind: "SEEKING" as const, title: "Ổ cứng ngoài 1TB", place: "Có thể ở P.205", status: "SEEKING" as const, reporterId: "u-sv1" },
+    { id: "LF-0005", seq: 5, kind: "SEEKING" as const, title: "Mô hình gỗ tỉ lệ 1:100", place: "Hội trường P.101", status: "SEEKING" as const, reporterId: "u-sv1" },
+  ];
+  await tx.insert(s.lostFoundItems).values(lfRows);
+  await tx.execute(sql`SELECT setval(pg_get_serial_sequence('lost_found_items', 'seq'), ${lfRows.length})`);
+}
+
 export async function seed(url?: string) {
   const pool = createPool(url);
   const db = drizzle(pool, { schema: s });
@@ -398,7 +511,7 @@ export async function seed(url?: string) {
   try {
     await db.transaction(async (tx) => {
       await tx.execute(
-        sql`TRUNCATE alert_acks, alerts, audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies, app_settings RESTART IDENTITY CASCADE`,
+        sql`TRUNCATE lost_found_items, attendance_records, attendance_sessions, event_registrations, events, maintenance_tasks, maintenance_plans, bookings, alert_acks, alerts, audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies, app_settings RESTART IDENTITY CASCADE`,
       );
       await tx.insert(s.users).values(SEED_USERS.map((u) => ({ ...u, passwordHash: hash })));
       await tx.insert(s.staff).values(STAFF);
@@ -410,6 +523,8 @@ export async function seed(url?: string) {
       const now = Date.now();
       await insertIncidents(tx, now);
       await insertAlerts(tx, now);
+      await insertBookingsAndMaintenance(tx, now);
+      await insertOutOfScopeSeed(tx, now);
     });
   } finally {
     await pool.end();

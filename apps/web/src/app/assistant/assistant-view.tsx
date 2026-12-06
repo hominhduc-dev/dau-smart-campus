@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { ChevronLeft, SendHorizontal, Sparkles } from "lucide-react";
 import { MobileShell } from "@/components/mobile/shell";
+import { apiMode, askAssistant } from "@/lib/api";
 
 type Msg = { me: boolean; node: React.ReactNode };
 
@@ -29,79 +31,68 @@ const SEED: Msg[] = [
       </>
     ),
   },
-  { me: true, node: "Đặt P. Studio từ 14h đến 16h cho 5 người." },
-  {
-    me: false,
-    node: (
-      <>
-        Yêu cầu đặt phòng đã được tạo và đang chờ phê duyệt. Bạn sẽ nhận được thông báo khi có kết quả.
-        <dl className="my-2 flex flex-col gap-1 rounded-[10px] bg-white px-3 py-2 text-[12.5px]">
-          <div className="flex justify-between">
-            <dt className="text-muted">Mã yêu cầu</dt>
-            <dd className="font-bold">BK-2412-031</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-muted">P. Studio</dt>
-            <dd>14:00–16:00 · 5 người</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-muted">Trạng thái</dt>
-            <dd className="font-semibold text-accent-ink">Chờ duyệt</dd>
-          </div>
-        </dl>
-        <Link href="/booking" className="font-semibold text-brand">
-          Xem chi tiết đặt phòng
-        </Link>
-      </>
-    ),
-  },
 ];
 
-const QUICK: [string, React.ReactNode][] = [
-  [
-    "Báo sự cố bằng hội thoại",
-    <>
-      Mình có thể tạo báo cáo giúp bạn. Hãy mô tả sự cố và vị trí, hoặc{" "}
-      <Link href="/scan" className="font-semibold text-brand">
-        quét QR tại phòng
-      </Link>{" "}
-      để điền sẵn thiết bị.
-    </>,
-  ],
-  [
-    "Tiến độ sửa chữa",
-    <>
-      Sự cố{" "}
-      <Link href="/incidents/SC-0128" className="font-semibold text-brand">
-        #SC-0128
-      </Link>{" "}
-      (máy chiếu P.302) đã có kỹ thuật viên Trần Văn B phụ trách, hạn xử lý 18:06 hôm nay.
-    </>,
-  ],
-  [
-    "Sự kiện tuần này",
-    <>
-      Tuần này có{" "}
-      <Link href="/events/workshop-thiet-ke" className="font-semibold text-brand">
-        Workshop thiết kế kiến trúc
-      </Link>{" "}
-      (đã đổi sang P.308) và Triển lãm đồ án tốt nghiệp ngày 12/12.
-    </>,
-  ],
-];
+const QUICK = ["Phòng trống hôm nay", "Tiến độ sự cố", "Sự kiện tuần này", "Đồ thất lạc"] as const;
 
 export function AssistantView() {
   const [msgs, setMsgs] = useState(SEED);
   const [text, setText] = useState("");
 
-  const ask = (q: string, a: React.ReactNode) =>
-    setMsgs((m) => [...m, { me: true, node: q }, { me: false, node: a }]);
+  const chatMut = useMutation({
+    mutationFn: (q: string) => askAssistant(q),
+    onSuccess: (res) => {
+      setMsgs((m) => [
+        ...m,
+        {
+          me: false,
+          node: (
+            <>
+              <div>{res.reply}</div>
+              {res.booking && (
+                <dl className="my-2 flex flex-col gap-1 rounded-[10px] bg-white px-3 py-2 text-[12.5px]">
+                  <div className="flex justify-between">
+                    <dt className="text-muted">Mã yêu cầu</dt>
+                    <dd className="font-bold">{res.booking.id}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted">{res.booking.resource}</dt>
+                    <dd>{res.booking.time}</dd>
+                  </div>
+                </dl>
+              )}
+              {res.links && res.links.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {res.links.map((l) => (
+                    <Link key={l.href} href={l.href} className="font-semibold text-brand">
+                      {l.label} →
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </>
+          ),
+        },
+      ]);
+    },
+    onError: () => {
+      setMsgs((m) => [...m, { me: false, node: "Không kết nối được trợ lý AI, vui lòng thử lại sau." }]);
+    },
+  });
 
-  const send = () => {
-    const q = text.trim();
+  const sendText = (qRaw: string) => {
+    const q = qRaw.trim();
     if (!q) return;
     setText("");
-    ask(q, "Đây là bản trình diễn giao diện. Khi tích hợp, trợ lý sẽ truy xuất dữ liệu phòng, sự cố và sự kiện để trả lời câu hỏi này.");
+    setMsgs((m) => [...m, { me: true, node: q }]);
+    if (!apiMode) {
+      setMsgs((m) => [
+        ...m,
+        { me: false, node: "Chế độ demo: bật NEXT_PUBLIC_API_URL để trợ lý AI truy xuất dữ liệu thật và đặt phòng tự động." },
+      ]);
+      return;
+    }
+    chatMut.mutate(q);
   };
 
   return (
@@ -123,7 +114,7 @@ export function AssistantView() {
       </header>
 
       <div className="flex flex-1 flex-col gap-3 bg-canvas px-4 py-4" aria-live="polite">
-        <div className="text-center text-[11.5px] text-muted">Hôm nay · 11:20</div>
+        <div className="text-center text-[11.5px] text-muted">Hôm nay</div>
         {msgs.map((m, i) =>
           m.me ? (
             <div key={i} className="max-w-[82%] self-end rounded-[18px] rounded-br-md bg-brand px-3.5 py-2.5 text-[13.5px] text-white">
@@ -135,12 +126,18 @@ export function AssistantView() {
             </div>
           ),
         )}
+        {chatMut.isPending && <div className="self-start text-xs text-muted">Đang tra cứu dữ liệu...</div>}
       </div>
 
       <div className="sticky bottom-0 flex flex-col gap-2.5 border-t border-line bg-white px-4 pb-6 pt-3">
         <div className="no-scrollbar flex gap-2 overflow-x-auto">
-          {QUICK.map(([q, a]) => (
-            <button key={q} type="button" onClick={() => ask(q, a)} className="h-9 shrink-0 rounded-full border border-violet/25 bg-white px-3 text-[12.5px] font-medium text-violet">
+          {QUICK.map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => sendText(q)}
+              className="h-9 shrink-0 rounded-full border border-violet/25 bg-white px-3 text-[12.5px] font-medium text-violet"
+            >
               {q}
             </button>
           ))}
@@ -149,21 +146,23 @@ export function AssistantView() {
           className="flex items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            send();
+            sendText(text);
           }}
         >
-          <label htmlFor="msg" className="sr-only">
-            Tin nhắn cho trợ lý
-          </label>
           <input
-            id="msg"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Hỏi về phòng, sự cố, sự kiện…"
-            className="h-12 flex-1 rounded-[14px] border border-line-strong px-3.5 text-[14px]"
+            placeholder="Hỏi hoặc yêu cầu đặt phòng..."
+            aria-label="Câu hỏi cho trợ lý AI"
+            className="h-11 flex-1 rounded-full border border-line-strong bg-white px-4 text-[14px] outline-none focus:border-violet"
           />
-          <button type="submit" aria-label="Gửi" className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-violet text-white">
-            <SendHorizontal size={19} aria-hidden />
+          <button
+            type="submit"
+            aria-label="Gửi"
+            disabled={chatMut.isPending}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet text-white disabled:opacity-50"
+          >
+            <SendHorizontal className="h-[18px] w-[18px]" />
           </button>
         </form>
       </div>

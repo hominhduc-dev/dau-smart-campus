@@ -1,25 +1,73 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Plus, Search } from "lucide-react";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/primitives";
+import { apiMode, createLostFound, fetchLostFound, resolveLostFound } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { FOUND_ITEMS, LOST_STATE, SEEKING_ITEMS } from "@/lib/future-data";
+import { FOUND_ITEMS, LOST_STATE, SEEKING_ITEMS, type LostState } from "@/lib/future-data";
 
 export function LostFoundView() {
+  const qc = useQueryClient();
   const [tab, setTab] = useState(0);
   const [q, setQ] = useState("");
-  const list = (tab === 0 ? FOUND_ITEMS : SEEKING_ITEMS).filter((i) => !q || `${i.t} ${i.p}`.toLowerCase().includes(q.toLowerCase()));
+  const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [place, setPlace] = useState("");
+
+  const query = useQuery({
+    queryKey: ["lost-found"],
+    queryFn: () => fetchLostFound(),
+    enabled: apiMode,
+  });
+
+  const createMut = useMutation({
+    mutationFn: () =>
+      createLostFound({ kind: tab === 0 ? "FOUND" : "SEEKING", title: title.trim(), place: place.trim() }, crypto.randomUUID()),
+    onSuccess: () => {
+      setShowForm(false);
+      setTitle("");
+      setPlace("");
+      void qc.invalidateQueries({ queryKey: ["lost-found"] });
+    },
+  });
+
+  const resolveMut = useMutation({
+    mutationFn: (id: string) => resolveLostFound(id),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["lost-found"] }),
+  });
+
+  const allApi = query.data ?? [];
+  const foundApi = allApi.filter((i) => i.kind === "FOUND");
+  const seekingApi = allApi.filter((i) => i.kind === "SEEKING");
+
+  const list = apiMode
+    ? (tab === 0 ? foundApi : seekingApi)
+        .filter((i) => !q || `${i.title} ${i.place}`.toLowerCase().includes(q.toLowerCase()))
+        .map((i) => ({
+          id: i.id,
+          t: i.title,
+          p: i.place,
+          d: i.createdAt.slice(0, 10),
+          s: (i.status === "KEEPING" ? "keep" : i.status === "RETURNED" ? "back" : "lost") as LostState,
+        }))
+    : (tab === 0 ? FOUND_ITEMS : SEEKING_ITEMS)
+        .filter((i) => !q || `${i.t} ${i.p}`.toLowerCase().includes(q.toLowerCase()))
+        .map((i, idx) => ({ ...i, id: `demo-${idx}` }));
+
+  const foundCount = apiMode ? foundApi.length : FOUND_ITEMS.length;
+  const seekingCount = apiMode ? seekingApi.length : SEEKING_ITEMS.length;
 
   return (
     <MobileShell>
       <PageHeader title="Đồ thất lạc" back="/home" />
       <div className="flex flex-col gap-3 border-b border-line bg-white px-4 pb-3 pt-2">
         <div role="tablist" className="flex rounded-control bg-[#f1f3f6] p-1">
-          {[`Nhặt được (${FOUND_ITEMS.length})`, `Đang tìm (${SEEKING_ITEMS.length})`].map((label, i) => (
+          {[`Nhặt được (${foundCount})`, `Đang tìm (${seekingCount})`].map((label, i) => (
             <button
               key={label}
               role="tab"
@@ -45,12 +93,53 @@ export function LostFoundView() {
       </div>
 
       <div className="flex-1 p-4">
+        {showForm && (
+          <form
+            className="mb-4 flex flex-col gap-2.5 rounded-card border border-line bg-white p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!title.trim() || !place.trim()) return;
+              if (!apiMode) {
+                setShowForm(false);
+                return;
+              }
+              createMut.mutate();
+            }}
+          >
+            <div className="text-sm font-bold">{tab === 0 ? "Đăng tin nhặt được đồ" : "Đăng tin tìm đồ"}</div>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Tên đồ vật (VD: Thẻ sinh viên, Chìa khoá)..."
+              className="h-10 rounded-control border border-line-strong px-3 text-sm"
+              required
+            />
+            <input
+              type="text"
+              value={place}
+              onChange={(e) => setPlace(e.target.value)}
+              placeholder="Địa điểm (VD: P.302, Thư viện tầng 8)..."
+              className="h-10 rounded-control border border-line-strong px-3 text-sm"
+              required
+            />
+            <div className="flex gap-2">
+              <Button type="submit" size="sm" disabled={createMut.isPending}>
+                Đăng tin
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setShowForm(false)}>
+                Huỷ
+              </Button>
+            </div>
+          </form>
+        )}
+
         {list.length ? (
           <ul className="grid grid-cols-2 gap-3">
             {list.map((i) => {
               const st = LOST_STATE[i.s];
               return (
-                <li key={i.t} className="overflow-hidden rounded-card border border-line bg-white">
+                <li key={i.id} className="overflow-hidden rounded-card border border-line bg-white">
                   <div className="relative">
                     <PhotoPlaceholder className="h-[104px] rounded-none" />
                     <Badge tone={st.tone} pill={false} className="absolute left-2 top-2">
@@ -60,7 +149,19 @@ export function LostFoundView() {
                   <div className="p-2.5">
                     <div className="text-[13.5px] font-semibold leading-snug">{i.t}</div>
                     <div className="mt-0.5 text-xs text-muted">{i.p}</div>
-                    <div className="mt-1 text-[11px] text-muted">{i.d}</div>
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-muted">
+                      <span>{i.d}</span>
+                      {apiMode && i.s !== "back" && (
+                        <button
+                          type="button"
+                          onClick={() => resolveMut.mutate(i.id)}
+                          className="inline-flex items-center gap-0.5 font-semibold text-brand"
+                        >
+                          <Check size={12} aria-hidden />
+                          Đã trả
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </li>
               );
@@ -72,7 +173,7 @@ export function LostFoundView() {
       </div>
 
       <div className="sticky bottom-0 border-t border-line bg-white px-4 pb-6 pt-3">
-        <Button size="lg" className="w-full">
+        <Button size="lg" className="w-full" onClick={() => setShowForm((v) => !v)}>
           <Plus size={18} aria-hidden />
           {tab === 0 ? "Đăng tin nhặt được đồ" : "Đăng tin tìm đồ"}
         </Button>

@@ -218,18 +218,16 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-ADM-05 | Danh mục sự cố kèm số sự cố 30 ngày; thêm/sửa danh mục và từ khoá. | S | ✅ | `GET /categories`, `PATCH /categories/:code` (tổ, ưu tiên mặc định, từ khoá; audit `category.update`); `app/admin/sla/category-form.tsx`. Mã danh mục cố định – loại mới thêm bằng từ khoá, chủ dự án chọn giữ (D27) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-ADM-06 | Tỷ lệ sử dụng tài nguyên (phòng, studio). | C | ⛔ | Thuộc module đặt phòng ngoài phạm vi | — |
 
-### 3.11 Màn ngoài phạm vi (OUT)
+### 3.11 Các module mở rộng (OUT)
 
-| Mã | Màn | Trạng thái |
-| --- | --- | --- |
-| FR-OUT-01 | Điểm danh QR (`/attendance`, `/attendance/session`) | ⛔ |
-| FR-OUT-02 | Sự kiện (`/events`, `/admin/events`) | ⛔ |
-| FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ⛔ |
-| FR-OUT-04 | Trợ lý AI (`/assistant`) | ⛔ |
-| FR-OUT-05 | Đồ thất lạc (`/lost-found`) | ⛔ |
-| FR-OUT-06 | Bảo trì định kỳ (`/admin/maintenance`) | ⛔ |
-
-**Không nối backend cho các màn này.** Đổi phạm vi phải hỏi chủ dự án.
+| Mã | Màn | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- |
+| FR-OUT-01 | Điểm danh QR (`/attendance`, `/attendance/session`) | ✅ | `apps/api/src/attendance/attendance.module.ts`, token HMAC 30 giây, tổng hợp chuyên cần | `out-of-scope.e2e.test.ts` |
+| FR-OUT-02 | Sự kiện (`/events`, `/events/[slug]`, `/admin/events`) | ✅ | `apps/api/src/events/events.module.ts`, đăng ký, danh sách chờ tự thăng hạng, check-in, xuất CSV | `out-of-scope.e2e.test.ts` |
+| FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ✅ | `apps/api/src/bookings/bookings.module.ts`, chống trùng lịch bằng transaction, khoá phòng/thiết bị có sự cố | `out-of-scope.e2e.test.ts` |
+| FR-OUT-04 | Trợ lý AI (`/assistant`) | ✅ | `apps/api/src/assistant/assistant.module.ts`, Gemini kèm ngữ cảnh DB thật + fallback luật + đặt phòng trực tiếp | `out-of-scope.e2e.test.ts` |
+| FR-OUT-05 | Đồ thất lạc (`/lost-found`) | ✅ | `apps/api/src/lost-found/lost-found.module.ts`, đăng tin nhặt được / tìm đồ, xác nhận đã trả | `out-of-scope.e2e.test.ts` |
+| FR-OUT-06 | Bảo trì định kỳ (`/admin/maintenance`) | ✅ | `apps/api/src/maintenance/maintenance.module.ts`, lịch tuần, chu kỳ nhóm thiết bị, đề xuất AI từ thống kê sự cố | `out-of-scope.e2e.test.ts` |
 
 ---
 
