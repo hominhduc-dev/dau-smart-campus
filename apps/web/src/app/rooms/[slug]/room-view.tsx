@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, MessageSquare, Monitor, QrCode, TriangleAlert } from "lucide-react";
+import { IncidentCard } from "@/components/incident-card";
 import { MobileShell } from "@/components/mobile/shell";
 import { cn } from "@/lib/cn";
 import { EQUIPMENT } from "@/lib/mock-data";
@@ -29,6 +30,7 @@ export function RoomView({ room }: { room: Room }) {
 
   const equipment = EQUIPMENT.filter((e) => e.roomCode === room.code);
   const fixing = all.filter((i) => i.roomCode === room.code && i.equipmentCode && i.status !== "RESOLVED").length;
+  const openHere = all.filter((i) => i.roomCode === room.code && i.status !== "RESOLVED");
 
   return (
     <MobileShell web={{ active: "scan", title: "Thông tin phòng", sub: "Điểm danh, báo sự cố và xem thiết bị của phòng vừa quét.", back: "/scan", backLabel: "Quét QR phòng" }}>
@@ -164,6 +166,18 @@ export function RoomView({ room }: { room: Room }) {
         </Link>
       </div>
       </div>
+
+      {/* Bản web: sự cố đang mở trong phòng (canvas WebRoom); bản mobile xem ở mục Yêu cầu */}
+      {openHere.length > 0 && (
+        <section className="mt-6 hidden flex-col gap-2.5 lg:flex">
+          <h2 className="text-[15px] font-bold">Sự cố đang mở trong phòng</h2>
+          <div className="grid grid-cols-2 gap-4">
+            {openHere.map((i) => (
+              <IncidentCard key={i.id} incident={i} href={`/incidents/${i.id}`} />
+            ))}
+          </div>
+        </section>
+      )}
     </MobileShell>
   );
 }

@@ -32,5 +32,6 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 | T21 | Triển khai: Dockerfile api/web, compose prod + Nginx (WebSocket) + HTTPS, docs/deploy.md | chờ | | | Dockerfile*, docker-compose.prod.yml, deploy/**, docs/deploy.md | **Hỏi anh Đức chọn VPS/dịch vụ trước** |
 | T22 | Báo cáo đồ án + slide: ERD, kiến trúc, sơ đồ tuần tự, kết quả RQ1–RQ3 | chờ | duc | | docs/report/** | Agent hỗ trợ vẽ sơ đồ, tổng hợp số liệu |
 | T24 | Bản web SV/GV ≥ 1024 px theo canvas "Web – Sinh viên & Giảng viên": WebSideNav, WebTopBar, lưới nhiều cột | xong | claude | claude/feat/web-desktop | apps/web/src/components/{web,mobile}/**, apps/web/src/app/{home,scan,rooms,report,offline,incidents,messages,notifications,emergency,profile}/**, apps/web/src/app/{page,login-form}.tsx | D20; đã merge PR #2 (08df7ce) |
+| T25 | Bản web khớp canvas: `IncidentCard` dùng chung, ô tìm kiếm + đường dẫn ở `WebTopBar`, công tắc thông báo đẩy xin quyền thật | xong | claude | claude/feat/web-parity | apps/web/src/components/{incident-card.tsx,web/**}, app/{home,incidents,rooms,profile}/** | Chờ merge |
 
 Thêm task mới: tăng ID, trạng thái `chờ`, ghi rõ phạm vi file để agent khác tránh.
