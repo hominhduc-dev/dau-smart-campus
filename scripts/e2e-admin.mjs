@@ -63,12 +63,29 @@ await ql.getByText(/Đã sửa bởi Phòng Quản trị/).waitFor();
 await ql.getByText(/Phòng Quản trị sửa phân loại/).first().waitFor().catch(() => {});
 step("QL sửa phân loại SC-0122 → Cao (nguồn: quản lý sửa)");
 
+// Chuyển cấp thủ công (FR-SLA-08): SC-0127 lên bậc 1, lý do bắt buộc
+await pick("SC-0127");
+await ql.getByRole("button", { name: "Chuyển cấp" }).click();
+await ql.getByRole("button", { name: "Xác nhận chuyển cấp" }).click();
+await ql.getByText("Lý do cần ít nhất 5 ký tự").waitFor();
+await ql.getByLabel(/lý do/).fill("Ảnh hưởng buổi bảo vệ đồ án chiều nay");
+await ql.getByRole("button", { name: "Xác nhận chuyển cấp" }).click();
+await ql.getByText("Đã chuyển cấp bậc 1 – trưởng tổ").waitFor();
+step("QL chuyển cấp SC-0127 lên bậc 1 (trưởng tổ), có lý do");
+
+// Xuất danh sách đang lọc ra CSV
+const [dl] = await Promise.all([ql.waitForEvent("download"), ql.getByRole("button", { name: "Xuất báo cáo" }).click()]);
+const csv = await (await import("node:fs/promises")).readFile(await dl.path(), "utf8");
+if (!csv.startsWith("\uFEFF\"Mã\"") || !csv.includes("SC-0127")) throw new Error("CSV xuất ra sai định dạng");
+step(`Xuất báo cáo: ${dl.suggestedFilename()} (${csv.trim().split("\r\n").length - 1} sự cố)`);
+
 await ql.goto(W + "/admin/audit");
 await ql.getByText("Phát cảnh báo khẩn").first().waitFor();
 step("Nhật ký có dòng 'Phát cảnh báo khẩn'");
 await ql.getByText("Sửa phân loại").first().waitFor();
 await ql.getByText("Xác nhận phân loại").first().waitFor();
-step("Nhật ký có dòng 'Sửa phân loại' và 'Xác nhận phân loại'");
+await ql.getByText("Chuyển cấp thủ công").first().waitFor();
+step("Nhật ký có dòng 'Sửa phân loại', 'Xác nhận phân loại', 'Chuyển cấp thủ công'");
 await ql.screenshot({ path: "/tmp/a4-audit.png" });
 
 await ql.goto(W + "/admin/sla");

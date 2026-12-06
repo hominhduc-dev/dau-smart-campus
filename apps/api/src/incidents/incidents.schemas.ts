@@ -54,6 +54,13 @@ export const ReclassifyBody = z.object({
 });
 export type Reclassify = z.infer<typeof ReclassifyBody>;
 
+/** Chuyển cấp thủ công (FR-SLA-08): expectedLevel là bậc quản lý đang thấy – bấm lặp không nhảy hai bậc */
+export const EscalateBody = z.object({
+  reason: z.string().trim().min(5, "Lý do cần ít nhất 5 ký tự").max(300),
+  expectedLevel: z.number().int().min(0).max(2),
+});
+export type Escalate = z.infer<typeof EscalateBody>;
+
 export const ListQuery = z.object({
   status: z
     .string()

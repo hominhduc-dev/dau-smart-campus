@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D23 · 2026-12-06 · Chuyển cấp thủ công (FR-SLA-08) và rà soát nút chưa chạy · claude
+**Bối cảnh:** chủ dự án yêu cầu rà toàn dự án, hoàn thiện code. Màn Quản lý sự cố có nút "Chuyển cấp" theo thiết kế nhưng chưa làm gì; SRS chỉ có chuyển cấp tự động theo SLA.
+**Quyết định:** thêm FR-SLA-08 (SRS 1.1): `POST /incidents/:id/escalate { reason, expectedLevel }` đẩy bậc 0 → 1 → 2, không đổi trạng thái, cùng transaction outbox `incident.escalated` (`manual: true`) + audit `incident.escalate`. So khớp `expectedLevel` thay vì `version` (KTV đổi trạng thái không gây 409 oan; bấm lặp trả 200). Bước breach của SLA giữ `max(1, bậc)`. Hạ mức ưu tiên làm sự cố hết quá hạn (D19) vẫn đặt bậc về 0. Các nút khác trong phạm vi được nối: xuất CSV, "Bỏ qua" đề xuất AI (chỉ trong phiên), "Lưu nháp" thông báo (localStorage, không gửi server), cài PWA từ Hồ sơ, "Gửi vị trí" trong chat; "Đính kèm ảnh" trong chat tắt vì chưa lưu tệp ảnh (D10). Đề xuất đổi phòng trong chat (đặt phòng – ngoài phạm vi) chỉ hiện ở chế độ demo.
+**Hệ quả:** nút của màn ngoài phạm vi (D07: điểm danh, sự kiện, đặt phòng, bảo trì, đồ thất lạc) vẫn chỉ để trình diễn. "Thêm tài khoản" (FR-AUTH-06), "Thêm danh mục" (FR-ADM-05), "Cuộc trò chuyện mới" (FR-CHAT-04) làm theo nhóm SRS đã thống nhất.
+
 ## D22 · 2026-12-06 · KTV quét QR có mặt, báo cáo bắt buộc, trả việc về điều phối · claude
 **Bối cảnh:** T24 (FR-LIFE-07, 08). Trước đây API cho KTV chuyển `IN_PROGRESS` không cần chứng cứ, vật tư/ảnh không lưu, KTV không có cách trả việc ngoài nhờ QL phân công lại.
 **Quyết định:** chủ dự án chọn: (a) KTV được giao trả việc `ACCEPTED/IN_PROGRESS/ON_HOLD/OVERDUE → NEW`, bắt buộc lý do, xoá `assignee_id`, giữ hạn SLA; (b) đã khắc phục cần ghi chú ≥ 5 ký tự và ≥ 1 ảnh. Có mặt = nội dung QR phòng hoặc thiết bị thuộc đúng phòng (`domain/presence.ts`, cùng regex ở `lib/qr.ts`); QR tĩnh nên **không chống gian lận** (chụp lại nhãn vẫn qua) – chỉ là bằng chứng có quét, ghi `meta.presence` để đối soát. Có ô gõ mã in dưới QR khi camera không đọc được, cùng luật kiểm tra. Nhãn QR chuyển sang mức sửa lỗi M và bật `BarcodeDetector`: bộ giải mã JS của html5-qrcode đọc sai ~34 % mã mức L (zxing-cpp đọc đủ 540/540 nên mã sinh ra đúng). Báo cáo lưu bảng `work_reports` (migration 0005); ảnh vẫn chỉ đếm số (D10).

@@ -15,6 +15,24 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 · claude · T25 (rà soát, FR-SLA-08)
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
+- Rà các nút chưa chạy trong phạm vi (nút của màn ngoài phạm vi D07 giữ nguyên). Mới: chuyển cấp thủ công FR-SLA-08 – `POST /incidents/:id/escalate`, `domain/sla.ts#nextEscalationLevel`, SLA breach không hạ bậc; web `admin/incidents/escalation-box.tsx` (lý do bắt buộc), thông báo realtime cho QL/KTV, nhãn nhật ký "Chuyển cấp thủ công".
+- `/admin/incidents`: "Xuất báo cáo" xuất CSV danh sách đang lọc; dải ảnh đúng số ảnh (trước luôn hiện "+1 ảnh"). Dashboard: "Bỏ qua" ẩn đề xuất AI. Thông báo: "Lưu nháp" lưu trên máy, mở/xoá nháp. Hồ sơ: "Cài ứng dụng" dùng `beforeinstallprompt` (`lib/install-prompt.ts`), có hướng dẫn cho iOS.
+- Người báo: "Xử lý trong …" tính từ lịch sử thật (trước cố định 2,1 giờ). Chat: "Gửi vị trí" gửi phòng/tầng/khối; "Đính kèm ảnh" tắt (D10); đề xuất đổi phòng chỉ ở demo.
+- Docs: SRS 1.1 (FR-SLA-08, FR-ADM-02 thêm CSV), `system-design.md` §7, §8.3, §9.2, §9.3; README API; D23.
+
+**Kiểm tra:** API typecheck → 95 test → build. Web typegen → tsc → eslint → build (hai chế độ). Chế độ API: `e2e-admin` (thêm bước chuyển cấp + CSV), `e2e-tech`, `e2e-realtime`, `e2e-facilities` qua. Demo: `check-responsive` không màn nào tràn; thử tay chuyển cấp, cài ứng dụng, lưu nháp, bỏ qua đề xuất.
+
+**Dở dang:** không.
+
+**Tiếp theo:** nhóm SRS đã thống nhất: FR-REP-07 (gộp báo cáo trùng) → FR-ALERT-06 → FR-CHAT-04 → FR-ADM-05 → FR-ROOM-03 → NFR-11.
+
+**Câu hỏi cho chủ dự án:** FR-SLA-08 là yêu cầu mới (nút "Chuyển cấp" có sẵn trong thiết kế) – anh xem lại có giữ trong phạm vi báo cáo không.
+
+---
+
 ## 2026-12-06 · claude · T24 (FR-LIFE-07, 08)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`)
@@ -151,18 +169,3 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Còn giả lập:** tỷ lệ sử dụng tài nguyên + đề xuất AI trên Dashboard, hộp phân tích AI ở màn cảnh báo, ma trận quyền (RBAC thật nằm trong code), công tắc "Chỉ tính giờ làm việc" chưa có trong SLA engine, màn Cơ sở vật chất & QR.
 
 **Tiếp theo:** T14 AI LLM phân loại; sau đó T15 + thí nghiệm RQ1/RQ3, triển khai.
-
----
-
-## 2026-12-05 20:45 · claude · T12
-
-**Đã làm:**
-- `apps/api/src/sla`: SlaService (nhắc 75%, quá hạn → OVERDUE + bậc 1, quá 2 giờ → bậc 2; mỗi bước một transaction có outbox + audit, idempotent) và SlaScheduler (BullMQ job trễ đặt từ OutboxRelay, vòng quét đối soát). Hàm thuần `domain/sla.ts`.
-- ON_HOLD dừng đồng hồ SLA, tiếp tục thì cộng phần đã dừng vào hạn. `/health` báo chế độ SLA. Migration 0002.
-- Web: thông báo realtime cho nhắc SLA, quá hạn, chuyển cấp. CI thêm Redis.
-
-**Kiểm tra:** API typecheck + 35 test (8 test mới cho SLA, có test BullMQ thật) + build; web tsc + eslint + build. Chạy thật: đẩy hạn SC-0128 về quá khứ → màn KTV đổi sang "Quá hạn" sau ≈ 2,8 s và có thông báo, không tải lại trang.
-
-**Dở dang:** màn Cấu hình SLA ở Admin vẫn là dữ liệu giả lập (chưa đọc/sửa bảng `sla_policies`).
-
-**Tiếp theo:** giai đoạn 2 – nối thông báo khu vực/khẩn cấp, Dashboard, Nhật ký, Cấu hình SLA với API.

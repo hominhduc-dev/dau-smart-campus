@@ -133,6 +133,8 @@ export interface Incident {
   slaDeadlineAt?: string;
   /** Quản lý đã duyệt phân loại (chấp nhận hoặc sửa tay) – AI không ghi đè nữa */
   classificationReviewed?: { by: string; at: string };
+  /** Bậc chuyển cấp: 0 chưa, 1 trưởng tổ, 2 Phòng Quản trị (SLA engine hoặc quản lý chuyển thủ công) */
+  escalationLevel?: number;
   /** Chế độ API: phiên bản bản ghi – gửi kèm khi đổi trạng thái (optimistic locking) */
   version?: number;
 }

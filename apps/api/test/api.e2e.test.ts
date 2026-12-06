@@ -293,6 +293,39 @@ describe("SLA engine (T12)", () => {
     await http().post(`/incidents/${id}/assign`).set(as("manager")).send({ staffId: "u-ktv2" }).expect(201);
   });
 
+  it("quản lý chuyển cấp thủ công 0 → 1 → 2; bấm lặp không nhảy bậc; quá hạn không hạ bậc (FR-SLA-08)", async () => {
+    const sla = app.get(SlaService);
+    const id = await create("Chuyển cấp thủ công");
+    const esc = (who: Who, body: Record<string, unknown>) => http().post(`/incidents/${id}/escalate`).set(as(who)).send(body);
+
+    await esc("lecturer", { reason: "Ảnh hưởng cả lớp", expectedLevel: 0 }).expect(403);
+    await esc("manager", { reason: "gấp", expectedLevel: 0 }).expect(400);
+    const r1 = await esc("manager", { reason: "Ảnh hưởng buổi bảo vệ đồ án", expectedLevel: 0 }).expect(200);
+    expect(r1.body.escalationLevel).toBe(1);
+    await esc("manager", { reason: "Ảnh hưởng buổi bảo vệ đồ án", expectedLevel: 0 }).expect(200); // gửi lại → không đổi
+    expect((await row(id)).escalation_level).toBe(1);
+
+    await esc("manager", { reason: "Trưởng tổ chưa xử lý được", expectedLevel: 1 }).expect(200);
+    expect((await row(id)).escalation_level).toBe(2);
+    expect((await esc("manager", { reason: "Thêm lần nữa", expectedLevel: 2 }).expect(409)).body.code).toBe("MAX_ESCALATION");
+    await sql("UPDATE incidents SET escalation_level = 0 WHERE id = $1", [id]);
+    expect((await esc("manager", { reason: "Bậc đã bị đặt lại", expectedLevel: 1 }).expect(409)).body.code).toBe("ESCALATION_CHANGED");
+    await sql("UPDATE incidents SET escalation_level = 2 WHERE id = $1", [id]);
+
+    await shift(id, 245, -5);
+    expect(await sla.run(id)).toBe("breach");
+    expect(await row(id)).toMatchObject({ status: "OVERDUE", escalation_level: 2 });
+    await shift(id, 400, -125);
+    expect(await sla.run(id)).toBeNull(); // đã ở bậc 2, không chuyển thêm
+
+    const ev = await sql("SELECT payload FROM outbox_events WHERE aggregate_id = $1 AND type = 'incident.escalated' ORDER BY id", [id]);
+    expect(ev.rows.map((x) => x.payload.escalationLevel)).toEqual([1, 2]);
+    expect(ev.rows[0].payload).toMatchObject({ manual: true, reason: "Ảnh hưởng buổi bảo vệ đồ án", by: "Phòng Quản trị" });
+    expect(await count("SELECT count(*) n FROM audit_logs WHERE object_id = $1 AND action = 'incident.escalate'", [id])).toBe(2);
+    const d = await http().get(`/incidents/${id}`).set(as("lecturer")).expect(200);
+    expect(d.body.messages.some((m: { text: string }) => m.text.includes("chuyển cấp bậc 1 (trưởng tổ): Ảnh hưởng buổi bảo vệ đồ án"))).toBe(true);
+  });
+
   it("vòng quét đối soát bắt được mọi sự cố đã đến hạn, chạy lại không làm gì thêm", async () => {
     const sla = app.get(SlaService);
     const a = await create("Quét A");

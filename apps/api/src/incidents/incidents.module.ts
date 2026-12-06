@@ -11,6 +11,7 @@ import {
   ListQuery,
   MessageBody,
   RatingBody,
+  EscalateBody,
   ReclassifyBody,
   TransitionBody,
 } from "./incidents.schemas.js";
@@ -95,6 +96,18 @@ export class IncidentsController {
     @Body({ schema: ReclassifyBody }) body: z.infer<typeof ReclassifyBody>,
   ) {
     return this.incidents.reclassify(user, id, body);
+  }
+
+  /** Chuyển cấp thủ công (FR-SLA-08) */
+  @Roles("MANAGER")
+  @Post(":id/escalate")
+  @HttpCode(200)
+  escalate(
+    @CurrentUser() user: AuthUser,
+    @Param("id", { schema: IdParam }) id: string,
+    @Body({ schema: EscalateBody }) body: z.infer<typeof EscalateBody>,
+  ) {
+    return this.incidents.escalate(user, id, body);
   }
 
   @Post(":id/messages")

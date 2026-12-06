@@ -322,10 +322,11 @@ Nguồn: `apps/api/src/domain/sla.ts` (hàm thuần) và `apps/api/src/sla/sla.m
 | Mốc | Thời điểm | Điều kiện trạng thái | Tác dụng |
 | --- | --- | --- | --- |
 | warn | `createdAt + 0,75 · (deadline − createdAt)` | `SLA_RUNNING` và chưa nhắc | `sla_warned_at`, tin hệ thống, `incident.sla_warning` |
-| breach | `deadline` | `SLA_RUNNING` | `OVERDUE`, `escalation_level = 1`, `incident.status_changed` |
+| breach | `deadline` | `SLA_RUNNING` | `OVERDUE`, `escalation_level = max(1, bậc hiện tại)`, `incident.status_changed` |
 | escalate | `deadline + 2 giờ` | `OVERDUE` và bậc < 2 | `escalation_level = 2`, `incident.escalated` |
 
 - `SLA_RUNNING = NEW, ASSIGNED, ACCEPTED, IN_PROGRESS`. `ON_HOLD` và `AWAITING_CONFIRMATION` không chạy đồng hồ.
+- **Chuyển cấp thủ công (FR-SLA-08, D23):** quản lý gọi `POST /incidents/:id/escalate { reason, expectedLevel }` → bậc tiếp theo (`nextEscalationLevel`: 0 → 1 → 2), không đổi trạng thái. `expectedLevel` nhỏ hơn bậc hiện tại → 200 không ghi gì (bấm lặp); lớn hơn → 409 `ESCALATION_CHANGED`; đã bậc 2 → 409 `MAX_ESCALATION`. Phát `incident.escalated` kèm `manual: true`.
 - **Tạm hoãn:** vào `ON_HOLD` ghi `sla_paused_at`. Ra khỏi `ON_HOLD` thì `deadline += now − sla_paused_at` (`resumeDeadline`).
 - **Hai lớp bảo đảm:**
   1. BullMQ job trễ (chính xác tới giây, `attempts: 5`, backoff mũ).
@@ -551,7 +552,7 @@ erDiagram
 | `incidents.id` / `seq` | `SC-` + `seq` 4 chữ số; `seq` cấp bằng `nextval` trong transaction tạo |
 | `incidents.version` | Tăng mỗi lần đổi trạng thái hoặc phân công; khoá lạc quan |
 | `incidents.sla_deadline` | Hạn xử lý; với sự cố đã xong thì bằng `resolved_at` (dữ liệu seed) |
-| `incidents.escalation_level` | 0 chưa, 1 quá hạn → trưởng tổ, 2 quá 2 giờ → Phòng Quản trị |
+| `incidents.escalation_level` | 0 chưa, 1 quá hạn → trưởng tổ, 2 quá 2 giờ → Phòng Quản trị; quản lý có thể chuyển sớm (FR-SLA-08) |
 | `incidents.ai_*` | Kết quả phân loại; `ai_note` rỗng nghĩa là giao diện không hiện hộp AI. `ai_source = MANUAL` khi quản lý sửa tay (`ai_confidence = 1`) |
 | `incidents.classification_reviewed_*` | Quản lý đã chấp nhận hoặc sửa phân loại (thời điểm, tên người duyệt); khác rỗng thì job AI không ghi đè |
 | `incident_status_events.actor_label` | Tên hiển thị, kể cả tác nhân hệ thống ("SLA engine", "Hệ thống điều phối") |
@@ -594,6 +595,7 @@ erDiagram
 | POST | `/incidents/:id/assign` `{staffId}` | QL | FR-DIS-02 |
 | POST | `/incidents/:id/messages` `{text}` | người liên quan, QL | FR-CHAT-01 |
 | POST | `/incidents/:id/rating` `{stars}` | người báo | FR-LIFE-06 |
+| POST | `/incidents/:id/escalate` `{reason, expectedLevel}` | QL | FR-SLA-08 – 409 `ESCALATION_CHANGED` / `MAX_ESCALATION` |
 | POST | `/incidents/:id/classification/confirm` `{expected}` | QL | FR-AI-04 |
 | PATCH | `/incidents/:id/classification` `{category, priority, expected, acknowledgePastDeadline?}` | QL | FR-AI-04 |
 | POST | `/alerts` | QL + Idempotency-Key | FR-ALERT-01, 02 |
@@ -623,7 +625,7 @@ erDiagram
 | `incident.assigned` | phân công | reporterId, assigneeId, previousAssigneeId, score, version |
 | `incident.status_changed` | đổi trạng thái (kể cả OVERDUE, trả việc) | from, to, reporterId, assigneeId (khi trả việc: người vừa trả), version, escalationLevel?, outcome? (FIXED / ON_HOLD / RETURNED) |
 | `incident.sla_warning` | mốc 75% | assigneeId, slaDeadline |
-| `incident.escalated` | bậc 2 | reporterId, assigneeId, escalationLevel |
+| `incident.escalated` | SLA bậc 2, hoặc QL chuyển cấp thủ công | reporterId, assigneeId, escalationLevel, version; thủ công thêm manual, by, reason |
 | `incident.classified` | job AI áp kết quả LLM | category, priority, previous, aiSource, confidence, slaDeadline, version |
 | `incident.classification_confirmed` | QL chấp nhận phân loại | category, priority, aiSource, reviewedBy |
 | `incident.reclassified` | QL sửa phân loại | category, priority, previous, slaDeadline, version, reassignSuggested |

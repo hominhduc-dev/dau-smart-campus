@@ -116,6 +116,15 @@ export async function reclassify(app: App, id: string, category: CategoryCode, p
   }
 }
 
+/** POST /incidents/:id/escalate → incident.escalated (FR-SLA-08) */
+export async function escalate(app: App, id: string, reason: string, expectedLevel: number) {
+  try {
+    await api(`/incidents/${id}/escalate`, { body: { reason, expectedLevel } });
+  } finally {
+    await refresh(app, id);
+  }
+}
+
 /** POST /incidents/:id/messages → chat.message_sent */
 export async function sendMessage(app: App, id: string, text: string) {
   await api(`/incidents/${id}/messages`, { body: { text } });
@@ -137,6 +146,8 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
     to?: IncidentStatus;
     outcome?: "FIXED" | "ON_HOLD" | "RETURNED";
     escalationLevel?: number;
+    manual?: boolean;
+    by?: string;
     priority?: Priority;
     previous?: { priority?: Priority };
   };
@@ -162,6 +173,11 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
         ? { ...base, href: manager ? "/admin/incidents" : `/tech/${e.incidentId}`, title: `Sự cố #${e.incidentId} đã dùng 75% thời hạn SLA` }
         : null;
     case "incident.escalated":
+      if (p.manual) {
+        // Quản lý chuyển cấp thủ công: báo các quản lý khác và KTV đang giữ việc
+        if (manager) return { ...base, scope: "Khu vực", href: "/admin/incidents", title: `${p.by ?? "Quản lý"} chuyển cấp sự cố #${e.incidentId} lên bậc ${p.escalationLevel ?? 1}` };
+        return p.assigneeId === me ? { ...base, href: `/tech/${e.incidentId}`, title: `Sự cố #${e.incidentId} đã được chuyển cấp – ưu tiên xử lý` } : null;
+      }
       return manager ? { ...base, scope: "Khu vực", href: "/admin/incidents", title: `Sự cố #${e.incidentId} quá hạn 2 giờ – chuyển cấp bậc 2` } : null;
     case "incident.classified":
       // AI đổi mức ưu tiên → báo điều phối (hạn SLA đã tính lại theo mức mới)

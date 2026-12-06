@@ -19,6 +19,17 @@ type Tab = "open" | "closed";
 const ARCHIVED_CLOSED = 8;
 
 const kindOf = (i: Incident) => (i.equipmentCode ? "Sự cố thiết bị" : (categoryByCode(i.category)?.name ?? "Sự cố"));
+/** "Xử lý trong 1,5 giờ" – từ lúc báo đến lúc hoàn thành, theo lịch sử có mốc ISO (chế độ API) */
+const resolvedIn = (i: Incident) => {
+  const from = i.history[0]?.atIso;
+  const to = i.history.findLast((h) => h.status === "RESOLVED")?.atIso;
+  if (!from || !to) return null;
+  const min = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 60_000));
+  if (min < 60) return `Xử lý trong ${min} phút`;
+  const h = min / 60;
+  return h < 48 ? `Xử lý trong ${h.toFixed(1).replace(".", ",")} giờ` : `Xử lý trong ${Math.round(h / 24)} ngày`;
+};
+
 const lastUpdate = (i: Incident) => {
   const h = i.history.at(-1);
   if (!h) return "";
@@ -83,7 +94,7 @@ export function IncidentsView() {
 
       {i.status === "RESOLVED" && !isTech && (
         <>
-          <div className="mt-1.5 text-xs text-muted">Xử lý trong 2,1 giờ · Bạn đánh giá chất lượng thế nào?</div>
+          <div className="mt-1.5 text-xs text-muted">{[resolvedIn(i), "Bạn đánh giá chất lượng thế nào?"].filter(Boolean).join(" · ")}</div>
           <div className="mt-2 flex gap-1" role="group" aria-label="Đánh giá">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" aria-label={`${n} sao`} onClick={() => rate(i.id, n)} className="flex h-10 w-10 items-center justify-center">

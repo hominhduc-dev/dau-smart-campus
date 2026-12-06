@@ -35,6 +35,18 @@ export function resumeDeadline(deadline: Date, pausedAt: Date, now: Date): Date 
   return new Date(deadline.getTime() + Math.max(0, now.getTime() - pausedAt.getTime()));
 }
 
+/** Cấp nhận chuyển cấp theo bậc (FR-SLA-03, FR-SLA-08) */
+export const ESCALATION_TARGET: Record<1 | 2, string> = { 1: "trưởng tổ", 2: "Phòng Quản trị" };
+
+/**
+ * Bậc tiếp theo khi quản lý chuyển cấp thủ công (FR-SLA-08): 0 → 1 → 2.
+ * null: sự cố đã xong hoặc đã ở bậc cao nhất.
+ */
+export function nextEscalationLevel(status: IncidentStatus, level: number): 1 | 2 | null {
+  if (status === "RESOLVED" || level >= 2) return null;
+  return level <= 0 ? 1 : 2;
+}
+
 export interface SlaState {
   status: IncidentStatus;
   createdAt: Date;

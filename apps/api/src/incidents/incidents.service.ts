@@ -21,7 +21,7 @@ import {
 import type { AuthUser } from "../auth/auth.js";
 import { classifyByRules } from "../domain/classify.js";
 import { scoreCandidates } from "../domain/dispatch.js";
-import { reprioritize, resumeDeadline } from "../domain/sla.js";
+import { ESCALATION_TARGET, nextEscalationLevel, reprioritize, resumeDeadline } from "../domain/sla.js";
 import { AI_SOURCE_VI, PRIORITY_VI } from "../domain/labels.js";
 import {
   ASSIGNABLE,
@@ -35,7 +35,7 @@ import {
   type ReportOutcome,
 } from "../domain/lifecycle.js";
 import { parseQr, requiresPresence } from "../domain/presence.js";
-import type { ClassificationRef, CreateIncident, Reclassify, Transition } from "./incidents.schemas.js";
+import type { ClassificationRef, CreateIncident, Escalate, Reclassify, Transition } from "./incidents.schemas.js";
 
 type IncidentRow = typeof incidents.$inferSelect;
 
@@ -402,6 +402,54 @@ export class IncidentsService {
         objectType: "incident",
         objectId: id,
         diff: { source: inc.aiSource, category: inc.category, priority: inc.priority, confidence: inc.aiConfidence },
+      });
+      return updated;
+    });
+  }
+
+  /**
+   * POST /incidents/:id/escalate – quản lý chuyển cấp thủ công trước khi SLA tự chuyển (FR-SLA-08).
+   * Bậc 0 → 1 (trưởng tổ) → 2 (Phòng Quản trị). Không đổi trạng thái; SLA engine không hạ bậc khi quá hạn.
+   * Gửi lại cùng expectedLevel sau khi đã chuyển → 200 không ghi gì (bấm lặp, mạng chập chờn).
+   */
+  async escalate(user: AuthUser, id: string, body: Escalate) {
+    return this.db.transaction(async (tx) => {
+      const inc = await this.getVisible(tx, user, id, true);
+      if (inc.status === "RESOLVED") throw new ConflictException("Sự cố đã hoàn thành – không chuyển cấp");
+      if (inc.escalationLevel > body.expectedLevel) return inc;
+      if (inc.escalationLevel < body.expectedLevel) {
+        throw new ConflictException({ statusCode: 409, code: "ESCALATION_CHANGED", message: "Bậc chuyển cấp vừa thay đổi – tải lại để xem" });
+      }
+      const level = nextEscalationLevel(inc.status, inc.escalationLevel);
+      if (!level) throw new ConflictException({ statusCode: 409, code: "MAX_ESCALATION", message: "Sự cố đã ở bậc chuyển cấp cao nhất" });
+      const now = new Date();
+      const [updated] = await tx
+        .update(incidents)
+        .set({ escalationLevel: level, version: inc.version + 1, updatedAt: now })
+        .where(eq(incidents.id, id))
+        .returning();
+      await tx.insert(messages).values({
+        incidentId: id,
+        kind: "SYSTEM",
+        text: `${user.name} chuyển cấp bậc ${level} (${ESCALATION_TARGET[level]}): ${body.reason}`,
+        at: now,
+      });
+      await emit(tx, "incident.escalated", id, {
+        reporterId: inc.reporterId,
+        assigneeId: inc.assigneeId,
+        escalationLevel: level,
+        version: updated.version,
+        manual: true,
+        by: user.name,
+        reason: body.reason,
+      });
+      await tx.insert(auditLogs).values({
+        actorId: user.id,
+        actorLabel: user.name,
+        action: "incident.escalate",
+        objectType: "incident",
+        objectId: id,
+        diff: { escalationLevel: [inc.escalationLevel, level], reason: body.reason },
       });
       return updated;
     });

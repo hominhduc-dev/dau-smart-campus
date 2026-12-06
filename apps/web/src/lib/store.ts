@@ -9,7 +9,7 @@ import { enqueue, markSent, postReport, requestBackgroundSync, saveSwConfig, typ
 import { categoryByCode, EMERGENCY, equipmentByCode, INCIDENTS, NOTIFICATIONS, roomBySlug, SEED_QUEUE, SLA_HOURS, userById } from "./mock-data";
 import { parseQr } from "./qr";
 import { OUTCOME_TO, workError, workingStatus, type WorkSubmission } from "./work";
-import { PRIORITY } from "./labels";
+import { ESCALATION_TARGET, escalationLevelOf, PRIORITY } from "./labels";
 import type {
   AppNotification,
   CategoryCode,
@@ -117,6 +117,11 @@ export interface AppState {
    * Hạn SLA mới đã qua mà chưa đồng ý → ApiError code SLA_DEADLINE_PAST (không lưu gì).
    */
   reclassify: (id: string, category: CategoryCode, priority: Priority, acknowledgePastDeadline?: boolean) => Promise<{ reassignSuggested: boolean }>;
+  /**
+   * POST /incidents/:id/escalate → incident.escalated (FR-SLA-08).
+   * Bậc vừa đổi bởi người khác → ApiError code ESCALATION_CHANGED; đã bậc 2 → MAX_ESCALATION.
+   */
+  escalate: (id: string, reason: string) => Promise<void>;
   markAllRead: () => void;
   /** POST /alerts/:id/ack { SAFE | HELP } → alert.ack */
   ackEmergency: (v: "safe" | "help") => void;
@@ -377,6 +382,28 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     if (apiMode) return remote.confirmClassification(useApp, id);
     set((s) => ({
       incidents: s.incidents.map((i) => (i.id === id && !i.classificationReviewed ? { ...i, classificationReviewed: { by: "Phòng Quản trị", at: DEMO_TIME } } : i)),
+    }));
+  },
+
+  // Chế độ demo áp cùng luật với API (incidents.service.ts#escalate)
+  escalate: async (id, reason) => {
+    const cur = get().incidents.find((i) => i.id === id);
+    if (!cur) return;
+    const level = escalationLevelOf(cur);
+    if (apiMode) return remote.escalate(useApp, id, reason, level);
+    if (cur.status === "RESOLVED") throw new ApiError(409, "Sự cố đã hoàn thành – không chuyển cấp");
+    if (level >= 2) throw new ApiError(409, "Sự cố đã ở bậc chuyển cấp cao nhất", "MAX_ESCALATION");
+    const next = (level + 1) as 1 | 2;
+    set((s) => ({
+      incidents: s.incidents.map((i) =>
+        i.id === id
+          ? {
+              ...i,
+              escalationLevel: next,
+              messages: [...i.messages, { id: nextMsgId(), kind: "system", text: `Phòng Quản trị chuyển cấp bậc ${next} (${ESCALATION_TARGET[next]}): ${reason}`, at: DEMO_TIME }],
+            }
+          : i,
+      ),
     }));
   },
 

@@ -4,7 +4,7 @@ import { classifyByRules } from "../src/domain/classify.js";
 import { WEIGHTS, scoreCandidates } from "../src/domain/dispatch.js";
 import { checkReport, checkTransition, overdueRevertTarget } from "../src/domain/lifecycle.js";
 import { parseQr, requiresPresence } from "../src/domain/presence.js";
-import { dueStep, planSla, reprioritize, resumeDeadline } from "../src/domain/sla.js";
+import { dueStep, nextEscalationLevel, planSla, reprioritize, resumeDeadline } from "../src/domain/sla.js";
 
 const cats = CATEGORIES.map((c) => ({ ...c, keywords: [...c.keywords] }));
 
@@ -123,6 +123,16 @@ describe("SLA", () => {
     expect(overdueRevertTarget("IN_PROGRESS")).toBe("IN_PROGRESS");
     expect(overdueRevertTarget("ON_HOLD")).toBeNull();
     expect(overdueRevertTarget(null)).toBeNull();
+  });
+});
+
+describe("Chuyển cấp thủ công (FR-SLA-08)", () => {
+  it("0 → 1 → 2, dừng ở bậc 2; sự cố đã xong không chuyển cấp", () => {
+    expect(nextEscalationLevel("IN_PROGRESS", 0)).toBe(1);
+    expect(nextEscalationLevel("OVERDUE", 1)).toBe(2);
+    expect(nextEscalationLevel("OVERDUE", 2)).toBeNull();
+    expect(nextEscalationLevel("RESOLVED", 0)).toBeNull();
+    expect(nextEscalationLevel("ON_HOLD", 0)).toBe(1);
   });
 });
 

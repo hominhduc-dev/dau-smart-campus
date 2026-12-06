@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Sparkles } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,41 @@ const HISTORY = [
 
 const selectCls = "h-11 w-full rounded-control border border-line-strong bg-white px-3 text-[13.5px]";
 
+/** Bản nháp thông báo lưu trên máy quản lý (không gửi server) */
+const DRAFT_KEY = "dau.alertDraft";
+const DRAFT_EVENT = "dau:alert-draft";
+interface Draft {
+  type: AlertType;
+  title: string;
+  body: string;
+  area: string;
+  level: string;
+  channels: Record<string, boolean>;
+  savedAt: string;
+}
+const subscribeDraft = (f: () => void) => {
+  window.addEventListener("storage", f);
+  window.addEventListener(DRAFT_EVENT, f);
+  return () => {
+    window.removeEventListener("storage", f);
+    window.removeEventListener(DRAFT_EVENT, f);
+  };
+};
+const readDraftRaw = () => localStorage.getItem(DRAFT_KEY);
+const writeDraft = (d: Draft | null) => {
+  if (d) localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  else localStorage.removeItem(DRAFT_KEY);
+  window.dispatchEvent(new Event(DRAFT_EVENT));
+};
+const parseDraft = (raw: string | null): Draft | null => {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as Draft;
+  } catch {
+    return null;
+  }
+};
+
 export function AlertsView() {
   const [type, setType] = useState<AlertType>("Khẩn cấp");
   const [title, setTitle] = useState(EMERGENCY.title);
@@ -72,6 +107,19 @@ export function AlertsView() {
   const [busy, setBusy] = useState(false);
   const alerts = useApp((s) => s.alerts);
   const emergency = type === "Khẩn cấp";
+  const draft = parseDraft(useSyncExternalStore(subscribeDraft, readDraftRaw, () => null));
+  const saveDraft = () => {
+    const now = new Date();
+    writeDraft({ type, title, body, area, level, channels, savedAt: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}` });
+  };
+  const openDraft = (d: Draft) => {
+    setType(d.type);
+    setTitle(d.title);
+    setBody(d.body);
+    setArea(d.area);
+    setLevel(d.level);
+    setChannels(d.channels);
+  };
   // Theo dõi realtime: số đã xem / an toàn / cần hỗ trợ cập nhật mỗi 2 giây
   const stats = useQuery({
     queryKey: ["alert-stats", sentAlert?.id],
@@ -91,7 +139,10 @@ export function AlertsView() {
 
   /** POST /alerts (Idempotency-Key) → alert.sent / alert.emergency */
   const send = async () => {
-    if (!apiMode) return setSent(true);
+    if (!apiMode) {
+      writeDraft(null);
+      return setSent(true);
+    }
     setBusy(true);
     setError(null);
     try {
@@ -108,6 +159,7 @@ export function AlertsView() {
         headers: { "Idempotency-Key": crypto.randomUUID() },
       });
       setSentAlert({ ...r.alert, confirmedByName: useApp.getState().session?.user.name ?? null, myAck: null });
+      writeDraft(null);
       setSent(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không gửi được thông báo");
@@ -239,9 +291,20 @@ export function AlertsView() {
               <Button variant={emergency ? "danger" : "primary"} size="lg" className="flex-[2_1_220px]" onClick={() => void send()} disabled={busy}>
                 {emergency ? "Tôi xác nhận & phát cảnh báo" : "Gửi thông báo"}
               </Button>
-              <Button variant="outline" size="lg" className="flex-[1_1_140px]">
+              <Button variant="outline" size="lg" className="flex-[1_1_140px]" onClick={saveDraft}>
                 Lưu nháp
               </Button>
+              {draft && (
+                <p role="status" className="flex basis-full flex-wrap items-center gap-x-3 text-[12.5px] text-muted">
+                  Bản nháp lưu lúc {draft.savedAt} trên máy này
+                  <button type="button" onClick={() => openDraft(draft)} className="min-h-11 font-semibold text-brand">
+                    Mở bản nháp
+                  </button>
+                  <button type="button" onClick={() => writeDraft(null)} className="min-h-11 font-semibold text-muted">
+                    Xoá nháp
+                  </button>
+                </p>
+              )}
             </div>
           ) : (
             <div role="status" className="flex flex-wrap gap-5 rounded-control bg-ink p-4 text-white">

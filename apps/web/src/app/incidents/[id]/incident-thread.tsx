@@ -7,8 +7,9 @@ import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder, ProgressBar, StatusBadge } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
+import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { equipmentByCode, userById } from "@/lib/mock-data";
+import { equipmentByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
 export function IncidentThread({ id }: { id: string }) {
@@ -48,7 +49,10 @@ export function IncidentThread({ id }: { id: string }) {
 
   const equipment = equipmentByCode(incident.equipmentCode);
   const inProgress = ["ACCEPTED", "IN_PROGRESS", "ON_HOLD"].includes(incident.status);
-  const showSuggestion = incident.id === "SC-0128" && inProgress;
+  // Đề xuất phòng thay thế thuộc mảng đặt phòng (ngoài phạm vi, D07) – chỉ trình diễn ở chế độ demo
+  const showSuggestion = !apiMode && incident.id === "SC-0128" && inProgress;
+  const room = roomByCode(incident.roomCode);
+  const locationText = `Vị trí sự cố: ${incident.roomCode}${room ? ` · tầng ${room.floor} · ${room.block}` : ""}${equipment ? ` · ${equipment.name}` : ""}`;
 
   return (
     <MobileShell className="h-dvh">
@@ -128,10 +132,21 @@ export function IncidentThread({ id }: { id: string }) {
           setText("");
         }}
       >
-        <button type="button" aria-label="Đính kèm ảnh" className="flex h-11 w-11 items-center justify-center rounded-control bg-[#f1f3f6] text-[#334155]">
+        <button
+          type="button"
+          disabled
+          aria-label="Đính kèm ảnh (chưa hỗ trợ)"
+          title="Gửi ảnh trong trao đổi chưa hỗ trợ – ảnh hiện trường đính kèm khi báo sự cố"
+          className="flex h-11 w-11 items-center justify-center rounded-control bg-[#f1f3f6] text-[#334155] disabled:opacity-50"
+        >
           <ImageIcon className="h-5 w-5" />
         </button>
-        <button type="button" aria-label="Gửi vị trí" className="flex h-11 w-11 items-center justify-center rounded-control bg-[#f1f3f6] text-[#334155]">
+        <button
+          type="button"
+          aria-label="Gửi vị trí sự cố"
+          onClick={() => sendMessage(incident.id, locationText)}
+          className="flex h-11 w-11 items-center justify-center rounded-control bg-[#f1f3f6] text-[#334155]"
+        >
           <MapPin className="h-5 w-5" />
         </button>
         <label htmlFor="msg" className="sr-only">

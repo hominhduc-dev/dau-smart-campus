@@ -8,12 +8,13 @@ import { PhotoPlaceholder } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
 import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { PRIORITY } from "@/lib/labels";
+import { escalationLevelOf, PRIORITY } from "@/lib/labels";
 import { categoryByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 import type { Incident, IncidentStatus, Priority } from "@/lib/types";
 import { WorkReports } from "@/components/work-reports";
 import { ClassificationBox } from "./classification-box";
+import { EscalationBox } from "./escalation-box";
 
 /** Nhãn và màu trạng thái theo AdminIncidents.dc.html */
 const S_LABEL: Record<IncidentStatus, string> = {
@@ -60,6 +61,39 @@ const fmtSla = (i: Incident) => {
   const m = Math.abs(i.slaRemainingMin);
   return `${i.slaRemainingMin < 0 ? "−" : ""}${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 };
+/** Ô CSV: bọc ngoặc kép, nhân đôi ngoặc kép bên trong; chặn công thức khi mở bằng Excel */
+const csvCell = (v: string | number) => {
+  const t = String(v);
+  return `"${(/^[=+\-@]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`;
+};
+
+/** Xuất danh sách đang lọc ra CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt) */
+function exportCsv(rows: Incident[]) {
+  const head = ["Mã", "Tiêu đề", "Vị trí", "Danh mục", "Mức ưu tiên", "Trạng thái", "Người xử lý", "Báo lúc", "Hạn SLA", "SLA còn lại", "Bậc chuyển cấp", "Đánh giá"];
+  const body = rows.map((i) => [
+    i.id,
+    i.title,
+    i.roomCode,
+    categoryByCode(i.category)?.name ?? i.category,
+    PRIORITY[i.priority].label,
+    S_LABEL[i.status],
+    userById(i.assigneeId)?.name ?? "",
+    i.createdAt,
+    i.slaDeadline,
+    fmtSla(i),
+    escalationLevelOf(i),
+    i.rating ?? "",
+  ]);
+  const csv = "\uFEFF" + [head, ...body].map((r) => r.map(csvCell).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  const now = new Date();
+  a.href = url;
+  a.download = `su-co-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 const catLabel = (i: Incident) => (i.category === "AV" ? "Thiết bị trình chiếu" : (categoryByCode(i.category)?.name ?? ""));
 
 export function IncidentsAdmin() {
@@ -92,7 +126,7 @@ export function IncidentsAdmin() {
       subtitle={`${loaded ? `${openCount} sự cố đang mở · ${overdue} quá hạn SLA` : "Đang tải sự cố…"} · ${apiMode ? "Dữ liệu trực tiếp từ hệ thống" : "Dữ liệu giả lập"}`}
       actions={
         <>
-          <Button variant="outline" className="h-[42px] rounded-[10px] text-[13px]">
+          <Button variant="outline" className="h-[42px] rounded-[10px] text-[13px]" disabled={!list.length} onClick={() => exportCsv(list)}>
             Xuất báo cáo
           </Button>
           <Link href="/scan" className="flex h-[42px] items-center rounded-[10px] bg-brand px-4 text-[13px] font-semibold text-white">
@@ -177,11 +211,16 @@ export function IncidentsAdmin() {
               <span className={cn("rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[dLabel])}>{dLabel}</span>
             </div>
             <h2 className="text-[19px] font-bold leading-[1.3]">{d.title}</h2>
-            <div className="flex gap-2">
-              <PhotoPlaceholder className="h-[86px] flex-1 rounded-[10px]" />
-              <PhotoPlaceholder className="h-[86px] flex-1 rounded-[10px]" />
-              <div className="flex h-[86px] flex-1 items-center justify-center rounded-[10px] bg-[#f1f3f6] text-xs text-muted">+{Math.max(d.photos - 2, 1)} ảnh</div>
-            </div>
+            {d.photos > 0 ? (
+              <div className="flex gap-2" aria-label={`${d.photos} ảnh hiện trường`}>
+                {Array.from({ length: Math.min(d.photos, 2) }, (_, k) => (
+                  <PhotoPlaceholder key={k} className="h-[86px] flex-1 rounded-[10px]" />
+                ))}
+                {d.photos > 2 && <div className="flex h-[86px] flex-1 items-center justify-center rounded-[10px] bg-[#f1f3f6] text-xs text-muted">+{d.photos - 2} ảnh</div>}
+              </div>
+            ) : (
+              <p className="rounded-[10px] bg-[#f1f3f6] px-3 py-2.5 text-xs text-muted">Người báo không kèm ảnh</p>
+            )}
             <ClassificationBox key={d.id} incident={d} categoryLabel={catLabel(d)} />
             <div>
               <div className="mb-2 text-[12.5px] font-semibold text-muted">Vòng đời sự cố</div>
@@ -200,14 +239,7 @@ export function IncidentsAdmin() {
                 <WorkReports reports={d.reports} />
               </div>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Link href="/admin/dispatch" className="flex h-[42px] flex-[1_1_140px] items-center justify-center rounded-[10px] bg-brand text-[13px] font-semibold text-white">
-                Điều phối nhân viên
-              </Link>
-              <button type="button" className="h-[42px] flex-[1_1_120px] rounded-[10px] border border-line-strong bg-white text-[13px] font-semibold">
-                Chuyển cấp
-              </button>
-            </div>
+            <EscalationBox key={`esc-${d.id}`} incident={d} />
           </aside>
         )}
       </div>

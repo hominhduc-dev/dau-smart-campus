@@ -1,6 +1,6 @@
 # Đặc tả yêu cầu phần mềm (SRS) – DAU Smart Campus
 
-> Phiên bản 1.0 · 05/12/2026 · khớp với commit hiện tại trên `main`.
+> Phiên bản 1.1 · 06/12/2026 · thêm FR-SLA-08 (chuyển cấp thủ công, D23) · khớp với commit hiện tại trên `main`.
 > Cấu trúc theo IEEE 830, rút gọn cho đồ án một người làm.
 > Tài liệu đi kèm: [`system-design.md`](system-design.md) (phân tích thiết kế), [`design-system.md`](design-system.md) (giao diện), [`../AGENTS.md`](../AGENTS.md) (luật cho agent).
 
@@ -183,6 +183,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-SLA-04 | `ON_HOLD` dừng đồng hồ; tiếp tục thì hạn cộng đúng thời gian đã dừng. `AWAITING_CONFIRMATION` không chạy đồng hồ. | M | ✅ | `resumeDeadline` | e2e |
 | FR-SLA-05 | Mỗi bước SLA idempotent: chạy lặp, chạy trễ, job cũ của hạn đã đổi đều không gây tác dụng phụ. | M | ✅ | `SlaService.run` (khoá dòng + kiểm tra lại) | e2e |
 | FR-SLA-06 | Quản lý sửa thời hạn theo mức ưu tiên (15 phút – 14 ngày); áp dụng cho sự cố mới; ghi nhật ký. | S | ✅ | `GET/PUT /sla-policies`, `admin/sla` | e2e + `scripts/e2e-admin.mjs` |
+| FR-SLA-08 | Quản lý chuyển cấp thủ công lên bậc tiếp theo (trưởng tổ → Phòng Quản trị) trước khi SLA tự chuyển; bắt buộc lý do; bấm lặp không nhảy bậc; SLA engine không hạ bậc đã chuyển. | S | ✅ | `POST /incidents/:id/escalate`, `nextEscalationLevel`, `admin/incidents/escalation-box.tsx` (D23) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-SLA-07 | Tuỳ chọn chỉ tính giờ làm việc (07:00–21:00, trừ Chủ nhật, ngày lễ). | C | 🟡 | Công tắc có trên giao diện, engine chưa hỗ trợ | — |
 
 ### 3.8 Trao đổi và thông báo cá nhân (CHAT)
@@ -211,7 +212,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
 | --- | --- | --- | --- | --- | --- |
 | FR-ADM-01 | Dashboard theo 7 ngày / 30 ngày / học kỳ: tổng sự cố, tỷ lệ xử lý, thời gian xử lý trung bình, điểm hài lòng, so với kỳ liền trước, sự cố theo khu vực, hàng đợi cần điều phối. | M | ✅ | `GET /stats`, `admin/dashboard-view.tsx` | e2e |
-| FR-ADM-02 | Danh sách sự cố cho quản lý: lọc theo trạng thái, ưu tiên, khu vực; xem chi tiết. | M | ✅ | `GET /incidents`, `admin/incidents` | thủ công |
+| FR-ADM-02 | Danh sách sự cố cho quản lý: lọc theo trạng thái, ưu tiên, khu vực; xem chi tiết; xuất danh sách đang lọc ra CSV. | M | ✅ | `GET /incidents`, `admin/incidents` (CSV UTF-8 có BOM, chặn công thức Excel) | `scripts/e2e-admin.mjs` |
 | FR-ADM-03 | Nhật ký mọi thay đổi dữ liệu (ai, lúc nào, đối tượng, thay đổi); tìm kiếm phía server; xuất CSV. | M | ✅ | `audit_logs`, `GET /audit-logs`, `admin/audit` | e2e |
 | FR-ADM-04 | Xem chuỗi domain event (outbox) của một sự cố. | S | ✅ | `GET /audit-logs/events` | e2e |
 | FR-ADM-05 | Danh mục sự cố kèm số sự cố 30 ngày; thêm/sửa danh mục và từ khoá. | S | 🟡 | Xem: `GET /categories`; sửa: chưa có | e2e |

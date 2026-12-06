@@ -4,6 +4,21 @@ Các mục chuyển từ `.agents/HANDOFF.md` khi quá 10 mục. Mới nhất �
 
 ---
 
+## 2026-12-05 20:45 · claude · T12
+
+**Đã làm:**
+- `apps/api/src/sla`: SlaService (nhắc 75%, quá hạn → OVERDUE + bậc 1, quá 2 giờ → bậc 2; mỗi bước một transaction có outbox + audit, idempotent) và SlaScheduler (BullMQ job trễ đặt từ OutboxRelay, vòng quét đối soát). Hàm thuần `domain/sla.ts`.
+- ON_HOLD dừng đồng hồ SLA, tiếp tục thì cộng phần đã dừng vào hạn. `/health` báo chế độ SLA. Migration 0002.
+- Web: thông báo realtime cho nhắc SLA, quá hạn, chuyển cấp. CI thêm Redis.
+
+**Kiểm tra:** API typecheck + 35 test (8 test mới cho SLA, có test BullMQ thật) + build; web tsc + eslint + build. Chạy thật: đẩy hạn SC-0128 về quá khứ → màn KTV đổi sang "Quá hạn" sau ≈ 2,8 s và có thông báo, không tải lại trang.
+
+**Dở dang:** màn Cấu hình SLA ở Admin vẫn là dữ liệu giả lập (chưa đọc/sửa bảng `sla_policies`).
+
+**Tiếp theo:** giai đoạn 2 – nối thông báo khu vực/khẩn cấp, Dashboard, Nhật ký, Cấu hình SLA với API.
+
+---
+
 ## 2026-12-05 21:10 · claude · T13
 
 **Đã làm:**

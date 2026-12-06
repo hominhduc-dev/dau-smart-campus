@@ -121,6 +121,7 @@ export interface ApiIncident {
   rating: number | null;
   createdAt: string;
   version: number;
+  escalationLevel: number;
 }
 
 export interface ApiIncidentDetail extends ApiIncident {
@@ -250,6 +251,7 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
     reports,
     rating: r.rating ?? undefined,
     version: r.version,
+    escalationLevel: r.escalationLevel,
   };
 }
 

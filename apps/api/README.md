@@ -60,6 +60,7 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | GET/PUT | `/sla-policies` | quản lý | Thời hạn theo mức ưu tiên (phút), áp dụng cho sự cố mới, ghi audit |
 | GET | `/categories` · `/users` | quản lý | Danh mục kèm số sự cố 30 ngày · tài khoản (không có mật khẩu) |
 | POST | `/incidents/:id/classification/confirm` | quản lý | `{ expected: { category, priority, aiSource } }` – chấp nhận phân loại; phân loại khác `expected` → `409 CLASSIFICATION_CHANGED`; đã duyệt → 200, không ghi thêm |
+| POST | `/incidents/:id/escalate` | quản lý | `{ reason, expectedLevel }` – chuyển cấp bậc tiếp theo (trưởng tổ → Phòng Quản trị); bấm lặp trả 200 không ghi; `409 ESCALATION_CHANGED / MAX_ESCALATION` |
 | PATCH | `/incidents/:id/classification` | quản lý | `{ category, priority, expected, acknowledgePastDeadline? }` – sửa tay, nguồn `MANUAL`, hạn SLA dời theo mức; hạn mới đã qua → `409 SLA_DEADLINE_PAST`; trả `reassignSuggested` |
 | GET | `/ai/insights` | quản lý | Đề xuất tối ưu từ thống kê (thiết bị hỏng lặp lại, danh mục hay trễ SLA, khu vực nhiều sự cố) + phân tích báo cáo khẩn mới nhất |
 | GET | `/health` | công khai | Kết nối DB + số sự kiện outbox chờ phát + chế độ SLA (`bullmq` / `sweep`) + AI (`provider`, `mode`: `bullmq` / `inline` / `off`) |

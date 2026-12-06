@@ -9,6 +9,14 @@ export const PRIORITY: Record<Priority, { label: string; tone: Tone }> = {
   LOW: { label: "Thấp", tone: "neutral" },
 };
 
+/** Cấp nhận chuyển cấp theo bậc (khớp apps/api/src/domain/sla.ts#ESCALATION_TARGET) */
+export const ESCALATION_TARGET: Record<1 | 2, string> = { 1: "trưởng tổ", 2: "Phòng Quản trị" };
+
+/** Bậc chuyển cấp; dữ liệu giả lập không có cột này: quá hạn coi như bậc 1 */
+export function escalationLevelOf(i: { status: IncidentStatus; escalationLevel?: number }): number {
+  return i.escalationLevel ?? (i.status === "OVERDUE" ? 1 : 0);
+}
+
 export const STATUS: Record<IncidentStatus, { label: string; tone: Tone }> = {
   NEW: { label: "Mới", tone: "brand" },
   ASSIGNED: { label: "Đã phân công", tone: "violet" },
