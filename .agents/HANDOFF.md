@@ -29,8 +29,7 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Tiếp theo:** benchmark T15/T19 phải chạy API với `RATE_LIMIT=off` (giới hạn 10 sự cố/10 phút/tài khoản, 5 lần đăng nhập sai/15 phút). Chạy lại e2e nhiều lần liên tiếp: `pnpm db:seed` và xoá khoá `rl:*` trong Redis.
 
 **Câu hỏi cho chủ dự án:**
-- FR-AUTH-06: ma trận quyền đang chỉ đọc (quyền gắn `@Roles`). Có cần bảng quyền động không?
-- FR-ADM-05: không thêm mã danh mục mới (gắn kỹ năng KTV + RQ3); loại mới đưa vào bằng từ khoá. Đồng ý không?
+- (Đã trả lời: giữ ma trận quyền chỉ đọc, giữ mã danh mục cố định.)
 - Mức C còn ⬜ cần quyết: FR-AUTH-07 SSO (hệ thống trường), FR-REP-08 lưu ảnh thật (lưu ở đâu, dung lượng), FR-DIS-05 tự phân công (trái nguyên tắc "AI chỉ đề xuất"), FR-ALERT-07 Web Push (gửi qua dịch vụ push của trình duyệt).
 
 ---

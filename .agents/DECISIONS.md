@@ -19,7 +19,7 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 ## D29 · 2026-12-06 · Khoá tài khoản có hiệu lực ngay; ma trận quyền cố định · claude
 **Bối cảnh:** FR-AUTH-06 – khoá tài khoản mà JWT (8 giờ) vẫn dùng được thì vô nghĩa. Ma trận quyền sửa trên giao diện cần bảng quyền động thay `@Roles` – lớn so với mức C.
 **Quyết định:** AuthGuard và kết nối Socket.IO đọc `users.active`/`role` theo khoá chính mỗi yêu cầu (vai trò trong JWT chỉ để hiển thị). Khoá → outbox `user.updated`, relay ngắt socket của người đó. Không tự khoá mình; KTV còn việc mở phải phân công lại trước. `POST /users` sinh id + mật khẩu tạm (chỉ trả một lần), KTV mới có hồ sơ `staff` (chuyên môn chính = 1, chưa vào ca). Ma trận quyền: chỉ đọc ở chế độ API.
-**Hệ quả:** mỗi yêu cầu có thêm một truy vấn theo khoá chính. Sửa ma trận thật cần bảng `role_permissions` + guard đọc bảng – hỏi chủ dự án nếu muốn làm.
+**Hệ quả:** mỗi yêu cầu có thêm một truy vấn theo khoá chính. Chủ dự án đã chọn giữ ma trận chỉ đọc (2026-12-06); muốn sửa được thì thêm bảng `role_permissions` + guard đọc bảng.
 
 ## D28 · 2026-12-06 · Giới hạn tần suất tự viết, không thêm thư viện · claude
 **Bối cảnh:** NFR-11 – chặn dò mật khẩu và spam báo cáo. `@nestjs/throttler` chưa chắc hợp Nest 12, và cần đếm "chỉ lần sai" / "chỉ báo cáo mới" mà throttler không có sẵn.
@@ -29,7 +29,7 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 ## D27 · 2026-12-06 · Danh mục sự cố: mã cố định, sửa tổ / ưu tiên / từ khoá · claude
 **Bối cảnh:** FR-ADM-05 – QL cần thêm/sửa danh mục và từ khoá. Mã danh mục là enum gắn với `staff.skills`, nhãn/icon ở web và công thức điều phối (RQ3).
 **Quyết định:** `PATCH /categories/:code` sửa tổ phụ trách, ưu tiên mặc định, từ khoá (chữ thường, bỏ trùng, 1–40 từ). Không thêm mã mới: "loại sự cố mới" được đưa vào bằng từ khoá của danh mục gần nhất. Bỏ nút "Thêm danh mục", thay bằng nút sửa từng dòng. Audit `category.update`, outbox `category.updated` (chỉ QL). Chế độ demo: sửa giữ trong trang.
-**Hệ quả:** thêm mã danh mục thật cần đổi enum, kỹ năng KTV, nhãn web và chạy lại RQ3 – phải hỏi chủ dự án.
+**Hệ quả:** thêm mã danh mục thật cần đổi enum, kỹ năng KTV, nhãn web và chạy lại RQ3. Chủ dự án đã chọn giữ mã cố định (2026-12-06).
 
 ## D26 · 2026-12-06 · Tin chưa đọc lưu theo thiết bị · claude
 **Bối cảnh:** FR-CHAT-04 – màn Tin nhắn cần đếm tin chưa đọc; backend chưa có bảng `message_reads`.

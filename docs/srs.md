@@ -114,7 +114,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-AUTH-03 | Phân quyền theo vai trò (`@Roles`) và theo quan hệ với sự cố (người báo / người được giao). Người không liên quan nhận 404, không phải 403, để không lộ sự tồn tại. | M | ✅ | `auth.ts`, `incidents.service.ts#getVisible` | e2e |
 | FR-AUTH-04 | Web lưu phiên, tự khôi phục khi mở lại; token hết hạn → xoá phiên, về màn đăng nhập; trang Admin chặn vai trò khác. | M | ✅ | `lib/api.ts`, `components/ensure-role.tsx` | `scripts/e2e-realtime.mjs` |
 | FR-AUTH-05 | Màn Tài khoản liệt kê người dùng, không trả mật khẩu. | S | ✅ | `GET /users` | e2e |
-| FR-AUTH-06 | Thêm, khoá tài khoản và sửa ma trận quyền từ giao diện. | C | 🟡 | Thêm tài khoản (`POST /users`, mật khẩu tạm, KTV kèm hồ sơ điều phối) và khoá / mở khoá (`PATCH /users/:id`, hiệu lực ngay) ✅. Ma trận quyền chỉ đọc ở chế độ API – quyền gắn với `@Roles` trong mã (D29) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
+| FR-AUTH-06 | Thêm, khoá tài khoản và sửa ma trận quyền từ giao diện. | C | ✅ | Thêm tài khoản (`POST /users`, mật khẩu tạm, KTV kèm hồ sơ điều phối) và khoá / mở khoá (`PATCH /users/:id`, hiệu lực ngay). Ma trận quyền chỉ đọc – quyền gắn với `@Roles` trong mã, chủ dự án chọn giữ (D29) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-AUTH-07 | Đăng nhập SSO tài khoản trường. | C | ⬜ | — | — |
 
 ### 3.2 QR, phòng và thiết bị (ROOM)
@@ -215,7 +215,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-ADM-02 | Danh sách sự cố cho quản lý: lọc theo trạng thái, ưu tiên, khu vực; xem chi tiết; xuất danh sách đang lọc ra CSV. | M | ✅ | `GET /incidents`, `admin/incidents` (CSV UTF-8 có BOM, chặn công thức Excel) | `scripts/e2e-admin.mjs` |
 | FR-ADM-03 | Nhật ký mọi thay đổi dữ liệu (ai, lúc nào, đối tượng, thay đổi); tìm kiếm phía server; xuất CSV. | M | ✅ | `audit_logs`, `GET /audit-logs`, `admin/audit` | e2e |
 | FR-ADM-04 | Xem chuỗi domain event (outbox) của một sự cố. | S | ✅ | `GET /audit-logs/events` | e2e |
-| FR-ADM-05 | Danh mục sự cố kèm số sự cố 30 ngày; thêm/sửa danh mục và từ khoá. | S | ✅ | `GET /categories`, `PATCH /categories/:code` (tổ, ưu tiên mặc định, từ khoá; audit `category.update`); `app/admin/sla/category-form.tsx`. Mã danh mục cố định – loại mới thêm bằng từ khoá (D27) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
+| FR-ADM-05 | Danh mục sự cố kèm số sự cố 30 ngày; thêm/sửa danh mục và từ khoá. | S | ✅ | `GET /categories`, `PATCH /categories/:code` (tổ, ưu tiên mặc định, từ khoá; audit `category.update`); `app/admin/sla/category-form.tsx`. Mã danh mục cố định – loại mới thêm bằng từ khoá, chủ dự án chọn giữ (D27) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-ADM-06 | Tỷ lệ sử dụng tài nguyên (phòng, studio). | C | ⛔ | Thuộc module đặt phòng ngoài phạm vi | — |
 
 ### 3.11 Màn ngoài phạm vi (OUT)
