@@ -51,7 +51,7 @@ await ql.p.getByText("#" + id).first().waitFor({ timeout: 5000 });
 step(`QL thấy ${id} sau ${Date.now() - t0} ms (không tải lại trang)`);
 await ql.p.getByText("#" + id).first().click();
 await ql.p.screenshot({ path: `${out}/1-dispatch.png` });
-await ql.p.getByRole("button", { name: "Phân công (đề xuất)" }).click();
+await ql.p.getByRole("button", { name: /\(đề xuất\)/ }).click();
 await ql.p.getByRole("button", { name: "Đã phân công" }).waitFor();
 step("QL phân công theo đề xuất");
 

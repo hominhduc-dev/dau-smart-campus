@@ -122,6 +122,8 @@ export interface ApiIncident {
   followerIds: string[];
   photos: number;
   slaDeadline: string;
+  /** Đang tạm hoãn (ON_HOLD): đồng hồ SLA dừng từ thời điểm này (FR-SLA-04) */
+  slaPausedAt?: string | null;
   rating: number | null;
   createdAt: string;
   version: number;
@@ -248,8 +250,10 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
     classificationReviewed: r.classificationReviewedAt ? { by: r.classificationReviewedBy ?? "", at: whenLabel(r.classificationReviewedAt, now) } : undefined,
     createdAt: whenLabel(r.createdAt, now),
     slaDeadline: done ? "—" : deadlineLabel(r.slaDeadline, now),
-    slaRemainingMin: done ? 0 : remainingMin(r.slaDeadline, now),
+    // Tạm hoãn: số phút còn lại đóng băng tại lúc dừng
+    slaRemainingMin: done ? 0 : remainingMin(r.slaDeadline, r.slaPausedAt ? Date.parse(r.slaPausedAt) : now),
     slaDeadlineAt: r.slaDeadline,
+    slaPaused: !!r.slaPausedAt,
     duplicates: r.duplicates,
     followerIds: r.followerIds,
     photos: r.photos,

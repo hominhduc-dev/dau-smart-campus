@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
-import { NAV, navLink, type AdminSection } from "./shell";
+import { AdminNavLinks } from "./nav-links";
+import { NAV, type AdminSection } from "./shell";
 
 /** Thanh trên cùng của Web Admin khi màn hình < 1024 px: logo, mục đang mở, nút mở menu ngăn kéo */
 export function AdminTopBar({ active }: { active: AdminSection }) {
@@ -62,7 +63,7 @@ export function AdminTopBar({ active }: { active: AdminSection }) {
                 <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
-            {NAV.map((n) => navLink(n, active, () => setOpen(false)))}
+            <AdminNavLinks active={active} onNavigate={() => setOpen(false)} />
           </nav>
           <button type="button" aria-label="Đóng menu" onClick={() => setOpen(false)} className="flex-1 bg-black/45" />
         </div>

@@ -51,14 +51,16 @@ type Level = 0 | 1 | 2;
 const INITIAL: [string, Level[]][] = [
   ["Báo cáo sự cố", [1, 1, 1, 1]],
   ["Theo dõi & xác nhận sự cố của mình", [1, 1, 1, 1]],
-  ["Xử lý sự cố được giao", [0, 0, 1, 1]],
+  // Quản lý: chỉ tạm hoãn / tiếp tục / xác nhận thay người báo (domain/lifecycle.ts) → giới hạn
+  ["Xử lý sự cố được giao", [0, 0, 1, 2]],
   ["Điều phối nhân viên", [0, 0, 0, 1]],
   ["Chat theo sự cố", [1, 1, 1, 1]],
   ["Nhận thông báo khu vực", [1, 1, 1, 1]],
   ["Phát thông báo khẩn", [0, 0, 0, 1]],
   ["Quản lý cơ sở vật chất & QR", [0, 0, 2, 1]],
   ["Cấu hình SLA & danh mục", [0, 0, 0, 1]],
-  ["Dashboard quản trị", [0, 0, 2, 1]],
+  // Mọi route quản trị là @Roles("MANAGER") (admin.module.ts)
+  ["Dashboard quản trị", [0, 0, 0, 1]],
   ["Xem nhật ký hệ thống", [0, 0, 0, 1]],
 ];
 const LEVEL_TEXT = ["Không có quyền", "Đầy đủ", "Giới hạn"];
@@ -208,7 +210,7 @@ export function UsersView() {
           </Table>
           <div className="flex flex-wrap gap-4 px-3 pt-3 text-xs text-muted">
             <span className="flex items-center gap-1.5"><Check size={13} className="text-brand" aria-hidden />Đầy đủ</span>
-            <span className="flex items-center gap-1.5"><b className="text-accent-ink">½</b>Giới hạn (chỉ trong tổ/khu vực của mình)</span>
+            <span className="flex items-center gap-1.5"><b className="text-accent-ink">½</b>Giới hạn (một phần thao tác)</span>
             <span className="flex items-center gap-1.5"><Minus size={13} aria-hidden />Không có quyền</span>
           </div>
         </Panel>

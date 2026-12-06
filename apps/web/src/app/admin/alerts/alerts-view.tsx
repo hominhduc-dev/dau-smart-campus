@@ -47,6 +47,7 @@ const KIND_BADGE: Record<AlertKind, { k: string; tone: "warn" | "violet" | "succ
 const vnNum = (n: number) => n.toLocaleString("vi-VN");
 /** Lịch sử từ API cùng dạng với dữ liệu giả lập */
 const historyOf = (a: ApiAlert) => ({
+  id: a.id,
   ...KIND_BADGE[a.kind],
   t: a.title,
   meta: `${whenLabel(a.createdAt) === "Hôm qua" ? "Hôm qua" : `Hôm nay ${clockOf(a.createdAt)}`} · ${vnNum(a.recipients)} người`,
@@ -54,10 +55,10 @@ const historyOf = (a: ApiAlert) => ({
 const CHANNELS = ["Push (FCM)", "Realtime trong ứng dụng", "Email", "Yêu cầu xác nhận an toàn"] as const;
 
 const HISTORY = [
-  { k: "KHU VỰC", tone: "warn" as const, t: "Tạm ngắt điện khối nhà số 1, tầng 2–3", meta: "Hôm nay 08:00 · 860 người · 92% đã xem" },
-  { k: "LỚP", tone: "violet" as const, t: "Workshop đổi sang phòng P.308", meta: "Hôm nay 14:25 · 42 người · tự động từ sự cố" },
-  { k: "KHOA", tone: "success" as const, t: "Lịch bảo vệ đồ án đợt 1", meta: "Hôm qua · 1.120 người" },
-  { k: "TOÀN TRƯỜNG", tone: "neutral" as const, t: "Lịch nghỉ Tết Dương lịch 2027", meta: "Hôm qua · 6.480 người" },
+  { id: "h1", k: "KHU VỰC", tone: "warn" as const, t: "Tạm ngắt điện khối nhà số 1, tầng 2–3", meta: "Hôm nay 08:00 · 860 người · 92% đã xem" },
+  { id: "h2", k: "LỚP", tone: "violet" as const, t: "Workshop đổi sang phòng P.308", meta: "Hôm nay 14:25 · 42 người · tự động từ sự cố" },
+  { id: "h3", k: "KHOA", tone: "success" as const, t: "Lịch bảo vệ đồ án đợt 1", meta: "Hôm qua · 1.120 người" },
+  { id: "h4", k: "TOÀN TRƯỜNG", tone: "neutral" as const, t: "Lịch nghỉ Tết Dương lịch 2027", meta: "Hôm qua · 6.480 người" },
 ];
 
 const selectCls = "h-11 w-full rounded-control border border-line-strong bg-white px-3 text-[13.5px]";
@@ -100,9 +101,11 @@ const parseDraft = (raw: string | null): Draft | null => {
 };
 
 export function AlertsView() {
-  const [type, setType] = useState<AlertType>("Khẩn cấp");
-  const [title, setTitle] = useState(EMERGENCY.title);
-  const [body, setBody] = useState(EMERGENCY.steps.join(" "));
+  // Demo: điền sẵn kịch bản cháy xưởng theo thiết kế. Chế độ API: form trống, mặc định theo khu vực –
+  // không để một cú bấm phát nhầm lệnh sơ tán với nội dung mẫu
+  const [type, setType] = useState<AlertType>(apiMode ? "Theo khu vực" : "Khẩn cấp");
+  const [title, setTitle] = useState(apiMode ? "" : EMERGENCY.title);
+  const [body, setBody] = useState(apiMode ? "" : EMERGENCY.steps.join(" "));
   const [channels, setChannels] = useState<Record<string, boolean>>({ "Push (FCM)": true, "Realtime trong ứng dụng": true, Email: true, "Yêu cầu xác nhận an toàn": true });
   const [sent, setSent] = useState(false);
   /** Tiêu chí người nhận (FR-ALERT-06): khu vực / khoa-lớp / người */
@@ -359,7 +362,7 @@ export function AlertsView() {
                   {error}
                 </p>
               )}
-              <Button variant={emergency ? "danger" : "primary"} size="lg" className="flex-[2_1_220px]" onClick={() => void send()} disabled={busy || !targetReady}>
+              <Button variant={emergency ? "danger" : "primary"} size="lg" className="flex-[2_1_220px]" onClick={() => void send()} disabled={busy || !targetReady || !title.trim() || !body.trim()}>
                 {emergency ? "Tôi xác nhận & phát cảnh báo" : "Gửi thông báo"}
               </Button>
               <Button variant="outline" size="lg" className="flex-[1_1_140px]" onClick={saveDraft}>
@@ -432,7 +435,7 @@ export function AlertsView() {
           <Panel title="Đã gửi gần đây">
             <ul className="flex flex-col">
               {history.map((h) => (
-                <li key={h.t} className="flex items-start gap-2.5 border-b border-[#eef1f4] py-2.5 first:pt-0 last:border-0 last:pb-0">
+                <li key={h.id} className="flex items-start gap-2.5 border-b border-[#eef1f4] py-2.5 first:pt-0 last:border-0 last:pb-0">
                   <Badge tone={h.tone} pill={false} className="px-1.5 py-0.5 text-[10.5px]">
                     {h.k}
                   </Badge>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { EnsureRole } from "@/components/ensure-role";
+import { AdminNavLinks, AdminUser } from "./nav-links";
 import { AdminTopBar } from "./top-bar";
 
 export type AdminSection =
@@ -17,13 +18,14 @@ export type AdminSection =
   | "events";
 
 /** Thứ tự và nhãn theo AdminNav.dc.html */
-export const NAV: { key: AdminSection; label: string; href: string; badge?: string }[] = [
+/** Số trên mục menu tính ở nav-links.tsx từ dữ liệu thật */
+export const NAV: { key: AdminSection; label: string; href: string }[] = [
   { key: "dashboard", label: "Tổng quan vận hành", href: "/admin" },
-  { key: "incidents", label: "Quản lý sự cố", href: "/admin/incidents", badge: "7" },
-  { key: "dispatch", label: "Điều phối nhân viên", href: "/admin/dispatch", badge: "3" },
+  { key: "incidents", label: "Quản lý sự cố", href: "/admin/incidents" },
+  { key: "dispatch", label: "Điều phối nhân viên", href: "/admin/dispatch" },
   { key: "facilities", label: "Cơ sở vật chất & QR", href: "/admin/facilities" },
   { key: "maintenance", label: "Bảo trì định kỳ", href: "/admin/maintenance" },
-  { key: "bookings", label: "Duyệt đặt phòng", href: "/admin/bookings", badge: "4" },
+  { key: "bookings", label: "Duyệt đặt phòng", href: "/admin/bookings" },
   { key: "events", label: "Sự kiện", href: "/admin/events" },
   { key: "alerts", label: "Thông báo & khẩn cấp", href: "/admin/alerts" },
   { key: "sla", label: "Cấu hình SLA & danh mục", href: "/admin/sla" },
@@ -64,15 +66,9 @@ export function AdminShell({
             <span className="block text-[11.5px] font-normal text-[#9aa6b8]">Web Admin</span>
           </span>
         </Link>
-        {NAV.map((n) => navLink(n, active))}
+        <AdminNavLinks active={active} />
         <div className="min-h-4 flex-1" />
-        <div className="flex items-center gap-2.5 border-t border-white/10 px-2 pt-4">
-          <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#334155] text-xs font-semibold text-white">QL</span>
-          <span className="text-[13px] text-white">
-            Phòng Quản trị
-            <span className="block text-[11.5px] text-[#9aa6b8]">Quản lý</span>
-          </span>
-        </div>
+        <AdminUser />
       </nav>
       <main className="flex min-w-0 max-w-[1240px] flex-1 flex-col gap-[18px] px-4 py-5 sm:px-5 md:px-8 md:py-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -109,23 +105,5 @@ export function Kpi({ label, value, hint, hintClass }: { label: string; value: s
       <div className="mt-1.5 text-[32px] font-bold leading-none">{value}</div>
       {hint && <div className={cn("mt-2 text-xs text-muted", hintClass)}>{hint}</div>}
     </div>
-  );
-}
-
-export function navLink(n: (typeof NAV)[number], active: AdminSection, onClick?: () => void) {
-  return (
-          <Link
-            key={n.key}
-            href={n.href}
-            aria-current={n.key === active ? "page" : undefined}
-            onClick={onClick}
-            className={cn(
-              "flex min-h-[42px] shrink-0 items-center gap-2.5 rounded-[10px] px-3 text-sm",
-              n.key === active ? "bg-white/[.12] font-semibold text-white" : "text-[#c9d1de] hover:bg-white/[.06]",
-            )}
-          >
-            {n.label}
-            {n.badge && <span className="ml-auto rounded-full bg-accent px-[7px] py-px text-[11px] text-white">{n.badge}</span>}
-          </Link>
   );
 }

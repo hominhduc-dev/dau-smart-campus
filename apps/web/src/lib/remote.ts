@@ -257,6 +257,6 @@ export async function applyEvents(app: App, events: RealtimeEvent[], silent: boo
 export function tickSla(app: App) {
   const now = Date.now();
   app.setState((s) => ({
-    incidents: s.incidents.map((i) => (i.slaDeadlineAt && i.status !== "RESOLVED" ? { ...i, slaRemainingMin: remainingMin(i.slaDeadlineAt, now) } : i)),
+    incidents: s.incidents.map((i) => (i.slaDeadlineAt && i.status !== "RESOLVED" && !i.slaPaused ? { ...i, slaRemainingMin: remainingMin(i.slaDeadlineAt, now) } : i)),
   }));
 }
