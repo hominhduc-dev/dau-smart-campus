@@ -391,6 +391,175 @@ async function insertAlerts(tx: Tx, now: number) {
   await tx.execute(sql`SELECT setval(pg_get_serial_sequence('alerts', 'seq'), ${40 + rows.length - 1})`);
 }
 
+async function insertCampusDemo(tx: Tx) {
+  await tx.insert(s.campusEvents).values([
+    {
+      slug: "workshop-thiet-ke",
+      type: "Workshop",
+      org: "Khoa Kiến trúc",
+      day: "05",
+      date: "05/12",
+      dateLong: "Thứ 7, 05/12/2026",
+      time: "14:00 – 16:30",
+      title: "Workshop thiết kế kiến trúc",
+      place: "P.308 · Tầng 3, khối nhà số 1",
+      placeNote: "Đã đổi từ P.302 do sự cố thiết bị",
+      registered: 42,
+      capacity: 60,
+      state: "reg",
+      adminState: "Đang diễn ra",
+      checkedIn: 38,
+      feedbackCount: 0,
+      aiSummary: "Chưa có phản hồi. Phòng đã đổi từ P.302 sang P.308 lúc 14:25, 42 người đã nhận thông báo.",
+      desc: "Thực hành phát triển ý tưởng mặt bằng và khối công trình theo nhóm. Mang theo laptop, bút vẽ và giấy can. Tham gia được ghi nhận hoạt động rèn luyện.",
+      scope: "Khoa Kiến trúc",
+    },
+    {
+      slug: "trien-lam-do-an",
+      type: "Triển lãm",
+      org: "Nhà trường",
+      day: "12",
+      date: "12/12",
+      dateLong: "Thứ 7, 12/12/2026",
+      time: "Cả ngày",
+      title: "Triển lãm đồ án tốt nghiệp K2021",
+      place: "Hội trường P.101 · Tầng 1",
+      registered: 180,
+      capacity: 200,
+      state: "open",
+      adminState: "Mở đăng ký",
+      checkedIn: 0,
+      feedbackCount: 0,
+      aiSummary: "Đăng ký tăng mạnh sau khi AI gợi ý cho sinh viên khoa Kiến trúc và Quy hoạch.",
+      desc: "Trưng bày đồ án tốt nghiệp xuất sắc của sinh viên khoá 2021 các ngành Kiến trúc, Quy hoạch và Nội thất.",
+      scope: "Toàn trường",
+    },
+    {
+      slug: "kien-truc-xanh",
+      type: "Hội thảo",
+      org: "Phòng KHCN",
+      day: "18",
+      date: "18/12",
+      dateLong: "Thứ 6, 18/12/2026",
+      time: "08:00 – 11:30",
+      title: "Kiến trúc xanh và đô thị bền vững",
+      place: "Hội trường P.101 · Tầng 1",
+      registered: 300,
+      capacity: 300,
+      state: "wait",
+      adminState: "Hết chỗ",
+      checkedIn: 0,
+      feedbackCount: 0,
+      aiSummary: "64 người trong danh sách chờ — cân nhắc phát trực tuyến hoặc mở thêm phòng.",
+      desc: "Hội thảo khoa học với báo cáo viên từ các hội nghề nghiệp về vật liệu xanh và quy hoạch thích ứng biến đổi khí hậu.",
+      scope: "Toàn trường",
+    },
+    {
+      slug: "nha-o-xa-hoi",
+      type: "Cuộc thi",
+      org: "Khoa Kiến trúc",
+      day: "30",
+      date: "30/12",
+      dateLong: "Thứ 4, 30/12/2026",
+      time: "Hạn nộp bài 17:00",
+      title: "Thiết kế nhà ở xã hội 2027",
+      place: "Nộp trực tuyến · Khoa Kiến trúc",
+      registered: 38,
+      capacity: 100,
+      state: "open",
+      adminState: "Mở đăng ký",
+      checkedIn: 0,
+      feedbackCount: 0,
+      aiSummary: "Nhiều nhóm 23KT2 đang chuẩn bị bài dự thi.",
+      desc: "Cuộc thi ý tưởng thiết kế nhà ở xã hội cho người lao động tại Đà Nẵng, giải thưởng do doanh nghiệp đồng hành tài trợ.",
+      scope: "Khoa Kiến trúc",
+    },
+  ]);
+
+  await tx.insert(s.roomBookings).values([
+    { id: "BK-2412-031", resourceName: "P. Studio", resourceMeta: "30 chỗ · Tầng 2", resourceKind: "Studio", day: 5, slot: "14:00", timeRange: "14:00–16:00", requesterName: "Nguyễn Minh Anh", purpose: "Làm đồ án nhóm 5 người", people: 5, via: "Trợ lý AI", status: "pending", checkNote: "Không trùng lịch · trong sức chứa", ok: true },
+    { id: "BK-2412-034", resourceName: "Phòng Lab", resourceMeta: "45 máy · Tầng 8", resourceKind: "Phòng máy", day: 5, slot: "13:00", timeRange: "13:00–17:00", requesterName: "CLB BIM", purpose: "Workshop Revit", people: 25, via: "Web", status: "pending", checkNote: "Không trùng lịch", ok: true },
+    { id: "BK-2412-035", resourceName: "P.205", resourceMeta: "40 chỗ · Tầng 2", resourceKind: "Phòng học", day: 5, slot: "15:00", timeRange: "15:00–18:00", requesterName: "Lê Hoàng Phúc", purpose: "Họp nhóm thi thiết kế", people: 6, via: "PWA", status: "pending", checkNote: "Không trùng lịch", ok: true },
+    { id: "BK-2412-036", resourceName: "Máy in 3D số 02", resourceMeta: "Xưởng điêu khắc 1", resourceKind: "Thiết bị", day: 5, slot: "09:00", timeRange: "09:00–11:00", requesterName: "Phạm Thu Hà", purpose: "In mô hình 1:200", people: 1, via: "PWA", status: "pending", checkNote: "Thiết bị đang bảo trì — đề xuất máy số 01", ok: false },
+  ]);
+
+  await tx.insert(s.lostFoundItems).values([
+    { id: "TL-0412", title: "Thẻ sinh viên – Nguyễn T. Hà", place: "Thư viện, tầng 8", dateLabel: "Hôm nay 10:20", poster: "Bảo vệ ca sáng", kind: "found", status: "keep" },
+    { id: "TL-0411", title: "Ví da màu nâu", place: "Căn tin", dateLabel: "05/12", poster: "SV Lê Minh", kind: "lost", status: "lost" },
+    { id: "TL-0409", title: "Tai nghe không dây trắng", place: "P.302", dateLabel: "04/12", poster: "GV Phạm Thu", kind: "found", status: "keep" },
+    { id: "TL-0408", title: "Bút kỹ thuật 0.3", place: "P. Studio, tầng 2", dateLabel: "Hôm nay 09:05", poster: "SV Minh Anh", kind: "found", status: "keep" },
+    { id: "TL-0405", title: "Bình nước inox xanh", place: "Sân bóng", dateLabel: "02/12", poster: "SV Trần Khoa", kind: "lost", status: "lost" },
+    { id: "TL-0398", title: "Ô gấp màu đen", place: "Hội trường P.101", dateLabel: "28/11", poster: "Bảo vệ ca chiều", kind: "found", status: "back" },
+  ]);
+
+  await tx.insert(s.maintenancePlans).values([
+    { equipmentGroup: "Máy chiếu", quantity: 86, cycle: "3 tháng", nextDate: "10/12", team: "KTV âm thanh – hình ảnh", progressPct: 64 },
+    { equipmentGroup: "Điều hoà", quantity: 142, cycle: "6 tháng", nextDate: "09/12", team: "Tổ điện lạnh", progressPct: 40 },
+    { equipmentGroup: "Bình chữa cháy", quantity: 210, cycle: "6 tháng", nextDate: "08/12", team: "Đội PCCC", progressPct: 92 },
+    { equipmentGroup: "Tủ điện tầng", quantity: 38, cycle: "1 tháng", nextDate: "07/12", team: "Tổ điện", progressPct: 100 },
+    { equipmentGroup: "Máy in 3D / CNC", quantity: 9, cycle: "1 tháng", nextDate: "11/12", team: "KTV xưởng", progressPct: 33 },
+  ]);
+
+  await tx.insert(s.maintenanceTasks).values([
+    {
+      id: "BT-1210",
+      dayLabel: "T5 · 10/12",
+      title: "Bảo trì máy chiếu tầng 3",
+      assigneeLabel: "KTV AV · 13:30",
+      kind: "av",
+      roomCode: "P.304",
+      deviceName: "Epson EB-X51",
+      status: "in_progress",
+      steps: [
+        { id: "s1", label: "Vệ sinh lưới lọc gió", done: true },
+        { id: "s2", label: "Kiểm tra giờ bóng đèn", done: true },
+        { id: "s3", label: "Hiệu chỉnh màu và độ nét", done: false },
+        { id: "s4", label: "Thử cổng HDMI và USB-C", done: false },
+        { id: "s5", label: "Kiểm tra remote, thay pin", done: false },
+      ],
+      note: "Giờ bóng đèn 3.120h, còn khoảng 30%",
+    },
+    {
+      id: "BT-1207",
+      dayLabel: "T2 · 07/12",
+      title: "Kiểm tra tủ điện tầng 1–4",
+      assigneeLabel: "Tổ điện · 08:00",
+      kind: "dien",
+      roomCode: "P.101",
+      deviceName: "Tủ điện tổng T1",
+      status: "pending",
+      steps: [{ id: "s1", label: "Đo dòng tải pha", done: false }],
+      note: "",
+    },
+  ]);
+
+  await tx.insert(s.attendanceRecords).values([
+    { subject: "Đồ án kiến trúc 3", timeRange: "07:30 – 11:00", roomCode: "P.203", attended: 10, total: 10, todayState: "present", checkedAt: "07:28" },
+    { subject: "Workshop thiết kế kiến trúc", timeRange: "14:00 – 16:30", roomCode: "P.308", attended: 8, total: 9, todayState: "open", checkedAt: null },
+    { subject: "Cấu tạo kiến trúc", timeRange: "09:30 – 11:30", roomCode: "P.204", attended: 8, total: 8, todayState: null, checkedAt: null },
+    { subject: "Vẽ ghi công trình", timeRange: "13:30 – 16:00", roomCode: "P.205", attended: 6, total: 7, todayState: null, checkedAt: null },
+  ]);
+
+  await tx.insert(s.attendanceClassStats).values([
+    { className: "Vẽ ghi công trình – N02", lecturer: "ThS. Lê Hoàng", rate: 78, absentOver20: 9, suspectCount: 2 },
+    { className: "Cấu tạo kiến trúc – N04", lecturer: "TS. Nguyễn An", rate: 83, absentOver20: 6, suspectCount: 0 },
+    { className: "Lịch sử kiến trúc – N01", lecturer: "ThS. Phạm Thu", rate: 86, absentOver20: 4, suspectCount: 1 },
+    { className: "Toán cao cấp – N07", lecturer: "TS. Võ Minh", rate: 88, absentOver20: 3, suspectCount: 0 },
+    { className: "Đồ án kiến trúc 3 – N02", lecturer: "KTS. Trần Duy", rate: 95, absentOver20: 0, suspectCount: 0 },
+  ]);
+
+  await tx.insert(s.deviceLoans).values([
+    {
+      room: "P.302 – Workshop thiết kế",
+      receiveAt: "13:45 · 07/12",
+      returnAt: "16:45 · 07/12",
+      items: [{ name: "Máy chiếu di động Epson", qty: 1 }, { name: "Loa kéo + micro không dây", qty: 1 }],
+      requesterName: "TS. Đỗ Thanh Tùng",
+      status: "approved",
+    },
+  ]);
+}
+
 export async function seed(url?: string) {
   const pool = createPool(url);
   const db = drizzle(pool, { schema: s });
@@ -398,7 +567,7 @@ export async function seed(url?: string) {
   try {
     await db.transaction(async (tx) => {
       await tx.execute(
-        sql`TRUNCATE alert_acks, alerts, audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies, app_settings RESTART IDENTITY CASCADE`,
+        sql`TRUNCATE device_loans, attendance_class_stats, attendance_records, maintenance_tasks, maintenance_plans, lost_found_items, room_bookings, campus_events, alert_acks, alerts, audit_logs, outbox_events, idempotency_keys, messages, incident_status_events, incidents, equipment, rooms, staff, users, categories, sla_policies, app_settings RESTART IDENTITY CASCADE`,
       );
       await tx.insert(s.users).values(SEED_USERS.map((u) => ({ ...u, passwordHash: hash })));
       await tx.insert(s.staff).values(STAFF);
@@ -410,6 +579,7 @@ export async function seed(url?: string) {
       const now = Date.now();
       await insertIncidents(tx, now);
       await insertAlerts(tx, now);
+      await insertCampusDemo(tx);
     });
   } finally {
     await pool.end();

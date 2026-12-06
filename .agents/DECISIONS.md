@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D34 · 2026-12-06 · Thông báo đẩy Web Push PWA bằng web-push (VAPID) · antigravity
+**Bối cảnh:** cần thông báo đẩy cấp hệ điều hành khi người dùng đóng tab hoặc thu nhỏ PWA.
+**Quyết định:** thêm `web-push` vào `apps/api`, lưu subscription trong bảng `push_subscriptions`, và gắn listener vào `OutboxRelay.onPublished` để gửi push cho cảnh báo khẩn/sự cố; `public/sw.js` xử lý `push` và `notificationclick`.
+**Hệ quả:** khi thiếu `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, push tự tắt an toàn (không làm lỗi API).
+
 ## D33 · 2026-12-06 · Chính sách mã lỗi khi gửi lại hàng đợi offline · claude
 **Bối cảnh:** hàng đợi coi mọi mã khác 2xx là "chưa gửi được": một báo cáo bị server từ chối hẳn (422 phòng không tồn tại, 400…) nằm đầu hàng đợi, chặn mọi bản phía sau, Background Sync thử lại vô hạn.
 **Quyết định:** lỗi mạng, 401, 408, 429, 5xx → giữ, dừng vòng gửi, thử lại sau. 4xx còn lại → đánh dấu `failed` kèm thông báo của server, bỏ qua và gửi tiếp các bản sau; màn Hàng đợi hiện lý do và nút "Xoá khỏi hàng đợi". Khoá idempotency giữ nguyên nên gửi lại sau 5xx không tạo trùng.

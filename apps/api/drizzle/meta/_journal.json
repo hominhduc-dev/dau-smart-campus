@@ -64,6 +64,20 @@
       "when": 1796518388301,
       "tag": "0008_app_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796544941498,
+      "tag": "0009_outstanding_maelstrom",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796545640740,
+      "tag": "0010_wonderful_medusa",
+      "breakpoints": true
     }
   ]
 }

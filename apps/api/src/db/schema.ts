@@ -317,3 +317,130 @@ export type Role = (typeof roleEnum.enumValues)[number];
 export type Priority = (typeof priorityEnum.enumValues)[number];
 export type IncidentStatus = (typeof statusEnum.enumValues)[number];
 export type CategoryCode = (typeof categoryEnum.enumValues)[number];
+
+/* ---------- Mở rộng khuôn viên (Sự kiện, Đặt phòng, Đồ thất lạc, Bảo trì, Điểm danh, Mượn thiết bị) ---------- */
+
+export const campusEvents = pgTable("campus_events", {
+  slug: text("slug").primaryKey(),
+  type: text("type").notNull(),
+  org: text("org").notNull(),
+  day: text("day").notNull(),
+  date: text("date").notNull(),
+  dateLong: text("date_long").notNull(),
+  time: text("time").notNull(),
+  title: text("title").notNull(),
+  place: text("place").notNull(),
+  placeNote: text("place_note"),
+  registered: integer("registered").notNull().default(0),
+  capacity: integer("capacity").notNull().default(60),
+  state: text("state").notNull().default("open"),
+  adminState: text("admin_state").notNull().default("Mở đăng ký"),
+  checkedIn: integer("checked_in").notNull().default(0),
+  feedbackCount: integer("feedback_count").notNull().default(0),
+  aiSummary: text("ai_summary").notNull().default(""),
+  desc: text("desc").notNull().default(""),
+  scope: text("scope").notNull().default("Khoa Kiến trúc"),
+  createdAt: createdAt(),
+});
+
+export const roomBookings = pgTable("room_bookings", {
+  id: text("id").primaryKey(),
+  resourceName: text("resource_name").notNull(),
+  resourceMeta: text("resource_meta").notNull(),
+  resourceKind: text("resource_kind").notNull(),
+  day: integer("day").notNull(),
+  slot: text("slot").notNull(),
+  timeRange: text("time_range").notNull(),
+  requesterName: text("requester_name").notNull(),
+  purpose: text("purpose").notNull(),
+  people: integer("people").notNull().default(1),
+  via: text("via").notNull().default("Web"),
+  status: text("status").notNull().default("pending"),
+  checkNote: text("check_note").notNull().default("Không trùng lịch"),
+  ok: boolean("ok").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const lostFoundItems = pgTable("lost_found_items", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  place: text("place").notNull(),
+  dateLabel: text("date_label").notNull(),
+  poster: text("poster").notNull(),
+  kind: text("kind").notNull(), // "found" | "lost"
+  status: text("status").notNull(), // "keep" | "back" | "lost"
+  createdAt: createdAt(),
+});
+
+export const maintenancePlans = pgTable("maintenance_plans", {
+  id: serial("id").primaryKey(),
+  equipmentGroup: text("equipment_group").notNull(),
+  quantity: integer("quantity").notNull(),
+  cycle: text("cycle").notNull(),
+  nextDate: text("next_date").notNull(),
+  team: text("team").notNull(),
+  progressPct: integer("progress_pct").notNull().default(0),
+});
+
+export type MaintStep = { id: string; label: string; done: boolean };
+
+export const maintenanceTasks = pgTable("maintenance_tasks", {
+  id: text("id").primaryKey(),
+  dayLabel: text("day_label").notNull(),
+  title: text("title").notNull(),
+  assigneeLabel: text("assignee_label").notNull(),
+  kind: text("kind").notNull(),
+  roomCode: text("room_code").notNull(),
+  deviceName: text("device_name").notNull(),
+  status: text("status").notNull().default("in_progress"),
+  steps: jsonb("steps").$type<MaintStep[]>().notNull().default([]),
+  note: text("note").notNull().default(""),
+});
+
+export const attendanceRecords = pgTable("attendance_records", {
+  id: serial("id").primaryKey(),
+  subject: text("subject").notNull(),
+  timeRange: text("time_range").notNull(),
+  roomCode: text("room_code").notNull(),
+  attended: integer("attended").notNull(),
+  total: integer("total").notNull(),
+  todayState: text("today_state"), // "present" | "open" | null
+  checkedAt: text("checked_at"),
+});
+
+export const attendanceClassStats = pgTable("attendance_class_stats", {
+  id: serial("id").primaryKey(),
+  className: text("class_name").notNull(),
+  lecturer: text("lecturer").notNull(),
+  rate: integer("rate").notNull(),
+  absentOver20: integer("absent_over_20").notNull(),
+  suspectCount: integer("suspect_count").notNull(),
+});
+
+export const deviceLoans = pgTable("device_loans", {
+  id: serial("id").primaryKey(),
+  room: text("room").notNull(),
+  receiveAt: text("receive_at").notNull(),
+  returnAt: text("return_at").notNull(),
+  items: jsonb("items").$type<{ name: string; qty: number }[]>().notNull().default([]),
+  requesterName: text("requester_name").notNull(),
+  status: text("status").notNull().default("pending"),
+  createdAt: createdAt(),
+});
+
+/** Đăng ký Web Push (PWA) – mỗi thiết bị/trình duyệt một dòng */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);
