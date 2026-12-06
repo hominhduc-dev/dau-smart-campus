@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { MessageCircle, PenSquare, Search } from "lucide-react";
+import { MessageCircle, MessagesSquare, PenSquare, Search } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -25,9 +25,16 @@ export function MessagesView() {
   );
 
   return (
-    <MobileShell nav={<TabBar active="chat" />} className="bg-white">
+    <MobileShell
+      nav={<TabBar active="chat" />}
+      className="bg-white lg:bg-canvas"
+      web={{ active: "chat", title: "Tin nhắn", sub: "Mỗi sự cố có một luồng trao đổi giữa người báo, kỹ thuật viên và điều phối." }}
+    >
+      {/* Từ 1024 px: danh sách bên trái, khung xem bên phải (canvas WebMessages) */}
+      <div className="flex flex-1 flex-col lg:flex-none lg:flex-row lg:gap-4">
+      <section aria-label="Danh sách cuộc trò chuyện" className="lg:w-[400px] lg:shrink-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white lg:pb-2">
       <div className="flex flex-col gap-3 px-5 pb-2.5 pt-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between lg:hidden">
           <h1 className="text-2xl font-bold tracking-[-0.02em]">Tin nhắn</h1>
           <button type="button" aria-label="Cuộc trò chuyện mới" className="flex h-11 w-11 items-center justify-center rounded-control bg-brand-soft text-brand">
             <PenSquare size={20} aria-hidden />
@@ -87,6 +94,23 @@ export function MessagesView() {
           })}
         </ul>
       )}
+      </section>
+      <section
+        aria-label="Nội dung cuộc trò chuyện"
+        className="hidden min-h-[560px] flex-1 flex-col items-center justify-center gap-3 rounded-card border border-line bg-white p-8 text-center lg:flex"
+      >
+        <span className="flex h-14 w-14 items-center justify-center rounded-card bg-brand-soft text-brand">
+          <MessagesSquare className="h-7 w-7" strokeWidth={1.8} aria-hidden />
+        </span>
+        <h2 className="text-[17px] font-bold">Chọn một cuộc trò chuyện</h2>
+        <p className="max-w-[380px] text-[13.5px] leading-relaxed text-muted">
+          Chat theo sự cố mở thành trang riêng, có ảnh, mốc xử lý và đề xuất đổi phòng. Cuộc trò chuyện lớp, khoa và sự kiện là phần trình diễn.
+        </p>
+        <Link href="/incidents" className="mt-1 flex min-h-11 items-center rounded-control bg-brand px-4 text-[14px] font-semibold text-white hover:bg-brand-ink">
+          Xem sự cố đang theo dõi
+        </Link>
+      </section>
+      </div>
     </MobileShell>
   );
 }

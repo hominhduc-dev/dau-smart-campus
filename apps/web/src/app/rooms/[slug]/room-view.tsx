@@ -31,9 +31,9 @@ export function RoomView({ room }: { room: Room }) {
   const fixing = all.filter((i) => i.roomCode === room.code && i.equipmentCode && i.status !== "RESOLVED").length;
 
   return (
-    <MobileShell>
-      <div className="relative bg-ink px-5 pb-[72px] pt-4 text-white">
-        <div className="flex items-center justify-between">
+    <MobileShell web={{ active: "scan", title: "Thông tin phòng", sub: "Điểm danh, báo sự cố và xem thiết bị của phòng vừa quét.", back: "/scan", backLabel: "Quét QR phòng" }}>
+      <div className="relative bg-ink px-5 pb-[72px] pt-4 text-white lg:rounded-[20px] lg:px-8 lg:pb-7 lg:pt-6">
+        <div className="flex items-center justify-between lg:hidden">
           <Link href="/scan" aria-label="Quay lại" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/10">
             <ChevronLeft className="h-5 w-5" aria-hidden />
           </Link>
@@ -46,7 +46,7 @@ export function RoomView({ room }: { room: Room }) {
           </span>
           <span className="w-11" />
         </div>
-        <div className="mt-5 text-[13px] text-[#b8c2d3]">Cơ sở chính · Tầng {room.floor}</div>
+        <div className="mt-5 text-[13px] text-[#b8c2d3] lg:mt-0">Cơ sở chính · Tầng {room.floor}</div>
         <h1 className="mt-1 text-[34px] font-bold tracking-[-0.02em]">{room.code.startsWith("P.") ? `Phòng ${room.code}` : room.code}</h1>
         <div className="mt-3 flex flex-wrap gap-2">
           {room.capacity ? <span className="rounded-full bg-white/[.12] px-2.5 py-[5px] text-xs">Sức chứa: {room.capacity} sinh viên</span> : null}
@@ -58,7 +58,9 @@ export function RoomView({ room }: { room: Room }) {
         </div>
       </div>
 
-      <div className="relative mx-4 -mt-[52px] rounded-[18px] border border-line bg-white p-4 shadow-[0_10px_24px_rgba(14,23,38,.08)]">
+      {/* Từ 1024 px: thẻ lớp học và danh sách tác vụ thành hai cột */}
+      <div className="contents lg:mt-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="relative mx-4 -mt-[52px] rounded-[18px] lg:mx-0 lg:mt-0 lg:shadow-none border border-line bg-white p-4 shadow-[0_10px_24px_rgba(14,23,38,.08)]">
         {room.inClass ? (
           <>
             <div className="flex items-start justify-between gap-3">
@@ -103,7 +105,7 @@ export function RoomView({ room }: { room: Room }) {
         )}
       </div>
 
-      <div className="mx-4 mb-6 mt-4 overflow-hidden rounded-[18px] border border-line">
+      <div className="mx-4 mb-6 mt-4 overflow-hidden rounded-[18px] border border-line lg:mx-0 lg:my-0">
         <Link href={`/report/${room.slug}`} className={rowCls}>
           <span className={ic("bg-accent-soft text-accent")}>
             <TriangleAlert className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden />
@@ -160,6 +162,7 @@ export function RoomView({ room }: { room: Room }) {
           <span className="flex-1">Gửi phản hồi</span>
           <ChevronRight className="h-4 w-4 text-subtle" aria-hidden />
         </Link>
+      </div>
       </div>
     </MobileShell>
   );

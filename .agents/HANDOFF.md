@@ -15,6 +15,21 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-06 02:40 · claude · T24
+
+**Đã làm:** (nhánh `claude/feat/web-desktop`)
+- `components/web/web-nav.tsx`: `WebSideNav` (menu bên, số chưa đọc/chờ gửi, thẻ người dùng) và `WebTopBar` (tiêu đề, quay lại, chuông, nút quét QR). `MobileShell` nhận prop `web`; `PageHeader` tự ẩn từ 1024 px.
+- Bản web cho 11 màn theo canvas: đăng nhập chia đôi; trang chủ (lối tắt + sự cố đang theo dõi + sự kiện); quét QR (khung camera + ô gõ mã + quét gần đây); phòng; báo cáo; kết quả gửi; hàng đợi offline; yêu cầu của tôi (lưới 2 cột); chat sự cố (thẻ, tin nhắn tự cuộn); tin nhắn (2 khung); thông báo (+ cột phạm vi nhận tin); cảnh báo khẩn (2 cột, vẫn toàn màn); cá nhân.
+- Docs: D20, `design-system.md`, `system-design.md` §10.5, `srs.md` NFR-14.
+
+**Kiểm tra:** typegen, tsc, eslint, build qua. `check-responsive.mjs` ở 390/768/1024/1440: không màn nào tràn ngang; xem ảnh chụp 1440/1024/768/390 – dưới 1024 px giống hệt trước. Thử ô gõ mã: P.302, "p 308", TB-P302-01 mở đúng trang, mã sai báo lỗi.
+
+**Dở dang:** khung phải của màn Tin nhắn chỉ là lời nhắc mở chat sự cố (chat theo sự cố vẫn là trang riêng); danh sách tin nhắn vẫn là dữ liệu trình diễn.
+
+**Tiếp theo:** anh Đức xem rồi merge `claude/feat/web-desktop`; sau đó nối danh sách Tin nhắn với API (lấy từ sự cố đang theo dõi).
+
+---
+
 ## 2026-12-05 23:03 · claude · T23 (FR-AI-04)
 
 **Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, đã merge `main` 134ad26)

@@ -95,8 +95,11 @@ export function IncidentsView() {
   );
 
   return (
-    <MobileShell nav={isTech ? <TechNav active="chat" /> : undefined}>
-      <div className="border-b border-line bg-white">
+    <MobileShell
+      nav={isTech ? <TechNav active="chat" /> : undefined}
+      web={isTech ? undefined : { active: "requests", title: "Báo cáo & yêu cầu của tôi", sub: "Theo dõi tiến độ các sự cố và yêu cầu anh/chị đã gửi." }}
+    >
+      <div className="border-b border-line bg-white lg:rounded-card lg:border lg:px-2">
         <PageHeader title={isTech ? "Tin nhắn theo việc" : "Báo cáo & yêu cầu của tôi"} back={isTech ? undefined : "/home"} className="static border-b-0 pb-0 pt-4" />
         <div className="mt-2">
           <UnderlineTabs
@@ -111,7 +114,7 @@ export function IncidentsView() {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-2.5 px-4 pb-28 pt-3.5">
+      <div className="flex flex-1 flex-col gap-2.5 px-4 pb-28 pt-3.5 lg:grid lg:flex-none lg:grid-cols-2 lg:content-start lg:gap-4 lg:px-0 lg:pb-0 lg:pt-5">
         {tab === "open" ? (
           <>
             {tracking.filter((i) => i.status !== "RESOLVED").map(incidentCard)}
@@ -174,7 +177,7 @@ export function IncidentsView() {
       {!isTech && (
         <Link
           href="/scan"
-          className="fixed bottom-7 right-[max(20px,calc(50vw-var(--app-w)/2+20px))] flex h-[52px] items-center gap-2 rounded-2xl bg-accent px-[18px] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(194,65,12,.3)]"
+          className="fixed bottom-7 right-[max(20px,calc(50vw-var(--app-w)/2+20px))] flex lg:hidden h-[52px] items-center gap-2 rounded-2xl bg-accent px-[18px] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(194,65,12,.3)]"
         >
           <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden /> Tạo yêu cầu
         </Link>

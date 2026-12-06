@@ -249,7 +249,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | NFR-11 | Bảo mật | Giới hạn tần suất đăng nhập và tạo sự cố. | ⬜ | — |
 | NFR-12 | Truy vết | Mọi thay đổi dữ liệu nghiệp vụ có dòng `audit_logs`. | ✅ | e2e |
 | NFR-13 | Khả năng truy cập | Phần tử bấm được ≥ 44 px, nút chỉ có icon có `aria-label`, `text-subtle` chỉ dùng cho icon/placeholder (tương phản ≥ 3:1). | ✅ | rà soát + `design-system.md` |
-| NFR-14 | Responsive | Không màn nào tràn ngang ở 360 / 768 / 1024 / 1440 px; Admin dưới 1024 px dùng menu ngăn kéo. | ✅ | `scripts/check-responsive.mjs` |
+| NFR-14 | Responsive | Không màn nào tràn ngang ở 360 / 768 / 1024 / 1440 px; Admin dưới 1024 px dùng menu ngăn kéo; màn SV/GV từ 1024 px có bản web (menu bên, lưới nhiều cột – D20). | ✅ | `scripts/check-responsive.mjs` |
 | NFR-15 | Bảo trì | API: typecheck + test + build xanh; Web: typegen + tsc + eslint + build xanh ở cả chế độ demo và API; CI chạy trên mỗi push. | ✅ | `.github/workflows/ci.yml` |
 | NFR-16 | Triển khai | Chạy được bằng Docker Compose (api, web, PostgreSQL, Redis, Nginx có WebSocket) với HTTPS. | ⬜ | T21 |
 | NFR-17 | Ngôn ngữ | Toàn bộ giao diện tiếng Việt có dấu; múi giờ hiển thị Asia/Ho_Chi_Minh. | ✅ | rà soát |

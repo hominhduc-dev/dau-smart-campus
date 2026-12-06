@@ -27,10 +27,15 @@ export function NotificationsView() {
   const list = items.filter((n) => f === "Tất cả" || n.scope === f);
 
   return (
-    <MobileShell nav={<TabBar active="notif" />}>
-      <div className="flex flex-col gap-3 border-b border-line bg-white px-5 pb-3 pt-5">
+    <MobileShell
+      nav={<TabBar active="notif" />}
+      web={{ active: "notif", title: "Thông báo", sub: "Tin cá nhân, lớp, khoa, khu vực và toàn trường ở cùng một nơi." }}
+    >
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
+      <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white">
+      <div className="flex flex-col gap-3 border-b border-line bg-white px-5 pb-3 pt-5 lg:flex-row-reverse lg:items-center lg:justify-between lg:py-3">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold tracking-tight">Thông báo</h1>
+          <h1 className="text-2xl font-bold tracking-tight lg:sr-only">Thông báo</h1>
           <button type="button" onClick={markAllRead} className="min-h-11 text-[13px] font-semibold text-brand">
             Đánh dấu đã đọc
           </button>
@@ -38,7 +43,7 @@ export function NotificationsView() {
         <ChipGroup options={FILTERS} value={f} onChange={setF} />
       </div>
 
-      <div className="flex flex-col gap-2 p-4">
+      <div className="flex flex-col gap-2 p-4 lg:p-3">
         {emergency && (
           <Link href="/emergency" className="flex items-center gap-3 rounded-[14px] bg-danger px-3.5 py-3 text-white">
             <TriangleAlert className="h-6 w-6 shrink-0" strokeWidth={1.8} aria-hidden />
@@ -68,6 +73,29 @@ export function NotificationsView() {
             </Link>
           </div>
         ))}
+      </div>
+      </div>
+
+      <aside className="hidden flex-col gap-4 lg:flex">
+        <section className="rounded-card border border-line bg-white p-[18px]">
+          <h2 className="text-[16px] font-bold">Phạm vi nhận tin</h2>
+          <p className="mt-1 text-[13.5px] leading-relaxed text-muted">
+            Thông báo đến theo lớp, khoa và khu vực anh/chị vừa quét QR. Cảnh báo khẩn luôn bật.
+          </p>
+          <ul className="mt-3">
+            {(Object.keys(SCOPE) as NotificationScope[]).map((k) => (
+              <li key={k} className="flex items-center gap-3 border-t border-[#eef1f4] py-2.5 text-[14px]">
+                <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] text-[10px] font-bold", SCOPE[k].cls)}>{SCOPE[k].code}</span>
+                <span className="flex-1">{k}</span>
+                <span className="text-[12.5px] font-semibold text-success">Đang bật</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <Link href="/profile" className="flex min-h-11 items-center justify-center rounded-control border border-brand bg-white text-[14px] font-semibold text-brand hover:bg-brand-soft">
+          Cài đặt thông báo
+        </Link>
+      </aside>
       </div>
     </MobileShell>
   );
