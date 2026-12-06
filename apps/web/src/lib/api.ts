@@ -106,6 +106,9 @@ export interface ApiIncident {
   equipmentCode: string | null;
   reporterId: string;
   assigneeId: string | null;
+  /** Chỉ GET /incidents và GET /incidents/:id trả kèm tên; route ghi trả bản ghi gốc */
+  reporterName?: string | null;
+  assigneeName?: string | null;
   category: CategoryCode;
   priority: Priority;
   status: IncidentStatus;
@@ -236,6 +239,8 @@ export function toIncident(r: ApiIncident | ApiIncidentDetail, prev?: Incident, 
     equipmentCode: r.equipmentCode ?? undefined,
     reporterId: r.reporterId,
     assigneeId: r.assigneeId ?? undefined,
+    reporterName: r.reporterName ?? (prev?.reporterId === r.reporterId ? prev.reporterName : undefined),
+    assigneeName: r.assigneeName ?? (prev?.assigneeId === r.assigneeId ? prev.assigneeName : undefined),
     priority: r.priority,
     status: r.status,
     category: r.category,

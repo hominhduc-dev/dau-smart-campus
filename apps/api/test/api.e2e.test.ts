@@ -114,6 +114,10 @@ describe("Xác thực & phân quyền", () => {
     expect(mine.body.every((i: { assigneeId: string; reporterId: string }) => i.assigneeId === "u-ktv1" || i.reporterId === "u-ktv1")).toBe(true);
     const d = await http().get("/incidents/SC-0128").set(as("student")).expect(200);
     expect(d.body).toMatchObject({ duplicates: 2, aiHint: expect.stringContaining("ELPLP97") });
+    // Tên người báo / KTV đi kèm (web không phải tra dữ liệu giả lập – tài khoản tạo mới vẫn có tên)
+    const assigned = mine.body.find((i: { assigneeId: string }) => i.assigneeId === "u-ktv1");
+    expect(assigned).toMatchObject({ assigneeName: "Trần Văn B", reporterName: expect.any(String) });
+    expect(d.body.reporterName).toEqual(expect.any(String));
   });
 });
 

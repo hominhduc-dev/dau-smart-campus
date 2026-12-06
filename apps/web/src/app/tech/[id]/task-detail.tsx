@@ -107,7 +107,7 @@ export function TechTaskDetail({ id }: { id: string }) {
             </div>
           )}
           <p className="text-[13px] leading-relaxed text-[#334155]">
-            “{incident.description}” — {reporter?.name}, {incident.createdAt}
+            “{incident.description}” — {incident.reporterName ?? reporter?.name}, {incident.createdAt}
           </p>
           {incident.ai && (
             <p className="rounded-[10px] bg-[#f5f3ff] px-2.5 py-2 text-[12.5px] leading-snug text-[#4c1d95]">

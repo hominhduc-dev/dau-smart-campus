@@ -115,6 +115,9 @@ export interface Incident {
   equipmentCode?: string;
   reporterId: string;
   assigneeId?: string;
+  /** Chế độ API: tên từ máy chủ; demo: tra USERS theo id */
+  reporterName?: string;
+  assigneeName?: string;
   priority: Priority;
   status: IncidentStatus;
   category: CategoryCode;

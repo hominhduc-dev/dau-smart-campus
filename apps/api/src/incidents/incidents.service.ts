@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
-import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
 import { type Db, InjectDb, type Tx } from "../db/db.module.js";
 import { deadlineCalculator } from "../db/settings.js";
 import {
@@ -204,6 +204,12 @@ export class IncidentsService {
     return { incident: existing, duplicate: true, merged: prev.createdAt.getTime() > existing.createdAt.getTime() };
   }
 
+  /** Tên người báo và KTV đi kèm sự cố – tài khoản tạo mới không có trong dữ liệu giả lập của web */
+  private static readonly PEOPLE = {
+    reporterName: sql<string | null>`(SELECT u.name FROM users u WHERE u.id = ${incidents.reporterId})`,
+    assigneeName: sql<string | null>`(SELECT u.name FROM users u WHERE u.id = ${incidents.assigneeId})`,
+  };
+
   /** GET /incidents – SV/GV thấy sự cố mình báo, KTV thấy việc được giao, quản lý thấy tất cả */
   async list(user: AuthUser, status?: IncidentStatus[]) {
     const scope =
@@ -214,7 +220,7 @@ export class IncidentsService {
           : or(eq(incidents.reporterId, user.id), sql`${user.id} = ANY(${incidents.followerIds})`);
     const filter = status?.length ? inArray(incidents.status, status) : undefined;
     return this.db
-      .select()
+      .select({ ...getTableColumns(incidents), ...IncidentsService.PEOPLE })
       .from(incidents)
       .where(and(scope, filter))
       .orderBy(desc(incidents.createdAt))
@@ -224,7 +230,8 @@ export class IncidentsService {
   /** GET /incidents/:id – kèm lịch sử trạng thái và tin nhắn */
   async detail(user: AuthUser, id: string) {
     const inc = await this.getVisible(this.db, user, id);
-    const [history, chat, reports] = await Promise.all([
+    const [[people], history, chat, reports] = await Promise.all([
+      this.db.select(IncidentsService.PEOPLE).from(incidents).where(eq(incidents.id, id)),
       this.db.select().from(incidentStatusEvents).where(eq(incidentStatusEvents.incidentId, id)).orderBy(asc(incidentStatusEvents.at), asc(incidentStatusEvents.id)),
       this.db
         .select({ id: messages.id, kind: messages.kind, text: messages.text, at: messages.at, authorId: messages.authorId, authorName: users.name })
@@ -249,7 +256,7 @@ export class IncidentsService {
         .where(eq(workReports.incidentId, id))
         .orderBy(asc(workReports.createdAt), asc(workReports.id)),
     ]);
-    return { ...inc, history, messages: chat, reports };
+    return { ...inc, ...people, history, messages: chat, reports };
   }
 
   /**

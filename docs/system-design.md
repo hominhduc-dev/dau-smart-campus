@@ -599,8 +599,8 @@ erDiagram
 | POST | `/equipment` `{roomCode, name, status?}` | QL + Idempotency-Key | FR-ROOM-04 |
 | PATCH | `/equipment/:code` `{name?, roomCode?, status?, expected{name,status,roomCode}, acknowledgeOpenIncidents?}` | QL | FR-ROOM-04 – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
 | POST | `/incidents` | đăng nhập + Idempotency-Key | FR-REP-01..07 – `201` tạo mới · `200 + merged: true` gộp vào sự cố trùng đang mở · `200 + duplicate: true` gửi lại cùng khoá |
-| GET | `/incidents?status=A,B` | theo vai trò | FR-ADM-02 |
-| GET | `/incidents/:id` | người liên quan, QL | FR-CHAT-01 – kèm `history[].meta`, `reports[]` |
+| GET | `/incidents?status=A,B` | theo vai trò | FR-ADM-02 – kèm `reporterName`, `assigneeName` |
+| GET | `/incidents/:id` | người liên quan, QL | FR-CHAT-01 – kèm `history[].meta`, `reports[]`, `reporterName`, `assigneeName` |
 | PATCH | `/incidents/:id/status` `{to, note?, version?, presence?: {qr}, report?: {materials, photos, workMin}}` | theo máy trạng thái | FR-LIFE-01..05, 07, 08 – 422 `PRESENCE_REQUIRED` / `QR_INVALID` / `WRONG_ROOM` / `REPORT_INCOMPLETE` |
 | GET | `/incidents/:id/candidates` | QL | FR-DIS-01 |
 | POST | `/incidents/:id/assign` `{staffId}` | QL | FR-DIS-02 |
