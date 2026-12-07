@@ -167,10 +167,8 @@ export function FacilitiesView() {
         </nav>
 
         <section className="flex min-w-0 flex-[4_1_560px] flex-col gap-4">
-          <Panel>{roomSummaryContent}</Panel>
-
           <Panel
-            title="Thiết bị trong phòng"
+            title={`Thiết bị trong phòng · ${room}`}
             action={
               <Button variant="outline" size="sm" className="h-11" onClick={openCreate}>
                 <Plus size={14} aria-hidden />
