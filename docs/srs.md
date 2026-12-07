@@ -116,6 +116,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-AUTH-05 | Màn Tài khoản liệt kê người dùng, không trả mật khẩu. | S | ✅ | `GET /users` | e2e |
 | FR-AUTH-06 | Thêm, khoá tài khoản và sửa ma trận quyền từ giao diện. | C | ✅ | Thêm tài khoản (`POST /users`, mật khẩu tạm, KTV kèm hồ sơ điều phối) và khoá / mở khoá (`PATCH /users/:id`, hiệu lực ngay: server ngắt socket, web đăng xuất về màn đăng nhập). Ma trận quyền chỉ đọc – quyền gắn với `@Roles` trong mã, chủ dự án chọn giữ (D29) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-AUTH-07 | Đăng nhập SSO tài khoản trường. | C | ⛔ | Bỏ theo quyết định chủ dự án (dùng email + mật khẩu JWT) | — |
+| FR-AUTH-08 | Tự đăng ký tài khoản Sinh viên bằng Gmail sinh viên đúng định dạng `ten_mssv@dau.edu.vn` kèm xác thực mã OTP 6 chữ số gửi qua email (hết hạn 5 phút, chờ gửi lại 60 giây, tối đa 5 lần nhập sai), bắt buộc `Idempotency-Key` và giới hạn tần suất theo IP. | S | ✅ | `POST /auth/register/otp`, `POST /auth/register`, `auth/otp.ts`, `app/register` + `components/ui/otp-input.tsx` (bỏ nút đăng nhập nhanh demo trên màn đăng nhập) | `api.e2e.test.ts` |
 
 ### 3.2 QR, phòng và thiết bị (ROOM)
 

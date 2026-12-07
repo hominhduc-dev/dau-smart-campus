@@ -97,6 +97,22 @@ export const login = (email: string, password: string) =>
     (r): Session => ({ token: r.accessToken, user: r.user }),
   );
 
+export const requestRegisterOtp = (email: string) =>
+  api<{ sent: boolean; expiresIn: number; resendAfter: number }>("/auth/register/otp", {
+    body: { email },
+    token: null,
+  });
+
+export const registerAccount = (
+  input: { name: string; email: string; unit: string; password: string; otp: string },
+  idemKey: string,
+) =>
+  api<{ accessToken: string; user: SessionUser; duplicate: boolean }>("/auth/register", {
+    body: input,
+    headers: { "Idempotency-Key": idemKey },
+    token: null,
+  }).then((r): Session => ({ token: r.accessToken, user: r.user }));
+
 /* ---------- Dữ liệu từ API ---------- */
 export interface ApiIncident {
   id: string;

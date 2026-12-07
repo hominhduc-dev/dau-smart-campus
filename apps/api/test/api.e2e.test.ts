@@ -15,6 +15,7 @@ import { createPool } from "../src/db/db.module.js";
 import { SlaScheduler, SlaService } from "../src/sla/sla.module.js";
 import { AiClassifier, AiService } from "../src/ai/ai.module.js";
 import type { LlmClient } from "../src/ai/gemini.js";
+import { MailService } from "../src/auth/otp.js";
 
 let app: INestApplication;
 let url: string;
@@ -53,6 +54,8 @@ process.env.DEDUPE_WINDOW_MIN = "0";
 // Test tạo nhiều sự cố và đăng nhập sai nhiều lần – nới giới hạn tần suất, describe NFR-11 siết lại
 process.env.RATE_INCIDENT_MAX = "100000";
 process.env.RATE_LOGIN_MAX = "100000";
+process.env.RATE_REGISTER_MAX = "100000";
+process.env.RATE_REGISTER_OTP_MAX = "100000";
 
 beforeAll(async () => {
   await runMigrations();
@@ -79,6 +82,84 @@ describe("Xác thực & phân quyền", () => {
     expect(a.status).toBe(401);
     expect(b.status).toBe(401);
     expect(a.body.message).toBe(b.body.message);
+  });
+
+  it("tự đăng ký tài khoản xác thực OTP qua email @dau.edu.vn, cấp vai trò STUDENT, idempotent và chặn trùng email", async () => {
+    const mail = app.get(MailService);
+    const sent = new Map<string, string>();
+    mail.useSender(async ({ to, code }) => {
+      sent.set(to, code);
+    });
+    try {
+      // Từ chối tên miền khác hoặc sai định dạng ten_mssv@dau.edu.vn
+      await http().post("/auth/register/otp").send({ email: "thu@gmail.com" }).expect(400);
+      await http().post("/auth/register/otp").send({ email: "thu@st.dau.edu.vn" }).expect(400);
+      await http().post("/auth/register/otp").send({ email: "thu@dau.edu.vn" }).expect(400);
+
+      const suffix = String(Date.now()).slice(-8);
+      const email = `khoa_${suffix}@dau.edu.vn`;
+
+      // Chưa yêu cầu OTP → 400 OTP_EXPIRED
+      const noOtp = await http()
+        .post("/auth/register")
+        .set("Idempotency-Key", randomUUID())
+        .send({ name: "Lê Minh Khoa", email, unit: "Lớp 22CT3", password: "matkhau123", otp: "000000" })
+        .expect(400);
+      expect(noOtp.body.code).toBe("OTP_EXPIRED");
+
+      // Yêu cầu gửi OTP → 200; gửi lại ngay lập tức → 429 OTP_COOLDOWN
+      const otpRes = await http().post("/auth/register/otp").send({ email: email.toUpperCase() }).expect(200);
+      expect(otpRes.body.sent).toBe(true);
+      const code = sent.get(email);
+      expect(code).toMatch(/^\d{6}$/);
+
+      const cool = await http().post("/auth/register/otp").send({ email }).expect(429);
+      expect(cool.body.code).toBe("OTP_COOLDOWN");
+
+      // Nhập sai mã OTP → 400 OTP_INVALID
+      const wrongCode = code === "000000" ? "111111" : "000000";
+      const badOtp = await http()
+        .post("/auth/register")
+        .set("Idempotency-Key", randomUUID())
+        .send({ name: "Lê Minh Khoa", email, unit: "Lớp 22CT3", password: "matkhau123", otp: wrongCode })
+        .expect(400);
+      expect(badOtp.body.code).toBe("OTP_INVALID");
+
+      // Nhập đúng mã OTP → 201 tạo tài khoản STUDENT
+      const idem = randomUUID();
+      const first = await http()
+        .post("/auth/register")
+        .set("Idempotency-Key", idem)
+        .send({ name: "Lê Minh Khoa", email: email.toUpperCase(), unit: "Lớp 22CT3 · Khoa CNTT", password: "matkhau123", otp: code })
+        .expect(201);
+      expect(first.body.duplicate).toBe(false);
+      expect(first.body.user.email).toBe(email);
+      expect(first.body.user.role).toBe("STUDENT");
+      expect(typeof first.body.accessToken).toBe("string");
+
+      // Gửi lại cùng Idempotency-Key (dù OTP đã bị xoá sau lần đầu) → 200 duplicate, không tạo dòng thứ hai
+      const replay = await http()
+        .post("/auth/register")
+        .set("Idempotency-Key", idem)
+        .send({ name: "Lê Minh Khoa", email, unit: "Lớp 22CT3 · Khoa CNTT", password: "matkhau123", otp: code })
+        .expect(200);
+      expect(replay.body.duplicate).toBe(true);
+      expect(replay.body.user.id).toBe(first.body.user.id);
+
+      // Email đã đăng ký → gửi OTP lại trả 409 EMAIL_TAKEN
+      const dupOtp = await http().post("/auth/register/otp").send({ email }).expect(409);
+      expect(dupOtp.body.code).toBe("EMAIL_TAKEN");
+
+      // Đăng nhập lại bằng tài khoản vừa đăng ký
+      const logged = await http().post("/auth/login").send({ email, password: "matkhau123" }).expect(200);
+      expect(logged.body.user.id).toBe(first.body.user.id);
+
+      // Có ghi nhận outbox + audit trong cùng transaction
+      expect(await count("SELECT count(*) AS n FROM outbox_events WHERE type = 'user.created' AND aggregate_id = $1", [first.body.user.id])).toBe(1);
+      expect(await count("SELECT count(*) AS n FROM audit_logs WHERE action = 'user.register' AND object_id = $1", [first.body.user.id])).toBe(1);
+    } finally {
+      mail.useSender(undefined);
+    }
   });
 
   it("không có token → 401; sinh viên gọi API điều phối → 403", async () => {

@@ -2,7 +2,7 @@
 
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { classifyByRules } from "./ai";
-import { API_URL, ApiError, apiMode, clockOf, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
+import { API_URL, ApiError, apiMode, clockOf, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf, login, loadSession, registerAccount, saveSession, setUnauthorizedHandler, type ApiAlert, type Session } from "./api";
 import { connectRealtime, disconnectRealtime } from "./realtime";
 import * as remote from "./remote";
 import { discard, enqueue, markFailed, markSent, postReport, QueueRejected, requestBackgroundSync, saveSwConfig, type QueueFailure, type SendResult } from "./offline-queue";
@@ -80,6 +80,8 @@ export interface AppState {
   setRole: (r: Role) => void;
   /** POST /auth/login → bắt đầu phiên: tải sự cố, mở Socket.IO. Trả về trang chủ theo vai trò */
   signIn: (email: string, password: string) => Promise<string>;
+  /** POST /auth/register (Idempotency-Key + OTP) → user.created; bắt đầu phiên Sinh viên ngay sau khi đăng ký */
+  signUp: (input: { name: string; email: string; unit: string; password: string; otp: string }, idemKey: string) => Promise<string>;
   /** Đăng nhập nhanh bằng tài khoản demo của vai trò (chế độ API) */
   signInAs: (r: Role) => Promise<string>;
   /** Mở lại ứng dụng khi còn phiên đã lưu */
@@ -165,6 +167,14 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     const s = await login(email, password);
     saveSession(s);
     // Lượt đăng nhập mới: bỏ dữ liệu của phiên trước
+    set({ incidents: [], loaded: false, queue: [] });
+    get().startSession(s);
+    return homeOf(s.user.role);
+  },
+
+  signUp: async (input, idemKey) => {
+    const s = await registerAccount(input, idemKey);
+    saveSession(s);
     set({ incidents: [], loaded: false, queue: [] });
     get().startSession(s);
     return homeOf(s.user.role);

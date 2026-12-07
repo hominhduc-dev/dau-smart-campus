@@ -115,6 +115,24 @@ export const RATE_POLICIES = {
     count: "failure",
     message: (m) => `Đăng nhập sai quá nhiều lần – thử lại sau ${m} phút`,
   },
+  /** Gửi mã OTP đăng ký theo IP: mặc định 5 lần / 15 phút */
+  registerOtp: {
+    name: "registerOtp",
+    key: (req) => `rl:reg-otp:${ipOf(req)}`,
+    max: env("RATE_REGISTER_OTP_MAX", 5),
+    windowS: env("RATE_REGISTER_OTP_WINDOW_S", 15 * 60),
+    count: "all",
+    message: (m) => `Yêu cầu gửi mã quá nhiều lần – thử lại sau ${m} phút`,
+  },
+  /** Tự đăng ký tài khoản theo IP: mặc định 5 tài khoản / 15 phút (bỏ qua gửi lại cùng Idempotency-Key) */
+  register: {
+    name: "register",
+    key: (req) => `rl:register:${ipOf(req)}`,
+    max: env("RATE_REGISTER_MAX", 5),
+    windowS: env("RATE_REGISTER_WINDOW_S", 15 * 60),
+    count: "created",
+    message: (m) => `Đăng ký quá nhiều lần liên tiếp – thử lại sau ${m} phút`,
+  },
   /** Tạo sự cố mới theo tài khoản: mặc định 10 sự cố / 10 phút */
   incidentCreate: {
     name: "incident",

@@ -591,6 +591,8 @@ erDiagram
 | Phương thức | Đường dẫn | Quyền | Yêu cầu |
 | --- | --- | --- | --- |
 | POST | `/auth/login` | công khai | FR-AUTH-01 |
+| POST | `/auth/register/otp` `{email}` | công khai | FR-AUTH-08 – gửi OTP 6 số tới `ten_mssv@dau.edu.vn` (TTL 5 phút, chờ gửi lại 60 giây, 409 `EMAIL_TAKEN` khi trùng) |
+| POST | `/auth/register` `{name, email, unit, password, otp}` | công khai + Idempotency-Key | FR-AUTH-08 – xác minh OTP `ten_mssv@dau.edu.vn`, cố định vai trò `STUDENT`, 409 `EMAIL_TAKEN` khi trùng |
 | GET | `/auth/me` | đăng nhập | FR-AUTH-04 |
 | GET | `/rooms`, `/rooms/:slug` | công khai | FR-ROOM-02 |
 | GET | `/rooms/status` – mỗi phòng có sự cố mở: `{roomCode, open, priority}` (mức cao nhất), không có người báo/tiêu đề | công khai | FR-ROOM-03 |
@@ -696,7 +698,7 @@ flowchart TB
 
 | Nhóm | Route | Vai trò | Dữ liệu (chế độ API) |
 | --- | --- | --- | --- |
-| Chung | `/` (đăng nhập), `/offline`, `/install` (hướng dẫn cài PWA theo iOS/Android + bật thông báo, mở được khi chưa đăng nhập) | mọi người | `POST /auth/login` · IndexedDB · `POST /push/subscribe` |
+| Chung | `/` (đăng nhập), `/register` (đăng ký bằng `ten_mssv@dau.edu.vn`), `/offline`, `/install` (hướng dẫn cài PWA theo iOS/Android + bật thông báo, mở được khi chưa đăng nhập) | mọi người | `POST /auth/login` · `POST /auth/register` · IndexedDB · `POST /push/subscribe` |
 | SV/GV | `/home`, `/scan`, `/rooms/[slug]`, `/report/[target]` | SV, GV | `/rooms/:slug`, `/equipment/:code`, `POST /incidents` |
 | QR | `/r/[slug]` → `/rooms/[slug]`, `/e/[code]` → `/report/[code]` | công khai | chuyển hướng; nội dung QR `NEXT_PUBLIC_QR_BASE_URL` + đường dẫn (`lib/qr.ts`) |
 | SV/GV | `/incidents`, `/incidents/[id]`, `/messages` (luồng chat theo sự cố liên quan, tin chưa đọc lưu theo thiết bị – D26), `/notifications`, `/emergency`, `/profile`, `/map` (tô màu theo `/rooms/status`, tải lại khi có sự kiện và mỗi 30 giây; ô WC mang mã `WC <tầng>.<thứ tự>`) | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |
@@ -748,6 +750,8 @@ flowchart TB
 - **Dữ liệu:** không trả `password_hash`; repo public nên không có dữ liệu cá nhân thật trong seed.
 - **Giới hạn tần suất (NFR-11, `auth/rate-limit.ts`, D28):** cửa sổ cố định, đếm trong Redis (có `REDIS_URL`) hoặc bộ nhớ.
   - `POST /auth/login`: sai liên tiếp theo (IP, email) – mặc định 5 lần / 15 phút; đăng nhập đúng xoá bộ đếm. Sau Nginx đặt `TRUST_PROXY` để lấy IP thật.
+  - `POST /auth/register/otp`: gửi mã OTP theo IP – mặc định 5 lần / 15 phút (`RATE_REGISTER_OTP_MAX`) kèm thời gian chờ gửi lại 60 giây/email.
+  - `POST /auth/register`: tạo tài khoản mới theo IP – mặc định 5 lần / 15 phút (`RATE_REGISTER_MAX`); gửi lại cùng `Idempotency-Key` không tính.
   - `POST /incidents`: báo cáo mới theo tài khoản – mặc định 10 / 10 phút; gửi lại cùng `Idempotency-Key` không tính.
   - Vượt → 429 `{code: "RATE_LIMITED", retryAfter}` + header `Retry-After`. Hàng đợi offline gặp 429 thì giữ báo cáo, gửi lại sau. Kho đếm lỗi không chặn người dùng. `RATE_LIMIT=off` khi chạy benchmark.
 - **Chưa có:** refresh token, khoá tài khoản vĩnh viễn (quản trị khoá tay ở FR-AUTH-06).

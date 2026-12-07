@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D35 · 2026-12-07 · Tự đăng ký @dau.edu.vn kèm xác thực OTP 6 số qua SMTP/Resend · antigravity
+**Bối cảnh:** chủ dự án bỏ khối đăng nhập nhanh demo trên `/` và thêm tự đăng ký chỉ nhận Gmail trường `@dau.edu.vn`, cần chứng minh quyền sở hữu hộp thư để tránh đăng ký mạo danh.
+**Quyết định:** thêm `nodemailer` vào `apps/api` (`auth/otp.ts`) hỗ trợ gửi OTP 6 số qua Gmail SMTP hoặc Resend API (dev không cấu hình mail sẽ log mã ra console, test tiêm `MailService.useSender`). Lưu hash SHA-256 của mã trong Redis (có `REDIS_URL`) hoặc bộ nhớ (TTL 5 phút, chờ gửi lại 60 giây, tối đa 5 lần nhập sai) thay vì thêm bảng CSDL mới.
+**Hệ quả:** `POST /auth/register/otp` và `POST /auth/register` (cố định vai trò `STUDENT`, hỗ trợ `Idempotency-Key` kiểm tra trước OTP); triển khai production cần cấu hình `SMTP_USER`/`SMTP_PASS` hoặc `RESEND_API_KEY`.
+
 ## D34 · 2026-12-06 · Thông báo đẩy Web Push PWA bằng web-push (VAPID) · antigravity
 **Bối cảnh:** cần thông báo đẩy cấp hệ điều hành khi người dùng đóng tab hoặc thu nhỏ PWA.
 **Quyết định:** thêm `web-push` vào `apps/api`, lưu subscription trong bảng `push_subscriptions`, và gắn listener vào `OutboxRelay.onPublished` để gửi push cho cảnh báo khẩn/sự cố; `public/sw.js` xử lý `push` và `notificationclick`.
