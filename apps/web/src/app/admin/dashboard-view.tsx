@@ -122,6 +122,50 @@ export function DashboardView() {
         </>
       }
     >
+      <section className="flex flex-col gap-3 rounded-card bg-ink p-4 text-white sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-[15px] font-bold">
+            <Sparkles className="h-[18px] w-[18px]" aria-hidden />
+            Đề xuất tối ưu từ AI
+          </h2>
+          <div className="flex items-center gap-2">
+            <Link href="/admin/maintenance" className="flex h-11 items-center justify-center rounded-[10px] bg-white px-3 text-[12.5px] font-semibold text-ink">
+              Tạo lịch bảo trì
+            </Link>
+            <button
+              type="button"
+              disabled={!suggestions.length}
+              onClick={() => setDismissed((d) => [...d, ...suggestions])}
+              className="h-11 rounded-[10px] border border-white/30 px-3 text-[12.5px] font-semibold disabled:opacity-50"
+            >
+              Bỏ qua
+            </button>
+          </div>
+        </div>
+        {allSuggestions.length > 0 && !suggestions.length && (
+          <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
+            Đã ẩn {dismissed.length} đề xuất.{" "}
+            <button type="button" onClick={() => setDismissed([])} className="min-h-11 font-semibold underline">
+              Hiện lại
+            </button>
+          </p>
+        )}
+        {apiMode && !allSuggestions.length && (
+          <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
+            {insights.isPending ? "Đang phân tích số liệu…" : "Chưa đủ dữ liệu để đề xuất. Đề xuất xuất hiện khi có thiết bị hỏng lặp lại hoặc danh mục hay trễ SLA."}
+          </p>
+        )}
+        {suggestions.length > 0 && (
+          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+            {suggestions.map((t) => (
+              <div key={t} className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
+                {t}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-4">
         {[
           ["Tổng sự cố", String(st.total), st.trend, "text-accent-ink"],
@@ -173,8 +217,7 @@ export function DashboardView() {
         </section>
       </div>
 
-      <div className="flex flex-wrap gap-4">
-        <section className="min-w-0 flex-[3_1_520px] rounded-card border border-line bg-white px-2 pb-2 pt-5">
+        <section className="min-w-0 rounded-card border border-line bg-white px-2 pb-2 pt-5">
           <div className="flex items-center justify-between px-3 pb-2.5">
             <h2 className="text-[15px] font-bold">Sự cố cần điều phối</h2>
             <Link href="/admin/incidents" className="text-[13px] font-semibold text-brand">
@@ -205,44 +248,6 @@ export function DashboardView() {
             })}
           </Table>
         </section>
-        <section className="flex min-w-0 flex-[2_1_300px] flex-col gap-3 rounded-card bg-ink p-5 text-white">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold">
-            <Sparkles className="h-[18px] w-[18px]" aria-hidden />
-            Đề xuất tối ưu từ AI
-          </h2>
-          {allSuggestions.length > 0 && !suggestions.length && (
-            <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
-              Đã ẩn {dismissed.length} đề xuất.{" "}
-              <button type="button" onClick={() => setDismissed([])} className="min-h-11 font-semibold underline">
-                Hiện lại
-              </button>
-            </p>
-          )}
-          {apiMode && !allSuggestions.length && (
-            <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
-              {insights.isPending ? "Đang phân tích số liệu…" : "Chưa đủ dữ liệu để đề xuất. Đề xuất xuất hiện khi có thiết bị hỏng lặp lại hoặc danh mục hay trễ SLA."}
-            </p>
-          )}
-          {suggestions.map((t) => (
-            <div key={t} className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
-              {t}
-            </div>
-          ))}
-          <div className="mt-auto flex gap-2">
-            <Link href="/admin/maintenance" className="flex h-10 flex-1 items-center justify-center rounded-[10px] bg-white text-[13px] font-semibold text-ink">
-              Tạo lịch bảo trì
-            </Link>
-            <button
-              type="button"
-              disabled={!suggestions.length}
-              onClick={() => setDismissed((d) => [...d, ...suggestions])}
-              className="h-11 flex-1 rounded-[10px] border border-white/30 text-[13px] font-semibold disabled:opacity-50"
-            >
-              Bỏ qua
-            </button>
-          </div>
-        </section>
-      </div>
     </AdminShell>
   );
 }
