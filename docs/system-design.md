@@ -708,7 +708,14 @@ flowchart TB
 
 - Precache khi cài: các trang `/`, `/home`, `/scan`, `/offline`, `/incidents`, `/notifications`, `/map`, `/emergency` và mọi `_next/static` chúng tham chiếu.
 - `_next/static` dùng cache-first. Điều hướng dùng network-first; lỗi mạng thì lấy cache, không có cache thì trả `/offline`.
-- Background Sync tag `report-queue`: đọc `queue`, gửi `POST /incidents` (API thật nếu `meta.config` có `apiUrl` + `token`, ngược lại dùng endpoint giả lập `/api/incidents`), chuyển sang `sent`, báo trang bằng `postMessage` `QUEUE_SYNCED`.
+- Background Sync tag `report-queue`: đọc `queue`, gửi `POST /incidents` (API thật nếu `meta.config` có `apiUrl` + `token`, ngược lại dùng endpoint giả lập `/api/incidents`), chuyển sang `sent`, báo trang bằng `postMessage` `QUEUE_SYNCED` `{ results, failed }`.
+- Chính sách mã lỗi khi gửi lại (D33, dùng chung cho Service Worker và vòng gửi của trang):
+
+  | Mã | Xử lý |
+  | --- | --- |
+  | 2xx | Đã gửi, chuyển sang `sent` |
+  | Lỗi mạng, 401, 408, 429, 5xx | Giữ, dừng vòng gửi, thử lại lần sau (cùng `Idempotency-Key` nên không trùng) |
+  | 4xx còn lại | Ghi `failed` = thông báo của server, bỏ qua, gửi tiếp bản sau; màn Hàng đợi hiện lý do và nút "Xoá khỏi hàng đợi" |
 - Service Worker chỉ đăng ký ở bản production.
 
 ### 10.5 Responsive (D17)

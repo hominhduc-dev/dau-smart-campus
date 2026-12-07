@@ -115,7 +115,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-AUTH-04 | Web lưu phiên, tự khôi phục khi mở lại; token hết hạn → xoá phiên, về màn đăng nhập; trang Admin chặn vai trò khác. | M | ✅ | `lib/api.ts`, `components/ensure-role.tsx` | `scripts/e2e-realtime.mjs` |
 | FR-AUTH-05 | Màn Tài khoản liệt kê người dùng, không trả mật khẩu. | S | ✅ | `GET /users` | e2e |
 | FR-AUTH-06 | Thêm, khoá tài khoản và sửa ma trận quyền từ giao diện. | C | ✅ | Thêm tài khoản (`POST /users`, mật khẩu tạm, KTV kèm hồ sơ điều phối) và khoá / mở khoá (`PATCH /users/:id`, hiệu lực ngay: server ngắt socket, web đăng xuất về màn đăng nhập). Ma trận quyền chỉ đọc – quyền gắn với `@Roles` trong mã, chủ dự án chọn giữ (D29) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
-| FR-AUTH-07 | Đăng nhập SSO tài khoản trường. | C | ⬜ | — | — |
+| FR-AUTH-07 | Đăng nhập SSO tài khoản trường. | C | ⛔ | Bỏ theo quyết định chủ dự án (dùng email + mật khẩu JWT) | — |
 
 ### 3.2 QR, phòng và thiết bị (ROOM)
 
@@ -133,12 +133,12 @@ Kiến trúc chi tiết ở `system-design.md`.
 | --- | --- | --- | --- | --- | --- |
 | FR-REP-01 | Báo sự cố từ trang phòng/thiết bị: mô tả (bắt buộc), loại gợi ý (Điện, Thiết bị, Nước, Vệ sinh, An toàn), số ảnh. Phòng và thiết bị điền sẵn từ QR. | M | ✅ | `app/report/[target]`, `POST /incidents` | e2e |
 | FR-REP-02 | Mọi yêu cầu tạo sự cố **bắt buộc** header `Idempotency-Key`. Gửi lại cùng khoá trả `200 + duplicate: true` và sự cố cũ; khoá đã dùng cho yêu cầu khác trả 409. | M | ✅ | `incidents.service.ts#create`, bảng `idempotency_keys` | e2e: 20 request song song chỉ tạo 1 |
-| FR-REP-03 | Mất mạng khi gửi: báo cáo vào hàng đợi IndexedDB, hiện "Đã lưu vào hàng đợi"; có mạng lại thì tự gửi (Background Sync hoặc khi trang mở). Không mất, không trùng. | M | ✅ | `lib/offline-queue.ts`, `public/sw.js` | `scripts/e2e-realtime.mjs` |
+| FR-REP-03 | Mất mạng khi gửi: báo cáo vào hàng đợi IndexedDB, hiện "Đã lưu vào hàng đợi"; có mạng lại thì tự gửi (Background Sync hoặc khi trang mở). Không mất, không trùng. Server từ chối hẳn (4xx) thì báo cáo hiện "Không gửi được" kèm lý do, không chặn các báo cáo sau (D33). | M | ✅ | `lib/offline-queue.ts`, `public/sw.js` | `scripts/e2e-realtime.mjs` |
 | FR-REP-04 | Màn Hàng đợi offline hiện các báo cáo chờ gửi và đã gửi. | S | ✅ | `app/offline` | thủ công |
 | FR-REP-05 | Mã sự cố tăng dần dạng `SC-0128`, cấp trong transaction. | M | ✅ | `nextval(seq)` | e2e |
 | FR-REP-06 | Phòng không tồn tại hoặc thiết bị không thuộc phòng → 422. | M | ✅ | `create` | e2e |
 | FR-REP-07 | Gộp báo cáo trùng (cùng phòng, cùng thiết bị hoặc cùng danh mục, trong 2 giờ, sự cố còn đang xử lý) và hiện số báo cáo trùng; người báo sau theo dõi được sự cố. | S | ✅ | `domain/dedupe.ts`, `create` (khoá dòng phòng), cột `follower_ids`, `incident.duplicate_merged` (D24) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-realtime.mjs` |
-| FR-REP-08 | Tải ảnh thật lên lưu trữ. | C | ⬜ | Hiện chỉ lưu số ảnh (`photos`) | — |
+| FR-REP-08 | Tải ảnh thật lên lưu trữ. | C | ✅ | `UploadsModule` (`POST /uploads`, `GET /uploads/:name`, kiểm tra magic bytes PNG/JPEG/WebP), cột `photo_urls` trên `incidents` và `work_reports` | `out-of-scope.e2e.test.ts` |
 
 ### 3.4 Phân loại bằng AI (AI)
 
@@ -190,7 +190,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 
 | Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
 | --- | --- | --- | --- | --- | --- |
-| FR-CHAT-01 | Mỗi sự cố có một luồng trao đổi giữa người báo, KTV, điều phối; có tin hệ thống cho mỗi thay đổi. | M | ✅ | `POST /incidents/:id/messages`, `app/incidents/[id]` | e2e |
+| FR-CHAT-01 | Mỗi sự cố có một luồng trao đổi giữa người báo, KTV, điều phối; có tin hệ thống cho mỗi thay đổi. Gửi tin không thành công thì báo lỗi và giữ lại nội dung đã gõ. | M | ✅ | `POST /incidents/:id/messages`, `app/incidents/[id]` | e2e |
 | FR-CHAT-02 | Người liên quan nhận tin mới và thay đổi trạng thái theo thời gian thực, không cần tải lại. | M | ✅ | Socket.IO, `lib/realtime.ts` | `scripts/e2e-realtime.mjs` |
 | FR-CHAT-03 | Thông báo cá nhân sinh từ sự kiện (đã tiếp nhận, đã phân công, được giao việc, quá hạn, tin nhắn mới); giữ qua lần tải lại trang. | S | ✅ | `lib/remote.ts#notificationOf` | e2e |
 | FR-CHAT-04 | Màn Tin nhắn liệt kê hội thoại theo sự cố. | S | ✅ | `app/messages` dựng luồng từ sự cố người dùng liên quan (báo, theo dõi, được giao; QL thấy tất cả), sắp theo tin chưa đọc; trạng thái đã đọc lưu theo thiết bị (`lib/chat-read.ts`, D26) | `scripts/e2e-realtime.mjs` (KTV gửi → SV thấy "Chưa đọc", mở luồng → hết) |
@@ -205,7 +205,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-ALERT-04 | Người nhận báo "an toàn" hoặc "cần hỗ trợ"; mở cảnh báo hoặc đánh dấu đã đọc ghi "đã xem". "Đã xem" không ghi đè hai trạng thái kia. | M | ✅ | `POST /alerts/:id/ack` | e2e |
 | FR-ALERT-05 | Quản lý theo dõi số đã gửi / đã xem / an toàn / cần hỗ trợ gần thời gian thực và kết thúc cảnh báo. | M | ✅ | `GET /alerts/:id/stats`, `POST /alerts/:id/resolve` | e2e |
 | FR-ALERT-06 | Chỉ gửi tới người trong khu vực / khoa / lớp / cá nhân được chọn; xem trước và lưu số người nhận theo tiêu chí. | S | ✅ | `domain/audience.ts`, `alerts.audience_ids`, `GET /alerts/audience`; "trong khu vực" = có hoạt động ở phòng thuộc khu vực trong 12 giờ hoặc KTV trong ca phụ trách tầng (D25) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
-| FR-ALERT-07 | Đẩy thông báo hệ điều hành (Web Push/FCM) khi ứng dụng đóng. | C | ⬜ | — | — |
+| FR-ALERT-07 | Đẩy thông báo hệ điều hành (Web Push/FCM) khi ứng dụng đóng. | C | ✅ | `PushModule` (`GET /push/vapid-public-key`, `POST/DELETE /push/subscribe`), bảng `push_subscriptions`, `OutboxRelay` đẩy qua `web-push`, `sw.js` xử lý `push` & `notificationclick` | `out-of-scope.e2e.test.ts` |
 
 ### 3.10 Quản trị: dashboard và nhật ký (ADM)
 
@@ -216,20 +216,18 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-ADM-03 | Nhật ký mọi thay đổi dữ liệu (ai, lúc nào, đối tượng, thay đổi); tìm kiếm phía server; xuất CSV. | M | ✅ | `audit_logs`, `GET /audit-logs`, `admin/audit` | e2e |
 | FR-ADM-04 | Xem chuỗi domain event (outbox) của một sự cố. | S | ✅ | `GET /audit-logs/events` | e2e |
 | FR-ADM-05 | Danh mục sự cố kèm số sự cố 30 ngày; thêm/sửa danh mục và từ khoá. | S | ✅ | `GET /categories`, `PATCH /categories/:code` (tổ, ưu tiên mặc định, từ khoá; audit `category.update`); `app/admin/sla/category-form.tsx`. Mã danh mục cố định – loại mới thêm bằng từ khoá, chủ dự án chọn giữ (D27) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
-| FR-ADM-06 | Tỷ lệ sử dụng tài nguyên (phòng, studio). | C | ⛔ | Thuộc module đặt phòng ngoài phạm vi | — |
+| FR-ADM-06 | Tỷ lệ sử dụng tài nguyên (phòng, studio). | C | ✅ | `AdminService.stats()` tính `resourceUtilization` từ bảng `bookings`, hiển thị trên Dashboard Admin | `api.e2e.test.ts` |
 
-### 3.11 Màn ngoài phạm vi (OUT)
+### 3.11 Các module mở rộng (OUT)
 
-| Mã | Màn | Trạng thái |
-| --- | --- | --- |
-| FR-OUT-01 | Điểm danh QR (`/attendance`, `/attendance/session`) | ⛔ |
-| FR-OUT-02 | Sự kiện (`/events`, `/admin/events`) | ⛔ |
-| FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ⛔ |
-| FR-OUT-04 | Trợ lý AI (`/assistant`) | ⛔ |
-| FR-OUT-05 | Đồ thất lạc (`/lost-found`) | ⛔ |
-| FR-OUT-06 | Bảo trì định kỳ (`/admin/maintenance`) | ⛔ |
-
-**Không nối backend cho các màn này.** Đổi phạm vi phải hỏi chủ dự án.
+| Mã | Màn | Trạng thái | Hiện thực | Kiểm chứng |
+| --- | --- | --- | --- | --- |
+| FR-OUT-01 | Điểm danh QR (`/attendance`, `/attendance/session`) | ✅ | `apps/api/src/attendance/attendance.module.ts`, token HMAC 30 giây, tổng hợp chuyên cần | `out-of-scope.e2e.test.ts` |
+| FR-OUT-02 | Sự kiện (`/events`, `/events/[slug]`, `/admin/events`) | ✅ | `apps/api/src/events/events.module.ts`, đăng ký, danh sách chờ tự thăng hạng, check-in, xuất CSV | `out-of-scope.e2e.test.ts` |
+| FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ✅ | `apps/api/src/bookings/bookings.module.ts`, chống trùng lịch bằng transaction, khoá phòng/thiết bị có sự cố | `out-of-scope.e2e.test.ts` |
+| FR-OUT-04 | Trợ lý AI (`/assistant`) | ✅ | `apps/api/src/assistant/assistant.module.ts`, Gemini kèm ngữ cảnh DB thật + fallback luật + đặt phòng trực tiếp | `out-of-scope.e2e.test.ts` |
+| FR-OUT-05 | Đồ thất lạc (`/lost-found`) | ✅ | `apps/api/src/lost-found/lost-found.module.ts`, đăng tin nhặt được / tìm đồ, xác nhận đã trả | `out-of-scope.e2e.test.ts` |
+| FR-OUT-06 | Bảo trì định kỳ (`/admin/maintenance`) | ✅ | `apps/api/src/maintenance/maintenance.module.ts`, lịch tuần, chu kỳ nhóm thiết bị, đề xuất AI từ thống kê sự cố | `out-of-scope.e2e.test.ts` |
 
 ---
 
@@ -252,7 +250,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | NFR-13 | Khả năng truy cập | Phần tử bấm được ≥ 44 px, nút chỉ có icon có `aria-label`, `text-subtle` chỉ dùng cho icon/placeholder (tương phản ≥ 3:1). | ✅ | rà soát + `design-system.md` |
 | NFR-14 | Responsive | Không màn nào tràn ngang ở 360 / 768 / 1024 / 1440 px; Admin dưới 1024 px dùng menu ngăn kéo; màn SV/GV từ 1024 px có bản web (menu bên, lưới nhiều cột – D31). | ✅ | `scripts/check-responsive.mjs` |
 | NFR-15 | Bảo trì | API: typecheck + test + build xanh; Web: typegen + tsc + eslint + build xanh ở cả chế độ demo và API; CI chạy trên mỗi push. | ✅ | `.github/workflows/ci.yml` |
-| NFR-16 | Triển khai | Chạy được bằng Docker Compose (api, web, PostgreSQL, Redis, Nginx có WebSocket) với HTTPS. | ⬜ | T21 |
+| NFR-16 | Triển khai | Chạy được bằng Docker Compose (api, web, PostgreSQL, Redis, Nginx có WebSocket) với HTTPS. | ✅ | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `docs/deploy.md`, CI/CD `.github/workflows/deploy-api.yml` |
 | NFR-17 | Ngôn ngữ | Toàn bộ giao diện tiếng Việt có dấu; múi giờ hiển thị Asia/Ho_Chi_Minh. | ✅ | rà soát |
 
 ---

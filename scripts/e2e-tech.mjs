@@ -79,7 +79,9 @@ await ktv.getByLabel("Ghi chú cho người báo").fill("Thay bóng đèn, máy 
 await ktv.getByRole("button", { name: "Gửi kết quả" }).click();
 await ktv.getByText("Cần ít nhất 1 ảnh sau xử lý").waitFor();
 step("Thiếu ghi chú / ảnh → bị chặn ngay trên form");
-await ktv.getByRole("button", { name: "Chụp" }).click();
+const [fc] = await Promise.all([ktv.waitForEvent("filechooser"), ktv.getByRole("button", { name: "Chụp" }).click()]);
+await fc.setFiles({ name: "fixed.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+await ktv.waitForTimeout(300);
 await ktv.getByLabel("Tên vật tư 1").fill("Bóng đèn ELPLP97");
 await ktv.getByRole("button", { name: "Thêm dòng" }).click();
 await ktv.getByLabel("Tên vật tư 2").fill("Dây HDMI 3 m");

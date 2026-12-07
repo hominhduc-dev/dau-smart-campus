@@ -85,7 +85,8 @@ export function Switch({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative h-7 w-12 shrink-0 rounded-full transition-colors",
+        // Vùng chạm 44 px (before) quanh công tắc 28 px – kích thước nhìn thấy giữ theo thiết kế
+        "relative h-7 w-12 shrink-0 rounded-full transition-colors before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']",
         checked ? "bg-brand" : "bg-[#c7ced8]",
         className,
       )}
@@ -113,7 +114,7 @@ export function ChipGroup<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn("no-scrollbar flex gap-2 overflow-x-auto", className)}>
+    <div className={cn("no-scrollbar -my-1.5 flex gap-2 overflow-x-auto py-1.5", className)}>
       {options.map((o) => (
         <button
           key={o}
@@ -121,7 +122,8 @@ export function ChipGroup<T extends string>({
           onClick={() => onChange(o)}
           aria-pressed={o === value}
           className={cn(
-            "h-8 shrink-0 rounded-full border px-3 text-[12.5px] font-medium",
+            // Chip cao 32 px, vùng chạm 44 px (before); nhóm cần py-1.5 để vùng chạm không bị cắt khi cuộn ngang
+            "relative h-8 shrink-0 rounded-full border px-3 text-[12.5px] font-medium before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']",
             o === value ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink",
           )}
         >

@@ -15,6 +15,77 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 09:20 · antigravity · T21 (Docker + VPS + CI/CD)
+
+**Đã làm:** (trên nhánh `main`, đã push `origin/main`)
+- Đóng gói Docker cho backend: `.dockerignore`, `Dockerfile.api` (Node 22-alpine multi-stage, tự chạy `dist/db/migrate.js` trước `dist/main.js`), `docker-compose.prod.yml` (`postgres:16-alpine`, `redis:7-alpine`, `api` bind `127.0.0.1:4100:4000` tránh đụng `yeahbuddy-backend:4000` và `supabase:5432`), `deploy/nginx-api.conf`, `docs/deploy.md`.
+- Thiết lập CI/CD `.github/workflows/deploy-api.yml`: push `main` (`apps/api/**`) → build & push `ghcr.io/hominhduc-dev/dau-smart-campus-api:latest` → SSH deploy tự động lên `duc@187.77.133.167:~/dau-smart-campus` (đã cấu hình GitHub Secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` và Variable `VPS_DEPLOY_ENABLED=true`).
+- Đã nạp seed demo lên DB production của VPS; cập nhật `TASKS.md` (T21 → `xong`) và `srs.md` (`NFR-16` → ✅).
+
+**Kiểm tra:** `docker build -f Dockerfile.api` cục bộ qua; GitHub Actions run `47734763014` (`build-and-push` 27s + `deploy` 14s) xanh; VPS `http://127.0.0.1:4100/health` trả `{"status":"ok","db":"ok","sla":"bullmq"}`.
+
+**Dở dang:** chưa trỏ domain + cấu hình Nginx/CloudPanel SSL trên VPS (cần tên miền thật của chủ dự án) và chưa nối `NEXT_PUBLIC_API_URL` trên Vercel.
+
+**Tiếp theo:** Chủ dự án trỏ domain về `187.77.133.167`, tạo Reverse Proxy Site trong CloudPanel trỏ `http://127.0.0.1:4100` (bật WebSocket `/socket.io/`), rồi cập nhật `WEB_ORIGIN` trong `~/dau-smart-campus/.env.prod` và `NEXT_PUBLIC_API_URL` trên Vercel. Còn lại: T10 (E2E Playwright trong CI), T22 (báo cáo & slide), đo lại RQ2 (`NFR-06`) trên VPS.
+
+**Câu hỏi cho chủ dự án:** tên miền API + domain Vercel để cập nhật `WEB_ORIGIN`.
+
+---
+
+## 2026-12-06 22:10 · antigravity · FR-REP-08, FR-ALERT-07, FR-ADM-06, bỏ FR-AUTH-07
+
+**Đã làm:** (trên nhánh `main`, commit `a5c2b2d` sau commit `683099e`)
+- **Upload ảnh thật (`FR-REP-08`, `FR-LIFE-08`):** thêm `UploadsModule` (`POST /uploads`, `GET /uploads/:name`, kiểm tra magic bytes PNG/JPEG/WebP, lưu tại `apps/api/uploads/`, đã thêm vào `.gitignore`), cột `photo_urls` trên `incidents` và `work_reports` (migration `0011_uploads_and_push.sql`), nối upload & preview ảnh thật ở `report-form.tsx` và `complete-form.tsx`.
+- **Web Push (`FR-ALERT-07`):** thêm `PushModule` dùng `web-push` (VAPID, ghi nhận ở `DECISIONS.md` D34), bảng `push_subscriptions`, `OutboxRelay` tự đẩy thông báo khi có cảnh báo/phân công; cập nhật `public/sw.js` (`v6`, lắng nghe `push` & `notificationclick`) và `profile-view.tsx` đăng ký `PushManager`.
+- **Thống kê sử dụng tài nguyên (`FR-ADM-06`):** `AdminService.stats()` tính `resourceUtilization` từ bảng `bookings`, hiển thị trên Dashboard Admin (`dashboard-view.tsx`).
+- **Bỏ SSO trường (`FR-AUTH-07`):** đánh dấu ⛔ trong `docs/srs.md` theo quyết định chủ dự án.
+
+**Kiểm tra:** API `tsc --noEmit` → `vitest run` (5/5 file, 129/129 test pass trên PostgreSQL thật) → `build` xanh. Web `next typegen` → `tsc --noEmit` → `eslint src` (0 lỗi) → `next build` cả hai chế độ demo và API (503/503 trang) đều qua.
+
+**Dở dang:** không.
+
+**Tiếp theo:** Push `main` lên `origin/main` (`git push origin main`). Còn lại: T10 (E2E Playwright trong CI), T21 (triển khai production sau khi chọn VPS/dịch vụ), T22 (báo cáo đồ án & slide).
+
+**Câu hỏi cho chủ dự án:** chọn VPS/dịch vụ cho T21 để triển khai và đo lại RQ2 (`NFR-06`) trên máy chủ thật.
+
+---
+
+## 2026-12-06 21:55 · antigravity · FR-OUT-01..06 (6 module mở rộng)
+
+**Đã làm:** (nhánh `check_pending_features` → merge fast-forward vào `main`)
+- Thêm schema + migration (`0009_bookings_maintenance.sql`, `0010_events_attendance_lostfound.sql`) + seed cho 6 module: Đặt phòng (`bookings`), Bảo trì định kỳ (`maintenance_plans`, `maintenance_tasks`), Sự kiện (`events`, `event_registrations`), Điểm danh QR (`attendance_sessions`, `attendance_records`), Đồ thất lạc (`lost_found_items`), và Trợ lý AI (`assistant`).
+- Hiện thực backend NestJS: `BookingsModule` (khoá phòng/thiết bị đang có sự cố hoặc bảo trì, chống trùng lịch bằng transaction `FOR UPDATE`, `Idempotency-Key`), `MaintenanceModule` (lịch tuần, tiến độ chu kỳ, gợi ý phòng ngừa từ thống kê sự cố), `EventsModule` (đăng ký, danh sách chờ tự thăng hạng, check-in, xuất CSV), `AttendanceModule` (token HMAC 30 giây, bật/tắt GPS, điểm danh thủ công), `LostFoundModule`, `AssistantModule` (Gemini kèm ngữ cảnh DB thật + fallback `RULE_DB` + đặt phòng trực tiếp `ACTION`).
+- Nối giao diện `apps/web` hai chế độ (demo & API thật) cho toàn bộ màn tương ứng; cập nhật `docs/srs.md` §3.11 (`FR-OUT-01..06` → ✅).
+
+**Kiểm tra:** API `tsc --noEmit` (0 lỗi) → `vitest run` (5/5 file, 127/127 test pass trên PostgreSQL thật, gồm `test/out-of-scope.e2e.test.ts`) → `build` xanh. Web `next typegen` → `tsc --noEmit` → `eslint src` → `next build` cả chế độ demo và API (503/503 trang) đều qua.
+
+**Dở dang:** không.
+
+**Tiếp theo:** T10 (chuyển `scripts/e2e-*.mjs` sang `@playwright/test` trong CI), T21 (triển khai production sau khi chủ dự án chọn VPS/dịch vụ), T22 (báo cáo & slide).
+
+**Câu hỏi cho chủ dự án:** vẫn chờ chọn nơi triển khai T21 và quyết định 4 mục mức C (`FR-AUTH-07`, `FR-REP-08`, `FR-DIS-05`, `FR-ALERT-07`).
+
+---
+
+## 2026-12-06 · claude · rà toàn dự án – hàng đợi offline và lỗi gửi tin (D33)
+
+**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, sau khi PR #1 đã merge: gộp `main` mới vào nhánh bằng merge commit `4305867`, không viết lại lịch sử)
+- Hàng đợi offline theo D33: server từ chối hẳn (4xx trừ 401/408/429) → báo cáo đánh dấu "Không gửi được" kèm lý do, các bản sau vẫn gửi; lỗi mạng/401/408/429/5xx giữ và thử lại. Áp dụng cho cả vòng gửi của trang (`store.flushQueue`) và Service Worker (`sw.js`, lên `v5`; báo về trang cả bản đã xử lý trước khi gặp lỗi tạm thời). Màn Hàng đợi có nút "Xoá khỏi hàng đợi"; số "chờ gửi" không đếm bản lỗi.
+- Chat: `sendMessage` ở chế độ API ném lỗi; màn trao đổi khoá nút khi đang gửi, gửi hỏng thì báo `role="alert"` và trả lại chữ. Tin đã lưu mà tải lại lỗi không bị báo nhầm là chưa gửi.
+- Thêm `scripts/e2e-offline.mjs` (chạy từ thư mục có playwright). TASKS T18 → xong.
+- Rà nốt các file còn lại (`complete-form`, `floor-plan`, form thiết bị/tài khoản/danh mục, chuyển cấp, in nhãn QR): logic ổn; sửa vùng chạm < 44 px. Thêm class `hit-44` (`globals.css`, ghi ở `design-system.md`) mở rộng vùng chạm bằng `::before`, không đổi kích thước hiển thị – dùng cho `Button size="sm"`, chip loại sự cố/cảnh báo, nút Phân công, nút +/− SLA, nút tầng sơ đồ, công tắc ca KTV, ô ma trận quyền, nút xoá ảnh. Nút chuyển cấp, bộ lọc/xuất ở Sự cố, nút ở Dashboard, menu admin, sao đánh giá lên 44 px. Chấm đỏ tầng có sự cố đọc bằng `sr-only`.
+- Gộp `main` sau PR #5 (`696bd5c`): D32 của `main` là benchmark → quyết định hàng đợi đổi số thành **D33**.
+
+**Kiểm tra:** web tsc → eslint → build chế độ API; `e2e-offline` 9/9 qua; `e2e-realtime`, `e2e-tech`, `e2e-admin`, `e2e-facilities`, `e2e-lock`, `e2e-review` qua (mỗi script cần `pnpm db:seed` trước – chạy nối tiếp không seed thì `e2e-facilities`, `e2e-review` lỗi do dữ liệu của script trước). Kiểm tra đầy đủ API + web hai chế độ trước khi commit.
+
+**Dở dang:** không.
+
+**Tiếp theo:** chủ dự án review và merge PR của nhánh này vào `main` (gồm `8517c92`, `28bf49a`, commit vùng chạm). Agent sau: nhận task `chờ` trong TASKS (T21 triển khai cần chủ dự án chọn nơi chạy; T10 E2E trong CI – có thể chuyển `scripts/e2e-*.mjs`, nhớ `pnpm db:seed` trước mỗi kịch bản).
+
+**Câu hỏi cho chủ dự án:** NFR-08 (RQ3): diễn đạt lại vế "độ lệch tải" hay giữ 🟡; 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
+
+---
+
 ## 2026-12-06 13:30 · claude · T19 + T15
 
 **Đã làm:** (nhánh `codex/bench/rq1-rq2`, tiếp từ khung của Codex) viết lại `bench/rq1/run.mjs`: báo cáo qua form thật khi offline / API không truy cập được, phát lại có cắt phản hồi sau commit, đối chiếu trong DB, outbox phục hồi qua `sync`. Viết lại `bench/rq2/run.mjs`: tự mở API trên DB benchmark, đo độ trễ đầu-cuối bằng cùng một đồng hồ. Thêm `playwright` (D32). Kết quả ở `bench/rq1/results/`, `bench/rq2/results/`; cập nhật `srs.md` (NFR-01/02/03/06), `system-design.md` §11, README, NEXT-PHASES.
@@ -34,6 +105,7 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 - Gộp tiếp PR #3 (`6091e79`): `incidents-view` dùng `IncidentCard` của PR #3, giữ phần của nhánh (báo cáo KTV, ghi chú người theo dõi, chỉ người báo đầu xác nhận/chấm sao); `IncidentCard` đếm tin chưa đọc thật qua `lib/chat-read.ts` thay cho `messages.length - 2`. T25 của PR #3 đổi số thành **T35** (T25 của nhánh là FR-SLA-08).
 - Rà toàn dự án (tiếp): API production từ chối `JWT_SECRET` thiếu / giá trị mẫu / < 32 ký tự (`auth.module.ts#jwtSecret`, test NFR-10). Web: server ngắt socket (tài khoản bị khoá) → đăng xuất và về màn đăng nhập ngay; `auth_error` socket và REST 401 dùng chung `expireSession()` (trước đây `auth_error` chỉ xoá phiên, người dùng vẫn ở lại trang). `store.ts`: ghi chú route/event cho `rate`, `markAllRead`, `confirmRoomChange`; bỏ `triggerEmergency` không dùng; báo cáo xếp hàng ở chế độ API ghi giờ thật.
 - Rà nốt màn web (SV/GV, KTV, admin; màn D07 chỉ trình diễn, không gọi API). Sửa ở chế độ API: `/emergency` không còn hiện cảnh báo cháy giả khi không có cảnh báo hiệu lực; banner trang chủ lấy thông báo khu vực chưa xem thay tin mẫu; Cá nhân bỏ số cộng thêm giả lập, tên lấy từ phiên; `GET /incidents` và `/incidents/:id` trả `reporterName`/`assigneeName` (KTV tạo mới hiện đúng tên ở bảng sự cố, việc KTV); Điều phối: sự cố quá hạn chưa có người nhận vào hàng chờ, panel tải việc lấy từ ứng viên server, bảng không còn cắt nút "Phân công"; Dashboard: bảng "cần điều phối" có cả sự cố quá hạn, không hiện số giả khi đang tải; bộ lọc khu vực đủ 4 khối theo sơ đồ; thông báo đăng nhập sai khớp giới hạn thật (5 lần / 15 phút).
+- Rà tiếp admin + component nền: form Thông báo & khẩn cấp ở chế độ API mặc định "Theo khu vực" và để trống (trước đây điền sẵn kịch bản cháy, một cú bấm là phát sơ tán thật), nút gửi khoá khi thiếu tiêu đề/nội dung; ma trận quyền khớp `@Roles` (KTV không có dashboard, quản lý "giới hạn" ở xử lý sự cố); badge menu admin và tab Chat đếm từ dữ liệu thật (trước là số cứng 7/3/4 và 3); tên ở chân menu admin lấy từ phiên; đồng hồ SLA của KTV tính từ hạn tuyệt đối và đứng yên khi tạm hoãn (web đọc `slaPausedAt`, FR-SLA-04); nút +/− SLA đúng chiều với giá trị ngoài danh sách mốc; vùng chạm Switch/chip ≥ 44 px; key nhật ký theo `id`. `scripts/e2e-admin.mjs` điền tiêu đề/nội dung trước khi phát.
 
 **Kiểm tra:** API typecheck → 122 test → build. Web typegen → tsc → eslint → build cả hai chế độ. Demo: `check-responsive` không tràn, màn Quét gõ `p.302` / `TB-P302-01` / mã sai. Chế độ API: `e2e-facilities`, `e2e-admin`, `e2e-realtime`, `e2e-tech` qua, thêm kịch bản khoá SV đang mở web → bị đăng xuất ngay, và `e2e-review` (các sửa ở trên); ảnh 1440 px màn Tin nhắn, Phòng đúng bố cục web.
 
@@ -43,7 +115,6 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 **Câu hỏi cho chủ dự án:**
 - 19 commit trên nhánh có tác giả `Claude <noreply@anthropic.com>` và mô tả PR #1 có dòng ghi công AI. Sửa tác giả phải viết lại lịch sử đã đẩy (force-push nhánh PR) – anh đồng ý thì làm; hoặc merge kiểu squash với tác giả là anh. Mô tả PR em sửa được ngay nếu anh cho phép.
-- Hàng đợi offline: server trả 4xx (429 vượt giới hạn, 422 dữ liệu sai) thì báo cáo nằm lại hàng đợi và gửi lại mãi. Đề xuất: 422 → đánh dấu lỗi để người dùng sửa/xoá; 429 → giữ, gửi lại sau. Cần anh chọn.
 - Vẫn chờ: 4 mục mức C (SSO, lưu ảnh thật, tự phân công, Web Push); Việt hoá SLA trên giao diện; xoá nhánh `claude/feat/web-desktop`.
 
 ---
@@ -163,35 +234,3 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 3. Sau T18: T10 (E2E trong CI) → T19/T15/T20 (thí nghiệm RQ1–RQ3) → T21 (triển khai).
 
 **Câu hỏi cho chủ dự án:** có áp dụng cách Việt hoá SLA ("Thời hạn xử lý") vào giao diện không (đụng D13)? Có xoá nhánh `claude/feat/web-desktop` đã merge không?
-
----
-
-## 2026-12-06 02:40 · claude · T34 (bản web, trước đây ghi T24)
-
-**Đã làm:** (nhánh `claude/feat/web-desktop`)
-- `components/web/web-nav.tsx`: `WebSideNav` (menu bên, số chưa đọc/chờ gửi, thẻ người dùng) và `WebTopBar` (tiêu đề, quay lại, chuông, nút quét QR). `MobileShell` nhận prop `web`; `PageHeader` tự ẩn từ 1024 px.
-- Bản web cho 11 màn theo canvas: đăng nhập chia đôi; trang chủ (lối tắt + sự cố đang theo dõi + sự kiện); quét QR (khung camera + ô gõ mã + quét gần đây); phòng; báo cáo; kết quả gửi; hàng đợi offline; yêu cầu của tôi (lưới 2 cột); chat sự cố (thẻ, tin nhắn tự cuộn); tin nhắn (2 khung); thông báo (+ cột phạm vi nhận tin); cảnh báo khẩn (2 cột, vẫn toàn màn); cá nhân.
-- Docs: D31 (trước đây ghi D20), `design-system.md`, `system-design.md` §10.5, `srs.md` NFR-14.
-
-**Kiểm tra:** typegen, tsc, eslint, build qua. `check-responsive.mjs` ở 390/768/1024/1440: không màn nào tràn ngang; xem ảnh chụp 1440/1024/768/390 – dưới 1024 px giống hệt trước. Thử ô gõ mã: P.302, "p 308", TB-P302-01 mở đúng trang, mã sai báo lỗi.
-
-**Dở dang:** khung phải của màn Tin nhắn chỉ là lời nhắc mở chat sự cố (chat theo sự cố vẫn là trang riêng); danh sách tin nhắn vẫn là dữ liệu trình diễn.
-
-**Tiếp theo:** đã merge PR #2. Việc sau: nối danh sách Tin nhắn với API (lấy từ sự cố đang theo dõi).
-
----
-
-## 2026-12-05 23:03 · claude · T23 (FR-AI-04)
-
-**Đã làm:** (nhánh `minhduc-dev/clever-babbage-sed274`, đã merge `main` 134ad26)
-- API: `POST /incidents/:id/classification/confirm` và `PATCH /incidents/:id/classification` (QL). So khớp `expected` thay vì `version` (D19). Sửa tay: nguồn `MANUAL`, hạn SLA dời theo mức (`domain/sla.ts#reprioritize`), hạn mới đã qua → `409 SLA_DEADLINE_PAST` cho tới khi đồng ý; hạ mức khi OVERDUE → quay về trạng thái trước (`domain/lifecycle.ts#overdueRevertTarget`). Sự kiện `incident.classification_confirmed`, `incident.reclassified`; audit `incident.classification_confirm`, `incident.reclassify`. Job AI không ghi đè phân loại đã duyệt. Migration 0004.
-- Web: `admin/incidents/classification-box.tsx` (Chấp nhận / Sửa phân loại, form RHF + Zod, cảnh báo hạn quá khứ → "Vẫn lưu", gợi ý phân công lại khi đổi danh mục), action store `confirmClassification` / `reclassify` (chế độ demo áp cùng luật), thông báo cho KTV/người báo khi đổi mức. Phụ đề `/admin/incidents` đúng theo chế độ + "Đang tải sự cố…". Nhãn nhật ký cho `ai.classify` và hai hành động mới.
-- Docs: `srs.md` FR-AI-01/02/04/05 → ✅; `system-design.md` §7, §8, §8.1–8.3, §9.2, §9.3; README API; D19; T23.
-
-**Kiểm tra:** API typecheck + 73 test (13 mới) + build; migration 0004 chạy trên DB sạch và DB dev. Web typegen, tsc, eslint, build cả hai chế độ. `e2e-admin.mjs` (thêm bước chấp nhận SC-0127, sửa SC-0122 có cảnh báo hạn quá khứ, thấy dòng nhật ký), `e2e-realtime.mjs`, `check-responsive.mjs` qua; thử tay chế độ giả lập.
-
-**Dở dang:** không.
-
-**Tiếp theo:** anh Đức xem lại T14 + T23 rồi merge nhánh vào `main`; sau đó T18.
-
----

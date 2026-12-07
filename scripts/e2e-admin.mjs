@@ -13,7 +13,7 @@ const login = async (label, url, mobile) => {
 };
 const step = (m) => console.log("•", m);
 const ql = await login("Quản lý", "/admin", false);
-await ql.getByText("Số liệu sự cố lấy trực tiếp").waitFor();
+await ql.getByText(/lấy trực tiếp từ hệ thống/).waitFor();
 await ql.waitForTimeout(800);
 await ql.screenshot({ path: "/tmp/a1-dashboard.png" });
 step("Dashboard: " + (await ql.locator("text=Tổng sự cố").locator("..").innerText()).replace(/\n/g, " "));
@@ -32,6 +32,10 @@ await ql.getByText("2 người nhận").waitFor();
 step("Xem trước người nhận: lớp 23KT2 → 2 người (SV lớp + quản lý)");
 await ql.getByRole("button", { name: "Khẩn cấp" }).click();
 await ql.getByLabel("Khu vực nhận").selectOption("MAIN");
+// Chế độ API: form trống, nút phát khoá tới khi có tiêu đề + nội dung
+if (await ql.getByRole("button", { name: "Tôi xác nhận & phát cảnh báo" }).isEnabled()) throw new Error("Nút phát cảnh báo bật khi form trống");
+await ql.getByLabel("Tiêu đề").fill("Cháy tại Xưởng điêu khắc 2 – sơ tán ngay");
+await ql.getByLabel("Nội dung hướng dẫn").fill("Rời khỏi toà nhà theo cầu thang bộ gần nhất. Không dùng thang máy. Tập trung tại sân trước.");
 await ql.getByRole("button", { name: "Tôi xác nhận & phát cảnh báo" }).click();
 await ql.getByText(/Đã phát lúc .* bởi Phòng Quản trị/).waitFor();
 const t0 = Date.now();

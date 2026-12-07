@@ -130,3 +130,128 @@ export const ROOM_CELLS: RoomCell[] = Object.entries(FLOORS).flatMap(([f, floor]
 export function locate(name: string) {
   return ROOM_CELLS.find((c) => c.code === name) ?? null;
 }
+
+export interface RoomRoute {
+  floor: number;
+  block: string;
+  side: string;
+  distanceMeters: number;
+  minutes: number;
+  steps: string[];
+  /** Toạ độ điểm xuất phát (0–100 trên sơ đồ tầng đích: trục dọc y = dọc toà nhà, trục ngang x = trái/phải hành lang) */
+  startPt: { x: number; y: number; label: string };
+  /** Toạ độ phòng đích (0–100) */
+  endPt: { x: number; y: number; label: string };
+  /** Các điểm gấp khúc trên SVG 0–100 */
+  waypoints: [number, number][];
+}
+
+const BUILDING_LENGTH_M = 110;
+
+/**
+ * Tính lộ trình di chuyển thực tế từ Phòng Thiết bị / Kỹ thuật (Tầng 1, cạnh lối vào)
+ * tới bất kỳ phòng nào trên sơ đồ 8 tầng của toà nhà 566 Núi Thành.
+ */
+export function routeToRoom(roomCode: string, byStairs: boolean): RoomRoute | null {
+  const info = locate(roomCode);
+  if (!info) return null;
+  const fData = FLOORS[info.floor];
+  if (!fData) return null;
+
+  let targetSide: "top" | "bot" | "extra" = "top";
+  let targetPos = 50;
+  let wc = 0;
+  for (const key of ["top", "bot", "extra"] as const) {
+    let pos = 0;
+    for (const [name, w] of fData[key] ?? []) {
+      const real = name.startsWith("#H:") ? name.slice(3) : name === "WC" ? `WC ${info.floor}.${++wc}` : name;
+      if (real === roomCode) {
+        targetSide = key;
+        targetPos = pos + w / 2;
+      }
+      pos += w;
+    }
+  }
+
+  // Tìm điểm vào trên tầng đích: tầng 1 xuất phát từ Thiết bị (pos ~44.5); tầng 2–8 từ thang máy (#L) hoặc cầu thang (#S) gần nhất
+  let entrySide: "top" | "bot" = "top";
+  let entryPos = 44.5;
+  let entryLabel = "Phòng Thiết bị";
+  if (info.floor > 1) {
+    const candidates: { side: "top" | "bot"; pos: number; label: string }[] = [];
+    for (const key of ["top", "bot"] as const) {
+      let pos = 0;
+      for (const [name, w] of fData[key] ?? []) {
+        const mid = pos + w / 2;
+        if (!byStairs && name === "#L") candidates.push({ side: key, pos: mid, label: "Thang máy" });
+        if ((byStairs || info.floor === 1) && name === "#S") {
+          const zone = mid < 20 ? "Khối 1" : mid < 65 ? "Khối nối" : "Khối 3";
+          candidates.push({ side: key, pos: mid, label: `Cầu thang bộ (${zone})` });
+        }
+        pos += w;
+      }
+    }
+    const pool = candidates.length ? candidates : [{ side: "bot" as const, pos: 46, label: "Cầu thang giữa" }];
+    pool.sort((a, b) => Math.abs(a.pos - targetPos) - Math.abs(b.pos - targetPos));
+    entrySide = pool[0].side;
+    entryPos = pool[0].pos;
+    entryLabel = pool[0].label;
+  }
+
+  const corridorMeters = Math.round((Math.abs(targetPos - entryPos) / 100) * BUILDING_LENGTH_M);
+  const floor1Walk = info.floor === 1 ? 0 : 18;
+  const verticalMeters = (info.floor - 1) * (byStairs ? 14 : 4);
+  const distanceMeters = Math.max(15, floor1Walk + corridorMeters + verticalMeters);
+  const minutes = Math.max(1, Math.round(distanceMeters / 70 + (info.floor > 1 && !byStairs ? 0.6 : 0)));
+
+  // Hướng rẽ khi bước ra từ thang máy/cầu thang (trên sơ đồ dọc: #H ở trên/trái cổng chính; pos nhỏ = hướng Nam/đầu Khối 1, pos lớn = hướng Bắc/Khối 3)
+  const delta = targetPos - entryPos;
+  const sideText =
+    targetSide === "extra"
+      ? "ra khu xưởng phía sau"
+      : targetSide === "top"
+        ? "dãy phía cổng"
+        : "dãy phía sau";
+  const turnDir = Math.abs(delta) < 6 ? "Đi thẳng" : delta < 0 ? "Rẽ trái về phía Khối 1" : "Rẽ phải về phía Khối 3";
+
+  const steps: string[] =
+    info.floor === 1
+      ? [
+          "Xuất phát từ Phòng Thiết bị (Tầng 1, cạnh Sảnh chính)",
+          `${turnDir} theo hành lang tầng 1 khoảng ${Math.max(10, corridorMeters)} m`,
+          `Vào phòng ${roomCode} (${sideText}, ${info.block})`,
+        ]
+      : [
+          `Từ Phòng Thiết bị tầng 1, đi tới ${entryLabel.toLowerCase()} (18 m)`,
+          byStairs
+            ? `Đi ${entryLabel.toLowerCase()} lên tầng ${info.floor}`
+            : `Đi thang máy lên tầng ${info.floor}, bước ra sảnh hành lang`,
+          `${turnDir} dọc hành lang ${Math.max(8, corridorMeters)} m tới ${roomCode} (${sideText})`,
+        ];
+
+  // Toạ độ trên sơ đồ dọc (cùng hệ trục FloorPlan: x = ngang 0..100, y = 100 - pos)
+  const hasExtra = Boolean(fData.extra);
+  const colCenterX = (s: "top" | "bot" | "extra") => (hasExtra ? (s === "top" ? 17 : s === "bot" ? 59 : 89) : s === "top" ? 22 : 78);
+  const corrX = hasExtra ? 38 : 50;
+
+  const startPt = { x: colCenterX(entrySide), y: 100 - entryPos, label: entryLabel };
+  const endPt = { x: colCenterX(targetSide), y: 100 - targetPos, label: roomCode };
+  const waypoints: [number, number][] = [
+    [startPt.x, startPt.y],
+    [corrX, startPt.y],
+    [corrX, endPt.y],
+    [endPt.x, endPt.y],
+  ];
+
+  return {
+    floor: info.floor,
+    block: info.block,
+    side: info.side,
+    distanceMeters,
+    minutes,
+    steps,
+    startPt,
+    endPt,
+    waypoints,
+  };
+}

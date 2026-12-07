@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { Bell, ChevronRight, DoorOpen, FileText, Home, MessageCircle, Monitor, QrCode, Search, TriangleAlert, User, WifiOff } from "lucide-react";
+import { Bell, ChevronRight, DoorOpen, FileText, Home, LayoutGrid, MessageCircle, Monitor, QrCode, Search, TriangleAlert, User, WifiOff } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { EQUIPMENT, ROOMS, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
 /** Mục đang chọn của menu web – trùng prop `active` của WebSideNav.dc.html trên canvas */
-export type WebNavKey = "home" | "scan" | "requests" | "chat" | "notif" | "offline" | "me";
+export type WebNavKey = "home" | "scan" | "utilities" | "requests" | "chat" | "notif" | "offline" | "me";
 
 const ROLE_LABEL = { STUDENT: "Sinh viên", LECTURER: "Giảng viên", TECHNICIAN: "Kỹ thuật viên", MANAGER: "Quản lý" } as const;
 
 const NAV: { key: WebNavKey; href: string; label: string; Icon: typeof Home }[] = [
   { key: "home", href: "/home", label: "Trang chủ", Icon: Home },
   { key: "scan", href: "/scan", label: "Quét QR phòng", Icon: QrCode },
+  { key: "utilities", href: "/utilities", label: "Tiện ích", Icon: LayoutGrid },
   { key: "requests", href: "/incidents", label: "Yêu cầu của tôi", Icon: FileText },
   { key: "chat", href: "/messages", label: "Tin nhắn", Icon: MessageCircle },
   { key: "notif", href: "/notifications", label: "Thông báo", Icon: Bell },
@@ -25,7 +26,7 @@ const NAV: { key: WebNavKey; href: string; label: string; Icon: typeof Home }[] 
 /** Menu bên của bản web sinh viên/giảng viên (WebSideNav.dc.html). Chỉ hiện từ 1024 px; nhỏ hơn dùng TabBar mobile. */
 export function WebSideNav({ active }: { active?: WebNavKey }) {
   const unread = useApp((s) => s.notifications.filter((n) => n.unread).length);
-  const queued = useApp((s) => s.queue.filter((q) => !q.sentAs).length);
+  const queued = useApp((s) => s.queue.filter((q) => !q.sentAs && !q.failed).length);
   const session = useApp((s) => s.session);
   const role = useApp((s) => s.role);
   const userId = useApp((s) => s.userId);
@@ -47,10 +48,13 @@ export function WebSideNav({ active }: { active?: WebNavKey }) {
       </Link>
 
       <nav aria-label="Điều hướng chính" className="flex flex-col gap-1">
-        {NAV.map(({ key, href, label, Icon }) => (
+        {NAV.map(({ key, href, label, Icon }) => {
+          const itemHref = key === "utilities" && role === "LECTURER" ? "/teaching" : href;
+          const itemLabel = key === "utilities" && role === "LECTURER" ? "Tiện ích giảng dạy" : label;
+          return (
           <Link
             key={key}
-            href={href}
+            href={itemHref}
             aria-current={active === key ? "page" : undefined}
             className={cn(
               "flex min-h-11 items-center gap-3 rounded-control px-3 text-[14px]",
@@ -58,12 +62,13 @@ export function WebSideNav({ active }: { active?: WebNavKey }) {
             )}
           >
             <Icon className="h-5 w-5 shrink-0" strokeWidth={1.8} aria-hidden />
-            <span className="flex-1">{label}</span>
+            <span className="flex-1">{itemLabel}</span>
             {!!badge[key] && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{badge[key]}</span>
             )}
           </Link>
-        ))}
+          );
+        })}
       </nav>
 
       <Link

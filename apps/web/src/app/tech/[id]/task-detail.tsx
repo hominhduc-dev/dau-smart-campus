@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, MapPin, MessageCircle, QrCode, Sparkles, Undo2 } from "lucide-react";
+import { Check, MapPin, MessageCircle, Navigation, QrCode, Sparkles, Undo2 } from "lucide-react";
 import { EnsureRole } from "@/components/ensure-role";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder, SlaCountdown } from "@/components/incident-bits";
@@ -80,25 +80,37 @@ export function TechTaskDetail({ id }: { id: string }) {
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex items-center gap-3 rounded-card border border-[#fed7aa] bg-[#fff7ed] px-3.5 py-3">
           <div className="flex-1">
-            <div className="text-xs text-accent-ink">Hạn SLA · {incident.slaDeadline}</div>
-            <SlaCountdown minutes={incident.slaRemainingMin} live className="text-2xl font-bold text-accent-ink" />
+            <div className="text-xs text-accent-ink">
+              Hạn SLA · {incident.slaDeadline}
+              {incident.slaPaused && " · đồng hồ dừng khi tạm hoãn"}
+            </div>
+            <SlaCountdown minutes={incident.slaRemainingMin} deadlineAt={incident.slaDeadlineAt} live={!incident.slaPaused} className="text-2xl font-bold text-accent-ink" />
           </div>
           <div className="max-w-[130px] text-right text-[11.5px] text-accent-ink">Quá hạn sẽ tự chuyển cấp cho tổ trưởng</div>
         </div>
 
         <Card className="flex flex-col gap-2 p-3.5">
-          <Link href={room ? `/rooms/${room.slug}` : "/map"} className="flex items-center gap-2.5">
-            <MapPin className="h-[18px] w-[18px] shrink-0 text-brand" />
-            <span className="text-[13.5px]">
-              <b>{incident.roomCode.startsWith("P.") ? `Phòng ${incident.roomCode}` : incident.roomCode}</b>
-              {room ? ` · Tầng ${room.floor}, ${room.block.charAt(0).toLowerCase()}${room.block.slice(1)}` : ""}
-              {eq && (
-                <span className="block text-xs text-muted">
-                  Thiết bị {eq.code} · {eq.name.split(" ").slice(2).join(" ") || eq.name} · hỏng {eq.failures90d} lần/90 ngày
-                </span>
-              )}
-            </span>
-          </Link>
+          <div className="flex items-center justify-between gap-2">
+            <Link href={room ? `/rooms/${room.slug}` : "/map"} className="flex min-w-0 flex-1 items-center gap-2.5">
+              <MapPin className="h-[18px] w-[18px] shrink-0 text-brand" />
+              <span className="text-[13.5px]">
+                <b>{incident.roomCode.startsWith("P.") ? `Phòng ${incident.roomCode}` : incident.roomCode}</b>
+                {room ? ` · Tầng ${room.floor}, ${room.block.charAt(0).toLowerCase()}${room.block.slice(1)}` : ""}
+                {eq && (
+                  <span className="block text-xs text-muted">
+                    Thiết bị {eq.code} · {eq.name.split(" ").slice(2).join(" ") || eq.name} · hỏng {eq.failures90d} lần/90 ngày
+                  </span>
+                )}
+              </span>
+            </Link>
+            <Link
+              href={`/tech/${incident.id}/navigate`}
+              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control bg-success-soft px-3 text-xs font-semibold text-success-ink"
+            >
+              <Navigation className="h-3.5 w-3.5" aria-hidden />
+              Dẫn đường
+            </Link>
+          </div>
           {incident.photos > 0 && (
             <div className="flex gap-2">
               {Array.from({ length: Math.min(incident.photos, 2) }).map((_, i) => (

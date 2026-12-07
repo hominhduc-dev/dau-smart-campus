@@ -83,8 +83,9 @@ export function SlaView() {
   };
 
   const step = (p: Priority, dir: 1 | -1) => {
-    const k = STEPS.indexOf(hours[p]);
-    const next = STEPS[Math.max(0, Math.min(STEPS.length - 1, k + dir))];
+    // Mốc kế tiếp theo chiều bấm; giá trị lưu ngoài danh sách mốc (ví dụ 1,5 giờ) vẫn tăng/giảm đúng chiều
+    const cur = hours[p];
+    const next = dir > 0 ? (STEPS.find((h) => h > cur) ?? STEPS[STEPS.length - 1]) : (STEPS.findLast((h) => h < cur) ?? STEPS[0]);
     setHours({ ...hours, [p]: next });
     setSaved(false);
   };
@@ -119,7 +120,7 @@ export function SlaView() {
                   type="button"
                   aria-label={`Giảm thời hạn ${PRIORITY[p].label}`}
                   onClick={() => step(p, -1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
+                  className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
                 >
                   <Minus size={15} aria-hidden />
                 </button>
@@ -130,7 +131,7 @@ export function SlaView() {
                   type="button"
                   aria-label={`Tăng thời hạn ${PRIORITY[p].label}`}
                   onClick={() => step(p, 1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
+                  className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white hover:bg-canvas"
                 >
                   <Plus size={15} aria-hidden />
                 </button>

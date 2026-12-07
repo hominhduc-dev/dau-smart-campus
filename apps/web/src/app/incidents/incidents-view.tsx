@@ -43,7 +43,7 @@ export function IncidentsView() {
   // Sự cố đã xong nhưng chưa đánh giá vẫn nằm ở "Đang theo dõi" để mời người báo chấm sao
   const tracking = mine.filter((i) => i.status !== "RESOLVED" || !i.rating);
   const closed = mine.filter((i) => i.status === "RESOLVED" && i.rating);
-  const openCount = mine.filter((i) => i.status !== "RESOLVED").length + (isTech ? 0 : OTHER_REQUESTS.length);
+  const openCount = tracking.length + (isTech ? 0 : OTHER_REQUESTS.length);
   const closedCount = closed.length + (isTech ? 0 : CLOSED_REQUESTS.length + ARCHIVED_CLOSED);
 
   const incidentCard = (i: Incident) => (
@@ -66,7 +66,7 @@ export function IncidentsView() {
           <div className="mt-1.5 text-xs text-muted">{[resolvedIn(i), "Bạn đánh giá chất lượng thế nào?"].filter(Boolean).join(" · ")}</div>
           <div className="mt-2 flex gap-1" role="group" aria-label="Đánh giá">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" aria-label={`${n} sao`} onClick={() => rate(i.id, n)} className="flex h-10 w-10 items-center justify-center">
+              <button key={n} type="button" aria-label={`${n} sao`} onClick={() => rate(i.id, n)} className="flex h-11 w-11 items-center justify-center">
                 <Star className={cn("h-7 w-7", (i.rating ?? 0) >= n ? "fill-[#f59e0b] text-[#f59e0b]" : "fill-line-strong text-line-strong")} />
               </button>
             ))}

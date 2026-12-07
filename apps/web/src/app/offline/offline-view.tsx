@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, Wifi, WifiOff } from "lucide-react";
+import { ChevronLeft, Trash2, Wifi, WifiOff } from "lucide-react";
 import { MobileShell } from "@/components/mobile/shell";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import { useApp } from "@/lib/store";
@@ -11,7 +11,9 @@ export function OfflineView() {
   const queue = useApp((s) => s.queue);
   const online = useApp((s) => s.online);
   const setOnline = useApp((s) => s.setOnline);
+  const discardQueued = useApp((s) => s.discardQueued);
   const sent = queue.filter((q) => q.sentAs).length;
+  const failed = queue.filter((q) => !q.sentAs && q.failed).length;
 
   return (
     <MobileShell banner={false} web={{ active: "offline", title: "Hàng đợi gửi báo cáo", sub: "Báo cáo tạo khi mất mạng được lưu trên máy và tự gửi lại khi có mạng." }}>
@@ -20,6 +22,7 @@ export function OfflineView() {
           <Wifi className="h-[18px] w-[18px] shrink-0" aria-hidden />
           <span className="flex-1">
             <b>Đã có mạng</b> · {sent > 0 ? `Đã gửi ${sent} báo cáo trong hàng đợi` : "Báo cáo mới được gửi ngay"}
+            {failed > 0 && ` · ${failed} báo cáo không gửi được`}
           </span>
         </div>
       ) : (
@@ -46,7 +49,13 @@ export function OfflineView() {
               <span className="text-xs text-muted">
                 {q.roomCode} · {q.createdAt}
               </span>
-              {q.sentAs ? <Badge tone="success">Đã gửi</Badge> : <Badge tone="warn">Chờ gửi</Badge>}
+              {q.sentAs ? (
+                <Badge tone="success">Đã gửi</Badge>
+              ) : q.failed ? (
+                <Badge tone="danger">Không gửi được</Badge>
+              ) : (
+                <Badge tone="warn">Chờ gửi</Badge>
+              )}
             </div>
             <div className="mt-1 text-[14.5px] font-semibold">{q.title}</div>
             <div className="mt-1 text-xs text-muted">
@@ -59,6 +68,20 @@ export function OfflineView() {
                 "lưu trên máy"
               )}
             </div>
+            {!q.sentAs && q.failed && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
+                {/* Server từ chối hẳn (D33): gửi lại cũng không khác – người dùng xem lý do rồi báo lại nếu cần */}
+                <p className="min-w-0 flex-1 text-xs text-danger-strong">Máy chủ từ chối: {q.failed}</p>
+                <button
+                  type="button"
+                  onClick={() => discardQueued(q.idempotencyKey)}
+                  className="flex h-11 items-center gap-1.5 rounded-control border border-line-strong bg-white px-3 text-[13px] font-semibold"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                  Xoá khỏi hàng đợi
+                </button>
+              </div>
+            )}
           </div>
         ))}
 

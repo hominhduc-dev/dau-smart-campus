@@ -64,6 +64,34 @@
       "when": 1796518388301,
       "tag": "0008_app_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796568159684,
+      "tag": "0009_bookings_maintenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796568290714,
+      "tag": "0010_events_attendance_lostfound",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796569373419,
+      "tag": "0011_uploads_and_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796570812449,
+      "tag": "0012_device_loans",
+      "breakpoints": true
     }
   ]
 }

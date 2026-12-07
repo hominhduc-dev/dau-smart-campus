@@ -44,23 +44,27 @@ export function ProgressBar({ s }: { s: IncidentStatus }) {
 
 /**
  * Đếm ngược SLA. Giá trị ban đầu cố định (prerender ổn định), chỉ chạy đồng hồ sau khi mount.
- * Backend thật: tính từ slaDeadline do server trả về.
+ * Chế độ API truyền `deadlineAt` (hạn tuyệt đối từ server): mỗi giây tính lại theo đồng hồ máy, hạn đổi là theo ngay.
+ * Demo: đếm lùi từ `minutes`, đếm lại khi `minutes` đổi.
  */
-export function SlaCountdown({ minutes, className, live = false }: { minutes: number; className?: string; live?: boolean }) {
+export function SlaCountdown({ minutes, deadlineAt, className, live = false }: { minutes: number; deadlineAt?: string; className?: string; live?: boolean }) {
   const [sec, setSec] = useState(minutes * 60);
+  const [base, setBase] = useState(minutes);
+  if (!deadlineAt && base !== minutes) {
+    setBase(minutes);
+    setSec(minutes * 60);
+  }
   useEffect(() => {
     if (!live) return;
-    const t = setInterval(() => setSec((x) => x - 1), 1000);
+    const deadline = deadlineAt ? Date.parse(deadlineAt) : NaN;
+    const tick = () => (Number.isNaN(deadline) ? setSec((x) => x - 1) : setSec(Math.round((deadline - Date.now()) / 1000)));
+    tick();
+    const t = setInterval(tick, 1000);
     return () => clearInterval(t);
-  }, [live]);
-  const label = live
-    ? sec < 0
-      ? `Quá hạn ${fmt(-sec)}`
-      : `Còn ${fmt(sec)}`
-    : formatRemaining(minutes);
-  return (
-    <span className={cn("tabular-nums", sec < 45 * 60 && "font-bold text-accent-ink", sec < 0 && "text-danger", className)}>{label}</span>
-  );
+  }, [live, deadlineAt]);
+  const shown = live ? sec : minutes * 60;
+  const label = live ? (sec < 0 ? `Quá hạn ${fmt(-sec)}` : `Còn ${fmt(sec)}`) : formatRemaining(minutes);
+  return <span className={cn("tabular-nums", shown < 45 * 60 && "font-bold text-accent-ink", shown < 0 && "text-danger", className)}>{label}</span>;
 }
 
 function fmt(s: number) {

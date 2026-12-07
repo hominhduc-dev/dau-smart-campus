@@ -142,7 +142,7 @@ export function DispatchView() {
                               assign(sel.id, r.staff.id, r.staff.name, vn(r.score));
                             }}
                             className={cn(
-                              "h-[34px] whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold",
+                              "hit-44 relative h-[34px] whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold",
                               mine ? "bg-success-soft text-success-ink" : k === 0 ? "bg-brand text-white" : "border border-line-strong bg-white",
                             )}
                           >

@@ -40,7 +40,7 @@ export async function refresh(app: App, id: string) {
 /** POST /incidents với Idempotency-Key → incident.created */
 export async function submit(app: App, r: NewReport, key: string) {
   const res = await api<{ id: string; duplicate: boolean; merged: boolean }>("/incidents", {
-    body: { title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, categoryHint: r.categoryHint, photos: r.photos },
+    body: { title: r.title, description: r.description, roomCode: r.roomCode, equipmentCode: r.equipmentCode, categoryHint: r.categoryHint, photos: r.photos, photoUrls: r.photoUrls ?? [] },
     headers: { "Idempotency-Key": key },
   });
   await refresh(app, res.id);
@@ -73,7 +73,7 @@ export async function submitWork(app: App, id: string, w: WorkSubmission) {
   try {
     await api(`/incidents/${id}/status`, {
       method: "PATCH",
-      body: { to: OUTCOME_TO[w.outcome], note: w.note, version: cur?.version, report: { materials: w.materials, photos: w.photos, workMin: w.workMin } },
+      body: { to: OUTCOME_TO[w.outcome], note: w.note, version: cur?.version, report: { materials: w.materials, photos: w.photos, photoUrls: w.photoUrls ?? [], workMin: w.workMin } },
     });
   } finally {
     // Trả việc: KTV không còn quyền xem → refresh bỏ sự cố khỏi danh sách
@@ -128,7 +128,8 @@ export async function escalate(app: App, id: string, reason: string, expectedLev
 /** POST /incidents/:id/messages → chat.message_sent */
 export async function sendMessage(app: App, id: string, text: string) {
   await api(`/incidents/${id}/messages`, { body: { text } });
-  await refresh(app, id);
+  // Tin đã lưu: lỗi khi tải lại không được báo thành "chưa gửi" (Socket.IO sẽ đẩy bản mới về)
+  await refresh(app, id).catch(() => {});
 }
 
 /** POST /incidents/:id/rating → incident.rated */
@@ -257,6 +258,6 @@ export async function applyEvents(app: App, events: RealtimeEvent[], silent: boo
 export function tickSla(app: App) {
   const now = Date.now();
   app.setState((s) => ({
-    incidents: s.incidents.map((i) => (i.slaDeadlineAt && i.status !== "RESOLVED" ? { ...i, slaRemainingMin: remainingMin(i.slaDeadlineAt, now) } : i)),
+    incidents: s.incidents.map((i) => (i.slaDeadlineAt && i.status !== "RESOLVED" && !i.slaPaused ? { ...i, slaRemainingMin: remainingMin(i.slaDeadlineAt, now) } : i)),
   }));
 }

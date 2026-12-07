@@ -145,6 +145,7 @@ export const incidents = pgTable(
     /** Người báo trùng đã gộp vào sự cố này (FR-REP-07): xem, nhận realtime, trao đổi – không xác nhận/đánh giá */
     followerIds: text("follower_ids").array().notNull().default(sql`'{}'::text[]`),
     photos: integer("photos").notNull().default(0),
+    photoUrls: jsonb("photo_urls").$type<string[]>().notNull().default([]),
     slaDeadline: timestamp("sla_deadline", { withTimezone: true }).notNull(),
     rating: integer("rating"),
     /** SLA tạm dừng từ lúc này (ON_HOLD); tiếp tục thì cộng phần đã dừng vào hạn */
@@ -205,6 +206,7 @@ export const workReports = pgTable(
     materials: jsonb("materials").$type<Material[]>().notNull().default([]),
     /** Số ảnh đính kèm (tải ảnh thật lên lưu trữ là FR-REP-08) */
     photos: integer("photos").notNull().default(0),
+    photoUrls: jsonb("photo_urls").$type<string[]>().notNull().default([]),
     /** Thời gian làm (phút) do KTV khai */
     workMin: integer("work_min"),
     createdAt: createdAt(),
@@ -317,3 +319,204 @@ export type Role = (typeof roleEnum.enumValues)[number];
 export type Priority = (typeof priorityEnum.enumValues)[number];
 export type IncidentStatus = (typeof statusEnum.enumValues)[number];
 export type CategoryCode = (typeof categoryEnum.enumValues)[number];
+
+/* ---------- Đặt phòng & tài nguyên (bookings) ---------- */
+export const bookingStatusEnum = pgEnum("booking_status", ["PENDING", "APPROVED", "REJECTED", "CANCELLED"]);
+export const bookingTargetTypeEnum = pgEnum("booking_target_type", ["ROOM", "EQUIPMENT"]);
+
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: text("id").primaryKey(),
+    seq: serial("seq").notNull().unique(),
+    targetType: bookingTargetTypeEnum("target_type").notNull(),
+    roomCode: text("room_code").references(() => rooms.code),
+    equipmentCode: text("equipment_code").references(() => equipment.code),
+    requesterId: text("requester_id")
+      .notNull()
+      .references(() => users.id),
+    date: text("date").notNull(),
+    startMin: integer("start_min").notNull(),
+    endMin: integer("end_min").notNull(),
+    purpose: text("purpose").notNull(),
+    attendees: integer("attendees").notNull().default(1),
+    via: text("via").notNull().default("Web"),
+    status: bookingStatusEnum("status").notNull().default("PENDING"),
+    reviewedBy: text("reviewed_by").references(() => users.id),
+    rejectReason: text("reject_reason"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("bookings_date_status_idx").on(t.date, t.status), index("bookings_requester_idx").on(t.requesterId)],
+);
+
+/* ---------- Bảo trì định kỳ (maintenance) ---------- */
+export const maintKindEnum = pgEnum("maint_kind", ["dien", "lanh", "av", "pccc", "it"]);
+export const maintTaskStatusEnum = pgEnum("maint_task_status", ["SCHEDULED", "IN_PROGRESS", "DONE", "SKIPPED"]);
+
+export const maintenancePlans = pgTable("maintenance_plans", {
+  id: text("id").primaryKey(),
+  groupName: text("group_name").notNull(),
+  kind: maintKindEnum("kind").notNull(),
+  deviceCount: integer("device_count").notNull().default(1),
+  cycleDays: integer("cycle_days").notNull(),
+  cycleLabel: text("cycle_label").notNull(),
+  nextDate: text("next_date").notNull(),
+  assigneeTeam: text("assignee_team").notNull(),
+  progressPct: integer("progress_pct").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+export const maintenanceTasks = pgTable(
+  "maintenance_tasks",
+  {
+    id: text("id").primaryKey(),
+    seq: serial("seq").notNull().unique(),
+    planId: text("plan_id").references(() => maintenancePlans.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    kind: maintKindEnum("kind").notNull(),
+    scheduledDate: text("scheduled_date").notNull(),
+    scheduledTime: text("scheduled_time").notNull().default("08:00"),
+    assigneeTeam: text("assignee_team").notNull(),
+    roomCode: text("room_code").references(() => rooms.code),
+    equipmentCode: text("equipment_code").references(() => equipment.code),
+    status: maintTaskStatusEnum("status").notNull().default("SCHEDULED"),
+    source: text("source").notNull().default("MANUAL"),
+    notes: text("notes"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("maint_tasks_date_idx").on(t.scheduledDate), index("maint_tasks_plan_idx").on(t.planId)],
+);
+
+/* ---------- Sự kiện & vé QR (events) ---------- */
+export const eventTypeEnum = pgEnum("event_type", ["Workshop", "Triển lãm", "Hội thảo", "Cuộc thi"]);
+export const eventRegStatusEnum = pgEnum("event_reg_status", ["REGISTERED", "WAITLIST", "CHECKED_IN", "CANCELLED"]);
+
+export const events = pgTable("events", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  type: eventTypeEnum("type").notNull(),
+  org: text("org").notNull(),
+  title: text("title").notNull(),
+  eventDate: text("event_date").notNull(),
+  timeLabel: text("time_label").notNull(),
+  place: text("place").notNull(),
+  placeNote: text("place_note"),
+  capacity: integer("capacity").notNull(),
+  description: text("description").notNull(),
+  status: text("status").notNull().default("OPEN"),
+  aiSummary: text("ai_summary"),
+  createdBy: text("created_by").references(() => users.id),
+  createdAt: createdAt(),
+});
+
+export const eventRegistrations = pgTable(
+  "event_registrations",
+  {
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: eventRegStatusEnum("status").notNull().default("REGISTERED"),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    rating: integer("rating"),
+    feedback: text("feedback"),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.userId] })],
+);
+
+/* ---------- Điểm danh QR (attendance) ---------- */
+export const attendanceRecordStatusEnum = pgEnum("attendance_record_status", ["PRESENT", "LATE", "ABSENT", "EXCUSED"]);
+
+export const attendanceSessions = pgTable("attendance_sessions", {
+  id: text("id").primaryKey(),
+  seq: serial("seq").notNull().unique(),
+  subject: text("subject").notNull(),
+  roomCode: text("room_code")
+    .notNull()
+    .references(() => rooms.code),
+  lecturerId: text("lecturer_id")
+    .notNull()
+    .references(() => users.id),
+  sessionDate: text("session_date").notNull(),
+  timeLabel: text("time_label").notNull(),
+  totalStudents: integer("total_students").notNull().default(60),
+  requireGps: boolean("require_gps").notNull().default(true),
+  secret: text("secret").notNull(),
+  active: boolean("active").notNull().default(true),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+export const attendanceRecords = pgTable(
+  "attendance_records",
+  {
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => attendanceSessions.id, { onDelete: "cascade" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: attendanceRecordStatusEnum("status").notNull().default("PRESENT"),
+    via: text("via").notNull().default("QR"),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.sessionId, t.studentId] })],
+);
+
+/* ---------- Đồ thất lạc (lost_found) ---------- */
+export const lostFoundKindEnum = pgEnum("lost_found_kind", ["FOUND", "SEEKING"]);
+export const lostFoundStatusEnum = pgEnum("lost_found_status", ["KEEPING", "SEEKING", "RETURNED"]);
+
+export const lostFoundItems = pgTable(
+  "lost_found_items",
+  {
+    id: text("id").primaryKey(),
+    seq: serial("seq").notNull().unique(),
+    kind: lostFoundKindEnum("kind").notNull(),
+    title: text("title").notNull(),
+    place: text("place").notNull(),
+    description: text("description"),
+    status: lostFoundStatusEnum("status").notNull(),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => users.id),
+    resolvedBy: text("resolved_by").references(() => users.id),
+    createdAt: createdAt(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [index("lost_found_kind_idx").on(t.kind, t.status)],
+);
+
+/* ---------- Mượn thiết bị giảng dạy ---------- */
+export const deviceLoans = pgTable("device_loans", {
+  id: serial("id").primaryKey(),
+  room: text("room").notNull(),
+  receiveAt: text("receive_at").notNull(),
+  returnAt: text("return_at").notNull(),
+  items: jsonb("items").$type<{ name: string; qty: number }[]>().notNull().default([]),
+  requesterName: text("requester_name").notNull(),
+  status: text("status").notNull().default("pending"),
+  createdAt: createdAt(),
+});
+
+/* ---------- Web Push Subscriptions (FR-ALERT-07) ---------- */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("push_subs_user_idx").on(t.userId)],
+);

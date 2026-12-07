@@ -47,7 +47,7 @@ const STATUS_FILTERS = ["Mọi trạng thái", "Mới", "Đã phân công", "Đa
 const PRIORITY_FILTERS = ["Mọi mức ưu tiên", "Khẩn cấp", "Cao", "Trung bình", "Thấp"];
 /** Khối nhà theo sơ đồ thật (lib/floorplan.ts) + hai khu tách riêng */
 const AREA_FILTERS = ["Mọi khu vực", ...BLOCKS.map((b) => b.full), "Khu xưởng", "Tầng 8"];
-const selCls = "h-10 rounded-[10px] border border-line-strong bg-white px-3 text-[13px] font-medium";
+const selCls = "h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[13px] font-medium";
 
 const locOf = (code: string) => {
   const r = roomByCode(code);
@@ -128,10 +128,10 @@ export function IncidentsAdmin() {
       subtitle={`${loaded ? `${openCount} sự cố đang mở · ${overdue} quá hạn SLA` : "Đang tải sự cố…"} · ${apiMode ? "Dữ liệu trực tiếp từ hệ thống" : "Dữ liệu giả lập"}`}
       actions={
         <>
-          <Button variant="outline" className="h-[42px] rounded-[10px] text-[13px]" disabled={!list.length} onClick={() => exportCsv(list)}>
+          <Button variant="outline" className="h-11 rounded-[10px] text-[13px]" disabled={!list.length} onClick={() => exportCsv(list)}>
             Xuất báo cáo
           </Button>
-          <Link href="/scan" className="flex h-[42px] items-center rounded-[10px] bg-brand px-4 text-[13px] font-semibold text-white">
+          <Link href="/scan" className="flex h-11 items-center rounded-[10px] bg-brand px-4 text-[13px] font-semibold text-white">
             Tạo sự cố
           </Link>
         </>
@@ -146,7 +146,7 @@ export function IncidentsAdmin() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Tìm theo mã, mô tả, phòng…"
-          className="h-10 flex-[1_1_240px] rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
+          className="h-11 flex-[1_1_240px] rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
         />
         <select aria-label="Trạng thái" value={fs} onChange={(e) => setFs(e.target.value)} className={selCls}>
           {STATUS_FILTERS.map((o) => (

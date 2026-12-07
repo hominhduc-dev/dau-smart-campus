@@ -9,8 +9,37 @@ import { SlaModule } from "./sla/sla.module.js";
 import { AlertsModule } from "./alerts/alerts.module.js";
 import { AdminModule } from "./admin/admin.module.js";
 import { AiModule } from "./ai/ai.module.js";
+import { BookingsModule } from "./bookings/bookings.module.js";
+import { MaintenanceModule } from "./maintenance/maintenance.module.js";
+import { EventsModule } from "./events/events.module.js";
+import { AttendanceModule } from "./attendance/attendance.module.js";
+import { LostFoundModule } from "./lost-found/lost-found.module.js";
+import { AssistantModule } from "./assistant/assistant.module.js";
+import { UploadsModule } from "./uploads/uploads.module.js";
+import { PushModule } from "./push/push.module.js";
+import { CampusModule } from "./campus/campus.module.js";
 
 @Module({
-  imports: [DbModule, AuthModule, RoomsModule, IncidentsModule, RealtimeModule, SlaModule, AlertsModule, AdminModule, AiModule, HealthModule],
+  imports: [
+    DbModule,
+    AuthModule,
+    RoomsModule,
+    IncidentsModule,
+    RealtimeModule,
+    SlaModule,
+    AlertsModule,
+    AdminModule,
+    AiModule,
+    BookingsModule,
+    MaintenanceModule,
+    EventsModule,
+    AttendanceModule,
+    LostFoundModule,
+    AssistantModule,
+    UploadsModule,
+    PushModule,
+    CampusModule,
+    HealthModule,
+  ],
 })
 export class AppModule {}

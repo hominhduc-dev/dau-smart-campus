@@ -23,6 +23,8 @@ export function IncidentThread({ id }: { id: string }) {
   const confirmRoomChange = useApp((s) => s.confirmRoomChange);
   const changed = useApp((s) => s.roomChange[id]);
   const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const count = incident?.messages.length ?? 0;
 
@@ -56,6 +58,20 @@ export function IncidentThread({ id }: { id: string }) {
   const showSuggestion = !apiMode && incident.id === "SC-0128" && inProgress;
   const room = roomByCode(incident.roomCode);
   const locationText = `Vị trí sự cố: ${incident.roomCode}${room ? ` · tầng ${room.floor} · ${room.block}` : ""}${equipment ? ` · ${equipment.name}` : ""}`;
+
+  /** Gửi tin; lỗi (mất mạng, máy chủ từ chối) thì báo và trả lại chữ, không để tin biến mất */
+  async function send(body: string, restore?: () => void) {
+    setSending(true);
+    setSendError(null);
+    try {
+      await sendMessage(id, body);
+    } catch (e) {
+      restore?.();
+      setSendError(e instanceof TypeError ? "mất kết nối mạng, thử lại khi có mạng" : e instanceof Error && e.message ? e.message : "máy chủ không phản hồi");
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
     <MobileShell
@@ -131,13 +147,19 @@ export function IncidentThread({ id }: { id: string }) {
         <div ref={endRef} />
       </div>
 
+      {sendError && (
+        <p role="alert" className="border-t border-line bg-danger-soft px-4 py-2 text-[12.5px] text-danger-strong">
+          Chưa gửi được tin nhắn – {sendError}
+        </p>
+      )}
       <form
         className="flex items-center gap-2 border-t border-line bg-white px-3 pb-6 pt-2.5 lg:px-4 lg:pb-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!text.trim()) return;
-          sendMessage(incident.id, text.trim());
+          if (!text.trim() || sending) return;
+          const body = text.trim();
           setText("");
+          void send(body, () => setText((cur) => cur || body));
         }}
       >
         <button
@@ -152,7 +174,8 @@ export function IncidentThread({ id }: { id: string }) {
         <button
           type="button"
           aria-label="Gửi vị trí sự cố"
-          onClick={() => sendMessage(incident.id, locationText)}
+          disabled={sending}
+          onClick={() => void send(locationText)}
           className="flex h-11 w-11 items-center justify-center rounded-control bg-[#f1f3f6] text-[#334155]"
         >
           <MapPin className="h-5 w-5" />
@@ -167,7 +190,12 @@ export function IncidentThread({ id }: { id: string }) {
           placeholder="Nhắn tin…"
           className="h-11 min-w-0 flex-1 rounded-control border border-line-strong bg-[#f8fafb] px-3 text-sm"
         />
-        <button type="submit" aria-label="Gửi" className="flex h-11 w-11 items-center justify-center rounded-control bg-brand text-white">
+        <button
+          type="submit"
+          aria-label="Gửi"
+          disabled={sending}
+          className="flex h-11 w-11 items-center justify-center rounded-control bg-brand text-white disabled:opacity-60"
+        >
           <SendHorizontal className="h-5 w-5" />
         </button>
       </form>

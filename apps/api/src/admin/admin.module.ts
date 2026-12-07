@@ -6,7 +6,7 @@ import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
 import { IdempotencyKey } from "../incidents/incidents.schemas.js";
 import { CreateUserBody, UpdateUserBody, UserIdParam, UsersService } from "./users.js";
-import { appSettings, auditLogs, categories, categoryEnum, incidents, outboxEvents, priorityEnum, rooms, slaPolicies, staff, users } from "../db/schema.js";
+import { appSettings, auditLogs, bookings, categories, categoryEnum, incidents, outboxEvents, priorityEnum, rooms, slaPolicies, staff, users } from "../db/schema.js";
 import { BUSINESS_HOURS_KEY, businessHoursOn, slaCalendar } from "../db/settings.js";
 
 const RANGE_DAYS = { "7d": 7, "30d": 30, semester: 120 } as const;
@@ -60,7 +60,7 @@ export class AdminService {
         .where(and(gte(incidents.createdAt, a), lt(incidents.createdAt, b)));
       return { ...r, avgHours: r.avgHours === null ? null : Number(r.avgHours), rating: r.rating === null ? null : Number(r.rating) };
     };
-    const [cur, prev, areas, high] = await Promise.all([
+    const [cur, prev, areas, high, bookingUsage] = await Promise.all([
       summary(from, now),
       summary(prevFrom, from),
       this.db
@@ -70,13 +70,31 @@ export class AdminService {
         .where(gte(incidents.createdAt, from))
         .groupBy(AREA),
       this.db.select().from(slaPolicies).where(eq(slaPolicies.priority, "HIGH")).limit(1),
+      this.db
+        .select({
+          approvedMinutes: sql<number>`coalesce(sum(${bookings.endMin} - ${bookings.startMin}) FILTER (WHERE ${bookings.status} = 'APPROVED'), 0)::int`,
+          approvedCount: sql<number>`count(*) FILTER (WHERE ${bookings.status} = 'APPROVED')::int`,
+          pendingCount: sql<number>`count(*) FILTER (WHERE ${bookings.status} = 'PENDING')::int`,
+        })
+        .from(bookings)
+        .where(gte(bookings.createdAt, from)),
     ]);
+    // 6 phòng/thiết bị đặt trọng điểm × 11 giờ/ngày (07:00–18:00) × số ngày
+    const totalCapacityMin = 6 * 11 * 60 * days;
+    const approvedMinutes = bookingUsage[0]?.approvedMinutes ?? 0;
+    const utilizationPct = totalCapacityMin > 0 ? Math.min(100, Math.round((approvedMinutes / totalCapacityMin) * 100)) : 0;
     return {
       range,
       ...cur,
       prev: { total: prev.total, avgHours: prev.avgHours },
       areas: Object.fromEntries(areas.map((a) => [a.area, a.n])),
       slaHighHours: (high[0]?.minutes ?? 240) / 60,
+      resourceUtilization: {
+        pct: utilizationPct,
+        approvedHours: Math.round((approvedMinutes / 60) * 10) / 10,
+        approvedCount: bookingUsage[0]?.approvedCount ?? 0,
+        pendingCount: bookingUsage[0]?.pendingCount ?? 0,
+      },
     };
   }
 

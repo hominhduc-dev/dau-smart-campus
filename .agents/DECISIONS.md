@@ -11,6 +11,16 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D34 · 2026-12-06 · Thông báo đẩy Web Push PWA bằng web-push (VAPID) · antigravity
+**Bối cảnh:** cần thông báo đẩy cấp hệ điều hành khi người dùng đóng tab hoặc thu nhỏ PWA.
+**Quyết định:** thêm `web-push` vào `apps/api`, lưu subscription trong bảng `push_subscriptions`, và gắn listener vào `OutboxRelay.onPublished` để gửi push cho cảnh báo khẩn/sự cố; `public/sw.js` xử lý `push` và `notificationclick`.
+**Hệ quả:** khi thiếu `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, push tự tắt an toàn (không làm lỗi API).
+
+## D33 · 2026-12-06 · Chính sách mã lỗi khi gửi lại hàng đợi offline · claude
+**Bối cảnh:** hàng đợi coi mọi mã khác 2xx là "chưa gửi được": một báo cáo bị server từ chối hẳn (422 phòng không tồn tại, 400…) nằm đầu hàng đợi, chặn mọi bản phía sau, Background Sync thử lại vô hạn.
+**Quyết định:** lỗi mạng, 401, 408, 429, 5xx → giữ, dừng vòng gửi, thử lại sau. 4xx còn lại → đánh dấu `failed` kèm thông báo của server, bỏ qua và gửi tiếp các bản sau; màn Hàng đợi hiện lý do và nút "Xoá khỏi hàng đợi". Khoá idempotency giữ nguyên nên gửi lại sau 5xx không tạo trùng.
+**Hệ quả:** `isPermanent` có hai bản (`lib/offline-queue.ts`, `public/sw.js`) – sửa thì sửa cả hai. Đếm "chờ gửi" dùng `!sentAs && !failed`. Cùng đợt: `sendMessage` ở chế độ API ném lỗi để màn chat báo và trả lại chữ.
+
 ## D32 · 2026-12-06 · Benchmark RQ1/RQ2 bằng Node + Playwright, không dùng k6 · codex, claude
 **Bối cảnh:** T19 phải đo hàng đợi IndexedDB trên trình duyệt thật (không chỉ gửi HTTP); T15 cần client Socket.IO có JWT. k6 không chạy được client Socket.IO (giao thức riêng trên WebSocket).
 **Quyết định:** thêm `playwright` (devDependency của `apps/web`) cho RQ1; RQ2 dùng `socket.io-client` sẵn có trong `apps/api`. Mỗi script tự khởi động API (và web dev bản sao tạm) trên database benchmark riêng `BENCH_DATABASE_URL`, đối chiếu kết quả trực tiếp trong PostgreSQL. RQ2 đo độ trễ đầu-cuối bằng cùng một đồng hồ của tiến trình đo (tránh lệch giờ giữa máy và container).
@@ -171,3 +181,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 **Bối cảnh:** Làm một mình, dưới 3 tháng, trọng tâm realtime & độ tin cậy.
 **Quyết định:** chỉ làm quản lý & điều phối sự cố; điểm danh, đặt phòng, sự kiện… là hướng phát triển.
 **Hệ quả:** không code tính năng ngoài phạm vi nếu chủ dự án chưa yêu cầu.
+
+---
+
+## D34 · Mở rộng 6 module, thêm `web-push`, bỏ SSO trường (2026-12-06)
+
+- **Bối cảnh:** Chủ dự án yêu cầu bỏ SSO trường (`FR-AUTH-07`), đồng thời triển khai thật 6 module mở rộng (`FR-OUT-01..06`), upload ảnh thật (`FR-REP-08`), Web Push (`FR-ALERT-07`), và thống kê sử dụng tài nguyên (`FR-ADM-06`).
+- **Quyết định:** Thêm thư viện `web-push` (và `@types/web-push`) cho `apps/api` để ký VAPID và mã hoá payload theo chuẩn RFC 8291/8292 thay vì tự cài đặt crypto thuần. Upload ảnh lưu cục bộ trong `apps/api/uploads/` (gitignored) kèm kiểm tra magic bytes PNG/JPEG/WebP.
+- **Hệ quả:** Không cần dịch vụ trả phí bên thứ ba; chạy được hoàn toàn cục bộ và trên VPS.

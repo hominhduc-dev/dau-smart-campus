@@ -11,6 +11,7 @@ import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState, Input, Label, Textarea } from "@/components/ui/primitives";
+import { API_URL, apiMode, uploadImage } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
 import type { WorkOutcome } from "@/lib/types";
@@ -58,6 +59,8 @@ export function CompleteForm({ id }: { id: string }) {
   const submitWork = useApp((s) => s.submitWork);
   const [done, setDone] = useState<WorkOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const options = incident ? allowedOutcomes(incident) : [];
   const checkInIso = incident ? lastCheckIn(incident)?.atIso : undefined;
@@ -147,7 +150,8 @@ export function CompleteForm({ id }: { id: string }) {
       await submitWork(id, {
         outcome: v.outcome,
         note: v.note.trim(),
-        photos: v.photos,
+        photos: Math.max(v.photos, photoUrls.length),
+        photoUrls,
         workMin: v.workMin ? Number(v.workMin) : undefined,
         materials: v.materials.map((m) => ({ name: m.name.trim(), qty: m.qty })).filter((m) => m.name),
       });
@@ -191,28 +195,62 @@ export function CompleteForm({ id }: { id: string }) {
           <div>
             <Label>Ảnh sau xử lý {fixed ? "(bắt buộc)" : "(không bắt buộc)"}</Label>
             <div className="flex flex-wrap gap-2">
-              {Array.from({ length: photos }).map((_, i) => (
-                <div key={i} className="relative">
-                  <PhotoPlaceholder tone="success" label={`Ảnh ${i + 1}`} className="h-[84px] w-[84px]" />
-                  <button
-                    type="button"
-                    aria-label={`Xoá ảnh ${i + 1}`}
-                    onClick={() => setValue("photos", photos - 1, { shouldValidate: true })}
-                    className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-muted shadow-sm"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+              {Array.from({ length: photos }).map((_, i) => {
+                const url = photoUrls[i];
+                return (
+                  <div key={i} className="relative">
+                    {url ? (
+                      <img src={`${API_URL}${url}`} alt={`Ảnh sau xử lý ${i + 1}`} className="h-[84px] w-[84px] rounded-xl border border-line object-cover" />
+                    ) : (
+                      <PhotoPlaceholder tone="success" label={`Ảnh ${i + 1}`} className="h-[84px] w-[84px]" />
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Xoá ảnh ${i + 1}`}
+                      onClick={() => {
+                        setPhotoUrls((prev) => prev.filter((_, j) => j !== i));
+                        setValue("photos", photos - 1, { shouldValidate: true });
+                      }}
+                      className="hit-44 absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-muted shadow-sm"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
               {photos < MAX_PHOTOS && (
                 <button
                   type="button"
-                  onClick={() => setValue("photos", photos + 1, { shouldValidate: true })}
+                  onClick={() => {
+                    if (apiMode) fileRef.current?.click();
+                    else setValue("photos", photos + 1, { shouldValidate: true });
+                  }}
                   className="flex h-[84px] w-[84px] flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-[#a3adbd] bg-white text-[11px] text-muted"
                 >
                   <Camera className="h-5 w-5" aria-hidden /> Chụp
                 </button>
               )}
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  if (apiMode && navigator.onLine) {
+                    try {
+                      const up = await uploadImage(file);
+                      setPhotoUrls((prev) => [...prev, up.url].slice(0, MAX_PHOTOS));
+                    } catch {
+                      // fallback giữ số lượng
+                    }
+                  }
+                  setValue("photos", Math.min(MAX_PHOTOS, photos + 1), { shouldValidate: true });
+                }}
+              />
             </div>
             {errors.photos && (
               <p role="alert" className="mt-1 text-xs text-danger">

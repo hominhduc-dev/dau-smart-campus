@@ -107,7 +107,8 @@ export class IncidentsService {
           .update(incidents)
           .set({
             duplicates: target.duplicates + 1,
-            photos: Math.min(99, target.photos + body.photos),
+            photos: Math.min(99, target.photos + Math.max(body.photos, body.photoUrls.length)),
+            photoUrls: [...target.photoUrls, ...body.photoUrls].slice(0, 10),
             followerIds: follow ? [...target.followerIds, user.id] : target.followerIds,
             updatedAt: now,
           })
@@ -168,7 +169,8 @@ export class IncidentsService {
           aiSource: ai.source,
           aiConfidence: ai.confidence,
           aiNote: ai.note,
-          photos: body.photos,
+          photos: Math.max(body.photos, body.photoUrls.length),
+          photoUrls: body.photoUrls,
           slaDeadline,
         })
         .returning();
@@ -246,6 +248,7 @@ export class IncidentsService {
           note: workReports.note,
           materials: workReports.materials,
           photos: workReports.photos,
+          photoUrls: workReports.photoUrls,
           workMin: workReports.workMin,
           technicianId: workReports.technicianId,
           technicianName: users.name,
@@ -316,7 +319,8 @@ export class IncidentsService {
             outcome,
             note: note!,
             materials: report?.materials ?? [],
-            photos: report?.photos ?? 0,
+            photos: Math.max(report?.photos ?? 0, report?.photoUrls?.length ?? 0),
+            photoUrls: report?.photoUrls ?? [],
             workMin: report?.workMin ?? null,
           }
         : undefined;

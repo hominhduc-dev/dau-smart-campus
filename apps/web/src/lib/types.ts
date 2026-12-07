@@ -92,6 +92,7 @@ export interface WorkReport {
   note: string;
   materials: Material[];
   photos: number;
+  photoUrls?: string[];
   workMin?: number;
   by: string;
   at: string;
@@ -129,6 +130,7 @@ export interface Incident {
   /** Người báo trùng đã gộp vào sự cố này (FR-REP-07): xem, nhận cập nhật, trao đổi */
   followerIds?: string[];
   photos: number;
+  photoUrls?: string[];
   history: StatusEvent[];
   messages: ChatMessage[];
   /** Báo cáo kết quả của KTV, cũ trước mới sau */
@@ -136,6 +138,8 @@ export interface Incident {
   rating?: number;
   /** Chế độ API: hạn SLA dạng ISO để tính lại số phút còn lại theo thời gian thực */
   slaDeadlineAt?: string;
+  /** Chế độ API: đồng hồ SLA đang dừng (tạm hoãn) – không đếm ngược */
+  slaPaused?: boolean;
   /** Quản lý đã duyệt phân loại (chấp nhận hoặc sửa tay) – AI không ghi đè nữa */
   classificationReviewed?: { by: string; at: string };
   /** Bậc chuyển cấp: 0 chưa, 1 trưởng tổ, 2 Phòng Quản trị (SLA engine hoặc quản lý chuyển thủ công) */
@@ -177,6 +181,8 @@ export interface QueuedReport {
   sizeMb: number;
   createdAt: string;
   sentAs?: string;
+  /** Server từ chối hẳn (4xx không phải 401/408/429): lý do từ server, không gửi lại nữa (D33) */
+  failed?: string;
   /** Payload đầy đủ để gửi lại lên server */
   description?: string;
   equipmentCode?: string;
