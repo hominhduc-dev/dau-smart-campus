@@ -15,6 +15,19 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 23:10 · claude · T22
+
+**Đã làm:** (nhánh `claude/fix/report-review`) sửa báo cáo theo nhận xét bản Word:
+- Mục 3.2 ý 1 (`report.md` + Word): chỉ `ON_HOLD` dừng đồng hồ và được cộng bù; `AWAITING_CONFIRMATION` nằm ngoài `SLA_RUNNING`, không cộng bù, trả lại thì về `IN_PROGRESS` với hạn ban đầu (khớp `incidents.service.ts`, `domain/sla.ts`).
+- Sơ đồ thành phần dia-33: "16 bảng · 9 migrations" → "26 bảng · 14 migrations" (16 lõi + 9 mở rộng + `push_subscriptions`); xuất lại SVG/PNG bằng draw.io CLI, thay trong Word. `system-design.md` sơ đồ kiến trúc "14 bảng" → "26 bảng".
+- Các mục nhận xét không đúng với bản hiện tại: Ảnh 3.16 đã là `dia-15-act-sla` (cả SVG, PNG dự phòng và PDF); tiêu đề ERD 4.27 "16 bảng" đúng (không có 17 bảng lõi); ERD 4.28 đã ghi "9 bảng … và push_subscriptions".
+
+**Kiểm tra:** `scripts/report/word_post.ps1` cập nhật mục lục và xuất PDF (209 trang, 77 ảnh); dò PDF không còn "16 bảng"/"9 migrations", câu SLA mới ở trang 31.
+
+**Dở dang:** không.
+
+**Tiếp theo:** chủ dự án xem lại trang 31 và 102 của PDF rồi gộp nhánh.
+
 ## 2026-12-07 20:30 · claude · T37
 
 **Đã làm:** (nhánh `claude/feat/ops-kpi`, worktree `.claude/worktrees/ops-kpi`, commit `a0370cc`, chưa push / chưa gộp `main`)

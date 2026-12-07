@@ -53,13 +53,13 @@
         <mxCell id="17" value="«component»&#10;AI Adapter&#10;(Gemini + Fallback)" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
           <mxGeometry x="248" y="362" width="195" height="68" as="geometry" />
         </mxCell>
-        <mxCell id="18" value="«component»&#10;Drizzle ORM Layer&#10;(16 tables · ACID TX)" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
+        <mxCell id="18" value="«component»&#10;Drizzle ORM Layer&#10;(26 tables · ACID TX)" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
           <mxGeometry x="95" y="456" width="275" height="62" as="geometry" />
         </mxCell>
         <mxCell id="19" value="«infrastructure» Dữ liệu &amp; Dịch vụ ngoài" style="swimlane;startSize=28;container=1;pointerEvents=0;fillColor=#FAFAFA;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=11.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
           <mxGeometry x="1065" y="78" width="205" height="535" as="geometry" />
         </mxCell>
-        <mxCell id="20" value="PostgreSQL 16&#10;(16 bảng · 9 migrations)" style="shape=cylinder3;size=10;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="19">
+        <mxCell id="20" value="PostgreSQL 16&#10;(26 bảng · 14 migrations)" style="shape=cylinder3;size=10;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="19">
           <mxGeometry x="15" y="78" width="175" height="96" as="geometry" />
         </mxCell>
         <mxCell id="21" value="Redis 7&#10;(BullMQ · rl:* keys)" style="shape=cylinder3;size=10;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="19">

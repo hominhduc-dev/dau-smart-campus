@@ -49,7 +49,7 @@ flowchart LR
     SLA["SLA engine<br/>SlaScheduler + SlaService"]
   end
 
-  PG[("PostgreSQL 16<br/>14 bảng")]
+  PG[("PostgreSQL 16<br/>26 bảng")]
   RD[("Redis 7<br/>BullMQ queue 'sla'")]
 
   UI -- "REST + JWT<br/>Idempotency-Key" --> REST
