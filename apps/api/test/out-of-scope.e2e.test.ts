@@ -182,6 +182,63 @@ describe("Sự kiện & vé QR", () => {
     const csv = await http().get(`/events/${slug}/export`).set(as("manager")).expect(200);
     expect(csv.text).toContain("u-sv1");
   });
+
+  it("vượt sức chứa → WAITLIST → huỷ đăng ký tự động đôn người tiếp theo lên REGISTERED", async () => {
+    const ev = await http()
+      .post("/events")
+      .set(as("manager"))
+      .set("Idempotency-Key", randomUUID())
+      .send({
+        type: "Workshop",
+        org: "Khoa Kiến trúc",
+        title: "Workshop Test Waitlist",
+        eventDate: "2026-12-28",
+        timeLabel: "14:00 – 16:00",
+        place: "P.205",
+        capacity: 5,
+        description: "Kiểm thử danh sách chờ và tự động thăng hạng",
+      })
+      .expect(201);
+
+    const eventId: string = ev.body.event.id;
+    const slug: string = ev.body.event.slug;
+    // CreateEventBody yêu cầu capacity >= 5 nên hạ xuống 1 trong DB để kiểm thử đúng ngưỡng 1 chỗ
+    await pool.query("UPDATE events SET capacity = 1 WHERE id = $1", [eventId]);
+
+    const reg1 = await http().post(`/events/${slug}/register`).set(as("student")).expect(201);
+    expect(reg1.body.status).toBe("REGISTERED");
+
+    const reg2 = await http().post(`/events/${slug}/register`).set(as("lecturer")).expect(201);
+    expect(reg2.body.status).toBe("WAITLIST");
+
+    const beforeCancel = await http().get(`/events/${slug}`).set(as("lecturer")).expect(200);
+    expect(beforeCancel.body.myStatus).toBe("WAITLIST");
+    expect(beforeCancel.body.registered).toBe(1);
+    expect(beforeCancel.body.state).toBe("wait");
+
+    const cancel1 = await http().delete(`/events/${slug}/register`).set(as("student")).expect(200);
+    expect(cancel1.body.status).toBe("CANCELLED");
+
+    const afterCancel = await http().get(`/events/${slug}`).set(as("lecturer")).expect(200);
+    expect(afterCancel.body.myStatus).toBe("REGISTERED");
+    expect(afterCancel.body.registered).toBe(1);
+    expect(afterCancel.body.state).toBe("reg");
+
+    const rows = await pool.query<{ user_id: string; status: string }>(
+      "SELECT user_id, status FROM event_registrations WHERE event_id = $1",
+      [eventId],
+    );
+    const byUser = Object.fromEntries(rows.rows.map((r) => [r.user_id, r.status]));
+    expect(byUser["u-sv1"]).toBe("CANCELLED");
+    expect(byUser["u-gv1"]).toBe("REGISTERED");
+
+    const promoted = await pool.query<{ payload: { eventId: string; userId: string } }>(
+      "SELECT payload FROM outbox_events WHERE aggregate_id = $1 AND type = 'event.waitlist_promoted'",
+      [eventId],
+    );
+    expect(promoted.rows).toHaveLength(1);
+    expect(promoted.rows[0].payload).toEqual({ eventId, userId: "u-gv1" });
+  });
 });
 
 describe("Điểm danh QR", () => {
@@ -267,6 +324,33 @@ describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {
       .set(as("student"))
       .send({ dataUrl: "data:image/png;base64,aGVsbG8gd29ybGQ=" })
       .expect(400);
+
+    // Gắn URL ảnh vừa tải vào sự cố mới và kiểm tra trả về + lưu incidents.photo_urls trong DB
+    const created = await http()
+      .post("/incidents")
+      .set(as("student"))
+      .set("Idempotency-Key", randomUUID())
+      .send({
+        title: "Hỏng rèm cửa sổ",
+        description: "Rèm cửa sổ bị rơi thanh treo kèm ảnh hiện trường",
+        roomCode: "P.305",
+        photoUrls: [up.body.url],
+      })
+      .expect(201);
+    const incidentId: string = created.body.id;
+    expect(created.body.incident.photoUrls).toEqual([up.body.url]);
+    expect(created.body.incident.photos).toBe(1);
+
+    const detail = await http().get(`/incidents/${incidentId}`).set(as("student")).expect(200);
+    expect(detail.body.photoUrls).toEqual([up.body.url]);
+    expect(detail.body.photos).toBe(1);
+
+    const dbRow = await pool.query<{ photo_urls: string[]; photos: number }>(
+      "SELECT photo_urls, photos FROM incidents WHERE id = $1",
+      [incidentId],
+    );
+    expect(dbRow.rows[0]?.photo_urls).toEqual([up.body.url]);
+    expect(dbRow.rows[0]?.photos).toBe(1);
   });
 
   it("lấy VAPID public key, đăng ký/huỷ Web Push và thống kê sử dụng tài nguyên", async () => {

@@ -16,11 +16,13 @@ const { encode } = await import(pathToFileURL(resolve(root, "apps/web/node_modul
 const b = await chromium.launch();
 const errors = [];
 const step = (m) => console.log("•", m);
-const login = async (label, url, mobile) => {
+const login = async (email, url, mobile) => {
   const p = await (await b.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 900 } })).newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
   await p.goto(W + "/");
-  await p.getByRole("button", { name: new RegExp(label) }).click();
+  await p.getByLabel("Email trường").fill(email);
+  await p.getByLabel("Mật khẩu", { exact: true }).fill("demo1234");
+  await p.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await p.waitForURL("**" + url);
   return p;
 };
@@ -45,7 +47,7 @@ async function qrPng(text) {
   return { name: "qr.png", mimeType: "image/png", buffer: Buffer.from(dataUrl.split(",")[1], "base64") };
 }
 
-const ktv = await login("Kỹ thuật viên", "/tech", true);
+const ktv = await login("b_ktv01@dau.edu.vn", "/tech", true);
 await ktv.goto(W + "/tech/SC-0128");
 await ktv.getByRole("button", { name: "Nhận việc" }).click();
 await ktv.getByRole("button", { name: "Quét QR xác nhận có mặt" }).click();
@@ -92,7 +94,7 @@ await ktv.getByRole("button", { name: "Gửi kết quả" }).click();
 await ktv.getByRole("heading", { name: "Đã gửi kết quả" }).waitFor();
 step("Gửi kết quả: 1 ảnh, 2 vật tư, 25 phút");
 
-const sv = await login("Sinh viên", "/home", true);
+const sv = await login("minhanh_230001@dau.edu.vn", "/home", true);
 await sv.goto(W + "/incidents");
 const card = sv.locator("div.rounded-card", { hasText: "#SC-0128" }).first();
 await card.getByText("Bóng đèn ELPLP97 × 1 · Dây HDMI 3 m × 2").waitFor();
@@ -122,7 +124,7 @@ step("KTV trả việc SC-0127 (chỉ có lựa chọn trả việc trước khi
 
 const inc = await (await fetch(`${API}/incidents/SC-0127`, { headers: { Authorization: `Bearer ${ql}` } })).json();
 if (inc.status !== "NEW" || inc.assigneeId !== null || inc.reports.at(-1)?.outcome !== "RETURNED") throw new Error("SC-0127 chưa về NEW / chưa có báo cáo trả việc");
-const admin = await login("Quản lý", "/admin", false);
+const admin = await login("quantri_ql01@dau.edu.vn", "/admin", false);
 await admin.goto(W + "/admin/audit");
 await admin.getByText("Trả việc").first().waitFor();
 await admin.getByText("Báo đã khắc phục").first().waitFor();

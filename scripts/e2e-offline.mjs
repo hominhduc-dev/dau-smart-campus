@@ -5,7 +5,11 @@ let fail = 0;
 const ok = (c, m) => { console.log((c ? "OK: " : "FAIL: ") + m); if (!c) fail++; };
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 390, height: 844 } });
-await p.goto(W + "/"); await p.getByRole("button", { name: /Sinh viên/ }).click(); await p.waitForURL("**/home");
+await p.goto(W + "/");
+await p.getByLabel("Email trường").fill("minhanh_230001@dau.edu.vn");
+await p.getByLabel("Mật khẩu", { exact: true }).fill("demo1234");
+await p.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+await p.waitForURL("**/home");
 await p.waitForTimeout(1000);
 
 // 1. Hai báo cáo nằm trong IndexedDB như khi tạo lúc mất mạng: bản sai (phòng không tồn tại) đứng trước bản hợp lệ
@@ -34,6 +38,7 @@ const href = await good.getByRole("link").getAttribute("href");
 // 3. Xoá khỏi hàng đợi, tải lại vẫn không còn
 await bad.getByRole("button", { name: "Xoá khỏi hàng đợi" }).click();
 ok((await bad.count()) === 0, "xoá khỏi hàng đợi");
+await p.waitForTimeout(300); // chờ IndexedDB hoàn tất transaction xoá trước khi reload
 await p.reload(); await p.waitForTimeout(1500);
 ok((await p.getByText(`Báo cáo sai ${stamp}`).count()) === 0, "tải lại vẫn không còn bản đã xoá");
 

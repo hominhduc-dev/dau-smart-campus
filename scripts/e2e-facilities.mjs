@@ -8,17 +8,19 @@ import { chromium } from "playwright";
 const W = "http://localhost:3000";
 const b = await chromium.launch();
 const errors = [];
-const login = async (label, url, mobile) => {
+const login = async (email, url, mobile) => {
   const p = await (await b.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 900 } })).newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
   await p.goto(W + "/");
-  await p.getByRole("button", { name: new RegExp(label) }).click();
+  await p.getByLabel("Email trường").fill(email);
+  await p.getByLabel("Mật khẩu", { exact: true }).fill("demo1234");
+  await p.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await p.waitForURL("**" + url);
   return p;
 };
 const step = (m) => console.log("•", m);
 
-const ql = await login("Quản lý", "/admin", false);
+const ql = await login("quantri_ql01@dau.edu.vn", "/admin", false);
 await ql.goto(W + "/admin/facilities");
 await ql.getByText(/135 phòng và khu chức năng · \d+ thiết bị gắn QR · Dữ liệu trực tiếp từ hệ thống/).waitFor();
 step("Màn Cơ sở vật chất: 135 phòng cố định, thiết bị từ API");
@@ -26,6 +28,7 @@ await ql.getByRole("cell", { name: "TB-P302-01", exact: true }).waitFor();
 await ql.screenshot({ path: "/tmp/f1-facilities.png" });
 
 // Thêm thiết bị vào WC 3.1 (phòng chỉ có trong sơ đồ, trước đây không có trong DB)
+await ql.getByRole("button", { name: /^Tầng 3/ }).click();
 await ql.getByRole("button", { name: /^WC 3\.1/ }).click();
 await ql.getByText("Phòng này chưa có thiết bị gắn QR.").waitFor();
 await ql.getByRole("button", { name: "Thêm vào WC 3.1" }).click();
@@ -33,11 +36,12 @@ await ql.getByLabel("Tên thiết bị").fill("Vòi rửa cảm ứng");
 await ql.getByRole("button", { name: "Thêm thiết bị", exact: true }).last().click();
 await ql.getByRole("status").filter({ hasText: "Đã thêm TB-WC-3-1-01" }).waitFor();
 await ql.getByRole("cell", { name: "TB-WC-3-1-01", exact: true }).waitFor();
+await ql.keyboard.press("Escape");
 step("Thêm thiết bị → mã TB-WC-3-1-01 do server sinh, hiện ngay trong bảng");
 
 // Đổi trạng thái máy chiếu P.302 sang Hoạt động khi còn sự cố mở → cảnh báo, "Vẫn lưu"
-await ql.getByRole("button", { name: /^P\.302/ }).click();
-await ql.getByRole("button", { name: "Sửa TB-P302-01" }).click();
+await ql.getByRole("navigation", { name: "Cây vị trí" }).getByRole("button", { name: /^P\.302/ }).click();
+await ql.getByRole("button", { name: "Sửa TB-P302-01" }).first().click();
 await ql.getByLabel("Trạng thái").selectOption("OK");
 await ql.getByRole("button", { name: "Lưu thay đổi" }).click();
 await ql.getByRole("alert").filter({ hasText: /còn sự cố đang mở/ }).waitFor();
@@ -45,7 +49,7 @@ step("Đặt 'Hoạt động' khi còn sự cố mở → cảnh báo trước k
 await ql.screenshot({ path: "/tmp/f2-open-incidents.png" });
 await ql.getByRole("button", { name: "Vẫn lưu" }).click();
 await ql.getByRole("status").filter({ hasText: "Đã cập nhật TB-P302-01" }).waitFor();
-await ql.locator("tr", { hasText: "TB-P302-01" }).getByText("Hoạt động").waitFor();
+await ql.locator("tr", { hasText: "TB-P302-01" }).first().getByText("Hoạt động").waitFor();
 step("Vẫn lưu → trạng thái Hoạt động");
 
 await ql.goto(W + "/admin/audit");
@@ -75,7 +79,7 @@ await ql.pdf({ path: "/tmp/f4-labels.pdf", format: "A4" }).catch(() => {});
 await ql.emulateMedia({ media: "screen" });
 
 // SV quét QR thiết bị mới: /e/<mã> → trang báo sự cố đúng phòng
-const sv = await login("Sinh viên", "/home", true);
+const sv = await login("minhanh_230001@dau.edu.vn", "/home", true);
 await sv.goto(W + "/e/TB-WC-3-1-01");
 await sv.waitForURL("**/report/TB-WC-3-1-01");
 await sv.getByText(/WC 3\.1 · Vòi rửa TB-WC-3-1-01/).waitFor();

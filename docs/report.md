@@ -2309,20 +2309,20 @@ Mục tiêu kiểm thử là xác nhận (1) các chức năng đáp ứng yêu 
 
 | Mức kiểm thử | Công cụ | Đối tượng | Phương pháp |
 | --- | --- | --- | --- |
-| Đơn vị | Vitest | Các mô-đun hàm thuần `domain/`, mô-đun AI, dữ liệu 135 phòng | Hộp trắng: kiểm tra từng nhánh của máy trạng thái, công thức điều phối, tính hạn xử lý, luật phân loại |
-| Tích hợp API | Vitest + Supertest + Socket.IO client | Endpoint của phân hệ sự cố và phân hệ mở rộng, outbox, Bộ giám sát hạn xử lý, Socket.IO | Hộp đen trên ứng dụng NestJS thật với CSDL kiểm thử `dau_campus_test` |
-| Đầu-cuối (E2E) | Playwright (Chromium) | Luồng nghiệp vụ trên trình duyệt thật nối API thật | Kịch bản theo vai trò: người báo, KTV, quản lý |
+| Đơn vị | Vitest | Các mô-đun hàm thuần `domain/` (gồm `kpi.ts`), mô-đun AI, mô-đun lưu trữ ảnh `uploads/`, dữ liệu 135 phòng | Hộp trắng: kiểm tra từng nhánh của máy trạng thái, công thức điều phối, tính hạn xử lý, luật phân loại, chỉ số vận hành và lưu trữ ảnh |
+| Tích hợp API | Vitest + Supertest + Socket.IO client | Endpoint của phân hệ sự cố và phân hệ mở rộng, outbox, Bộ giám sát hạn xử lý, Socket.IO | Hộp đen trên ứng dụng NestJS thật với CSDL kiểm thử `dau_campus_test` (PostgreSQL 16) và Redis 7 |
+| Đầu-cuối (E2E) | Playwright (Chromium) | Luồng nghiệp vụ trên trình duyệt thật nối bản web build production (`next build && next start`) và API thật | Kịch bản theo vai trò: người báo, KTV, quản lý (đăng nhập bằng biểu mẫu email/mật khẩu) |
 | Giao diện đa thiết bị | Playwright | Các màn hình chính ở 360 / 768 / 1024 / 1440 px | Đo tràn ngang tự động |
 
 *Bảng 5.2: Các mức kiểm thử, công cụ và phương pháp*
 
 ### 4.2. Bảng kịch bản kiểm thử (Test Case)
 
-Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm thử tự động `apps/api/test/api.e2e.test.ts` và `apps/api/test/out-of-scope.e2e.test.ts` (mỗi dòng ứng với một hoặc một nhóm ca kiểm thử có tên tương ứng trong tệp). Cột kết quả ghi nhận lần chạy toàn bộ bộ kiểm thử trước khi hoàn thiện báo cáo. Các kịch bản được chia thành ba nhóm: kiểm thử chức năng (Bảng 5.3), kiểm thử API và độ tin cậy (Bảng 5.4), kiểm thử phân quyền và bảo mật (Bảng 5.5).
+Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm thử tự động `apps/api/test/api.e2e.test.ts`, `apps/api/test/out-of-scope.e2e.test.ts` và `apps/api/test/uploads.test.ts` (mỗi dòng ứng với một hoặc một nhóm ca kiểm thử có tên tương ứng trong tệp, một số luồng giao diện xác minh thêm qua `scripts/e2e-*.mjs`). Cột kết quả ghi nhận lần chạy toàn bộ bộ kiểm thử trước khi hoàn thiện báo cáo. Các kịch bản được chia thành ba nhóm: kiểm thử chức năng (Bảng 5.3), kiểm thử API và độ tin cậy (Bảng 5.4), kiểm thử phân quyền và bảo mật (Bảng 5.5).
 
 | Mã | Kịch bản | Dữ liệu / điều kiện | Kết quả mong đợi | Kết quả |
 | --- | --- | --- | --- | :-: |
-| `TC-F01` | Đi hết vòng đời sự cố | Tạo → phân công → nhận → QR có mặt → báo kết quả → xác nhận | Ghi đủ lịch sử trạng thái và tin nhắn hệ thống | Đạt |
+| `TC-F01` | Đi hết vòng đời sự cố | Bắt đầu từ sự cố mẫu `SC-0128` (`ASSIGNED`): KTV nhận việc → quét QR có mặt → xử lý → báo hoàn thành → SV xác nhận & đánh giá | Ghi đủ lịch sử trạng thái, báo cáo công việc, đánh giá và tin nhắn hệ thống | Đạt |
 | `TC-F02` | Điều phối chấm điểm | Sự cố nước tầng 2 | Tổ điện nước đứng đầu bảng điểm; phân công phát sự kiện | Đạt |
 | `TC-F03` | Gộp báo cáo trùng | Báo lại cùng thiết bị khi sự cố còn mở | Gộp vào sự cố cũ, người báo sau thành người theo dõi | Đạt |
 | `TC-F04` | Không gộp sai | Khác danh mục / khác thiết bị / đã xong / quá 2 giờ | Tạo sự cố mới | Đạt |
@@ -2334,12 +2334,14 @@ Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm th
 | `TC-F10` | Duyệt / sửa phân loại AI | Chấp nhận, sửa tay, nâng mức làm hạn rơi vào quá khứ | Nguồn `MANUAL`; `409 SLA_DEADLINE_PAST`, đồng ý thì lưu và đặt quá hạn | Đạt |
 | `TC-F11` | Cảnh báo khẩn | Phát, nhận qua Socket.IO, phản hồi SAFE/HELP, kết thúc | Thống kê đúng; kết thúc cảnh báo | Đạt |
 | `TC-F12` | Quản lý thiết bị | Thêm, đổi trạng thái, chuyển phòng khi còn sự cố mở | Mã sinh theo phòng; `409 OPEN_INCIDENTS / MOVE_BLOCKED`; chuyển phòng giữ mã | Đạt |
-| `TC-F13` | Ảnh hiện trường | Tải ảnh PNG thật, đọc lại, gắn vào sự cố | Ảnh được phục vụ lại qua `GET /uploads/:name`; đường dẫn lưu trong `photo_urls` | Đạt |
+| `TC-F13` | Ảnh hiện trường | Tải ảnh hợp lệ qua `POST /uploads`, gắn vào sự cố mới rồi đọc qua `GET /incidents/:id`; gửi tệp giả mạo magic bytes; kiểm thử chế độ Supabase Storage (`uploads.test.ts`) | Đường dẫn ảnh lưu đúng vào `incidents.photo_urls` và đọc lại được; tệp giả mạo bị từ chối; xác minh bucket `incident-photos`, fallback ổ đĩa cục bộ và chặn path traversal | Đạt |
 | `TC-F14` | Đặt phòng | Gửi lặp cùng khóa; phòng đang có sự cố; duyệt; đơn thứ hai trùng giờ | Một đơn duy nhất; `422` khi phòng có sự cố; duyệt thành công; đơn trùng bị `409` | Đạt |
-| `TC-F15` | Sự kiện có sức chứa | Đăng ký vượt sức chứa rồi có người hủy | Người vượt vào `WAITLIST`; tự được đôn lên khi có chỗ | Đạt |
+| `TC-F15` | Sự kiện có sức chứa | Đăng ký vượt sức chứa rồi người đăng ký trước hủy | Người vượt vào `WAITLIST`; khi có chỗ tự đôn lên `REGISTERED` và ghi outbox `event.waitlist_promoted` | Đạt |
 | `TC-F16` | Điểm danh QR + GPS | Token HMAC đúng cửa sổ; token sai; phiên yêu cầu GPS: thiếu tọa độ, ngoài bán kính, trong bán kính | Token sai bị từ chối; `422 GPS_REQUIRED`, `422 GPS_OUT_OF_RANGE`; trong bán kính ghi nhận có mặt kèm `distance_m` | Đạt |
-| `TC-F17` | Bảo trì, đồ thất lạc, trợ lý | Tạo công việc bảo trì và hoàn thành; đăng tin và đánh dấu đã trả; hỏi trợ lý | Trạng thái cập nhật đúng; trợ lý trả lời từ dữ liệu thật | Đạt |
+| `TC-F17` | Bảo trì, đồ thất lạc, trợ lý AI | Tạo công việc bảo trì và hoàn thành; đăng tin và đánh dấu đã trả; gửi lệnh đặt phòng bằng ngôn ngữ tự nhiên cho trợ lý | Trạng thái cập nhật đúng; trợ lý AI thực thi tạo đơn đặt phòng thành công (`source: ACTION`) | Đạt |
 | `TC-F18` | Web Push, realtime đặt phòng và tỷ lệ khai thác | Lấy khóa VAPID, đăng ký rồi hủy; phát thông báo thường và cảnh báo khẩn; duyệt/từ chối đơn đặt phòng; đọc thống kê | Đăng ký/hủy thành công; `alert.sent` và `alert.emergency` kích hoạt Web Push đúng người nhận; người đặt (và chỉ người đặt) nhận sự kiện đặt phòng, bù được qua `sync`; Dashboard có `resourceUtilization` | Đạt |
+| `TC-F19` | Thông báo theo đối tượng (`FR-ALERT-06`) | Phát thông báo nhắm tới lớp, khoa, cá nhân hoặc khu vực (`api.e2e.test.ts`) | Chỉ người nhận đúng phạm vi mới thấy trong `GET /alerts` và nhận sự kiện realtime | Đạt |
+| `TC-F20` | KTV trả việc về điều phối | KTV trả việc từ các trạng thái `ACCEPTED`/`IN_PROGRESS`/`ON_HOLD`/`OVERDUE`, gửi thiếu lý do, vai trò khác gọi API; biểu mẫu khi chưa quét QR có mặt (`ACCEPTED`) (`domain.test.ts`, `api.e2e.test.ts`, `e2e-tech.mjs`) | Chưa quét QR có mặt (`ACCEPTED`) biểu mẫu chỉ cho phép duy nhất lựa chọn trả việc (chưa cho báo khắc phục/tạm hoãn); thiếu lý do trả `422 REPORT_INCOMPLETE`; chỉ KTV được giao mới trả được (QL/GV → `403`); trả về `NEW`, xóa `assigneeId`, lưu `work_reports(RETURNED)` và ghi nhật ký `"Trả việc"` | Đạt |
 
 *Bảng 5.3: Kịch bản kiểm thử chức năng*
 
@@ -2349,8 +2351,8 @@ Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm th
 | `TC-A02` | Gửi lại cùng khóa | Hai lần cùng khóa | Một sự cố và một sự kiện outbox | Đạt |
 | `TC-A03` | Nhiều yêu cầu song song cùng khóa | Gửi đồng thời | Đúng 1 bản tạo mới | Đạt |
 | `TC-A04` | Người khác dùng lại khóa | Khóa của người dùng A, gửi bởi B | `409` | Đạt |
-| `TC-A05` | Lỗi giữa transaction | Gây lỗi sau khi chèn khóa | Không còn khóa, sự cố hay outbox | Đạt |
-| `TC-A06` | Phiên bản cũ | Hai người cùng đổi trạng thái | Người sau nhận `409` | Đạt |
+| `TC-A05` | Lỗi giữa transaction | Gửi báo sự cố với thiết bị không thuộc phòng (trả `422`) trong cùng transaction | Giao dịch rollback toàn bộ: không để lại khóa idempotency, sự cố hay outbox | Đạt |
+| `TC-A06` | Phiên bản cũ (khóa lạc quan) | Cùng KTV gửi lại yêu cầu đổi trạng thái với `version` cũ | Nhận `409 Conflict`, dữ liệu mới hơn không bị ghi đè | Đạt |
 | `TC-A07` | Realtime qua outbox | Người liên quan / không liên quan; ngắt rồi kết nối lại | Chỉ người liên quan nhận; kết nối lại bù được sự kiện | Đạt |
 | `TC-A08` | Vòng quét đối soát hạn xử lý | Nhiều sự cố đến hạn, chạy lại lần hai | Bắt đủ sự cố; lần hai không làm gì thêm | Đạt |
 | `TC-A09` | BullMQ | Đặt lịch lặp | Job chạy đúng hạn, không tạo job trùng | Đạt |
@@ -2364,45 +2366,49 @@ Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm th
 | --- | --- | --- | --- | :-: |
 | `TC-P01` | Sai mật khẩu | Email đúng/sai | `401`, không lộ email tồn tại | Đạt |
 | `TC-P02` | Thiếu token; sinh viên gọi API điều phối | Không token; token `STUDENT` | `401`; `403` | Đạt |
-| `TC-P03` | KTV xem sự cố không liên quan | Token `TECHNICIAN` | Bị chặn (không xem được) | Đạt |
+| `TC-P03` | KTV xem sự cố không liên quan | Token `TECHNICIAN` truy cập sự cố không được giao | Trả `404` (không lộ sự cố có tồn tại hay không) | Đạt |
 | `TC-P04` | Chỉ người báo được đánh giá | Người khác chấm sao; chấm khi chưa xong | Bị từ chối | Đạt |
 | `TC-P05` | Cảnh báo khẩn | Thiếu xác nhận; người không phải quản lý phát | Bị từ chối; chỉ quản lý phát được | Đạt |
-| `TC-P06` | Token Socket.IO sai | Kết nối với token không hợp lệ | Bị ngắt kết nối | Đạt |
+| `TC-P06` | Token Socket.IO sai | Client kết nối Socket.IO với token không hợp lệ | Nhận sự kiện `auth_error` và bị ngắt kết nối | Đạt |
 | `TC-P07` | Đăng nhập sai liên tiếp | Vượt 5 lần | `429` kèm `Retry-After`, email khác không ảnh hưởng | Đạt |
 | `TC-P08` | Khóa tài khoản | Khóa người đang có token | Token cũ `401`, đăng nhập `401`; mở khóa dùng lại được | Đạt |
 | `TC-P09` | Tự khóa / khóa KTV còn việc | Quản lý tự khóa; khóa KTV có việc mở | `409 SELF_LOCK`; `409 OPEN_TASKS` | Đạt |
 | `TC-P10` | Duyệt phân loại | Vai trò không phải quản lý | Bị từ chối | Đạt |
+| `TC-P11` | Tự đăng ký `@dau.edu.vn` kèm OTP 6 số (`FR-AUTH-08`) | Gửi OTP, đăng ký kèm `Idempotency-Key`, gửi lặp cùng khóa và đăng ký email trùng (`api.e2e.test.ts`) | Tạo tài khoản `STUDENT` hợp lệ, gửi lặp lũy đẳng không tạo trùng và chặn email đã tồn tại | Đạt |
 
 *Bảng 5.5: Kịch bản kiểm thử phân quyền và bảo mật*
 
 ### 4.3. Kết quả và đánh giá kiểm thử
 
-Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng tự động bằng Vitest trên PostgreSQL 16 và Redis 7 thật (không giả lập cơ sở dữ liệu). Bảng 5.6 tổng hợp các bộ kiểm thử backend và kết quả thực thi.
+Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng tự động bằng Vitest (`vitest run`) trên PostgreSQL 16 và Redis 7 thật (không giả lập cơ sở dữ liệu), đạt **7/7 tệp với 157/157 ca kiểm thử** trong khoảng **15,8 giây**. Bảng 5.6 tổng hợp chi tiết các bộ kiểm thử backend và kết quả thực thi.
 
-| Bộ kiểm thử | Tệp nguồn | Phạm vi kiểm chứng chính | Kết quả |
-| --- | --- | --- | :-: |
-| **Domain thuần** | `apps/api/test/domain.test.ts` | Máy trạng thái `TRANSITIONS`, công thức `scoreCandidates` (tổng trọng số = 1), `classifyByRules` (ngữ cảnh đang học), `verifyPresence` (QR đúng/sai phòng), `checkReport`, `matchDuplicate`, `addWorkingMinutes` (giờ làm việc/ngày lễ), `nextEscalationLevel`, `resolveAudience`, giới hạn tần suất. | Đạt |
-| **AI phân loại** | `apps/api/test/ai.test.ts` | Gọi Gemini API thành công, quá thời gian (`AI_TIMEOUT_MS`), lỗi mạng, JSON sai schema Zod rơi về `RULE_FALLBACK` và ghi `audit_logs`. | Đạt |
-| **Đối chiếu 135 phòng** | `apps/api/test/rooms-data.test.ts` | Khớp 1–1 về mã phòng, `slug`, tầng, khối và dãy giữa `apps/api/src/db/rooms.data.ts` và `apps/web/src/lib/floorplan.ts`. | Đạt |
-| **Tích hợp API E2E** | `apps/api/test/api.e2e.test.ts` | Endpoint của phân hệ sự cố trên PostgreSQL/Redis thật: bảo mật `JWT_SECRET` production, `DUMMY_HASH`, request song song cùng `Idempotency-Key`, gộp trùng 120 phút, khóa lạc quan 409, lỗi giữa transaction rollback sạch, hạn xử lý BullMQ + Sweep, chuyển cấp thủ công, duyệt phân loại AI, quản lý thiết bị + khóa `expected`, cảnh báo khẩn + `ack`, rate-limit 429, khóa tài khoản tức thời. | Đạt |
-| **Phân hệ mở rộng, ảnh và Web Push** | `apps/api/test/out-of-scope.e2e.test.ts` | Đặt phòng (lũy đẳng, chặn phòng có sự cố, chặn trùng lịch), bảo trì, sự kiện có danh sách chờ, điểm danh HMAC kèm GPS, đồ thất lạc, trợ lý, tải ảnh PNG thật, đăng ký Web Push, Web Push cho thông báo/cảnh báo khẩn, realtime đặt phòng tới người đặt và tỷ lệ khai thác tài nguyên. | Đạt |
+| Bộ kiểm thử | Tệp nguồn | Số ca | Phạm vi kiểm chứng chính | Kết quả |
+| --- | --- | :-: | --- | :-: |
+| **Tích hợp API E2E** | `apps/api/test/api.e2e.test.ts` | 76 | Endpoint của phân hệ sự cố trên PostgreSQL 16/Redis 7 thật: tự đăng ký `@dau.edu.vn` kèm OTP 6 số (`FR-AUTH-08`), request song song cùng `Idempotency-Key`, gộp trùng 120 phút, khóa lạc quan `409`, lỗi giữa transaction rollback sạch, KTV trả việc về điều phối, hạn xử lý BullMQ + Sweep, chuyển cấp thủ công, duyệt phân loại AI, quản lý thiết bị + khóa `expected`, thông báo theo đối tượng (`FR-ALERT-06`), cảnh báo khẩn + `ack`, dashboard, chỉ số vận hành (`FR-ADM-07`), nhật ký hệ thống (`audit_logs`, gồm `ai.classify`), rate-limit `429`, khóa tài khoản tức thời. | Đạt |
+| **Domain thuần** | `apps/api/test/domain.test.ts` | 34 | Máy trạng thái `checkTransition`, công thức `scoreCandidates` (tổng trọng số = 1), `classifyByRules` (ngữ cảnh đang học), `parseQr` / `requiresPresence` (QR đúng/sai phòng), `checkReport`, `findDuplicate`, `addWorkingMinutes` (giờ làm việc/ngày lễ), `nextEscalationLevel`, `selectAudience`, kiểm tra `jwtSecret` production và giới hạn tần suất. | Đạt |
+| **AI phân loại** | `apps/api/test/ai.test.ts` | 12 | Dùng client giả (`LlmClient`): gọi Gemini thành công, che dữ liệu cá nhân PII (email, số điện thoại, MSSV) trước khi gửi LLM, chặn prompt injection, quá thời gian (`AI_TIMEOUT_MS`), lỗi mạng hoặc JSON sai schema Zod rơi về luật từ khóa (`RULE_FALLBACK`). | Đạt |
+| **Chỉ số vận hành & lịch sử 120 ngày** | `apps/api/test/kpi.test.ts` | 11 | Chỉ số hiệu quả vận hành (`FR-ADM-07`: thời gian theo giai đoạn, tỷ lệ đạt hạn, sửa đạt lần đầu, độ lệch tải CV, thời gian giữa hai lần hỏng) và dữ liệu lịch sử seed 120 ngày. | Đạt |
+| **Lưu trữ ảnh (Supabase & cục bộ)** | `apps/api/test/uploads.test.ts` | 11 | Chế độ Supabase Storage (bucket `incident-photos`, header khóa `sb_secret_...` và JWT cũ, xử lý lỗi `503`, redirect `302`), fallback ổ đĩa cục bộ, kiểm tra magic bytes PNG/JPEG/WebP và chặn path traversal. | Đạt |
+| **Phân hệ mở rộng, ảnh và Web Push** | `apps/api/test/out-of-scope.e2e.test.ts` | 10 | Sáu phân hệ mở rộng trên CSDL thật: đặt phòng (lũy đẳng, chặn phòng có sự cố, chặn trùng lịch, realtime), bảo trì, sự kiện (vượt sức chứa → `WAITLIST` → hủy → tự đôn lên `REGISTERED` + outbox `event.waitlist_promoted`), điểm danh HMAC kèm GPS, đồ thất lạc, trợ lý AI (đặt phòng bằng ngôn ngữ tự nhiên), tải ảnh gắn vào `incidents.photo_urls`, Web Push và tỷ lệ khai thác tài nguyên. | Đạt |
+| **Đối chiếu 135 phòng** | `apps/api/test/rooms-data.test.ts` | 3 | Khớp 1–1 về mã phòng, `slug`, tầng, khối và dãy giữa `apps/api/src/db/rooms.data.ts` và `apps/web/src/lib/floorplan.ts`. | Đạt |
+| **Tổng cộng (7 tệp)** | `vitest run` (~15,8 giây) | **157** | Toàn bộ kiểm thử đơn vị và tích hợp backend chạy trên PostgreSQL 16 và Redis 7 thật. | **157/157 đạt** |
 
 *Bảng 5.6: Tổng hợp bộ kiểm thử đơn vị và tích hợp backend (Vitest)*
 
-Ở tầng tích hợp Web + API thật, các kịch bản E2E và kịch bản kiểm tra hiển thị bằng Playwright/Node trong thư mục `scripts/` đã được chạy kiểm chứng toàn trình, tổng hợp trong Bảng 5.7.
+Ở tầng tích hợp Web + API thật, **5 kịch bản `e2e-*.mjs`** bằng Playwright/Node trong thư mục `scripts/` đã được cập nhật sang đăng nhập bằng biểu mẫu email/mật khẩu (`ten_ma@dau.edu.vn` / `demo1234`, thay nút đăng nhập nhanh đã gỡ bỏ), còn `check-responsive.mjs` mở trực tiếp danh sách route không cần đăng nhập; cả **6/6 kịch bản** chạy lại **đạt 100 %** trên bản web đã build production (`next build && next start`) nối API thật, tổng hợp trong Bảng 5.7.
 
 | Kịch bản | Tệp thực thi | Luồng nghiệp vụ được xác minh trên trình duyệt thật | Kết quả |
 | --- | --- | --- | :-: |
-| **Realtime & Offline** | `scripts/e2e-realtime.mjs` | SV báo sự cố (cả trực tuyến và ngoại tuyến IndexedDB), QL điều phối, KTV nhận việc, chat 2 chiều + đếm tin chưa đọc trên `/messages`, gộp báo cáo trùng, sơ đồ `/map` tô màu phòng thật, khóa SV đang mở web bị đăng xuất ngay. | Đạt |
-| **Kỹ thuật viên hiện trường** | `scripts/e2e-tech.mjs` | KTV nhận việc, chặn QR sai phòng (422), quét đúng QR phòng/thiết bị (`IN_PROGRESS`), tạm hoãn/tiếp tục, báo kết quả kèm vật tư/ảnh (`work_reports`), trả việc về hàng chờ. | Đạt |
-| **Quản trị & hạn xử lý** | `scripts/e2e-admin.mjs` | Duyệt/sửa phân loại AI kèm cảnh báo hạn quá khứ, chuyển cấp thủ công, cấu hình hạn xử lý & giờ làm việc, sửa danh mục, tạo/khóa tài khoản, phát cảnh báo theo đối tượng, xuất CSV sự cố & nhật ký. | Đạt |
-| **Hàng đợi ngoại tuyến** | `scripts/e2e-offline.mjs` | Hai báo cáo nằm sẵn trong IndexedDB (bản sai đứng trước bản hợp lệ): bản hợp lệ vẫn được gửi, bản sai hiện “Không gửi được” kèm lý do từ máy chủ, xóa khỏi hàng đợi không quay lại sau khi tải trang; tin nhắn gửi lỗi `500` giữ nguyên nội dung và gửi lại được. | Đạt |
-| **CSVC & In nhãn QR** | `scripts/e2e-facilities.mjs` | Tra cứu QR `/r/slug` và `/e/code`, thêm/sửa/chuyển thiết bị có khóa `expected`, trang in nhãn A4 (15 nhãn/trang). | Đạt |
-| **Hiển thị đa khổ màn hình** | `scripts/check-responsive.mjs` | Kiểm tra toàn bộ các màn hình chính (mobile, web desktop, admin, trang in) tại các độ rộng `360`, `768`, `1024`, `1440 px` — không màn hình nào bị tràn ngang. | Đạt |
+| **Realtime & Offline** | `scripts/e2e-realtime.mjs` | SV báo sự cố (cả trực tuyến và ngoại tuyến IndexedDB), QL điều phối, KTV nhận việc, chat 2 chiều + đếm tin chưa đọc trên `/messages`, gộp báo cáo trùng, sơ đồ `/map` tô màu phòng thật. | Đạt (5,8s, 0 lỗi) |
+| **Kỹ thuật viên hiện trường** | `scripts/e2e-tech.mjs` | KTV nhận việc, chặn QR sai phòng (422), quét đúng QR phòng/thiết bị (`IN_PROGRESS`), báo kết quả kèm vật tư/ảnh (`work_reports`), trả việc về hàng chờ. | Đạt (4,6s, 0 lỗi) |
+| **Quản trị & hạn xử lý** | `scripts/e2e-admin.mjs` | Duyệt/sửa phân loại AI kèm cảnh báo hạn quá khứ, chuyển cấp thủ công, cấu hình hạn xử lý & giờ làm việc, sửa danh mục, tạo/khóa tài khoản, phát cảnh báo theo đối tượng, xuất CSV sự cố, đối chiếu nhật ký. | Đạt (38,7s, 0 lỗi) |
+| **Hàng đợi ngoại tuyến** | `scripts/e2e-offline.mjs` | Hai báo cáo nằm sẵn trong IndexedDB (bản sai đứng trước bản hợp lệ): bản hợp lệ vẫn được gửi, bản sai hiện “Không gửi được” kèm lý do từ máy chủ, xóa khỏi hàng đợi không quay lại sau khi tải trang; tin nhắn gửi lỗi `500` giữ nguyên nội dung và gửi lại được. | Đạt (4,1s, 0 lỗi) |
+| **CSVC & In nhãn QR** | `scripts/e2e-facilities.mjs` | Tra cứu QR `/r/slug` và `/e/code`, thêm thiết bị mới, sửa trạng thái có cảnh báo sự cố mở, trang in đếm đúng `22`/`135` nhãn QR và xuất PDF A4. | Đạt (3,2s, 0 lỗi) |
+| **Hiển thị đa khổ màn hình** | `scripts/check-responsive.mjs` | Kiểm tra toàn bộ các màn hình chính (mobile, web desktop, admin, trang in) tại các độ rộng `360`, `768`, `1024`, `1440 px` — không màn hình nào bị tràn ngang. | Đạt (124,4s, 0 tràn ngang) |
 
 *Bảng 5.7: Kết quả kiểm thử E2E trên trình duyệt và hiển thị đa thiết bị*
 
-**Đánh giá:** Toàn bộ ca kiểm thử tự động đều đạt khi chạy trên PostgreSQL 16 và Redis 7 thật. Bộ kiểm thử bao phủ các nhóm yêu cầu bắt buộc (M) và các quy tắc nghiệp vụ `BR-01`..`BR-12`. Hạn chế còn lại: chưa có phép đo độ phủ mã (code coverage) định lượng, kịch bản hai `OutboxRelay` song song chưa được kiểm thử thực nghiệm, và kiểm thử E2E chạy ở chế độ `next dev` nên chưa kiểm tra tự động Background Sync khi đóng tab.
+**Đánh giá:** Toàn bộ 7/7 tệp kiểm thử tự động backend (157/157 ca Vitest) đều đạt trên PostgreSQL 16 và Redis 7 thật, cùng 6/6 kịch bản E2E Playwright chạy đạt trên bản web đã build production (`next build && next start`, nơi Service Worker được đăng ký thực tế) nối API thật. Bộ kiểm thử bao phủ các nhóm yêu cầu bắt buộc (M) và các quy tắc nghiệp vụ `BR-01`..`BR-12`. Hạn chế còn lại: chưa có phép đo độ phủ mã (code coverage) định lượng, kịch bản hai `OutboxRelay` song song chưa được kiểm thử thực nghiệm, và chưa có kịch bản tự động kiểm tra Background Sync khi đóng hẳn tab trình duyệt.
 
 ## 5. Triển khai và đánh giá kết quả thực nghiệm
 

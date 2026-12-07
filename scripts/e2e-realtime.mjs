@@ -14,16 +14,19 @@ const ctx = async (mobile) => {
   p.on("pageerror", (e) => errors.push(String(e)));
   return { c, p };
 };
-const demo = async (p, label) => {
+const login = async (p, email, url) => {
   await p.goto(W + "/");
-  await p.getByRole("button", { name: new RegExp(label) }).click();
+  await p.getByLabel("Email trường").fill(email);
+  await p.getByLabel("Mật khẩu", { exact: true }).fill("demo1234");
+  await p.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await p.waitForURL("**" + url);
 };
 const step = (m) => console.log("•", m);
 
 const sv = await ctx(true), ql = await ctx(false), ktv = await ctx(true);
-await demo(sv.p, "Sinh viên"); await sv.p.waitForURL("**/home"); step("SV đăng nhập");
-await demo(ql.p, "Quản lý"); await ql.p.waitForURL("**/admin"); step("QL đăng nhập");
-await demo(ktv.p, "Kỹ thuật viên"); await ktv.p.waitForURL("**/tech"); step("KTV đăng nhập");
+await login(sv.p, "minhanh_230001@dau.edu.vn", "/home"); step("SV đăng nhập");
+await login(ql.p, "quantri_ql01@dau.edu.vn", "/admin"); step("QL đăng nhập");
+await login(ktv.p, "b_ktv01@dau.edu.vn", "/tech"); step("KTV đăng nhập");
 await ktv.p.getByText("SC-0128").first().waitFor(); step("KTV thấy SC-0128 từ API");
 
 await ql.p.goto(W + "/admin/dispatch");

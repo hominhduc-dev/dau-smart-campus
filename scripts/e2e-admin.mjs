@@ -6,19 +6,24 @@ import { chromium } from "playwright";
 const W = "http://localhost:3000";
 const b = await chromium.launch();
 const errors = [];
-const login = async (label, url, mobile) => {
+const login = async (email, url, mobile) => {
   const p = await (await b.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 900 } })).newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
-  await p.goto(W + "/"); await p.getByRole("button", { name: new RegExp(label) }).click(); await p.waitForURL("**" + url); return p;
+  await p.goto(W + "/");
+  await p.getByLabel("Email trường").fill(email);
+  await p.getByLabel("Mật khẩu", { exact: true }).fill("demo1234");
+  await p.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await p.waitForURL("**" + url);
+  return p;
 };
 const step = (m) => console.log("•", m);
-const ql = await login("Quản lý", "/admin", false);
+const ql = await login("quantri_ql01@dau.edu.vn", "/admin", false);
 await ql.getByText(/lấy trực tiếp từ hệ thống/).waitFor();
 await ql.waitForTimeout(800);
 await ql.screenshot({ path: "/tmp/a1-dashboard.png" });
 step("Dashboard: " + (await ql.locator("text=Tổng sự cố").locator("..").innerText()).replace(/\n/g, " "));
 
-const sv = await login("Sinh viên", "/home", true);
+const sv = await login("minhanh_230001@dau.edu.vn", "/home", true);
 await sv.goto(W + "/notifications");
 await sv.getByText("Workshop đổi sang phòng P.308").waitFor();
 step("SV thấy thông báo khu vực/lớp từ API");
@@ -55,34 +60,35 @@ await ql.screenshot({ path: "/tmp/a3-alert-stats.png" });
 // Duyệt phân loại (FR-AI-04): chấp nhận SC-0127, sửa SC-0122 (LOW → Cao làm hạn rơi vào quá khứ → cảnh báo trước khi lưu)
 await ql.goto(W + "/admin/incidents");
 await ql.getByText(/Dữ liệu trực tiếp từ hệ thống/).waitFor();
+const panel = ql.getByRole("complementary");
 const pick = async (id) => {
   await ql.getByRole("button", { name: new RegExp(id) }).first().click();
-  await ql.getByText(new RegExp(`#${id} · báo lúc`)).waitFor();
+  await panel.getByText(new RegExp(`#${id} · báo lúc`)).waitFor();
 };
 await pick("SC-0127");
-await ql.getByRole("button", { name: "Chấp nhận" }).click();
-await ql.getByText(/Đã xác nhận bởi Phòng Quản trị/).waitFor();
+await panel.getByRole("button", { name: "Chấp nhận" }).click();
+await panel.getByText(/Đã xác nhận bởi Phòng Quản trị/).waitFor();
 step("QL chấp nhận phân loại SC-0127");
 await pick("SC-0122");
-await ql.getByRole("button", { name: "Sửa phân loại" }).click();
-await ql.getByLabel("Mức ưu tiên").selectOption("HIGH");
-await ql.getByRole("button", { name: "Lưu phân loại" }).click();
-await ql.getByRole("alert").filter({ hasText: /Hạn SLA mới .* đã qua/ }).waitFor();
+await panel.getByRole("button", { name: "Sửa phân loại" }).click();
+await panel.getByLabel("Mức ưu tiên").selectOption("HIGH");
+await panel.getByRole("button", { name: "Lưu phân loại" }).click();
+await panel.getByRole("alert").filter({ hasText: /Hạn SLA mới .* đã qua/ }).waitFor();
 step("Nâng mức làm hạn rơi vào quá khứ → cảnh báo trước khi lưu");
 await ql.screenshot({ path: "/tmp/a6-reclassify-warn.png" });
-await ql.getByRole("button", { name: "Vẫn lưu" }).click();
-await ql.getByText(/Đã sửa bởi Phòng Quản trị/).waitFor();
-await ql.getByText(/Phòng Quản trị sửa phân loại/).first().waitFor().catch(() => {});
+await panel.getByRole("button", { name: "Vẫn lưu" }).click();
+await panel.getByText(/Đã sửa bởi Phòng Quản trị/).waitFor();
+await panel.getByText(/Phòng Quản trị sửa phân loại/).first().waitFor().catch(() => {});
 step("QL sửa phân loại SC-0122 → Cao (nguồn: quản lý sửa)");
 
 // Chuyển cấp thủ công (FR-SLA-08): SC-0127 lên bậc 1, lý do bắt buộc
 await pick("SC-0127");
-await ql.getByRole("button", { name: "Chuyển cấp" }).click();
-await ql.getByRole("button", { name: "Xác nhận chuyển cấp" }).click();
-await ql.getByText("Lý do cần ít nhất 5 ký tự").waitFor();
-await ql.getByLabel(/lý do/).fill("Ảnh hưởng buổi bảo vệ đồ án chiều nay");
-await ql.getByRole("button", { name: "Xác nhận chuyển cấp" }).click();
-await ql.getByText("Đã chuyển cấp bậc 1 – trưởng tổ").waitFor();
+await panel.getByRole("button", { name: "Chuyển cấp" }).click();
+await panel.getByRole("button", { name: "Xác nhận chuyển cấp" }).click();
+await panel.getByText("Lý do cần ít nhất 5 ký tự").waitFor();
+await panel.getByLabel(/lý do/).fill("Ảnh hưởng buổi bảo vệ đồ án chiều nay");
+await panel.getByRole("button", { name: "Xác nhận chuyển cấp" }).click();
+await panel.getByText("Đã chuyển cấp xử lý khẩn (Quản trị viên)").waitFor();
 step("QL chuyển cấp SC-0127 lên bậc 1 (trưởng tổ), có lý do");
 
 // Xuất danh sách đang lọc ra CSV
@@ -136,13 +142,13 @@ const uf = ql.getByRole("form", { name: "Thêm tài khoản" });
 await uf.getByRole("button", { name: "Tạo tài khoản" }).click();
 await uf.getByText("Họ tên cần ít nhất 2 ký tự").waitFor();
 await uf.getByLabel("Họ tên").fill("Lý Thị Mai");
-await uf.getByLabel("Email").fill("mai.lt@st.dau.edu.vn");
+await uf.getByLabel("Email").fill("mai_240001@dau.edu.vn");
 await uf.getByLabel(/Đơn vị/).fill("Lớp 24KT1 · Khoa Kiến trúc");
 await uf.getByRole("button", { name: "Tạo tài khoản" }).click();
 const pw = await ql.getByRole("status").locator("code").innerText();
 await ql.getByText(/10 tài khoản/).waitFor();
 step(`Thêm tài khoản SV → mật khẩu tạm ${pw.length} ký tự, danh sách còn 10`);
-const loginAs = (password) => fetch("http://localhost:4000/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "mai.lt@st.dau.edu.vn", password }) });
+const loginAs = (password) => fetch("http://localhost:4000/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "mai_240001@dau.edu.vn", password }) });
 if ((await loginAs(pw)).status !== 200) throw new Error("Mật khẩu tạm không đăng nhập được");
 await ql.getByRole("button", { name: "Đóng" }).click();
 await ql.getByRole("button", { name: "Khoá tài khoản Lý Thị Mai" }).click();
