@@ -23,17 +23,17 @@ def part(pid, label, kind="control"):
     return {"id": pid, "label": label, "kind": kind, "actor": kind == "actor"}
 
 
-def call(src, dst, label, ret=False):
-    return {"from": src, "to": dst, "label": label, **({"return": True} if ret else {})}
+def call(src, dst, label, ret=False, **kw):
+    return {"from": src, "to": dst, "label": label, **({"return": True} if ret else {}), **kw}
 
 
 SPECS = [
     ("m1-01-login", "M1 · Đăng nhập", "UC-01 / FR-AUTH-01", [part("u","Người dùng","actor"),part("web","Web PWA","boundary"),part("auth","AuthService"),part("redis","Redis","entity"),part("db","PostgreSQL (users)","entity")], [
         call("u","web","Nhập email, mật khẩu"),call("web","auth","POST /auth/login"),call("auth","redis","Kiểm tra giới hạn 5 lần sai/15 phút"),call("redis","auth","Cho phép / 429 Retry-After",True),call("auth","db","Tìm user theo email"),call("db","auth","active, password_hash / rỗng",True),call("auth","auth","bcrypt.compare hoặc DUMMY_HASH"),call("auth","redis","Đúng: xóa bộ đếm sai"),call("auth","web","200 { token, user } / 401 chung",True),call("web","u","Mở giao diện theo vai trò",True)]),
     ("m1-02-socket-session", "M1 · Thiết lập phiên thời gian thực", "UC-01 / FR-AUTH-04", [part("u","Người dùng","actor"),part("web","Web PWA","boundary"),part("gw","EventsGateway"),part("db","PostgreSQL (users)","entity")], [
-        call("u","web","Mở ứng dụng sau đăng nhập"),call("web","gw","Socket.IO connect { auth: token }"),call("gw","db","Đọc users.active và role theo id"),call("db","gw","Tài khoản còn hoạt động / bị khóa",True),call("gw","gw","Hợp lệ: join user:<id>, role:<role>"),call("gw","web","emit ready / auth_error + disconnect",True),call("web","u","Hiển thị phiên hoặc đưa về đăng nhập",True)]),
-    ("m1-03-lock-account", "M1 · Khóa tài khoản tức thời", "UC-10b / FR-AUTH-06", [part("ql","Quản lý","actor"),part("web","Web Admin","boundary"),part("api","AdminUsersService"),part("db","PostgreSQL","entity"),part("relay","OutboxRelay"),part("gw","EventsGateway"),part("target","Web PWA bị khóa","boundary")], [
-        call("ql","web","Chọn khóa tài khoản"),call("web","api","PATCH /users/:id { active: false }"),call("api","db","Ghi users.active=false, audit, outbox user.updated"),call("db","api","COMMIT",True),call("api","web","200 OK",True),call("relay","gw","Đọc sự kiện user.updated (active=false)"),call("gw","gw","disconnectSockets(user:<id>)"),call("gw","target","Socket bị ngắt; phiên hết hiệu lực")]),
+        call("u","web","Mở ứng dụng sau đăng nhập"),call("web","gw","Socket.IO connect { auth: token }"),call("gw","db","Đọc users.active và role theo id"),call("db","gw","Tài khoản còn hoạt động / bị khóa",True),call("gw","gw","Hợp lệ: join user:{id}, role:{role}"),call("gw","web","emit ready / auth_error + disconnect",True),call("web","u","Hiển thị phiên hoặc đưa về đăng nhập",True)]),
+    ("m1-03-lock-account", "M1 · Khóa tài khoản tức thời", "UC-10b / FR-AUTH-06", [part("ql","Quản lý","actor"),part("web","Web Admin","boundary"),part("api","UsersService"),part("db","PostgreSQL","entity"),part("relay","OutboxRelay"),part("gw","EventsGateway"),part("target","Web PWA bị khóa","boundary")], [
+        call("ql","web","Chọn khóa tài khoản"),call("web","api","PATCH /users/:id { active: false }"),call("api","api","Kiểm tra không tự khóa / không còn việc mở"),call("api","db","Ghi users.active=false, audit, outbox user.updated"),call("db","api","COMMIT",True),call("api","web","200 OK",True),call("web","ql","Hiển thị trạng thái đã khóa",True),call("relay","db","Poll outbox chưa phát (SKIP LOCKED)"),call("db","relay","Sự kiện user.updated (active=false)",True),call("relay","gw","publish(user.updated)",**{"async":True}),call("gw","gw","disconnectSockets(user:{id})"),call("gw","target","Ngắt Socket.IO; AuthGuard từ chối 401",**{"async":True,"deactivate":True}),call("relay","db","Cập nhật outbox_events.published_at"),call("db","relay","COMMIT",True)]),
     ("m2-01-report", "M2 · Báo sự cố từ mã QR", "UC-03 / FR-REP-01..07", [part("u","Sinh viên / Giảng viên","actor"),part("web","Web PWA","boundary"),part("queue","IndexedDB / Service Worker","entity"),part("api","IncidentsService"),part("db","PostgreSQL","entity")], [
         call("u","web","Quét QR, nhập mô tả và gửi"),call("web","web","Sinh Idempotency-Key"),call("web","queue","Nếu mất mạng: lưu báo cáo chờ gửi"),call("queue","web","Có mạng: phát lại cùng khóa",True),call("web","api","POST /incidents + Idempotency-Key"),call("api","db","BEGIN; khóa idempotency_keys và rooms"),call("api","db","Kiểm tra gộp trùng 120 phút"),call("api","db","Ghi incidents, events, outbox, audit; COMMIT"),call("db","api","Mã SC-xxxx / trùng khóa / gộp trùng",True),call("api","web","201 / 200 duplicate / 200 merged",True),call("web","u","Hiển thị mã sự cố và trạng thái gửi",True)]),
     ("m2-02-ai-classify", "M2 · Phân loại sự cố tự động", "UC-08 / FR-AI-01..03", [part("relay","OutboxRelay"),part("ai","AiService"),part("gemini","Gemini API"),part("db","PostgreSQL","entity")], [
@@ -141,8 +141,10 @@ def fix_existing() -> None:
             print("fixed", path.name)
 
 
-def main() -> None:
+def main(only: set[str] | None = None) -> None:
     for stem, title, source, participants, messages in SPECS:
+        if only and stem not in only:
+            continue
         spec = {"title": title, "participants": participants, "messages": messages}
         root = etree.fromstring(seqlayout.layout(spec).encode())
         diagram = root.find("diagram")
@@ -177,4 +179,8 @@ def main() -> None:
 
 if __name__ == "__main__":
     import sys
-    fix_existing() if "--fix-existing" in sys.argv else main()
+    if "--fix-existing" in sys.argv:
+        fix_existing()
+    else:
+        only = {a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only=")}
+        main(only or None)

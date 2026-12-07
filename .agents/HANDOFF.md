@@ -15,6 +15,21 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 17:17 · antigravity · FR-AUTH-08 & T22
+
+**Đã làm:** (nhánh `main`, đã commit cục bộ)
+- Bỏ khối đăng nhập nhanh demo và mật khẩu điền sẵn trên màn đăng nhập (`/`), thêm màn tự đăng ký `/register` 2 bước chỉ nhận Gmail sinh viên `ten_mssv@dau.edu.vn` kèm xác thực OTP 6 chữ số kiểu NameThatUI (`components/ui/otp-input.tsx`).
+- Backend `apps/api`: thêm `POST /auth/register/otp` và `POST /auth/register` (`auth/otp.ts`, `auth/auth.module.ts`, `nodemailer`), lưu hash SHA-256 của OTP trong Redis/bộ nhớ (TTL 5 phút, chờ gửi lại 60 giây, tối đa 5 lần sai), cố định vai trò `STUDENT`, hỗ trợ `Idempotency-Key`, rate limit `registerOtp`/`register`, ghi `users` + `outbox_events` + `audit_logs` cùng transaction; cập nhật `docs/srs.md`, `docs/system-design.md`, `.agents/DECISIONS.md` (`D35`).
+- Báo cáo: sửa `dia-seq-m1-03-lock-account` (đổi `UsersService`, sửa luồng `OutboxRelay → PostgreSQL → EventsGateway`, đóng thanh kích hoạt `Web Admin`, sửa mất `<id>` ở `m1-02`/`m1-03`), thêm sơ đồ Use Case `dia-04b-uc-register` và `UC-01c` vào `dia-04-uc-m1-auth`, gom 2–3 màn hình di động lên 1 trang A4 ngang trong `build_docx.py`, chụp lại 3 ảnh `mobile-login`/`mobile-register`/`mobile-register-otp`, dựng lại Word + PDF (209 trang, 55 SVG).
+
+**Kiểm tra:** `apps/api` `typecheck → build → vitest run` (5/5 file, 133/133 test đạt); `apps/web` `next typegen → tsc --noEmit → eslint src → next build` (0 lỗi, 527 trang tĩnh); Word/PDF kiểm tra trực tiếp không lỗi tham chiếu hay tràn dòng mục lục.
+
+**Dở dang:** không. Chưa push lên `origin/main` (chờ chủ dự án đẩy khi sẵn sàng).
+
+**Tiếp theo:** cấu hình `SMTP_USER`/`SMTP_PASS` (Gmail App Password) hoặc `RESEND_API_KEY` trong `apps/api/.env` khi triển khai production để gửi email OTP thật.
+
+---
+
 ## 2026-12-07 14:30 · claude · T22
 
 **Đã làm:** (nhánh `main`, chưa commit) tinh giản `docs/report.md`, bớt số liệu dễ bị bắt bẻ:

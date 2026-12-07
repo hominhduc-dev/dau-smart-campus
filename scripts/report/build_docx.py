@@ -700,6 +700,72 @@ def ensure_portrait():
         new_section(False)
 
 
+def add_mobile_strip(items):
+    """Place 2-3 consecutive mobile screenshots side-by-side on one landscape A4 page."""
+    if not state["landscape"]:
+        new_section(True)
+    n = len(items)
+    col_w = TEXT_W_L / n
+    max_h = 12.6  # cm; keeps phone + 2-line caption comfortably on one landscape A4 page
+    t = doc.add_table(rows=2, cols=n)
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    t.autofit = False
+    tblPr = t._tbl.tblPr
+    borders = OxmlElement("w:tblBorders")
+    for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        b = OxmlElement(f"w:{side}")
+        b.set(qn("w:val"), "none")
+        borders.append(b)
+    tblPr.append(borders)
+    for r in t.rows:
+        trPr = r._tr.get_or_add_trPr()
+        cs = OxmlElement("w:cantSplit")
+        cs.set(qn("w:val"), "true")
+        trPr.append(cs)
+    tblW = OxmlElement("w:tblW")
+    tblW.set(qn("w:w"), str(int(TEXT_W_L * 567)))
+    tblW.set(qn("w:type"), "dxa")
+    tblPr.append(tblW)
+    for idx, (src, _alt, cap_text) in enumerate(items):
+        path, _ = resolve_image(src)
+        w_px, h_px = Image.open(path).size
+        w_cm = min(col_w - 0.6, max_h * w_px / h_px)
+        c0 = t.rows[0].cells[idx]
+        c0.width = Cm(col_w)
+        tcPr0 = c0._tc.get_or_add_tcPr()
+        tcMar0 = OxmlElement("w:tcMar")
+        for side, val in (("top", 40), ("bottom", 40), ("left", 100), ("right", 100)):
+            m_el = OxmlElement(f"w:{side}"); m_el.set(qn("w:w"), str(val)); m_el.set(qn("w:type"), "dxa"); tcMar0.append(m_el)
+        tcPr0.append(tcMar0)
+        p0 = c0.paragraphs[0]
+        p0.style = st["Figure"]
+        p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p0.paragraph_format.space_before = Pt(0)
+        p0.paragraph_format.space_after = Pt(4)
+        p0.paragraph_format.keep_with_next = True
+        p0.add_run().add_picture(path, width=Cm(w_cm))
+
+        c1 = t.rows[1].cells[idx]
+        c1.width = Cm(col_w)
+        tcPr1 = c1._tc.get_or_add_tcPr()
+        tcMar1 = OxmlElement("w:tcMar")
+        for side, val in (("top", 40), ("bottom", 40), ("left", 120), ("right", 120)):
+            m_el = OxmlElement(f"w:{side}"); m_el.set(qn("w:w"), str(val)); m_el.set(qn("w:type"), "dxa"); tcMar1.append(m_el)
+        tcPr1.append(tcMar1)
+        p1 = c1.paragraphs[0]
+        p1.style = st["Caption Anh"]
+        p1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p1.paragraph_format.space_before = Pt(2)
+        p1.paragraph_format.space_after = Pt(2)
+        p1.paragraph_format.line_spacing = 1.15
+        if cap_text:
+            add_inline(p1, cap_text, italic=False)
+            for r_ in p1.runs:
+                r_.italic = True
+                r_.font.size = Pt(11)
+    ensure_portrait()
+
+
 COVER_BG = os.path.join(ROOT, "docs", "assets", "cover-border.png")
 COVER_DATE_Y = 26.3  # cm từ mép trên giấy: dòng "Đà Nẵng, tháng ... năm" nằm sát viền dưới khung bìa
 cover_state = {"bg": False}
@@ -982,6 +1048,33 @@ while i < len(lines):
     m = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)$", s)
     if m:
         flush_para()
+        if m.group(2).startswith("screenshots/mobile-"):
+            strip = []
+            j = i
+            while j < len(lines) and len(strip) < 3:
+                sj = lines[j].strip()
+                if sj == "":
+                    j += 1
+                    continue
+                mj = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)$", sj)
+                if not mj or not mj.group(2).startswith("screenshots/mobile-"):
+                    break
+                alt_j, src_j = mj.group(1), mj.group(2)
+                j += 1
+                cap_j = None
+                k = j
+                while k < len(lines) and lines[k].strip() == "":
+                    k += 1
+                if k < len(lines):
+                    mc = re.match(r"^\*(Ảnh) ([0-9A-D]+\.\d+): (.+)\*$", lines[k].strip())
+                    if mc:
+                        cap_j = f"{mc.group(1)} {mc.group(2)}: {mc.group(3)}"
+                        j = k + 1
+                strip.append((src_j, alt_j, cap_j))
+            if len(strip) >= 2:
+                add_mobile_strip(strip)
+                i = j
+                continue
         add_image(m.group(2), m.group(1))
         i += 1
         continue
