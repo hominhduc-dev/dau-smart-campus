@@ -8,7 +8,8 @@
 | `HANDOFF.md` | Mọi agent | Nhật ký bàn giao giữa các phiên |
 | `DECISIONS.md` | Mọi agent | Nhật ký quyết định kỹ thuật |
 | `rules/*.md` | Antigravity (tự nạp theo `trigger`); agent khác đọc khi liên quan | Quy tắc chuyên sâu theo ngữ cảnh |
-| `workflows/*.md` | Antigravity (lệnh `/start-session`, `/end-session`, `/verify`); agent khác đọc theo chỉ dẫn | Quy trình đầu phiên, cuối phiên, kiểm tra |
+| `agents/*.md` | Antigravity (tự nạp thành sub-agent) | Định nghĩa 6 sub-agent chuyên vai (`tech-lead`, `dev`, `web-ui`, `qa-tester`, `code-reviewer`, `documentation-lead`) |
+| `workflows/*.md` | Antigravity (lệnh `/start-session`, `/end-session`, `/verify`, `/delegate`); agent khác đọc theo chỉ dẫn | Quy trình đầu phiên, cuối phiên, kiểm tra, điều phối sub-agent |
 
 Antigravity mới dùng thư mục `.agents/` (số nhiều) và vẫn đọc `.agent/` cũ. Không tạo song song cả hai.
 
