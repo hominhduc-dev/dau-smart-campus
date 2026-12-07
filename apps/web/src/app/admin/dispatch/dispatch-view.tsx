@@ -32,9 +32,15 @@ const shortLoc = (code: string) => {
 export function DispatchView() {
   const incidents = useApp((s) => s.incidents);
   const assign = useApp((s) => s.assign);
-  // Sự cố chờ phân công: mới, hoặc quá hạn SLA mà chưa có người nhận; sự cố vừa phân công trong phiên vẫn hiện để xem lại bảng điểm
+  // Sự cố có thể phân công / điều phối lại: ưu tiên Mới & Quá hạn lên đầu, sau đó tới Đã phân công / Đã nhận
   const [touched, setTouched] = useState<string[]>([]);
-  const queue = incidents.filter((i) => i.status === "NEW" || (i.status === "OVERDUE" && !i.assigneeId) || touched.includes(i.id));
+  const ASSIGNABLE_STATUSES = ["NEW", "OVERDUE", "ASSIGNED", "ACCEPTED"] as const;
+  const queue = incidents
+    .filter((i) => (ASSIGNABLE_STATUSES as readonly string[]).includes(i.status) || touched.includes(i.id))
+    .sort((a, b) => {
+      const rank = (x: typeof a) => (!x.assigneeId ? 0 : x.status === "OVERDUE" ? 1 : 2);
+      return rank(a) - rank(b);
+    });
   const [selId, setSelId] = useState<string | undefined>(queue[0]?.id);
   const sel = incidents.find((i) => i.id === selId) ?? queue[0];
 
@@ -63,7 +69,7 @@ export function DispatchView() {
     : STAFF;
 
   const renderAssignButton = (r: ScoreRow, k: number, fullWidth = false) => {
-    const mine = sel?.assigneeId === r.staff.id && sel?.status === "ASSIGNED";
+    const mine = sel?.assigneeId === r.staff.id && sel?.status !== "NEW";
     return (
       <button
         type="button"
@@ -112,6 +118,7 @@ export function DispatchView() {
               <span className="mt-1 block text-sm font-semibold">{q.title}</span>
               <span className="mt-0.5 block text-xs text-muted">
                 {shortLoc(q.roomCode)} · cần: {SKILL[q.category]}
+                {q.assigneeName ? ` · đang giao: ${q.assigneeName}` : ""}
               </span>
             </button>
           ))}
@@ -121,6 +128,10 @@ export function DispatchView() {
       {sel && (
         <div className="flex flex-wrap items-start gap-4">
           <Panel className="min-w-0 flex-[3_1_720px] px-2" title={`Gợi ý phân công cho #${sel.id}`}>
+            {apiMode && remote.isPending && <p className="px-3 py-4 text-[13px] text-muted">Đang tải danh sách kỹ thuật viên…</p>}
+            {apiMode && !remote.isPending && rows.length === 0 && (
+              <p className="px-3 py-4 text-[13px] text-muted">Không có kỹ thuật viên nào đang trong ca.</p>
+            )}
             {/* Mobile card list (không scroll ngang) */}
             <div className="divide-y divide-[#eef1f4] px-1 md:hidden">
               {rows.map((r, k) => (
