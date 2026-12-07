@@ -572,7 +572,44 @@ def add_table(rows, cover=False):
         for ci, cell in enumerate(row.cells):
             if ci < len(widths):
                 cell.width = Cm(widths[ci])
+    if not cover:
+        keep_table_together(t, all_rows, widths, fsize)
     return t
+
+
+# Chiều cao dành cho thân trang dọc (cm), chừa ~1 cm cho chú thích bảng
+BODY_H = (PAGE_H - M_TOP - M_BOT) / 360000 - 1.0
+
+
+def table_height_cm(all_rows, widths, fsize):
+    """Ước lượng chiều cao bảng: Times New Roman ~5,2 ký tự/cm ở cỡ 11, dòng ~0,47 cm."""
+    cpc = 5.2 * 11 / fsize
+    line_h = 0.047 * fsize
+    total = 0.0
+    for cells in all_rows:
+        lines = 1
+        for ci, w_ in enumerate(widths):
+            txt = cells[ci] if ci < len(cells) else ""
+            per = max(int((w_ - 0.4) * cpc), 4)
+            n = sum(max(1, -(-len(re.sub(r"[`*]|\$|\\", "", seg)) // per)) for seg in re.split(r"<br\s*/?>", txt))
+            lines = max(lines, n)
+        total += lines * line_h + 0.12
+    return total
+
+
+def keep_table_together(t, all_rows, widths, fsize):
+    """Không ngắt một dòng sang hai trang; bảng vừa một trang thì giữ trọn cùng chú thích
+    (không đủ chỗ ở trang hiện tại → cả bảng sang trang mới)."""
+    # ước lượng thường dư ~15 %; bảng thật sự dài hơn một trang thì Word vẫn tự ngắt
+    whole = table_height_cm(all_rows, widths, fsize) <= BODY_H * 1.15
+    last = len(t.rows) - 1
+    for ri, row in enumerate(t.rows):
+        trPr = row._tr.get_or_add_trPr()
+        cs = OxmlElement("w:cantSplit"); cs.set(qn("w:val"), "true"); trPr.insert(0, cs)
+        if whole or ri == last:  # dòng cuối luôn đi cùng chú thích
+            for cell in row.cells:
+                for p in cell.paragraphs:
+                    p.paragraph_format.keep_with_next = True
 
 
 DIAG_DIR = os.path.join(ROOT, "docs", "diagrams")
