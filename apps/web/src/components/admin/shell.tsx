@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { EnsureRole } from "@/components/ensure-role";
 import { AdminNavLinks, AdminUser } from "./nav-links";
-import { AdminTopBar } from "./top-bar";
+import { AdminDesktopHeader, AdminTopBar } from "./top-bar";
 
 export type AdminSection =
   | "dashboard"
@@ -34,7 +34,7 @@ export const NAV: { key: AdminSection; label: string; href: string }[] = [
   { key: "lostFound", label: "Đồ thất lạc", href: "/admin/lost-found" },
   { key: "attendanceStats", label: "Thống kê điểm danh", href: "/admin/attendance" },
   { key: "alerts", label: "Thông báo & khẩn cấp", href: "/admin/alerts" },
-  { key: "sla", label: "Cấu hình SLA & danh mục", href: "/admin/sla" },
+  { key: "sla", label: "Hạn xử lý & danh mục", href: "/admin/sla" },
   { key: "users", label: "Tài khoản & phân quyền", href: "/admin/users" },
   { key: "audit", label: "Nhật ký hệ thống", href: "/admin/audit" },
 ];
@@ -76,16 +76,19 @@ export function AdminShell({
         <div className="min-h-4 flex-1" />
         <AdminUser />
       </nav>
-      <main className="flex min-w-0 max-w-[1240px] flex-1 flex-col gap-4 px-4 pb-24 pt-5 sm:gap-[18px] sm:px-5 md:px-8 md:py-7 lg:pb-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-[22px] font-bold tracking-tight md:text-[26px]">{title}</h1>
-            {subtitle && <p className="mt-1 text-[13px] text-muted">{subtitle}</p>}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AdminDesktopHeader active={active} />
+        <main className="flex min-w-0 max-w-[1240px] flex-1 flex-col gap-4 px-4 pb-24 pt-5 sm:gap-[18px] sm:px-5 md:px-8 md:py-7 lg:pb-7">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-[22px] font-bold tracking-tight md:text-[26px]">{title}</h1>
+              {subtitle && <p className="mt-1 text-[13px] text-muted">{subtitle}</p>}
+            </div>
+            {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto">{actions}</div>}
           </div>
-          {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto">{actions}</div>}
-        </div>
-        {children}
-      </main>
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

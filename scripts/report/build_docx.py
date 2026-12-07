@@ -201,7 +201,7 @@ def add_field(par, instr, placeholder=""):
     return r4
 
 
-THESIS_TITLE = "Xây dựng hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực cho Trường Đại học Kiến trúc Đà Nẵng"
+THESIS_TITLE = "Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học"
 _cover_path = os.path.join(ROOT, "docs", "report-cover.local.json")
 _cover_data = {}
 if os.path.exists(_cover_path):

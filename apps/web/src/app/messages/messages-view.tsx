@@ -6,6 +6,7 @@ import { MessageCircle, MessagesSquare, PenSquare, Search } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { IncidentThread } from "@/app/incidents/[id]/incident-thread";
 import { apiMode } from "@/lib/api";
 import { chatReadServer, chatReadSnapshot, parseChatRead, subscribeChatRead, unreadOf } from "@/lib/chat-read";
 import { CHATS, CHAT_TAG_TONE, type ChatTag } from "@/lib/future-data";
@@ -21,6 +22,7 @@ interface Chat {
   unread: number;
   tag: ChatTag;
   href?: string;
+  incidentId?: string;
 }
 
 const TABS = ["Tất cả", "Sự cố", "Lớp & khoa", "Sự kiện"] as const;
@@ -44,12 +46,14 @@ function chatOf(i: Incident, me: string, read: Record<string, number>): Chat {
     unread: unreadOf(i, me, read),
     tag: "Sự cố",
     href: `/incidents/${i.id}`,
+    incidentId: i.id,
   };
 }
 
 export function MessagesView() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Tất cả");
   const [q, setQ] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const userId = useApp((s) => s.userId);
   const role = useApp((s) => s.role);
   const incidents = useApp((s) => s.incidents);
@@ -123,7 +127,16 @@ export function MessagesView() {
             return (
               <li key={c.href ?? c.title}>
                 {c.href ? (
-                  <Link href={c.href} className="flex items-center gap-3 px-5 pt-[11px] hover:bg-canvas">
+                  <Link
+                    href={c.href}
+                    onClick={(e) => {
+                      if (c.incidentId && window.matchMedia("(min-width: 1024px)").matches) {
+                        e.preventDefault();
+                        setSelectedId(c.incidentId);
+                      }
+                    }}
+                    className={cn("flex items-center gap-3 px-5 pt-[11px] hover:bg-canvas", c.incidentId && selectedId === c.incidentId && "lg:bg-[#f5f7ff]")}
+                  >
                     {body}
                   </Link>
                 ) : (
@@ -137,18 +150,27 @@ export function MessagesView() {
       </section>
       <section
         aria-label="Nội dung cuộc trò chuyện"
-        className="hidden min-h-[560px] flex-1 flex-col items-center justify-center gap-3 rounded-card border border-line bg-white p-8 text-center lg:flex"
+        className={cn(
+          "hidden min-h-[560px] flex-1 flex-col rounded-card border border-line bg-white lg:flex",
+          !selectedId && "items-center justify-center gap-3 p-8 text-center",
+        )}
       >
-        <span className="flex h-14 w-14 items-center justify-center rounded-card bg-brand-soft text-brand">
-          <MessagesSquare className="h-7 w-7" strokeWidth={1.8} aria-hidden />
-        </span>
-        <h2 className="text-[17px] font-bold">Chọn một cuộc trò chuyện</h2>
-        <p className="max-w-[380px] text-[13.5px] leading-relaxed text-muted">
-          Chat theo sự cố mở thành trang riêng, có ảnh, mốc xử lý và đề xuất đổi phòng. Cuộc trò chuyện lớp, khoa và sự kiện là phần trình diễn.
-        </p>
-        <Link href="/incidents" className="mt-1 flex min-h-11 items-center rounded-control bg-brand px-4 text-[14px] font-semibold text-white hover:bg-brand-ink">
-          Xem sự cố đang theo dõi
-        </Link>
+        {selectedId ? (
+          <IncidentThread key={selectedId} id={selectedId} embedded />
+        ) : (
+          <>
+            <span className="flex h-14 w-14 items-center justify-center rounded-card bg-brand-soft text-brand">
+              <MessagesSquare className="h-7 w-7" strokeWidth={1.8} aria-hidden />
+            </span>
+            <h2 className="text-[17px] font-bold">Chọn một cuộc trò chuyện</h2>
+            <p className="max-w-[380px] text-[13.5px] leading-relaxed text-muted">
+              Chọn một sự cố ở danh sách bên trái để xem và trao đổi trực tiếp tại đây.
+            </p>
+            <Link href="/incidents" className="mt-1 flex min-h-11 items-center rounded-control bg-brand px-4 text-[14px] font-semibold text-white hover:bg-brand-ink">
+              Xem sự cố đang theo dõi
+            </Link>
+          </>
+        )}
       </section>
       </div>
     </MobileShell>

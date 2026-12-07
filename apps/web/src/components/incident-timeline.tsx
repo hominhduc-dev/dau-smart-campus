@@ -44,7 +44,7 @@ export function IncidentTimeline({
             incident.status === "ON_HOLD"
               ? "Đang tạm hoãn (chờ linh kiện)"
               : incident.status === "OVERDUE"
-                ? "Quá hạn SLA – đang ưu tiên xử lý"
+                ? "Quá hạn xử lý – đang ưu tiên khắc phục"
                 : "Chờ kỹ thuật viên quét QR xác nhận tại phòng",
           time: incident.history.find((h) => h.status === "IN_PROGRESS")?.at,
           dateTime: incident.history.find((h) => h.status === "IN_PROGRESS")?.atIso,

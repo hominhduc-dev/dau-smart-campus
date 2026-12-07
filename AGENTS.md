@@ -5,7 +5,7 @@ File này là **nguồn chuẩn duy nhất**. File riêng của từng agent (`C
 
 ## 1. Dự án
 
-Hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực cho Trường Đại học Kiến trúc Đà Nẵng (DAU) – đồ án tốt nghiệp, **một người làm, hạn dưới 3 tháng**.
+Đề tài **Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học** (DAU Smart Campus, áp dụng cho Trường Đại học Kiến trúc Đà Nẵng – DAU) – đồ án tốt nghiệp, **một người làm, hạn dưới 3 tháng**.
 Luận điểm chính khi bảo vệ: **realtime và độ tin cậy** (kiến trúc hướng sự kiện, outbox, idempotency, offline) + thuật toán điều phối chấm điểm có trọng số.
 
 Trạng thái hiện tại: giao diện `apps/web` chạy bằng dữ liệu giả lập, PWA offline chạy thật với endpoint giả lập `app/api/incidents` (D10). Backend `apps/api` (NestJS 12 + Drizzle + PostgreSQL) đã có lõi sự cố, điều phối, outbox, Socket.IO. Web chạy hai chế độ (D14): không đặt `NEXT_PUBLIC_API_URL` → dữ liệu giả lập; đặt → API thật qua `lib/api.ts`, `lib/remote.ts`, `lib/realtime.ts`. Xem việc đang làm ở `.agents/TASKS.md`.

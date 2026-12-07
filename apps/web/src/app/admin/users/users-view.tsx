@@ -58,7 +58,7 @@ const INITIAL: [string, Level[]][] = [
   ["Nhận thông báo khu vực", [1, 1, 1, 1]],
   ["Phát thông báo khẩn", [0, 0, 0, 1]],
   ["Quản lý cơ sở vật chất & QR", [0, 0, 2, 1]],
-  ["Cấu hình SLA & danh mục", [0, 0, 0, 1]],
+  ["Hạn xử lý & danh mục", [0, 0, 0, 1]],
   // Mọi route quản trị là @Roles("MANAGER") (admin.module.ts)
   ["Dashboard quản trị", [0, 0, 0, 1]],
   ["Xem nhật ký hệ thống", [0, 0, 0, 1]],

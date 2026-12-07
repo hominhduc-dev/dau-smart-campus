@@ -26,7 +26,7 @@
 
 <br/>
 
-# XÂY DỰNG HỆ THỐNG QUẢN LÝ VÀ ĐIỀU PHỐI SỰ CỐ CƠ SỞ VẬT CHẤT THỜI GIAN THỰC CHO TRƯỜNG ĐẠI HỌC KIẾN TRÚC ĐÀ NẴNG (DAU SMART CAMPUS)
+# XÂY DỰNG HỆ THỐNG QUẢN LÍ VÀ TỐI ƯU VẬN HÀNH TRƯỜNG ĐẠI HỌC
 
 <br/>
 
@@ -47,7 +47,7 @@
 
 ## TÓM TẮT ĐỀ TÀI
 
-Việc báo hỏng và xử lý sự cố cơ sở vật chất trong trường đại học có thể bị chậm và thiếu nhất quán khi thông tin đi qua nhiều kênh, kết nối mạng không ổn định và việc phân công kỹ thuật viên phụ thuộc vào kinh nghiệm của người trực. Đồ án xây dựng **DAU Smart Campus**, hệ thống hỗ trợ tiếp nhận, điều phối và theo dõi sự cố cơ sở vật chất cho Trường Đại học Kiến trúc Đà Nẵng.
+Việc báo hỏng và xử lý sự cố cơ sở vật chất trong trường đại học có thể bị chậm và thiếu nhất quán khi thông tin đi qua nhiều kênh, kết nối mạng không ổn định và việc phân công kỹ thuật viên phụ thuộc vào kinh nghiệm của người trực. Đồ án **Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học** triển khai nền tảng **DAU Smart Campus** cho Trường Đại học Kiến trúc Đà Nẵng, lấy bài toán tiếp nhận, điều phối và theo dõi sự cố cơ sở vật chất theo thời gian thực làm trọng tâm.
 
 Người dùng có thể quét mã QR để báo sự cố theo phòng hoặc thiết bị, theo dõi tiến độ và trao đổi với bộ phận xử lý; kỹ thuật viên nhận việc và báo kết quả, còn quản lý giám sát hạn xử lý và phát cảnh báo khẩn theo phạm vi cần thiết. Hệ thống hỗ trợ lưu báo cáo khi ngoại tuyến, gửi lại mà không tạo bản ghi trùng và đồng bộ sự kiện theo thời gian thực. Ngoài phân hệ sự cố, hệ thống có thêm sáu phân hệ mở rộng cho khuôn viên số (đặt phòng, sự kiện, điểm danh QR, đồ thất lạc, bảo trì định kỳ, trợ lý AI) và đã được triển khai thử nghiệm: API trên máy chủ VPS bằng Docker, giao diện web trên Vercel. Phân loại tự động chỉ đưa ra đề xuất để quản lý kiểm duyệt; việc phân công kỹ thuật viên dựa trên điểm tổng hợp từ chuyên môn, tải việc, khoảng cách và tốc độ xử lý.
 
@@ -69,7 +69,7 @@ Mặc dù em đã nỗ lực hoàn thiện hệ thống, kiểm thử tự độ
 
 ## LỜI CAM ĐOAN
 
-Em xin cam đoan báo cáo đồ án tốt nghiệp *"Xây dựng hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực cho Trường Đại học Kiến trúc Đà Nẵng (DAU Smart Campus)"* là công trình nghiên cứu và phát triển do chính em thực hiện dưới sự hướng dẫn của TS. Nguyễn Văn Hưng.
+Em xin cam đoan báo cáo đồ án tốt nghiệp *"Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học"* là công trình nghiên cứu và phát triển do chính em thực hiện dưới sự hướng dẫn của TS. Nguyễn Văn Hưng.
 
 Mọi đoạn mã nguồn, lược đồ cơ sở dữ liệu, kết quả kiểm thử và số liệu thực nghiệm trình bày trong báo cáo đều được trích xuất trung thực từ hệ thống thực tế đã xây dựng và thực thi; các tài liệu, công nghệ và giải pháp tham khảo đều được trích dẫn đầy đủ, rõ ràng trong danh mục tài liệu tham khảo. Những phần nằm ngoài phạm vi, chưa hiện thực hoặc mới chỉ đo trên môi trường phát triển đều được phân định trung thực trong báo cáo.
 
@@ -445,13 +445,13 @@ Tuy nhiên, quy trình báo hỏng và điều phối theo phương thức truy�
 4. **Thiếu minh bạch trong quá trình xử lý:** Người báo khó theo dõi tiến độ; bộ phận quản trị thiếu xác nhận hiện trường và nhật ký thay đổi trạng thái.
 5. **Chưa có kênh cảnh báo khẩn có kiểm soát:** Cần phát cảnh báo nhanh theo khu vực, có người có thẩm quyền xác nhận và thu nhận phản hồi an toàn.
 
-Từ những vấn đề trên, đề tài **"Xây dựng hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực cho Trường Đại học Kiến trúc Đà Nẵng (DAU Smart Campus)"** được thực hiện nhằm giải quyết đồng bộ từ khâu quét mã QR báo sự cố (hỗ trợ ngoại tuyến), phân loại tự động có kiểm duyệt, điều phối chấm điểm đa tiêu chí, giám sát hạn xử lý tự động cho đến trao đổi thời gian thực và cảnh báo khẩn cấp, đặt trọng tâm vào **độ tin cậy dữ liệu** và **hiệu quả điều phối**.
+Từ những vấn đề trên, đề tài **"Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học"** (triển khai với tên nền tảng **DAU Smart Campus** tại Trường Đại học Kiến trúc Đà Nẵng) được thực hiện nhằm giải quyết đồng bộ từ khâu quét mã QR báo sự cố (hỗ trợ ngoại tuyến), phân loại tự động có kiểm duyệt, điều phối chấm điểm đa tiêu chí, giám sát hạn xử lý tự động cho đến trao đổi thời gian thực và cảnh báo khẩn cấp, đặt trọng tâm vào **độ tin cậy dữ liệu** và **hiệu quả điều phối**.
 
 ## 2. Mục tiêu đề tài và các câu hỏi nghiên cứu
 
 ### 2.1. Mục tiêu tổng quát và mục tiêu cụ thể
 
-**Mục tiêu tổng quát:** Phân tích, thiết kế, xây dựng và đánh giá thực nghiệm một hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực có độ tin cậy cao, hoạt động ổn định cả trong điều kiện mạng chập chờn, phục vụ đầy đủ các vai trò tại Trường Đại học Kiến trúc Đà Nẵng.
+**Mục tiêu tổng quát:** Phân tích, thiết kế, xây dựng và đánh giá thực nghiệm một hệ thống quản lí và tối ưu vận hành trường Đại học (trọng tâm là quản lý, điều phối sự cố cơ sở vật chất thời gian thực) có độ tin cậy cao, hoạt động ổn định cả trong điều kiện mạng chập chờn, phục vụ đầy đủ các vai trò tại Trường Đại học Kiến trúc Đà Nẵng.
 
 **Mục tiêu cụ thể:**
 - **Về nghiệp vụ:** Số hóa báo sự cố bằng QR, phân loại, điều phối, xử lý, nghiệm thu và cảnh báo khẩn; hỗ trợ quản lý phòng, thiết bị và các vai trò sử dụng chính.
