@@ -16,6 +16,7 @@ import { downloadQrPng, equipmentQrUrl, pngName, roomQrUrl, shortUrl, useQrBase 
 import { EquipmentForm } from "./equipment-form";
 import { EQUIPMENT_STATUS } from "./labels";
 import { useEquipment } from "./use-equipment";
+import { useApp } from "@/lib/store";
 
 /** Phòng cố định theo sơ đồ mặt bằng (D20) – cùng danh sách với bảng rooms của API */
 const FLOORS = [...new Set(ROOM_CELLS.map((c) => c.floor))];
@@ -33,6 +34,12 @@ export function FacilitiesView() {
   const [form, setForm] = useState<FormState>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const { rows, loading, error, create, update } = useEquipment();
+  const incidents = useApp((s) => s.incidents);
+
+  const brokenEquipment = rows
+    .filter((e) => e.status !== "OK" || e.openIncidents > 0)
+    .sort((a, b) => (a.status === "BROKEN" ? -1 : b.status === "BROKEN" ? 1 : b.openIncidents - a.openIncidents));
+  const openFacilityIncidents = incidents.filter((i) => i.status !== "RESOLVED");
 
   const cell = ROOM_CELLS.find((c) => c.code === room);
   const info = roomByCode(room);
@@ -240,7 +247,85 @@ export function FacilitiesView() {
           </ul>
         </nav>
 
-        <section className="flex min-w-0 flex-[4_1_560px] flex-col gap-4">{equipmentPanel}</section>
+        <section className="flex min-w-0 flex-[4_1_560px] flex-col gap-4">
+          <Panel
+            title={`Thiết bị đang hỏng / có sự cố (${brokenEquipment.length})`}
+            className="px-2 pb-2"
+          >
+            {error && (
+              <p role="alert" className="mx-3 mb-3 rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
+                Không tải được danh sách thiết bị: {error.message}
+              </p>
+            )}
+            {brokenEquipment.length === 0 ? (
+              <p className="px-3 pb-3 text-[13px] text-muted">{loading ? "Đang tải thiết bị…" : "Hiện chưa có thiết bị nào ở trạng thái hỏng hoặc bảo trì."}</p>
+            ) : (
+              <Table head={["Mã", "Thiết bị", "Phòng", "Trạng thái", "Hỏng / 90 ngày"]}>
+                {brokenEquipment.map((e) => {
+                  const st = EQUIPMENT_STATUS[e.status];
+                  return (
+                    <tr key={e.code}>
+                      <Td className="whitespace-nowrap font-semibold">{e.code}</Td>
+                      <Td className="min-w-[160px]">{e.name}</Td>
+                      <Td className="whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => pickRoom(e.roomCode)}
+                          className="font-semibold text-brand hover:underline"
+                        >
+                          {e.roomCode}
+                        </button>
+                      </Td>
+                      <Td>
+                        <Badge tone={st.tone} pill={false}>
+                          {st.label}
+                        </Badge>
+                        {e.openIncidents > 0 && <div className="mt-1 whitespace-nowrap text-[11.5px] text-muted">{e.openIncidents} sự cố đang mở</div>}
+                      </Td>
+                      <Td className="whitespace-nowrap tabular-nums">
+                        <span className={cn(e.replaceSuggested && "font-bold text-danger")}>{e.failures90d ? `${e.failures90d} lần` : "0"}</span>
+                        {e.replaceSuggested && <div className="mt-1 text-[11.5px] font-semibold text-accent-ink">Cân nhắc thay thế</div>}
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </Table>
+            )}
+          </Panel>
+
+          <Panel title={`Cơ sở vật chất / phòng đang có sự cố (${openFacilityIncidents.length})`} className="px-2 pb-2">
+            {openFacilityIncidents.length === 0 ? (
+              <p className="px-3 pb-3 text-[13px] text-muted">Không có phòng hoặc khu vực nào đang gặp sự cố.</p>
+            ) : (
+              <Table head={["Mã sự cố", "Phòng / khu vực", "Mô tả sự cố", "Trạng thái"]}>
+                {openFacilityIncidents.map((inc) => (
+                  <tr key={inc.id}>
+                    <Td className="whitespace-nowrap font-semibold">
+                      <Link href="/admin/incidents" className="text-brand hover:underline">
+                        #{inc.id}
+                      </Link>
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => pickRoom(inc.roomCode)}
+                        className="font-semibold text-ink hover:text-brand hover:underline"
+                      >
+                        {inc.roomCode}
+                      </button>
+                    </Td>
+                    <Td className="min-w-[180px]">{inc.title}</Td>
+                    <Td className="whitespace-nowrap">
+                      <Badge tone={inc.status === "OVERDUE" ? "danger" : "warn"} pill={false}>
+                        {inc.status === "OVERDUE" ? "Quá hạn" : "Đang mở"}
+                      </Badge>
+                    </Td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+          </Panel>
+        </section>
       </div>
 
       {roomPopup && (
