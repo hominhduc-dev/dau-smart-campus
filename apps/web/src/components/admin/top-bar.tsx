@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertTriangle, LayoutDashboard, Megaphone, Menu, Users, X } from "lucide-react";
+import { AlertTriangle, Bell, ChevronRight, Clock, LayoutDashboard, Megaphone, Menu, Users, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useApp } from "@/lib/store";
 import { AdminNavLinks, AdminUser } from "./nav-links";
 import { NAV, type AdminSection } from "./shell";
 
@@ -17,7 +18,18 @@ const QUICK_TABS: { key: AdminSection; label: string; href: string; Icon: typeof
 /** Thanh trên cùng + thanh điều hướng nhanh phía dưới của Web Admin khi màn hình < 1024 px */
 export function AdminTopBar({ active }: { active: AdminSection }) {
   const [open, setOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
   const current = NAV.find((n) => n.key === active);
+  const incidents = useApp((s) => s.incidents);
+  const notifications = useApp((s) => s.notifications);
+  const emergencyActive = useApp((s) => s.emergencyActive);
+  const emergency = useApp((s) => s.emergency);
+  const markAllRead = useApp((s) => s.markAllRead);
+
+  const pendingDispatch = incidents.filter((i) => i.status === "NEW" || (i.status === "OVERDUE" && !i.assigneeId));
+  const overdueAssigned = incidents.filter((i) => i.status === "OVERDUE" && !!i.assigneeId);
+  const unreadNotifs = notifications.filter((n) => n.unread);
+  const totalAlerts = pendingDispatch.length + overdueAssigned.length + unreadNotifs.length + (emergencyActive ? 1 : 0);
 
   // Esc đóng menu; khoá cuộn trang phía sau khi menu mở
   useEffect(() => {
@@ -31,13 +43,24 @@ export function AdminTopBar({ active }: { active: AdminSection }) {
     };
   }, [open]);
 
+  // Esc đóng bảng thông báo chuông
+  useEffect(() => {
+    if (!bellOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setBellOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [bellOpen]);
+
   return (
     <>
       <div className="sticky top-0 z-40 lg:hidden">
-        <header className="flex h-14 items-center gap-2.5 bg-ink px-3 text-white">
+        <header className="relative flex h-14 items-center gap-2.5 bg-ink px-3 text-white">
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              setBellOpen(false);
+              setOpen(true);
+            }}
             aria-label="Mở menu quản trị"
             aria-expanded={open}
             aria-controls="admin-drawer"
@@ -53,7 +76,148 @@ export function AdminTopBar({ active }: { active: AdminSection }) {
             <span className="hidden truncate text-[14px] font-bold min-[400px]:inline">Smart Campus</span>
           </Link>
           <span className="ml-auto truncate pl-2 text-[12.5px] text-[#9aa6b8]">{current?.label}</span>
+          <button
+            type="button"
+            onClick={() => setBellOpen((v) => !v)}
+            aria-label={totalAlerts > 0 ? `Thông báo và yêu cầu (${totalAlerts})` : "Thông báo và yêu cầu"}
+            aria-expanded={bellOpen}
+            aria-controls="admin-bell-popover"
+            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] hover:bg-white/10"
+          >
+            <Bell className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+            {totalAlerts > 0 && (
+              <span className="absolute right-1.5 top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[10.5px] font-bold leading-none text-white tabular-nums">
+                {totalAlerts > 99 ? "99+" : totalAlerts}
+              </span>
+            )}
+          </button>
         </header>
+
+        {bellOpen && (
+          <>
+            <button
+              type="button"
+              aria-label="Đóng thông báo"
+              onClick={() => setBellOpen(false)}
+              className="fixed inset-0 z-40 bg-black/25"
+            />
+            <section
+              id="admin-bell-popover"
+              aria-label="Yêu cầu và thông báo cần xử lý"
+              className="absolute right-3 top-[60px] z-50 w-[min(calc(100vw-1.5rem),360px)] overflow-hidden rounded-card border border-line bg-white text-ink shadow-xl"
+            >
+              <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                <div>
+                  <h2 className="text-[14px] font-bold">Yêu cầu & thông báo</h2>
+                  <p className="text-[11.5px] text-muted">
+                    {totalAlerts > 0 ? `${totalAlerts} mục cần chú ý` : "Hiện không có yêu cầu mới"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBellOpen(false)}
+                  aria-label="Đóng bảng thông báo"
+                  className="flex h-9 w-9 items-center justify-center rounded-[8px] text-muted hover:bg-canvas"
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+
+              <div className="max-h-[60dvh] divide-y divide-line overflow-y-auto">
+                {emergencyActive && (
+                  <Link
+                    href="/admin/alerts"
+                    onClick={() => setBellOpen(false)}
+                    className="flex items-start gap-3 bg-danger-soft/60 px-4 py-3 hover:bg-danger-soft"
+                  >
+                    <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[12.5px] font-semibold text-danger">Cảnh báo khẩn đang bật</div>
+                      <div className="truncate text-[12px] text-ink">{emergency.title}</div>
+                    </div>
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+                  </Link>
+                )}
+
+                {pendingDispatch.slice(0, 5).map((inc) => (
+                  <Link
+                    key={inc.id}
+                    href="/admin/dispatch"
+                    onClick={() => setBellOpen(false)}
+                    className="flex items-start gap-3 px-4 py-3 hover:bg-canvas"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[12.5px] font-semibold">
+                        <span className="tabular-nums text-brand">#{inc.id}</span>
+                        <span className="truncate">{inc.title}</span>
+                      </div>
+                      <div className="text-[11.5px] text-muted">
+                        Chờ điều phối · {inc.roomCode}
+                      </div>
+                    </div>
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+                  </Link>
+                ))}
+
+                {overdueAssigned.slice(0, 3).map((inc) => (
+                  <Link
+                    key={inc.id}
+                    href="/admin/incidents"
+                    onClick={() => setBellOpen(false)}
+                    className="flex items-start gap-3 px-4 py-3 hover:bg-canvas"
+                  >
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[12.5px] font-semibold">
+                        <span className="tabular-nums text-danger">#{inc.id}</span>
+                        <span className="truncate">{inc.title}</span>
+                      </div>
+                      <div className="text-[11.5px] text-muted">
+                        Quá hạn SLA · {inc.roomCode}
+                      </div>
+                    </div>
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+                  </Link>
+                ))}
+
+                {unreadNotifs.slice(0, 4).map((n) => (
+                  <Link
+                    key={n.id}
+                    href={n.href}
+                    onClick={() => {
+                      markAllRead();
+                      setBellOpen(false);
+                    }}
+                    className="flex items-start gap-3 px-4 py-3 hover:bg-canvas"
+                  >
+                    <Bell className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 text-[12.5px] font-semibold">{n.title}</div>
+                      <div className="text-[11.5px] text-muted">{n.scope} · {n.day} {n.time}</div>
+                    </div>
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+                  </Link>
+                ))}
+
+                {totalAlerts === 0 && (
+                  <div className="px-4 py-8 text-center text-[13px] text-muted">
+                    Không có yêu cầu hoặc thông báo mới cần xử lý.
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between border-t border-line bg-canvas/70 px-4 py-2.5 text-[12px] font-semibold">
+                <Link href="/admin/dispatch" onClick={() => setBellOpen(false)} className="text-brand hover:underline">
+                  Đi tới điều phối
+                </Link>
+                <Link href="/admin/incidents" onClick={() => setBellOpen(false)} className="text-muted hover:text-ink hover:underline">
+                  Xem tất cả sự cố
+                </Link>
+              </div>
+            </section>
+          </>
+        )}
 
         {open && (
           <div className="fixed inset-0 z-50 flex">
