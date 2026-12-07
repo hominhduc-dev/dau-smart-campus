@@ -6,7 +6,7 @@ import { AdminShell, Panel } from "@/components/admin/shell";
 import { EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { api, apiMode, type ApiCandidate } from "@/lib/api";
-import { STAFF, WEIGHTS, scoreCandidates, vn, type ScoreRow } from "@/lib/dispatch";
+import { STAFF, scoreCandidates, vn, type ScoreRow } from "@/lib/dispatch";
 import { PRIORITY } from "@/lib/labels";
 import { roomByCode } from "@/lib/mock-data";
 import type { CategoryCode, Priority } from "@/lib/types";
@@ -32,9 +32,15 @@ const shortLoc = (code: string) => {
 export function DispatchView() {
   const incidents = useApp((s) => s.incidents);
   const assign = useApp((s) => s.assign);
-  // Sự cố chờ phân công: mới, hoặc quá hạn SLA mà chưa có người nhận; sự cố vừa phân công trong phiên vẫn hiện để xem lại bảng điểm
+  // Sự cố có thể phân công / điều phối lại: ưu tiên Mới & Quá hạn lên đầu, sau đó tới Đã phân công / Đã nhận
   const [touched, setTouched] = useState<string[]>([]);
-  const queue = incidents.filter((i) => i.status === "NEW" || (i.status === "OVERDUE" && !i.assigneeId) || touched.includes(i.id));
+  const ASSIGNABLE_STATUSES = ["NEW", "OVERDUE", "ASSIGNED", "ACCEPTED"] as const;
+  const queue = incidents
+    .filter((i) => (ASSIGNABLE_STATUSES as readonly string[]).includes(i.status) || touched.includes(i.id))
+    .sort((a, b) => {
+      const rank = (x: typeof a) => (!x.assigneeId ? 0 : x.status === "OVERDUE" ? 1 : 2);
+      return rank(a) - rank(b);
+    });
   const [selId, setSelId] = useState<string | undefined>(queue[0]?.id);
   const sel = incidents.find((i) => i.id === selId) ?? queue[0];
 
@@ -61,10 +67,9 @@ export function DispatchView() {
   const workload = apiMode
     ? (remote.data?.candidates ?? []).map((c) => ({ id: c.userId, name: c.name, team: c.team, load: c.load, onShift: true }))
     : STAFF;
-  const formula = `Điểm = ${vn(WEIGHTS.skill)}·Chuyên môn + ${vn(WEIGHTS.load)}·(1 − Tải việc) + ${vn(WEIGHTS.distance)}·Khoảng cách + ${vn(WEIGHTS.speed)}·Tốc độ xử lý`;
 
   const renderAssignButton = (r: ScoreRow, k: number, fullWidth = false) => {
-    const mine = sel?.assigneeId === r.staff.id && sel?.status === "ASSIGNED";
+    const mine = sel?.assigneeId === r.staff.id && sel?.status !== "NEW";
     return (
       <button
         type="button"
@@ -113,6 +118,7 @@ export function DispatchView() {
               <span className="mt-1 block text-sm font-semibold">{q.title}</span>
               <span className="mt-0.5 block text-xs text-muted">
                 {shortLoc(q.roomCode)} · cần: {SKILL[q.category]}
+                {q.assigneeName ? ` · đang giao: ${q.assigneeName}` : ""}
               </span>
             </button>
           ))}
@@ -122,8 +128,10 @@ export function DispatchView() {
       {sel && (
         <div className="flex flex-wrap items-start gap-4">
           <Panel className="min-w-0 flex-[3_1_720px] px-2" title={`Gợi ý phân công cho #${sel.id}`}>
-            <div className="mx-1 mb-3 whitespace-normal break-words rounded-lg bg-canvas px-2.5 py-2 font-mono text-xs leading-relaxed text-[#334155] sm:mx-3">{formula}</div>
-
+            {apiMode && remote.isPending && <p className="px-3 py-4 text-[13px] text-muted">Đang tải danh sách kỹ thuật viên…</p>}
+            {apiMode && !remote.isPending && rows.length === 0 && (
+              <p className="px-3 py-4 text-[13px] text-muted">Không có kỹ thuật viên nào đang trong ca.</p>
+            )}
             {/* Mobile card list (không scroll ngang) */}
             <div className="divide-y divide-[#eef1f4] px-1 md:hidden">
               {rows.map((r, k) => (
@@ -166,38 +174,40 @@ export function DispatchView() {
               ))}
             </div>
 
-            {/* Desktop table */}
-            <div className="hidden overflow-x-auto md:block">
+            {/* Desktop compact table (không scroll ngang) */}
+            <div className="hidden md:block">
               <table className="w-full border-separate border-spacing-0">
                 <thead>
-                  <tr className="text-left text-xs text-muted">
-                    {["Nhân viên", "Chuyên môn", "Tải việc", "Khoảng cách", "Tốc độ", "Tổng điểm", ""].map((h) => (
-                      <th key={h} className="whitespace-nowrap border-b border-line px-3 py-2.5 font-semibold">
-                        {h}
-                      </th>
-                    ))}
+                  <tr className="text-left text-[11.5px] text-muted">
+                    <th className="border-b border-line px-2 py-2 font-semibold">Nhân viên</th>
+                    <th className="whitespace-nowrap border-b border-line px-1.5 py-2 text-center font-semibold">Chuyên môn</th>
+                    <th className="whitespace-nowrap border-b border-line px-1.5 py-2 text-center font-semibold">Tải</th>
+                    <th className="whitespace-nowrap border-b border-line px-1.5 py-2 text-center font-semibold">K.cách</th>
+                    <th className="whitespace-nowrap border-b border-line px-1.5 py-2 text-center font-semibold">Tốc độ</th>
+                    <th className="whitespace-nowrap border-b border-line px-2 py-2 font-semibold">Tổng điểm</th>
+                    <th className="border-b border-line px-2 py-2" />
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r, k) => (
-                    <tr key={r.staff.id} className="text-[13px] tabular-nums">
-                      <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3">
-                        <b>{r.staff.name}</b>
-                        <div className="text-[11.5px] text-muted">{r.staff.team}</div>
+                    <tr key={r.staff.id} className="text-[12.5px] tabular-nums">
+                      <td className="max-w-[140px] border-b border-[#eef1f4] px-2 py-2">
+                        <div className="truncate font-bold">{r.staff.name}</div>
+                        <div className="truncate text-[11px] text-muted">{r.staff.team}</div>
                       </td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.skill)}</td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{Math.round(r.load * 100)}%</td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.distance)}</td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.speed)}</td>
-                      <td className="min-w-[150px] border-b border-[#eef1f4] px-3 py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-14 shrink-0 rounded-full bg-[#eef1f4]">
+                      <td className="border-b border-[#eef1f4] px-1.5 py-2 text-center">{vn(r.skill)}</td>
+                      <td className="border-b border-[#eef1f4] px-1.5 py-2 text-center">{Math.round(r.load * 100)}%</td>
+                      <td className="border-b border-[#eef1f4] px-1.5 py-2 text-center">{vn(r.distance)}</td>
+                      <td className="border-b border-[#eef1f4] px-1.5 py-2 text-center">{vn(r.speed)}</td>
+                      <td className="whitespace-nowrap border-b border-[#eef1f4] px-2 py-2">
+                        <div className="flex items-center gap-1.5">
+                          <div className="hidden h-2 w-10 shrink-0 rounded-full bg-[#eef1f4] xl:block">
                             <div className={cn("h-2 rounded-full", k === 0 ? "bg-success" : "bg-brand")} style={{ width: `${r.score * 100}%` }} />
                           </div>
                           <b>{vn(r.score)}</b>
                         </div>
                       </td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{renderAssignButton(r, k)}</td>
+                      <td className="border-b border-[#eef1f4] px-2 py-2 text-right">{renderAssignButton(r, k)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -239,7 +249,7 @@ export function DispatchView() {
                 </div>
                 <div className="flex-1">
                   <div className="text-[26px] font-bold">−41%</div>
-                  <div className="text-xs text-[#b8c2d3]">Sự cố quá hạn SLA</div>
+                  <div className="text-xs text-[#b8c2d3]">Sự cố quá hạn xử lý</div>
                 </div>
               </div>
               <p className="mt-2.5 text-[11.5px] text-[#9aa6b8]">Số liệu mô phỏng để minh hoạ cách đo hiệu quả thuật toán.</p>

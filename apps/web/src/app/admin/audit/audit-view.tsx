@@ -17,7 +17,7 @@ const LOG: { at: string; who: string; via: string; act: string; tone: Tone; obj:
   { at: "14:18:02", who: "Trần Văn B", via: "PWA · quét QR", act: "Cập nhật trạng thái", tone: "warn", obj: "SC-0128", diff: "status: ACCEPTED → IN_PROGRESS" },
   { at: "14:07:15", who: "Phòng Quản trị", via: "Web", act: "Phân công", tone: "violet", obj: "SC-0128", diff: "assignee: null → staff_017 (score 0,86)" },
   { at: "14:06:33", who: "Hệ thống AI", via: "Worker · ai-queue", act: "Phân loại AI", tone: "violet", obj: "SC-0128", diff: "category: AV · priority: HIGH · conf: 0,91" },
-  { at: "14:06:30", who: "Hệ thống", via: "SLA engine", act: "Lên lịch SLA", tone: "neutral", obj: "SC-0128", diff: "deadline: 18:06 · jobs: 75% · 100% · +2h" },
+  { at: "14:06:30", who: "Hệ thống", via: "Bộ theo dõi hạn", act: "Lên lịch hạn xử lý", tone: "neutral", obj: "SC-0128", diff: "deadline: 18:06 · jobs: 75% · 100% · +2h" },
   { at: "14:06:12", who: "Nguyễn Minh Anh", via: "PWA · Android", act: "Tạo báo cáo", tone: "accent", obj: "SC-0128", diff: "equipment: TB-P302-01 · photos: 2" },
   { at: "13:52:40", who: "TS. Đỗ Thanh Tùng", via: "PWA · iOS", act: "Tạo báo cáo", tone: "accent", obj: "SC-0127", diff: "room: P.203 · photos: 1" },
   { at: "09:02:10", who: "Phòng Quản trị", via: "Web", act: "Đổi quyền", tone: "neutral", obj: "ROLE-STAFF", diff: "dashboard.view: none → limited" },
@@ -46,12 +46,12 @@ const ACTION: Record<string, [string, Tone]> = {
   "incident.classification_confirm": ["Xác nhận phân loại", "violet"],
   "incident.reclassify": ["Sửa phân loại", "violet"],
   "ai.classify": ["AI phân loại", "violet"],
-  "sla.warn": ["Nhắc SLA 75%", "warn"],
-  "sla.breach": ["Quá hạn SLA", "danger"],
+  "sla.warn": ["Nhắc sắp hết hạn", "warn"],
+  "sla.breach": ["Quá hạn xử lý", "danger"],
   "sla.escalate": ["Chuyển cấp", "danger"],
   "incident.escalate": ["Chuyển cấp thủ công", "danger"],
   "incident.merge_duplicate": ["Gộp báo cáo trùng", "violet"],
-  "sla.update": ["Sửa cấu hình SLA", "neutral"],
+  "sla.update": ["Sửa cấu hình hạn xử lý", "neutral"],
   "category.update": ["Sửa danh mục sự cố", "neutral"],
   "user.create": ["Thêm tài khoản", "success"],
   "user.lock": ["Khoá tài khoản", "danger"],
@@ -74,7 +74,7 @@ const toRow = (r: ApiAuditRow) => {
   const [act, tone] = (outcome && REPORT_ACT[outcome]) || ACTION[r.action] || [r.action, "neutral" as Tone];
   const system = r.actorId === null;
   const via = system
-    ? `Worker · ${r.actorLabel === "SLA engine" || r.actorLabel === "AI phân loại" ? r.actorLabel : "hệ thống"}`
+    ? `Worker · ${r.actorLabel === "SLA engine" ? "Bộ theo dõi hạn" : r.actorLabel === "AI phân loại" ? r.actorLabel : "hệ thống"}`
     : r.diff?.presence
       ? "PWA · quét QR"
       : "Web / PWA";

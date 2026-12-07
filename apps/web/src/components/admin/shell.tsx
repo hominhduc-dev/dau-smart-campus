@@ -32,7 +32,7 @@ export const NAV: { key: AdminSection; label: string; href: string }[] = [
   { key: "lostFound", label: "Đồ thất lạc", href: "/admin/lost-found" },
   { key: "attendanceStats", label: "Thống kê điểm danh", href: "/admin/attendance" },
   { key: "alerts", label: "Thông báo & khẩn cấp", href: "/admin/alerts" },
-  { key: "sla", label: "Cấu hình SLA & danh mục", href: "/admin/sla" },
+  { key: "sla", label: "Hạn xử lý & danh mục", href: "/admin/sla" },
   { key: "users", label: "Tài khoản & phân quyền", href: "/admin/users" },
   { key: "audit", label: "Nhật ký hệ thống", href: "/admin/audit" },
 ];
