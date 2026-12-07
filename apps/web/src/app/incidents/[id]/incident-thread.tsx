@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronLeft, ChevronUp, ImageIcon, MapPin, SendHorizontal, Sparkles } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronLeft, ChevronUp, ImageIcon, MapPin, SendHorizontal, Sparkles, Star } from "lucide-react";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder, ProgressBar, StatusBadge } from "@/components/incident-bits";
 import { IncidentTimeline } from "@/components/incident-timeline";
-import { Button } from "@/components/ui/button";
+import { WorkReports } from "@/components/work-reports";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 import { apiMode } from "@/lib/api";
 import { markChatRead } from "@/lib/chat-read";
@@ -22,6 +23,8 @@ export function IncidentThread({ id, embedded = false }: { id: string; embedded?
   const role = useApp((s) => s.role);
   const sendMessage = useApp((s) => s.sendMessage);
   const confirmRoomChange = useApp((s) => s.confirmRoomChange);
+  const transition = useApp((s) => s.transition);
+  const rate = useApp((s) => s.rate);
   const changed = useApp((s) => s.roomChange[id]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -30,11 +33,14 @@ export function IncidentThread({ id, embedded = false }: { id: string; embedded?
   const endRef = useRef<HTMLDivElement>(null);
   const count = incident?.messages.length ?? 0;
 
+  const status = incident?.status;
+  const rating = incident?.rating;
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     // Đang mở luồng: mọi tin hiện có coi như đã đọc (FR-CHAT-04)
     if (count) markChatRead(userId, id, count);
-  }, [count, userId, id]);
+  }, [count, status, rating, userId, id]);
 
   if (!incident && !loaded) {
     if (embedded) return <EmptyState title="Đang tải…" />;
@@ -160,6 +166,72 @@ export function IncidentThread({ id, embedded = false }: { id: string; embedded?
             ) : (
               <p className="text-xs text-muted">Chờ giảng viên phụ trách xác nhận.</p>
             )}
+          </div>
+        )}
+
+        {incident.status === "AWAITING_CONFIRMATION" && role !== "TECHNICIAN" && incident.reporterId === userId && (
+          <section aria-label="Xác nhận kết quả xử lý" className="flex flex-col gap-2.5 self-stretch rounded-card border border-success/25 bg-white p-3.5">
+            <div className="flex items-center gap-2 text-[13px] font-bold text-success-ink">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />
+              Kỹ thuật viên đã báo xử lý xong
+            </div>
+            <WorkReports reports={incident.reports} latestOnly />
+            <p className="text-xs text-muted">Vui lòng kiểm tra hiện trường và xác nhận để hoàn tất và đánh giá chất lượng xử lý.</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => transition(incident.id, "RESOLVED")}
+                className={buttonVariants({ variant: "success", size: "sm", className: "flex-1" })}
+              >
+                Xác nhận đã sửa xong
+              </button>
+              <button
+                type="button"
+                onClick={() => transition(incident.id, "IN_PROGRESS", "Người báo: chưa khắc phục")}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Chưa xong
+              </button>
+            </div>
+          </section>
+        )}
+
+        {incident.status === "RESOLVED" && role !== "TECHNICIAN" && incident.reporterId === userId && (
+          <section aria-label="Đánh giá chất lượng xử lý" className="flex flex-col gap-2 self-stretch rounded-card border border-line bg-white p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[13px] font-bold text-ink">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />
+                Sự cố đã hoàn thành
+              </div>
+              {incident.rating && (
+                <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[11.5px] font-semibold tabular-nums text-warn-ink">
+                  {incident.rating}/5 sao
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted">
+              {incident.rating ? "Cảm ơn bạn đã đánh giá chất lượng xử lý. Bạn có thể chọn lại số sao nếu muốn." : "Bạn đánh giá chất lượng xử lý sự cố này thế nào?"}
+            </p>
+            <div className="flex gap-1" role="group" aria-label="Đánh giá">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={`${n} sao`}
+                  aria-pressed={incident.rating === n}
+                  onClick={() => rate(incident.id, n)}
+                  className="flex h-11 w-11 items-center justify-center rounded-control hover:bg-canvas"
+                >
+                  <Star className={cn("h-7 w-7", (incident.rating ?? 0) >= n ? "fill-[#f59e0b] text-[#f59e0b]" : "fill-line-strong text-line-strong")} aria-hidden />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {incident.status === "RESOLVED" && (role === "TECHNICIAN" || incident.reporterId !== userId) && incident.rating && (
+          <div className="self-center rounded-[10px] bg-warn-soft px-3 py-1.5 text-center text-[12px] font-medium text-warn-ink">
+            Người báo đã đánh giá chất lượng xử lý: {incident.rating}/5 sao
           </div>
         )}
         <div ref={endRef} />
