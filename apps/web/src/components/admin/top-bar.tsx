@@ -33,23 +33,13 @@ export function AdminTopBar({ active }: { active: AdminSection }) {
   return (
     <>
       <div className="sticky top-0 z-40 lg:hidden">
-        <header className="flex h-14 items-center gap-2.5 bg-ink px-3 text-white">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label="Mở menu quản trị"
-            aria-expanded={open}
-            aria-controls="admin-drawer"
-            className="flex h-11 w-11 items-center justify-center rounded-[10px] hover:bg-white/10"
-          >
-            <Menu className="h-5 w-5" aria-hidden />
-          </button>
+        <header className="flex h-14 items-center gap-2.5 bg-ink px-4 text-white">
           <Link href="/admin" className="flex min-w-0 items-center gap-2">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/dau-logo.png" alt="Logo Trường Đại học Kiến trúc Đà Nẵng" width={24} height={24} className="h-6 w-6 object-contain" />
             </span>
-            <span className="hidden truncate text-[14px] font-bold min-[400px]:inline">Smart Campus</span>
+            <span className="truncate text-[14px] font-bold">Smart Campus</span>
           </Link>
           <span className="ml-auto truncate pl-2 text-[12.5px] text-[#9aa6b8]">{current?.label}</span>
         </header>
