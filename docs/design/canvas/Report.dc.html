@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Báo cáo sự cố</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.lbl{font-size:12.5px;font-weight:600;color:#334155;margin:0 0 8px;display:block}
+.chip{height:36px;padding:0 14px;border-radius:999px;font:500 13px 'Be Vietnam Pro',sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 12px;background:#fff;border-bottom:1px solid #E2E6EC">
+    <a href="Room.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin:0;font-size:18px;font-weight:700;flex:1">Báo cáo sự cố</h1>
+    <span style="font-size:12px;color:#556070">Bước 1/1</span>
+  </div>
+
+  <sc-if value="{{showForm}}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+    <div style="display:flex;gap:10px;align-items:center;background:#E6ECFA;border-radius:14px;padding:10px 12px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4"/></svg>
+      <div style="font-size:12.5px;color:#1E3A8A;line-height:1.4"><b>Phòng P.302 · Máy chiếu TB-P302-01</b><br>Vị trí tự điền từ mã QR thiết bị</div>
+    </div>
+
+    <div>
+      <span class="lbl">Hình ảnh</span>
+      <div style="display:flex;gap:8px">
+        <div style="width:84px;height:84px;border-radius:12px;background:repeating-linear-gradient(45deg,#DDE2E9 0 6px,#E8ECF1 6px 12px);display:flex;align-items:flex-end;padding:6px;box-sizing:border-box;font-size:10.5px;color:#334155">Ảnh 1</div>
+        <div style="width:84px;height:84px;border-radius:12px;background:repeating-linear-gradient(45deg,#DDE2E9 0 6px,#E8ECF1 6px 12px);display:flex;align-items:flex-end;padding:6px;box-sizing:border-box;font-size:10.5px;color:#334155">Ảnh 2</div>
+        <button aria-label="Thêm ảnh" style="width:84px;height:84px;border-radius:12px;border:1.5px dashed #A3ADBD;background:#fff;color:#556070;font:500 11px 'Be Vietnam Pro',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Chụp</button>
+      </div>
+    </div>
+
+    <div>
+      <span class="lbl">Loại sự cố</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+          <button class="chip" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div>
+      <label class="lbl" for="desc">Mô tả</label>
+      <textarea id="desc" style="width:100%;box-sizing:border-box;height:76px;border:1px solid #D5DBE3;border-radius:12px;padding:10px 12px;font:400 13.5px/1.45 'Be Vietnam Pro',sans-serif;color:#0E1726;resize:none">Máy chiếu không lên hình, đèn báo nhấp nháy đỏ. Lớp workshop đang diễn ra.</textarea>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E6EC;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B21B6" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI đánh giá sơ bộ</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <span style="font-size:11.5px;background:#FDECE4;color:#9A3412;border-radius:6px;padding:3px 8px;font-weight:600">Ưu tiên: Cao</span>
+        <span style="font-size:11.5px;background:#F1F3F6;color:#334155;border-radius:6px;padding:3px 8px">Thiết bị trình chiếu</span>
+        <span style="font-size:11.5px;background:#F1F3F6;color:#334155;border-radius:6px;padding:3px 8px">Gợi ý: KTV âm thanh – hình ảnh</span>
+      </div>
+      <div style="font-size:12px;color:#556070;line-height:1.4">Thiết bị này đã hỏng 5 lần trong 3 tháng — đã gửi đề xuất thay thế cho quản lý.</div>
+    </div>
+  </div>
+  <div style="padding:12px 16px 24px;background:#fff;border-top:1px solid #E2E6EC">
+    <button onClick="{{submit}}" style="width:100%;height:52px;border:0;border-radius:14px;background:#C2410C;color:#fff;font:600 15px 'Be Vietnam Pro',sans-serif;cursor:pointer">Gửi báo cáo</button>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;padding:24px 20px;display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding-top:12px">
+      <div style="width:64px;height:64px;border-radius:50%;background:#DCFCE7;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+      <h2 style="margin:0;font-size:20px">Đã gửi báo cáo #SC-0128</h2>
+      <p style="margin:0;font-size:13.5px;color:#556070;max-width:280px">Hệ thống đã điều phối kỹ thuật viên và mở luồng chat cho sự cố này.</p>
+    </div>
+    <ol style="list-style:none;margin:0;padding:16px;background:#fff;border:1px solid #E2E6EC;border-radius:16px;display:flex;flex-direction:column;gap:14px">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+        <li style="display:flex;gap:12px;align-items:flex-start">
+          <span style="width:22px;height:22px;border-radius:50%;flex:none;margin-top:1px;{{s.dot}}"></span>
+          <div><div style="font-size:13.5px;font-weight:600">{{s.title}}</div><div style="font-size:12px;color:#556070">{{s.sub}}</div></div>
+        </li>
+      </sc-for>
+    </ol>
+    <div style="display:flex;gap:10px">
+      <a href="ChatThread.dc.html" style="flex:1;height:48px;box-sizing:border-box;border-radius:14px;border:1px solid #D5DBE3;background:#fff;font-weight:600;font-size:14px;color:#0E1726;display:flex;align-items:center;justify-content:center">Mở chat sự cố</a>
+      <a href="Main.dc.html" style="flex:1;height:48px;border-radius:14px;background:#0E1726;color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center">Về trang chủ</a>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cat: 'Thiết bị', done: false }; }
+  renderVals() {
+    const labels = ['Điện', 'Thiết bị', 'Nước', 'Vệ sinh', 'An toàn'];
+    const cats = labels.map((l) => ({
+      label: l,
+      style: l === this.state.cat ? 'background:#0E1726;color:#fff;border:1px solid #0E1726' : 'background:#fff;color:#0E1726;border:1px solid #D5DBE3',
+      pick: () => this.setState({ cat: l })
+    }));
+    const on = 'background:#047857;box-shadow:inset 0 0 0 5px #DCFCE7';
+    const off = 'background:#fff;border:2px solid #C7CED8;box-sizing:border-box';
+    return {
+      cats,
+      showForm: !this.state.done,
+      showDone: this.state.done,
+      submit: () => this.setState({ done: true }),
+      steps: [
+        { title: 'Đã tiếp nhận', sub: '14:06 · AI phân loại: Thiết bị · Cao', dot: on },
+        { title: 'Đã phân công', sub: '14:07 · KTV Trần Văn B · ETA 15 phút', dot: on },
+        { title: 'Đang xử lý', sub: 'Chờ kỹ thuật viên quét QR xác nhận tại phòng', dot: off },
+        { title: 'Hoàn thành & đánh giá', sub: 'Bạn sẽ nhận thông báo khi xong', dot: off }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Trợ lý AI DAU</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.me{align-self:flex-end;max-width:78%;background:#1E40AF;color:#fff;border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:13.5px;line-height:1.45}
+.ai{align-self:flex-start;max-width:86%;background:#fff;border:1px solid #E2E6EC;border-radius:18px 18px 18px 4px;padding:12px 14px;font-size:13.5px;line-height:1.45}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:10px;padding:16px 16px 12px;background:#fff;border-bottom:1px solid #E2E6EC">
+    <a href="Main.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div style="width:38px;height:38px;border-radius:12px;background:#0E1726;color:#fff;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></div>
+    <div style="flex:1">
+      <h1 style="margin:0;font-size:16px;font-weight:700">DAU AI Assistant</h1>
+      <div style="font-size:11.5px;color:#047857">● Truy xuất dữ liệu phòng, sự cố, sự kiện</div>
+    </div>
+  </div>
+
+  <div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+    <div style="align-self:center;font-size:11px;color:#556070;background:#E8ECF1;border-radius:999px;padding:3px 10px">Hôm nay · 11:20</div>
+    <div class="me">Chiều nay có phòng nào trống để nhóm mình làm đồ án không?</div>
+    <div class="ai">
+      Hiện có <b>2 phòng</b> phù hợp với nhu cầu của bạn:
+      <div style="display:flex;flex-direction:column;gap:6px;margin:10px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#F3F5F7;border-radius:10px;padding:8px 10px"><span style="font-weight:600">P. Studio</span><span style="font-size:12.5px;color:#334155">14:00 – 17:00</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#F3F5F7;border-radius:10px;padding:8px 10px"><span style="font-weight:600">P.205</span><span style="font-size:12.5px;color:#334155">15:00 – 18:00</span></div>
+      </div>
+      Bạn muốn gửi yêu cầu đặt phòng nào?
+    </div>
+    <div class="me">Đặt P. Studio từ 14h đến 16h cho 5 người.</div>
+    <div class="ai" style="padding:0;overflow:hidden">
+      <div style="padding:12px 14px 10px">Yêu cầu đặt phòng đã được tạo và đang chờ phê duyệt. Bạn sẽ nhận được thông báo khi có kết quả.</div>
+      <div style="border-top:1px solid #EEF1F4;padding:10px 14px;background:#FAFBFC;display:flex;flex-direction:column;gap:4px">
+        <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#556070">Mã yêu cầu</span><b>BK-2412-031</b></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#556070">P. Studio</span><span>14:00–16:00 · 5 người</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;align-items:center"><span style="color:#556070">Trạng thái</span><span style="font-weight:600;color:#9A3412;background:#FEF3E2;border-radius:6px;padding:2px 7px">Chờ duyệt</span></div>
+      </div>
+      <a href="Booking.dc.html" style="display:block;text-align:center;padding:10px;font-size:13px;font-weight:600;color:#1E40AF;border-top:1px solid #EEF1F4">Xem chi tiết đặt phòng</a>
+    </div>
+  </div>
+
+  <div style="background:#fff;border-top:1px solid #E2E6EC;padding:10px 16px 24px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;gap:8px;overflow:hidden">
+      <button style="flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid #D5DBE3;background:#fff;font:500 12.5px 'Be Vietnam Pro',sans-serif;color:#0E1726">Báo sự cố bằng hội thoại</button>
+      <button style="flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid #D5DBE3;background:#fff;font:500 12.5px 'Be Vietnam Pro',sans-serif;color:#0E1726">Tiến độ sửa chữa</button>
+      <button style="flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid #D5DBE3;background:#fff;font:500 12.5px 'Be Vietnam Pro',sans-serif;color:#0E1726">Sự kiện tuần này</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <label for="msg" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Tin nhắn cho trợ lý</label>
+      <input id="msg" placeholder="Hỏi về phòng, sự cố, sự kiện…" style="flex:1;height:46px;border:1px solid #D5DBE3;border-radius:14px;padding:0 14px;font:400 14px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#F8FAFB">
+      <button aria-label="Gửi" style="width:46px;height:46px;border:0;border-radius:14px;background:#1E40AF;color:#fff;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

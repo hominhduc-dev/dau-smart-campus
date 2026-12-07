@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kỹ thuật viên – Việc của tôi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.nv{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;min-width:64px;padding:6px 0;color:#556070}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column;position:relative">
+  <div style="background:#0E1726;color:#fff;padding:18px 20px 20px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:44px;height:44px;border-radius:14px;background:#047857;display:flex;align-items:center;justify-content:center;font-weight:700">TB</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:16px">Trần Văn B</div><div style="font-size:12px;color:#B8C2D3">Tổ kỹ thuật âm thanh – hình ảnh</div></div>
+      <button onClick="{{toggleShift}}" role="switch" aria-checked="{{onShift}}" style="height:36px;padding:0 12px;border-radius:999px;border:0;font:600 12.5px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{shiftS}}">{{shiftL}}</button>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <div style="flex:1;background:rgba(255,255,255,.08);border-radius:12px;padding:10px"><div style="font-size:20px;font-weight:700">3</div><div style="font-size:11.5px;color:#B8C2D3">Việc đang mở</div></div>
+      <div style="flex:1;background:rgba(255,255,255,.08);border-radius:12px;padding:10px"><div style="font-size:20px;font-weight:700;color:#FDBA74">1</div><div style="font-size:11.5px;color:#B8C2D3">Sắp quá hạn</div></div>
+      <div style="flex:1;background:rgba(255,255,255,.08);border-radius:12px;padding:10px"><div style="font-size:20px;font-weight:700;color:#86EFAC">5</div><div style="font-size:11.5px;color:#B8C2D3">Xong hôm nay</div></div>
+    </div>
+  </div>
+
+  <div role="tablist" style="display:flex;background:#fff;border-bottom:1px solid #E2E6EC">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+      <button role="tab" onClick="{{t.pick}}" style="flex:1;height:46px;background:none;border:0;font:600 13.5px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{t.s}}">{{t.label}}</button>
+    </sc-for>
+  </div>
+
+  <div style="flex:1;padding:12px 16px 100px;display:flex;flex-direction:column;gap:10px;overflow:hidden">
+    <sc-for list="{{tasks}}" as="k" hint-placeholder-count="3">
+      <a href="{{k.href}}" style="display:block;background:#fff;border-radius:16px;padding:14px;{{k.ring}}">
+        <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12px;color:#556070">{{k.id}} · {{k.loc}}</span><span style="font-size:11px;font-weight:600;border-radius:6px;padding:3px 8px;{{k.pS}}">{{k.p}}</span></span>
+        <span style="display:block;font-weight:600;font-size:14.5px;margin-top:4px">{{k.t}}</span>
+        <span style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span style="font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 9px;{{k.sS}}">{{k.s}}</span><span style="font-size:12.5px;font-variant-numeric:tabular-nums;{{k.slaS}}">{{k.sla}}</span></span>
+      </a>
+    </sc-for>
+  </div>
+
+  <nav aria-label="Điều hướng kỹ thuật viên" style="position:absolute;left:0;right:0;bottom:0;height:80px;background:#fff;border-top:1px solid #E2E6EC;display:flex;justify-content:space-around;align-items:flex-start;padding-top:8px;box-sizing:border-box">
+    <a class="nv" href="TechTasks.dc.html" style="color:#047857;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Việc của tôi</a>
+    <a href="Scan.dc.html" aria-label="Quét QR" style="width:60px;height:60px;margin-top:-26px;border-radius:20px;background:#047857;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(4,120,87,.3)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4"/></svg></a>
+    <a class="nv" href="ChatList.dc.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Tin nhắn</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { shift: true, tab: 0 }; }
+  renderVals() {
+    const on = this.state.shift;
+    const tabs = ['Đang mở (3)', 'Đã xong hôm nay (5)'].map((label, i) => ({
+      label, s: i === this.state.tab ? 'color:#047857;border-bottom:2px solid #047857' : 'color:#556070;border-bottom:2px solid transparent', pick: () => this.setState({ tab: i })
+    }));
+    const hi = 'background:#FDECE4;color:#9A3412', md = 'background:#FEF3E2;color:#92400E', lo = 'background:#F1F3F6;color:#334155';
+    const open = [
+      { id: '#SC-0128', loc: 'P.302 · Tầng 3', t: 'Máy chiếu không lên hình', p: 'Cao', pS: hi, s: 'Mới phân công', sS: 'background:#E6ECFA;color:#1E3A8A', sla: 'Còn 0:42', slaS: 'color:#9A3412;font-weight:700', ring: 'border:2px solid #FDBA74', href: 'TechTaskDetail.dc.html' },
+      { id: '#SC-0124', loc: 'Thư viện · Tầng 2', t: 'Bóng đèn nhấp nháy', p: 'Thấp', pS: lo, s: 'Chờ người báo xác nhận', sS: 'background:#E3F4EE;color:#065F46', sla: 'Đã xong 13:10', slaS: 'color:#556070', ring: 'border:1px solid #E2E6EC', href: 'TechComplete.dc.html' },
+      { id: '#SC-0133', loc: 'Hội trường P.101', t: 'Micro không dây rè tiếng', p: 'Trung bình', pS: md, s: 'Đang xử lý', sS: 'background:#FEF3E2;color:#9A3412', sla: 'Còn 3:05', slaS: 'color:#334155', ring: 'border:1px solid #E2E6EC', href: 'TechTaskDetail.dc.html' }
+    ];
+    const done = [
+      { id: '#SC-0120', loc: 'P.203', t: 'Loa trợ giảng mất tiếng', p: 'Trung bình', pS: md, s: 'Hoàn thành · 4,8★', sS: 'background:#DCFCE7;color:#14532D', sla: 'Xử lý 1,2h', slaS: 'color:#556070', ring: 'border:1px solid #E2E6EC', href: 'TechComplete.dc.html' },
+      { id: '#SC-0118', loc: 'P. Studio', t: 'Máy chiếu lệch màu', p: 'Thấp', pS: lo, s: 'Hoàn thành · 5★', sS: 'background:#DCFCE7;color:#14532D', sla: 'Xử lý 0,8h', slaS: 'color:#556070', ring: 'border:1px solid #E2E6EC', href: 'TechComplete.dc.html' }
+    ];
+    return {
+      tabs, tasks: this.state.tab === 0 ? open : done,
+      onShift: on ? 'true' : 'false',
+      shiftL: on ? '● Đang trực' : '○ Ngoài ca',
+      shiftS: on ? 'background:#DCFCE7;color:#14532D' : 'background:rgba(255,255,255,.14);color:#fff',
+      toggleShift: () => this.setState({ shift: !on })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thẻ sự cố dùng chung</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+.ic-card:hover{border-color:#C7D2FE}
+</style>
+</helmet>
+<a class="ic-card" href="{{it.href}}" style="display:flex;flex-direction:column;gap:8px;box-sizing:border-box;width:100%;background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:16px;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:#0E1726">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <span style="font-size:12.5px;color:#556070;font-weight:500">{{it.code}}</span>
+    <span style="font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap;{{statusS}}">{{it.status}}</span>
+  </div>
+  <div style="font-size:15px;font-weight:600;line-height:1.35">{{it.title}}</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <span style="font-size:13px;color:#556070">{{it.meta}}</span>
+    <sc-if value="{{it.extra}}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#1E40AF"><span style="width:7px;height:7px;border-radius:50%;background:#C2410C"></span>{{it.extra}}</span></sc-if>
+  </div>
+</a>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"item":{"editor":null,"tsType":"{code:string,status:string,tone:string,title:string,meta:string,extra?:string,href:string}"},"$preview":{"width":560,"height":170}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const it = this.props.item ?? {
+      code: '#SC-0128 · Sự cố thiết bị', status: 'Đang xử lý', tone: 'brand',
+      title: 'Máy chiếu không lên hình – P.302', meta: 'KTV đã có mặt · 14:18', extra: '2 tin nhắn mới', href: 'WebMessages.dc.html'
+    };
+    const tones = {
+      brand: 'background:#E6ECFA;color:#1E40AF',
+      warn: 'background:#FEF3E2;color:#9A3412',
+      success: 'background:#E3F4EE;color:#047857',
+      danger: 'background:#FDECEC;color:#B91C1C',
+      neutral: 'background:#F1F3F6;color:#334155'
+    };
+    return { it, statusS: tones[it.tone] ?? tones.neutral };
+  }
+}
+</script>
+</body>
+</html>

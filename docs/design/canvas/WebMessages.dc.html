@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>DAU Smart Campus – Tin nhắn &amp; chat sự cố (web)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.sys{align-self:center;max-width:90%;text-align:center;font-size:12.5px;color:#556070;background:#EEF1F4;border-radius:999px;padding:6px 12px}
+.bub{max-width:min(78%,560px);border-radius:16px;padding:10px 14px;font-size:14px;line-height:1.5}
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="chat" hint-size="100%,1000px"></dc-import></div>
+
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 32px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Tin nhắn" sub="Mỗi sự cố có một luồng trao đổi giữa người báo, kỹ thuật viên và điều phối." hint-size="100%,88px"></dc-import>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;flex:1">
+      <section aria-label="Danh sách cuộc trò chuyện" style="flex:1 1 300px;max-width:100%;background:#fff;border:1px solid #E2E6EC;border-radius:16px;display:flex;flex-direction:column;overflow:hidden">
+        <div style="padding:14px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #EEF1F4">
+          <label style="display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border:1px solid #E2E6EC;border-radius:12px;color:#556070;font-size:13.5px">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Tìm cuộc trò chuyện</span>
+            <input type="search" placeholder="Tìm cuộc trò chuyện, người, sự cố…" style="border:0;outline:0;font:inherit;color:#0E1726;flex:1;min-width:0;background:transparent">
+          </label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+              <button onClick="{{t.pick}}" style="min-height:36px;padding:0 12px;border-radius:999px;font:500 13px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{t.s}}">{{t.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <sc-for list="{{chats}}" as="c" hint-placeholder-count="6">
+          <a href="{{c.href}}" style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid #EEF1F4;{{c.rowS}}">
+            <span style="width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex:none;{{c.avS}}">{{c.av}}</span>
+            <span style="flex:1;min-width:0">
+              <span style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{c.t}}</span><span style="font-size:12px;color:#556070;flex:none">{{c.time}}</span></span>
+              <span style="display:flex;justify-content:space-between;gap:8px;margin-top:2px"><span style="font-size:13px;color:#556070;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{c.last}}</span><sc-if value="{{c.unread}}" hint-placeholder-val="{{ false }}"><span style="min-width:20px;height:20px;border-radius:999px;background:#C2410C;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{c.unread}}</span></sc-if></span>
+            </span>
+          </a>
+        </sc-for>
+      </section>
+
+      <section aria-label="Chat sự cố SC-0128" style="flex:999 1 420px;min-width:0;background:#fff;border:1px solid #E2E6EC;border-radius:16px;display:flex;flex-direction:column;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #EEF1F4;flex-wrap:wrap">
+          <span style="width:42px;height:42px;border-radius:12px;background:#FDECE4;color:#C2410C;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex:none">SC</span>
+          <span style="flex:1 1 200px;min-width:0;font-size:15px;font-weight:700">#SC-0128 · Máy chiếu P.302<span style="display:block;font-size:12.5px;font-weight:400;color:#556070">3 thành viên · Sinh viên, KTV, Điều phối</span></span>
+          <span style="font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;background:#E6ECFA;color:#1E40AF">Đang xử lý</span>
+        </div>
+
+        <div style="flex:1;padding:18px;display:flex;flex-direction:column;gap:12px;background:#F8FAFC">
+          <div class="sys">Hệ thống đã tạo luồng trao đổi cho sự cố #SC-0128 · 14:06</div>
+          <div style="align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:min(78%,560px)">
+            <div style="width:220px;max-width:100%;aspect-ratio:4/3;border-radius:14px;background:#E2E6EC;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:#556070">Ảnh sự cố</div>
+            <div class="bub" style="background:#1E40AF;color:#fff;max-width:100%">Máy chiếu không lên hình, lớp đang workshop ạ.</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+            <span style="font-size:12px;color:#556070;font-weight:600">Điều phối · Phòng Quản trị</span>
+            <div class="bub" style="background:#fff;border:1px solid #E2E6EC">Đã phân công KTV Trần Văn B, dự kiến có mặt trong 15 phút.</div>
+          </div>
+          <div class="sys">KTV đã quét QR xác nhận có mặt tại P.302 · 14:18</div>
+          <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+            <span style="font-size:12px;color:#047857;font-weight:600">KTV Trần Văn B</span>
+            <div class="bub" style="background:#fff;border:1px solid #E2E6EC">Bóng đèn máy chiếu đã cháy, cần đặt linh kiện nên không thay ngay được. Đề xuất chuyển lớp sang phòng P.308.</div>
+          </div>
+          <div style="align-self:flex-start;width:min(100%,420px);box-sizing:border-box;border:1px solid #DDD6FE;background:#FBFAFF;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:12.5px;font-weight:700;color:#5B21B6">Hệ thống đề xuất phòng thay thế</span>
+            <span style="font-size:14.5px;font-weight:600">Phòng P.308 · Tầng 3<span style="display:block;font-size:13px;font-weight:400;color:#556070">Trống 14:00–17:00 · 60 chỗ</span></span>
+            <sc-if value="{{notMoved}}" hint-placeholder-val="{{ true }}"><button onClick="{{move}}" style="min-height:44px;border-radius:12px;border:0;background:#5B21B6;color:#fff;font:600 14px 'Be Vietnam Pro',sans-serif;cursor:pointer">Giảng viên xác nhận đổi phòng</button></sc-if>
+            <sc-if value="{{moved}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:600;color:#047857">Đã đổi sang P.308 · Đã gửi thông báo đến 42 người tham gia</span></sc-if>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid #EEF1F4">
+          <button aria-label="Đính kèm ảnh" style="width:44px;height:44px;border-radius:12px;border:1px solid #E2E6EC;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#334155"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg></button>
+          <label style="flex:1;min-width:0"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Tin nhắn</span><input placeholder="Tin nhắn" style="width:100%;box-sizing:border-box;height:44px;border:1px solid #D5DBE3;border-radius:12px;padding:0 14px;font:400 14px 'Be Vietnam Pro',sans-serif"></label>
+          <button aria-label="Gửi" style="width:44px;height:44px;border-radius:12px;border:0;background:#1E40AF;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'Tất cả', moved: false }; }
+  renderVals() {
+    const tags = {
+      'Sự cố': 'background:#FDECE4;color:#C2410C',
+      'Lớp & khoa': 'background:#E6ECFA;color:#1E40AF',
+      'Sự kiện': 'background:#EDE9FB;color:#5B21B6',
+      'Hỗ trợ': 'background:#E3F4EE;color:#047857',
+      'Toàn trường': 'background:#0E1726;color:#fff'
+    };
+    const all = [
+      { av: 'SC', t: '#SC-0128 · Máy chiếu P.302', last: 'KTV: Đề xuất chuyển lớp sang P.308', time: '14:20', unread: 2, tag: 'Sự cố', href: 'WebMessages.dc.html', on: true },
+      { av: 'KT2', t: 'Lớp 23KT2', last: 'Lớp trưởng: Nộp bản vẽ trước 17h nhé', time: '13:40', unread: 5, tag: 'Lớp & khoa', href: 'WebMessages.dc.html' },
+      { av: 'WS', t: 'Workshop thiết kế kiến trúc', last: 'BTC: Đổi sang phòng P.308, mọi người lưu ý', time: '14:26', unread: 0, tag: 'Sự kiện', href: 'EventDetail.dc.html' },
+      { av: 'KT', t: 'Khoa Kiến trúc', last: 'Đã ghim: Lịch bảo vệ đồ án đợt 1', time: 'Hôm qua', unread: 0, tag: 'Lớp & khoa', href: 'WebMessages.dc.html' },
+      { av: 'QT', t: 'Phòng Quản trị thiết bị', last: 'Yêu cầu mượn máy chiếu đã được duyệt', time: 'T5', unread: 0, tag: 'Hỗ trợ', href: 'WebMessages.dc.html' },
+      { av: 'DAU', t: 'Toàn trường', last: 'Lịch nghỉ Tết Dương lịch 2027', time: 'T4', unread: 0, tag: 'Toàn trường', href: 'WebNotifications.dc.html' }
+    ];
+    const tabs = ['Tất cả', 'Sự cố', 'Lớp & khoa', 'Sự kiện'].map((label) => ({
+      label,
+      s: label === this.state.tab ? 'background:#0E1726;color:#fff;border:1px solid #0E1726' : 'background:#fff;color:#0E1726;border:1px solid #D5DBE3',
+      pick: () => this.setState({ tab: label })
+    }));
+    const chats = all.filter((c) => this.state.tab === 'Tất cả' || c.tag === this.state.tab).map((c) => ({
+      ...c, avS: tags[c.tag], unread: c.unread || '', rowS: c.on ? 'background:#F1F5FF' : 'background:#fff'
+    }));
+    return { tabs, chats, moved: this.state.moved, notMoved: !this.state.moved, move: () => this.setState({ moved: true }) };
+  }
+}
+</script>
+</body>
+</html>

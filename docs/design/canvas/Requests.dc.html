@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Báo cáo và yêu cầu của tôi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{display:block;background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:14px}
+.st{font-size:11px;font-weight:600;border-radius:999px;padding:3px 9px;flex:none}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column;position:relative">
+  <div style="background:#fff;border-bottom:1px solid #E2E6EC;padding:16px 16px 0">
+    <div style="display:flex;align-items:center;gap:8px">
+      <a href="Main.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <h1 style="margin:0;font-size:18px;font-weight:700">Báo cáo & yêu cầu của tôi</h1>
+    </div>
+    <div role="tablist" style="display:flex;margin-top:8px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button role="tab" onClick="{{t.pick}}" style="flex:1;height:44px;background:none;border:0;font:600 13.5px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{t.s}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+    <a class="card" href="ChatThread.dc.html">
+      <div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:12px;color:#556070">#SC-0128 · Sự cố thiết bị</span><span class="st" style="background:#FEF3E2;color:#9A3412">Đang xử lý</span></div>
+      <div style="font-weight:600;font-size:14.5px;margin-top:4px">Máy chiếu không lên hình – P.302</div>
+      <div style="display:flex;gap:4px;margin-top:10px"><span style="flex:1;height:4px;border-radius:2px;background:#047857"></span><span style="flex:1;height:4px;border-radius:2px;background:#047857"></span><span style="flex:1;height:4px;border-radius:2px;background:#B45309"></span><span style="flex:1;height:4px;border-radius:2px;background:#E2E6EC"></span></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#556070;margin-top:8px"><span>KTV đã có mặt · 14:18</span><span style="color:#1E40AF;font-weight:600">2 tin nhắn mới</span></div>
+    </a>
+    <a class="card" href="Booking.dc.html">
+      <div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:12px;color:#556070">BK-2412-031 · Đặt phòng</span><span class="st" style="background:#E6ECFA;color:#1E3A8A">Chờ duyệt</span></div>
+      <div style="font-weight:600;font-size:14.5px;margin-top:4px">P. Studio · 14:00–16:00 · 5 người</div>
+      <div style="font-size:12px;color:#556070;margin-top:6px">Gửi qua Trợ lý AI · Thứ 7, 05/12</div>
+    </a>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:12px;color:#556070">YC-0412 · Hành chính</span><span class="st" style="background:#EDE9FB;color:#5B21B6">Đã tiếp nhận</span></div>
+      <div style="font-weight:600;font-size:14.5px;margin-top:4px">Xin giấy xác nhận sinh viên</div>
+      <div style="font-size:12px;color:#556070;margin-top:6px">Phòng Đào tạo · Dự kiến trả kết quả 08/12</div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:12px;color:#556070">#SC-0119 · Điện nước</span><span class="st" style="background:#DCFCE7;color:#14532D">Hoàn thành</span></div>
+      <div style="font-weight:600;font-size:14.5px;margin-top:4px">Vòi nước rò – WC tầng 2</div>
+      <div style="font-size:12px;color:#556070;margin-top:6px">Xử lý trong 2,1 giờ · Bạn đánh giá chất lượng thế nào?</div>
+      <div style="display:flex;gap:4px;margin-top:8px" role="group" aria-label="Đánh giá">
+        <sc-for list="{{stars}}" as="s" hint-placeholder-count="5">
+          <button aria-label="{{s.label}}" onClick="{{s.pick}}" style="width:40px;height:40px;border:0;background:none;padding:0;cursor:pointer;color:{{s.c}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+  <sc-if value="{{closed}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{history}}" as="h" hint-placeholder-count="4">
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-size:12px;color:#556070">{{h.id}}</div><div style="font-weight:600;font-size:14px;margin-top:2px">{{h.t}}</div></div><span style="font-size:12px;color:#556070;flex:none">{{h.d}}</span></div>
+    </sc-for>
+  </div>
+  </sc-if>
+
+  <a href="Report.dc.html" style="position:absolute;right:20px;bottom:28px;height:52px;padding:0 18px;border-radius:16px;background:#C2410C;color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 20px rgba(194,65,12,.3)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Tạo yêu cầu</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, rate: 0 }; }
+  renderVals() {
+    const tabs = ['Đang theo dõi (3)', 'Đã đóng (12)'].map((label, i) => ({
+      label,
+      s: i === this.state.tab ? 'color:#1E40AF;border-bottom:2px solid #1E40AF' : 'color:#556070;border-bottom:2px solid transparent',
+      pick: () => this.setState({ tab: i })
+    }));
+    const stars = [1, 2, 3, 4, 5].map((n) => ({
+      label: n + ' sao', c: n <= this.state.rate ? '#F59E0B' : '#D5DBE3', pick: () => this.setState({ rate: n })
+    }));
+    return {
+      tabs, stars, open: this.state.tab === 0, closed: this.state.tab === 1,
+      history: [
+        { id: '#SC-0102 · Vệ sinh', t: 'Thùng rác đầy – sảnh tầng 1', d: '28/11' },
+        { id: 'BK-2411-087 · Đặt phòng', t: 'P.205 · 3 giờ', d: '25/11' },
+        { id: '#SC-0094 · Điện', t: 'Ổ cắm hỏng – P. Studio', d: '20/11' },
+        { id: 'YC-0388 · Hành chính', t: 'Đăng ký mượn máy chiếu', d: '14/11' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

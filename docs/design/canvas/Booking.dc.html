@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đặt phòng và tài nguyên</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.day{width:46px;height:60px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 11px 'Be Vietnam Pro',sans-serif;cursor:pointer}
+.slot{height:38px;border-radius:10px;font:500 12.5px 'Be Vietnam Pro',sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column">
+  <div style="background:#fff;padding:16px 16px 14px;border-bottom:1px solid #E2E6EC;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <a href="Main.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <h1 style="margin:0;font-size:18px;font-weight:700;flex:1">Đặt phòng & tài nguyên</h1>
+    </div>
+    <div style="display:flex;justify-content:space-between">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+        <button class="day" onClick="{{d.pick}}" style="{{d.style}}"><span>{{d.dow}}</span><span style="font-size:16px;font-weight:700">{{d.num}}</span></button>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:8px">
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#0E1726;color:#fff;font-size:12.5px;display:flex;align-items:center">Tất cả</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;border:1px solid #D5DBE3;font-size:12.5px;display:flex;align-items:center">Studio</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;border:1px solid #D5DBE3;font-size:12.5px;display:flex;align-items:center">Phòng máy</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;border:1px solid #D5DBE3;font-size:12.5px;display:flex;align-items:center">Thiết bị</span>
+    </div>
+  </div>
+
+  <div style="flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden">
+    <sc-for list="{{res}}" as="r" hint-placeholder-count="4">
+      <button onClick="{{r.pick}}" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#fff;text-align:left;font-family:inherit;color:#0E1726;cursor:pointer;{{r.ring}}">
+        <span style="width:44px;height:44px;border-radius:12px;flex:none;{{r.iconBg}}"></span>
+        <span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:14px">{{r.name}}</span><span style="display:block;font-size:12px;color:#556070;margin-top:2px">{{r.meta}}</span></span>
+        <span style="font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 9px;flex:none;{{r.badge}}">{{r.status}}</span>
+      </button>
+    </sc-for>
+    <div style="display:flex;gap:8px;align-items:flex-start;font-size:11.5px;color:#556070;line-height:1.4;padding:0 4px">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg>
+      Máy in 3D số 02 tự khoá đặt lịch vì có sự cố #SC-0121 đang xử lý.
+    </div>
+  </div>
+
+  <div style="background:#fff;border-top:1px solid #E2E6EC;padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px;border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(14,23,38,.06)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div style="font-weight:700;font-size:15px">{{selName}}</div>
+      <div style="font-size:12px;color:#556070">Chọn khung giờ</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+      <sc-for list="{{slots}}" as="s" hint-placeholder-count="8">
+        <button class="slot" onClick="{{s.pick}}" style="{{s.style}}">{{s.t}}</button>
+      </sc-for>
+    </div>
+    <button style="height:50px;border:0;border-radius:14px;background:{{accent}};color:#fff;font:600 15px 'Be Vietnam Pro',sans-serif;cursor:pointer">Gửi yêu cầu đặt · {{slotLabel}}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1E40AF","options":["#1E40AF","#0F766E","#B45309","#0E1726"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { day: 5, sel: 0, slot: '14:00' }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#1E40AF';
+    const dows = ['T5','T6','T7','CN','T2','T3','T4'];
+    const days = [3,4,5,6,7,8,9].map((n, i) => ({
+      dow: dows[i], num: String(n).padStart(2, '0'),
+      style: n === this.state.day ? 'background:' + accent + ';color:#fff;border:0' : 'background:#F3F5F7;color:#0E1726;border:0',
+      pick: () => this.setState({ day: n })
+    }));
+    const tone = {
+      free: { badge: 'background:#DCFCE7;color:#14532D', status: 'Còn trống', icon: 'background:#E3F4EE' },
+      busy: { badge: 'background:#E6ECFA;color:#1E3A8A', status: 'Đã được đặt', icon: 'background:#E6ECFA' },
+      fix: { badge: 'background:#FEF3E2;color:#9A3412', status: 'Đang bảo trì', icon: 'background:#FEF3E2' }
+    };
+    const list = [
+      { name: 'P. Studio', meta: '30 chỗ · Tầng 1', k: 'free' },
+      { name: 'Phòng Lab', meta: '45 máy · Tầng 2', k: 'busy' },
+      { name: 'Máy in 3D số 02', meta: 'Xưởng điêu khắc 1', k: 'fix' },
+      { name: 'Hội trường P.101', meta: '100 chỗ · Tầng 1', k: 'free' }
+    ];
+    const res = list.map((r, i) => ({
+      name: r.name, meta: r.meta, status: tone[r.k].status, badge: tone[r.k].badge, iconBg: tone[r.k].icon,
+      ring: i === this.state.sel ? 'border:2px solid ' + accent : 'border:1px solid #E2E6EC',
+      pick: () => r.k === 'free' && this.setState({ sel: i })
+    }));
+    const taken = ['09:00', '10:00'];
+    const slots = ['08:00','09:00','10:00','13:00','14:00','15:00','16:00','17:00'].map((t) => {
+      const off = taken.includes(t);
+      const on = t === this.state.slot;
+      return {
+        t,
+        style: off ? 'background:#F1F3F6;color:#8A94A6;border:0;text-decoration:line-through' : on ? 'background:' + accent + ';color:#fff;border:0' : 'background:#fff;color:#0E1726;border:1px solid #D5DBE3',
+        pick: () => !off && this.setState({ slot: t })
+      };
+    });
+    return { accent, days, res, slots, selName: list[this.state.sel].name, slotLabel: this.state.slot };
+  }
+}
+</script>
+</body>
+</html>

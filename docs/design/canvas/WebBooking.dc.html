@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Web · Đặt phòng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+.lbl{font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px;display:block}
+.fld{width:100%;box-sizing:border-box;height:44px;border:1px solid #CBD2DC;border-radius:12px;padding:0 12px;font:500 13.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#fff}
+.pill{font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="util" show-util="{{ true }}" role="sv" hint-size="100%,1000px"></dc-import></div>
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Đặt phòng &amp; tài nguyên" sub="Phòng tự học, phòng CLB, phòng máy và thiết bị" crumb="Tiện ích" crumb-href="WebUtilities.dc.html" hint-size="100%,88px"></dc-import>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px" role="radiogroup" aria-label="Chọn ngày">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="7"><button role="radio" aria-checked="{{d.on}}" onClick="{{d.pick}}" style="width:64px;height:64px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 12px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{d.s}}">{{d.dow}}<b style="font-size:18px">{{d.num}}</b></button></sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <section class="card" style="flex:2 1 520px;padding:8px">
+        <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;min-width:640px">
+          <thead><tr><th class="th">Phòng / tài nguyên</th><sc-for list="{{hours}}" as="h" hint-placeholder-count="6"><th class="th" style="text-align:center">{{h}}</th></sc-for></tr></thead>
+          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr>
+            <td class="td"><div style="font-weight:600">{{r.name}}</div><div style="font-size:12px;color:#556070">{{r.meta}}</div></td>
+            <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="6"><td style="padding:6px;border-bottom:1px solid #EEF1F4"><button onClick="{{c.pick}}" aria-label="{{c.aria}}" style="width:100%;min-width:64px;height:40px;border-radius:8px;font:600 11.5px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{c.s}}">{{c.l}}</button></td></sc-for>
+          </tr></sc-for></tbody>
+        </table></div>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;padding:12px;font-size:12px;color:#556070"><span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#E3F4EE;border:1px solid #86EFAC"></span> Trống</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#E6ECFA"></span> Đã đặt</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#FEF3E2"></span> Bảo trì / có sự cố</span></div>
+      </section>
+      <aside class="card" style="flex:1 1 300px;padding:20px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:15px">Yêu cầu đặt</h2>
+        <div style="background:#F3F5F7;border-radius:12px;padding:12px;font-size:13.5px;line-height:1.6"><b>{{pickName}}</b><br>{{pickWhen}}</div>
+        <div><label class="lbl" for="bk-n">Số người</label><input id="bk-n" class="fld" value="5"></div>
+        <div><label class="lbl" for="bk-why">Mục đích</label><input id="bk-why" class="fld" value="Làm đồ án nhóm"></div>
+        <div style="font-size:12.5px;color:#7C2D12;background:#FFF7ED;border-radius:10px;padding:10px;line-height:1.45">Máy in 3D số 02 tự khoá đặt lịch vì có sự cố #SC-0121 đang xử lý.</div>
+        <button onClick="{{send}}" style="height:46px;border-radius:12px;border:0;font:600 14px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{sendS}}">{{sendL}}</button>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { day: 5, pick: [0, 2], sent: false }; }
+  renderVals() {
+    const dows = ['T5', 'T6', 'T7', 'CN', 'T2', 'T3', 'T4'];
+    const days = [3, 4, 5, 6, 7, 8, 9].map((n, i) => ({ dow: dows[i], num: String(n).padStart(2, '0'), on: n === this.state.day ? 'true' : 'false', s: n === this.state.day ? 'background:#1E40AF;color:#fff;border:0' : 'background:#fff;color:#0E1726;border:1px solid #E2E6EC', pick: () => this.setState({ day: n, sent: false }) }));
+    const hours = ['08:00', '10:00', '13:00', '14:00', '16:00', '18:00'];
+    const res = [
+      ['P. Studio', '30 chỗ · Tầng 2', 'ffbffb'], ['Phòng Lab', '45 máy · Tầng 2', 'bbbfff'], ['Phòng tự học T.4-02', '8 chỗ · Tầng 4', 'fbfffb'],
+      ['Hội trường P.101', '100 chỗ · Tầng 1', 'bbffbb'], ['Máy in 3D số 02', 'Xưởng điêu khắc 1', 'xxxxxx']
+    ];
+    const [pr, pc] = this.state.pick;
+    const rows = res.map(([name, meta, pat], r) => ({
+      name, meta,
+      cells: pat.split('').map((k, c) => {
+        const on = r === pr && c === pc;
+        if (k === 'b') return { l: 'Đã đặt', s: 'background:#E6ECFA;color:#1E3A8A;border:0', aria: name + ' ' + hours[c] + ' đã đặt', pick: () => {} };
+        if (k === 'x') return { l: 'Bảo trì', s: 'background:#FEF3E2;color:#9A3412;border:0', aria: name + ' ' + hours[c] + ' đang bảo trì', pick: () => {} };
+        return { l: on ? 'Đã chọn' : 'Trống', s: on ? 'background:#1E40AF;color:#fff;border:0' : 'background:#E3F4EE;color:#065F46;border:1px solid #86EFAC', aria: 'Chọn ' + name + ' ' + hours[c], pick: () => this.setState({ pick: [r, c], sent: false }) };
+      })
+    }));
+    const sent = this.state.sent;
+    return {
+      days, hours, rows,
+      pickName: res[pr][0], pickWhen: dows[this.state.day - 3] + ', ' + String(this.state.day).padStart(2, '0') + '/12 · ' + hours[pc] + ' – 2 giờ',
+      sendL: sent ? 'Đã gửi, chờ duyệt' : 'Gửi yêu cầu đặt', sendS: sent ? 'background:#DCFCE7;color:#14532D' : 'background:#1E40AF;color:#fff',
+      send: () => this.setState({ sent: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

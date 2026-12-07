@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đồ thất lạc</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column;position:relative">
+  <div style="background:#fff;border-bottom:1px solid #E2E6EC;padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <a href="Main.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <h1 style="margin:0;font-size:18px;font-weight:700">Đồ thất lạc</h1>
+    </div>
+    <div role="tablist" style="display:flex;background:#F1F3F6;border-radius:12px;padding:4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button role="tab" onClick="{{t.pick}}" style="flex:1;height:38px;border:0;border-radius:9px;font:600 13px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{t.s}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;height:42px;border-radius:12px;border:1px solid #D5DBE3;padding:0 12px;color:#556070;font-size:13.5px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Tìm đồ vật, địa điểm…</div>
+  </div>
+
+  <div style="flex:1;padding:14px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;overflow:hidden">
+    <sc-for list="{{items}}" as="i" hint-placeholder-count="6">
+      <div style="background:#fff;border:1px solid #E2E6EC;border-radius:16px;overflow:hidden">
+        <div style="height:92px;background:repeating-linear-gradient(45deg,#DDE2E9 0 6px,#E8ECF1 6px 12px);position:relative"><span style="position:absolute;top:8px;left:8px;font-size:10.5px;font-weight:600;border-radius:6px;padding:2px 7px;{{i.stS}}">{{i.st}}</span></div>
+        <div style="padding:10px 12px 12px">
+          <div style="font-weight:600;font-size:13.5px">{{i.t}}</div>
+          <div style="font-size:11.5px;color:#556070;margin-top:3px">{{i.p}}</div>
+          <div style="font-size:11.5px;color:#556070">{{i.d}}</div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="padding:12px 16px 24px;background:#fff;border-top:1px solid #E2E6EC">
+    <button style="width:100%;height:50px;border:0;border-radius:14px;background:#1E40AF;color:#fff;font:600 15px 'Be Vietnam Pro',sans-serif">{{cta}}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0 }; }
+  renderVals() {
+    const tabs = ['Nhặt được (18)', 'Đang tìm (7)'].map((label, i) => ({
+      label, s: i === this.state.tab ? 'background:#fff;color:#0E1726;box-shadow:0 1px 3px rgba(14,23,38,.12)' : 'background:transparent;color:#556070',
+      pick: () => this.setState({ tab: i })
+    }));
+    const keep = ['Giữ tại P.CTSV', 'background:#E6ECFA;color:#1E3A8A'];
+    const back = ['Đã trả', 'background:#DCFCE7;color:#14532D'];
+    const lost = ['Đang tìm', 'background:#FEF3E2;color:#9A3412'];
+    const found = [
+      { t: 'Thẻ sinh viên', p: 'Thư viện, tầng 2', d: 'Hôm nay 10:20', s: keep },
+      { t: 'Bút kỹ thuật 0.3', p: 'P. Studio', d: 'Hôm nay 09:05', s: keep },
+      { t: 'Ô màu đen', p: 'Sảnh tầng 1', d: 'Hôm qua', s: keep },
+      { t: 'Thước T 60 cm', p: 'Xưởng điêu khắc 1', d: '03/12', s: back },
+      { t: 'Tai nghe không dây', p: 'Phòng Lab', d: '02/12', s: keep },
+      { t: 'Bình nước', p: 'Sân trước cổng chính', d: '01/12', s: back }
+    ];
+    const seeking = [
+      { t: 'Ổ cứng ngoài 1TB', p: 'Có thể ở phòng P.205', d: 'Đăng 2 giờ trước', s: lost },
+      { t: 'Mô hình gỗ tỉ lệ 1:100', p: 'Hội trường P.101', d: 'Đăng hôm qua', s: lost },
+      { t: 'Kính cận gọng đen', p: 'Hội trường P.101', d: 'Đăng 03/12', s: lost },
+      { t: 'Chìa khoá xe máy', p: 'Nhà xe sinh viên', d: 'Đăng 02/12', s: back }
+    ];
+    const list = this.state.tab === 0 ? found : seeking;
+    return {
+      tabs, cta: this.state.tab === 0 ? 'Đăng tin nhặt được đồ' : 'Đăng tin tìm đồ',
+      items: list.map((i) => ({ t: i.t, p: i.p, d: i.d, st: i.s[0], stS: i.s[1] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Quản lý sự cố</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#F3F5F7}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+.sel{height:40px;border:1px solid #D5DBE3;border-radius:10px;background:#fff;padding:0 12px;font:500 13px 'Be Vietnam Pro',sans-serif;color:#0E1726}
+.pill{font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px}
+</style>
+</helmet>
+<div style="min-height:1060px;display:flex;flex-wrap:wrap;color:#0E1726;background:#F3F5F7">
+  <div style="flex:1 1 220px;max-width:100%;background:#0E1726"><dc-import name="AdminNav" active="incidents" hint-size="100%,1060px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;max-width:1240px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end">
+      <div><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em">Quản lý sự cố</h1><p style="margin:4px 0 0;font-size:13px;color:#556070">7 sự cố đang mở · 1 quá hạn SLA · Dữ liệu giả lập</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button style="height:42px;padding:0 16px;border-radius:10px;border:1px solid #D5DBE3;background:#fff;font:600 13px 'Be Vietnam Pro',sans-serif;color:#0E1726">Xuất báo cáo</button>
+        <button style="height:42px;padding:0 16px;border-radius:10px;border:0;background:#1E40AF;color:#fff;font:600 13px 'Be Vietnam Pro',sans-serif">Tạo sự cố</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Tìm sự cố</label>
+      <input id="q" placeholder="Tìm theo mã, mô tả, phòng…" style="flex:1 1 240px;height:40px;border:1px solid #D5DBE3;border-radius:10px;padding:0 12px;font:400 13px 'Be Vietnam Pro',sans-serif">
+      <select class="sel" aria-label="Trạng thái"><option>Mọi trạng thái</option><option>Mới</option><option>Đang xử lý</option></select>
+      <select class="sel" aria-label="Ưu tiên"><option>Mọi mức ưu tiên</option><option>Cao</option></select>
+      <select class="sel" aria-label="Khu vực"><option>Mọi khu vực</option><option>Khối nhà số 1</option></select>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+      <section class="card" style="flex:3 1 560px;padding:8px">
+        <div style="overflow-x:auto">
+          <table style="border-collapse:collapse;width:100%">
+            <thead><tr><th class="th">Mã</th><th class="th">Sự cố</th><th class="th">Vị trí</th><th class="th">Ưu tiên</th><th class="th">Trạng thái</th><th class="th">Phụ trách</th><th class="th">SLA</th></tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+                <tr onClick="{{r.pick}}" style="cursor:pointer;{{r.bg}}"><td class="td" style="font-weight:600"><button onClick="{{r.pick}}" style="background:none;border:0;padding:0;font:600 13px 'Be Vietnam Pro',sans-serif;color:#1E40AF;cursor:pointer">{{r.id}}</button></td><td class="td">{{r.t}}<sc-if value="{{r.dup}}" hint-placeholder-val="{{ false }}"><span style="margin-left:6px;font-size:10.5px;color:#5B21B6;background:#EDE9FB;border-radius:5px;padding:1px 6px">+{{r.dup}} trùng</span></sc-if></td><td class="td" style="color:#556070">{{r.loc}}</td><td class="td"><span class="pill" style="{{r.pS}}">{{r.p}}</span></td><td class="td"><span class="pill" style="{{r.sS}}">{{r.s}}</span></td><td class="td">{{r.who}}</td><td class="td" style="font-variant-numeric:tabular-nums;{{r.slaS}}">{{r.sla}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="card" style="flex:2 1 340px;padding:20px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:12.5px;color:#556070">{{d.id}} · báo lúc {{d.at}}</span><span class="pill" style="{{d.sS}}">{{d.s}}</span></div>
+        <h2 style="margin:0;font-size:19px;line-height:1.3">{{d.t}}</h2>
+        <div style="display:flex;gap:8px">
+          <div style="flex:1;height:86px;border-radius:10px;background:repeating-linear-gradient(45deg,#DDE2E9 0 6px,#E8ECF1 6px 12px)"></div>
+          <div style="flex:1;height:86px;border-radius:10px;background:repeating-linear-gradient(45deg,#DDE2E9 0 6px,#E8ECF1 6px 12px)"></div>
+          <div style="flex:1;height:86px;border-radius:10px;background:#F1F3F6;display:flex;align-items:center;justify-content:center;font-size:12px;color:#556070">+1 ảnh</div>
+        </div>
+        <div style="background:#F5F3FF;border:1px solid #DDD6FE;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:12.5px;font-weight:700;color:#5B21B6">Phân tích AI · độ tin cậy {{d.conf}}</div>
+          <div style="font-size:13px;line-height:1.5">Loại: <b>{{d.cat}}</b> · Mức độ: <b>{{d.p}}</b><br>{{d.note}}</div>
+          <div style="display:flex;gap:8px;margin-top:4px"><button style="height:34px;padding:0 12px;border-radius:8px;border:0;background:#5B21B6;color:#fff;font:600 12.5px 'Be Vietnam Pro',sans-serif">Chấp nhận</button><button style="height:34px;padding:0 12px;border-radius:8px;border:1px solid #C4B5FD;background:#fff;color:#5B21B6;font:600 12.5px 'Be Vietnam Pro',sans-serif">Sửa phân loại</button></div>
+        </div>
+        <div>
+          <div style="font-size:12.5px;font-weight:600;color:#556070;margin-bottom:8px">Vòng đời sự cố</div>
+          <div style="display:flex;gap:4px">
+            <sc-for list="{{d.steps}}" as="st" hint-placeholder-count="5">
+              <div style="flex:1"><div style="height:5px;border-radius:3px;{{st.c}}"></div><div style="font-size:10.5px;color:#556070;margin-top:4px">{{st.l}}</div></div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="AdminDispatch.dc.html" style="flex:1 1 140px;height:42px;border-radius:10px;background:#1E40AF;color:#fff;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center">Điều phối nhân viên</a>
+          <button style="flex:1 1 120px;height:42px;border-radius:10px;border:1px solid #D5DBE3;background:#fff;font:600 13px 'Be Vietnam Pro',sans-serif;color:#0E1726">Chuyển cấp</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 0 }; }
+  renderVals() {
+    const P = { 'Cao': 'background:#FDECE4;color:#9A3412', 'Trung bình': 'background:#FEF3E2;color:#92400E', 'Thấp': 'background:#F1F3F6;color:#334155' };
+    const S = { 'Mới': 'background:#E6ECFA;color:#1E3A8A', 'Đã phân công': 'background:#EDE9FB;color:#5B21B6', 'Đang xử lý': 'background:#FEF3E2;color:#9A3412', 'Chờ xác nhận': 'background:#E3F4EE;color:#065F46', 'Quá hạn': 'background:#B91C1C;color:#fff' };
+    const ORDER = ['Mới', 'Đã phân công', 'Đang xử lý', 'Chờ xác nhận', 'Hoàn thành'];
+    const data = [
+      { id: '#SC-0128', t: 'Máy chiếu không lên hình', loc: 'P.302 · Tầng 3', p: 'Cao', s: 'Đang xử lý', who: 'Trần Văn B', sla: '0:42', dup: 2, at: '14:06', cat: 'Thiết bị trình chiếu', conf: '0,91', note: 'Thiết bị hỏng 5 lần/3 tháng — đề xuất thay thế. Đã gộp 2 báo cáo trùng.' },
+      { id: '#SC-0127', t: 'Rò nước trần hành lang', loc: 'P.203 · Tầng 2', p: 'Cao', s: 'Mới', who: '—', sla: '1:15', dup: 0, at: '13:52', cat: 'Điện nước', conf: '0,88', note: 'Gần ổ điện hành lang — cần ngắt điện khu vực trước khi xử lý.' },
+      { id: '#SC-0126', t: 'Ổ cắm cháy xém', loc: 'Phòng Lab', p: 'Cao', s: 'Quá hạn', who: 'Lê Văn D', sla: '−0:20', dup: 0, at: '09:10', cat: 'Điện', conf: '0,94', note: 'Quá hạn SLA 20 phút — đã tự động chuyển cấp cho trưởng tổ điện.' },
+      { id: '#SC-0125', t: 'Điều hoà kêu to', loc: 'P. Studio', p: 'Trung bình', s: 'Đã phân công', who: 'Ngô Văn C', sla: '3:30', dup: 0, at: '11:40', cat: 'Điện lạnh', conf: '0,82', note: 'Lịch bảo trì định kỳ dự kiến 09/12 — có thể gộp xử lý.' },
+      { id: '#SC-0124', t: 'Bóng đèn nhấp nháy', loc: 'Thư viện · Tầng 2', p: 'Thấp', s: 'Chờ xác nhận', who: 'Trần Văn B', sla: '—', dup: 1, at: '08:30', cat: 'Điện', conf: '0,90', note: 'KTV đã báo hoàn thành, chờ người báo cáo xác nhận và đánh giá.' },
+      { id: '#SC-0122', t: 'Bàn vẽ gãy chân', loc: 'Studio A103', p: 'Thấp', s: 'Mới', who: '—', sla: '22:00', dup: 0, at: 'Hôm qua', cat: 'Nội thất', conf: '0,77', note: 'Ưu tiên thấp, có thể xếp vào đợt sửa chữa nội thất cuối tuần.' },
+      { id: '#SC-0121', t: 'Máy in 3D kẹt sợi', loc: 'Xưởng điêu khắc 1', p: 'Thấp', s: 'Đang xử lý', who: 'Phạm Văn E', sla: '6:05', dup: 0, at: 'Hôm qua', cat: 'Thiết bị xưởng', conf: '0,85', note: 'Đã tự khoá lịch đặt thiết bị; 2 người đặt đã được thông báo.' }
+    ];
+    const rows = data.map((r, i) => ({
+      ...r, pS: P[r.p], sS: S[r.s], dup: r.dup || '',
+      slaS: r.s === 'Quá hạn' ? 'color:#B91C1C;font-weight:700' : r.sla === '0:42' ? 'color:#9A3412;font-weight:600' : '',
+      bg: i === this.state.sel ? 'background:#F5F7FF' : '',
+      pick: () => this.setState({ sel: i })
+    }));
+    const cur = data[this.state.sel];
+    const idx = cur.s === 'Quá hạn' ? 2 : ORDER.indexOf(cur.s);
+    const d = {
+      ...cur, sS: S[cur.s],
+      steps: ORDER.map((l, i) => ({ l, c: i < idx ? 'background:#047857' : i === idx ? 'background:#B45309' : 'background:#E2E6EC' }))
+    };
+    return { rows, d };
+  }
+}
+</script>
+</body>
+</html>

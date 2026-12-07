@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Web · Tiện ích sinh viên</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+.lbl{font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px;display:block}
+.fld{width:100%;box-sizing:border-box;height:44px;border:1px solid #CBD2DC;border-radius:12px;padding:0 12px;font:500 13.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#fff}
+.pill{font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="util" show-util="{{ true }}" role="sv" hint-size="100%,1000px"></dc-import></div>
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Tiện ích" sub="Dịch vụ trong khuôn viên cho sinh viên" crumb="" crumb-href="WebHome.dc.html" hint-size="100%,88px"></dc-import>
+
+    <a href="WebAttendance.dc.html" style="background:#0E1726;color:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+      <span style="width:52px;height:52px;border-radius:14px;background:#1E40AF;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4"/></svg></span>
+      <span style="flex:1 1 260px"><span style="display:block;font-size:12.5px;color:#B8C2D3">Đang mở phiên điểm danh · đóng lúc 14:15</span><span style="display:block;font-weight:600;font-size:17px;margin-top:2px">Workshop thiết kế kiến trúc · P.302</span></span>
+      <span style="height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#0E1726;font-weight:600;font-size:14px;display:flex;align-items:center">Điểm danh ngay</span>
+    </a>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
+      <section style="display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:16px">Dịch vụ</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px">
+          <sc-for list="{{tiles}}" as="t" hint-placeholder-count="6">
+            <a href="{{t.href}}" class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px;min-height:120px">
+              <span style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;{{t.ic}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.d}}"/></svg></span>
+              <span><span style="display:block;font-weight:600;font-size:14.5px">{{t.n}}</span><span style="display:block;font-size:12.5px;color:#556070;margin-top:2px">{{t.sub}}</span></span>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:16px">Sắp tới của bạn</h2>
+        <div class="card" style="padding:6px 16px">
+          <sc-for list="{{up}}" as="u" hint-placeholder-count="4">
+            <div style="display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #EEF1F4">
+              <div style="width:52px;height:56px;border-radius:12px;background:#F1F3F6;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none"><span style="font-size:11px;color:#556070">{{u.dow}}</span><span style="font-weight:700;font-size:19px">{{u.d}}</span></div>
+              <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">{{u.t}}</div><div style="font-size:12.5px;color:#556070;margin-top:2px">{{u.w}}</div></div>
+              <span class="pill" style="{{u.s}}">{{u.tag}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const blue = 'background:#E6ECFA;color:#1E40AF', vio = 'background:#EDE9FB;color:#5B21B6', grn = 'background:#E3F4EE;color:#047857', amb = 'background:#FEF3E2;color:#92400E';
+    const tiles = [
+      ['Điểm danh', '94% chuyên cần học kỳ này', 'WebAttendance.dc.html', blue, 'M20 6L9 17l-5-5'],
+      ['Sự kiện', '3 sự kiện tuần này', 'WebEvents.dc.html', vio, 'M8 2v4M16 2v4M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'],
+      ['Đặt phòng', 'Phòng tự học, CLB, thiết bị', 'WebBooking.dc.html', blue, 'M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 9h2M13 9h2M9 13h2M13 13h2'],
+      ['Đồ thất lạc', '2 món mới nhặt được', 'WebLostFound.dc.html', amb, 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8'],
+      ['Bản đồ', 'Sơ đồ tầng, tìm phòng', 'WebMap.dc.html', grn, 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14'],
+      ['Trợ lý AI', 'Hỏi đường, quy định, đặt phòng', 'WebAssistant.dc.html', vio, 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z']
+    ].map(([n, sub, href, ic, d]) => ({ n, sub, href, ic, d }));
+    const up = [
+      { dow: 'T3', d: '08', t: 'Phòng tự học T.4-02', w: '18:00 – 20:00 · nhóm 4 người', tag: 'Chờ duyệt', s: 'background:#FEF3E2;color:#92400E' },
+      { dow: 'T5', d: '10', t: 'Talk: Kiến trúc xanh đô thị', w: '15:00 · Hội trường P.101', tag: 'Đã đăng ký', s: 'background:#DCFCE7;color:#14532D' },
+      { dow: 'T6', d: '11', t: 'Nhận lại thẻ sinh viên', w: 'Phòng Công tác SV · trước 16:30', tag: 'Đồ thất lạc', s: 'background:#E6ECFA;color:#1E3A8A' },
+      { dow: 'T7', d: '12', t: 'Triển lãm đồ án tốt nghiệp K2021', w: 'Cả ngày · Hội trường P.101', tag: 'Còn chỗ', s: 'background:#F1F3F6;color:#334155' }
+    ];
+    return { tiles, up };
+  }
+}
+</script>
+</body>
+</html>

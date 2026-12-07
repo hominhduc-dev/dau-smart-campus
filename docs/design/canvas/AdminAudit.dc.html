@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nhật ký hệ thống</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#F3F5F7}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.t td{font-size:13px;padding:11px 12px;border-bottom:1px solid #EEF1F4;white-space:nowrap;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.ev{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.06);display:flex;justify-content:space-between;gap:8px}
+</style>
+</helmet>
+<div style="min-height:1060px;display:flex;flex-wrap:wrap;color:#0E1726;background:#F3F5F7">
+  <div style="flex:1 1 220px;max-width:100%;background:#0E1726"><dc-import name="AdminNav" active="audit" hint-size="100%,1060px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;max-width:1240px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end">
+      <div><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em">Nhật ký hệ thống</h1><p style="margin:4px 0 0;font-size:13px;color:#556070">Audit trail mọi thay đổi dữ liệu · lưu 365 ngày</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <label for="aq" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Tìm trong nhật ký</label>
+        <input id="aq" placeholder="Tìm người dùng, đối tượng, mã…" style="width:260px;height:42px;border:1px solid #D5DBE3;border-radius:10px;padding:0 12px;font:400 13px 'Be Vietnam Pro',sans-serif">
+        <button style="height:42px;padding:0 16px;border-radius:10px;border:1px solid #D5DBE3;background:#fff;font:600 13px 'Be Vietnam Pro',sans-serif;color:#0E1726">Xuất CSV</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+      <section class="card" style="flex:3 1 600px;padding:8px">
+        <div style="overflow-x:auto">
+          <table class="t">
+            <thead><tr><th style="width:10%">Thời gian</th><th style="width:20%">Người thực hiện</th><th style="width:18%">Hành động</th><th style="width:16%">Đối tượng</th><th style="width:36%">Thay đổi</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">14:32:08</td><td><b>Phòng Quản trị</b><div style="font-size:11.5px;color:#556070">Web · 10.0.2.14</div></td><td><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#FDE2E2;color:#991B1B">Phát cảnh báo khẩn</span></td><td class="mono">ALERT-0042</td><td class="mono">scope: XUONG_DK_2 · recipients: 240</td></tr>
+              <tr><td class="mono">14:25:41</td><td><b>TS. Đỗ Thanh Tùng</b><div style="font-size:11.5px;color:#556070">PWA · iOS</div></td><td><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#E6ECFA;color:#1E3A8A">Đổi phòng sự kiện</span></td><td class="mono">EVT-0311</td><td class="mono">room: P.302 → P.308</td></tr>
+              <tr><td class="mono">14:18:02</td><td><b>Trần Văn B</b><div style="font-size:11.5px;color:#556070">PWA · quét QR</div></td><td><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#FEF3E2;color:#9A3412">Cập nhật trạng thái</span></td><td class="mono">SC-0128</td><td class="mono">status: ASSIGNED → IN_PROGRESS</td></tr>
+              <tr><td class="mono">14:07:15</td><td><b>Phòng Quản trị</b><div style="font-size:11.5px;color:#556070">Web</div></td><td><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#EDE9FB;color:#5B21B6">Phân công</span></td><td class="mono">SC-0128</td><td class="mono">assignee: null → staff_017 (score 0,86)</td></tr>
+              <tr><td class="mono">14:06:33</td><td><b>Hệ thống AI</b><div style="font-size:11.5px;color:#556070">Worker · ai-queue</div></td><td><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#F5F3FF;color:#5B21B6">Phân loại AI</span></td><td class="mono">SC-0128</td><td class="mono">category: AV · priority: HIGH · conf: 0,91</td></tr>
+              <tr><td class="mono">14:06:30</td><td><b>Hệ thống</b><div style="font-size:11.5px;color:#556070">Booking service</div></td><td><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#F1F3F6;color:#334155">Khoá tài nguyên</span></td><td class="mono">ROOM-P302</td><td class="mono">bookable: true → false</td></tr>
+              <tr><td class="mono">14:06:12</td><td><b>Nguyễn Minh Anh</b><div style="font-size:11.5px;color:#556070">PWA · Android</div></td><td><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#FDECE4;color:#9A3412">Tạo báo cáo</span></td><td class="mono">SC-0128</td><td class="mono">equipment: TB-P302-01 · photos: 2</td></tr>
+              <tr><td class="mono">11:21:47</td><td><b>Nguyễn Minh Anh</b><div style="font-size:11.5px;color:#556070">Trợ lý AI</div></td><td><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#E3F4EE;color:#065F46">Tạo đặt phòng</span></td><td class="mono">BK-2412-031</td><td class="mono">P. Studio · 14:00–16:00 · PENDING</td></tr>
+              <tr><td class="mono">09:02:10</td><td><b>Phòng Quản trị</b><div style="font-size:11.5px;color:#556070">Web</div></td><td><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#F1F3F6;color:#334155">Đổi quyền</span></td><td class="mono">ROLE-STAFF</td><td class="mono">dashboard.view: none → limited</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="card" style="flex:1 1 300px;padding:20px;background:#0E1726;border-color:#0E1726;color:#fff;display:flex;flex-direction:column;gap:8px">
+        <h2 style="margin:0 0 6px;font-size:15px">Domain events · luồng #SC-0128</h2>
+        <p style="margin:0 0 6px;font-size:12px;color:#9AA6B8;line-height:1.5">Mỗi sự kiện được phát qua event bus để các module tự đồng bộ.</p>
+        <div class="ev"><span>incident.created</span><span style="color:#9AA6B8">14:06:12</span></div>
+        <div class="ev"><span>resource.locked</span><span style="color:#9AA6B8">14:06:30</span></div>
+        <div class="ev"><span>incident.classified</span><span style="color:#9AA6B8">14:06:33</span></div>
+        <div class="ev"><span>chat.thread.opened</span><span style="color:#9AA6B8">14:06:34</span></div>
+        <div class="ev"><span>incident.assigned</span><span style="color:#9AA6B8">14:07:15</span></div>
+        <div class="ev"><span>notification.sent</span><span style="color:#9AA6B8">14:07:16</span></div>
+        <div class="ev"><span>staff.checked_in</span><span style="color:#9AA6B8">14:18:02</span></div>
+        <div class="ev"><span>event.room_changed</span><span style="color:#9AA6B8">14:25:41</span></div>
+        <div class="ev" style="background:rgba(185,28,28,.35)"><span>alert.emergency.broadcast</span><span style="color:#FECACA">14:32:08</span></div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Mượn thiết bị</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:14px}
+.lbl{font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px;display:block}
+.fld{width:100%;box-sizing:border-box;height:44px;border:1px solid #CBD2DC;border-radius:12px;padding:0 12px;font:500 13.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#fff}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column;position:relative">
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 8px">
+    <a href="LecturerHub.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin:0;font-size:18px;font-weight:700;flex:1">Mượn thiết bị</h1>
+  </div>
+
+  <div style="padding:0 16px 110px;display:flex;flex-direction:column;gap:14px">
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div><label class="lbl" for="eq-room">Dùng tại phòng</label><input id="eq-room" class="fld" value="P.302 – Workshop thiết kế"></div>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><label class="lbl" for="eq-from">Nhận lúc</label><input id="eq-from" class="fld" value="13:45 · 07/12"></div>
+        <div style="flex:1"><label class="lbl" for="eq-to">Trả lúc</label><input id="eq-to" class="fld" value="16:45 · 07/12"></div>
+      </div>
+    </div>
+
+    <div>
+      <h2 style="margin:0 0 8px;font-size:15px">Thiết bị sẵn có</h2>
+      <div class="card" style="display:flex;flex-direction:column;gap:4px;padding:6px 14px">
+        <sc-for list="{{items}}" as="e" hint-placeholder-count="4">
+          <div style="display:flex;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid #EEF1F4">
+            <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:13.5px">{{e.n}}</div><div style="font-size:12px;margin-top:2px;{{e.avS}}">{{e.av}}</div></div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <button onClick="{{e.dec}}" aria-label="{{e.decL}}" style="width:44px;height:44px;border-radius:12px;border:1px solid #CBD2DC;background:#fff;font-size:18px;cursor:pointer;color:#0E1726">−</button>
+              <span style="width:20px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums">{{e.q}}</span>
+              <button onClick="{{e.inc}}" aria-label="{{e.incL}}" style="width:44px;height:44px;border-radius:12px;border:0;background:#EDE9FB;color:#5B21B6;font-size:18px;cursor:pointer">+</button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:flex-start;background:#EDE9FB;color:#3B0764;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+      Giảng viên được duyệt ưu tiên. Thiết bị có mã QR, quét khi nhận và khi trả để hệ thống ghi nhận tình trạng.
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E2E6EC;padding:12px 16px 20px;display:flex;align-items:center;gap:12px">
+    <div style="flex:1;font-size:12.5px;color:#556070">{{summary}}</div>
+    <button onClick="{{send}}" style="height:48px;padding:0 20px;border-radius:12px;border:0;font:600 14px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{sendS}}">{{sendL}}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: [1, 1, 0, 0], sent: false }; }
+  renderVals() {
+    const base = [['Máy chiếu di động Epson', 3], ['Loa kéo + micro không dây', 2], ['Bảng vẽ điện tử', 6], ['Bộ chuyển HDMI / USB-C', 12]];
+    const q = this.state.q;
+    const set = (i, v) => { const n = q.slice(); n[i] = v; this.setState({ q: n, sent: false }); };
+    const items = base.map(([n, max], i) => ({
+      n, q: q[i],
+      av: 'Còn ' + (max - q[i]) + '/' + max + ' trong kho', avS: max - q[i] === 0 ? 'color:#9A3412' : 'color:#047857',
+      dec: () => set(i, Math.max(0, q[i] - 1)), inc: () => set(i, Math.min(max, q[i] + 1)),
+      decL: 'Bớt ' + n, incL: 'Thêm ' + n
+    }));
+    const total = q.reduce((a, b) => a + b, 0);
+    const sent = this.state.sent;
+    return {
+      items,
+      summary: total + ' thiết bị · nhận tại Phòng Thiết bị, tầng 1',
+      sendL: sent ? 'Đã gửi yêu cầu' : 'Gửi yêu cầu',
+      sendS: sent ? 'background:#DCFCE7;color:#14532D' : 'background:#5B21B6;color:#fff',
+      send: () => this.setState({ sent: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

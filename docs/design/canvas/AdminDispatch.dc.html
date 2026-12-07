@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Điều phối nhân viên</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#F3F5F7}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="min-height:1060px;display:flex;flex-wrap:wrap;color:#0E1726;background:#F3F5F7">
+  <div style="flex:1 1 220px;max-width:100%;background:#0E1726"><dc-import name="AdminNav" active="dispatch" hint-size="100%,1060px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;max-width:1240px">
+    <div><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em">Điều phối nhân viên</h1><p style="margin:4px 0 0;font-size:13px;color:#556070">Gợi ý phân công bằng thuật toán chấm điểm có trọng số · Người điều phối là người quyết định cuối cùng</p></div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+      <sc-for list="{{queue}}" as="q" hint-placeholder-count="3">
+        <button onClick="{{q.pick}}" style="text-align:left;background:#fff;border-radius:14px;padding:14px;font-family:inherit;color:#0E1726;cursor:pointer;{{q.ring}}">
+          <span style="display:flex;justify-content:space-between;font-size:12px;color:#556070"><span>{{q.id}}</span><span style="font-weight:600;{{q.pc}}">{{q.p}}</span></span>
+          <span style="display:block;font-weight:600;font-size:14px;margin-top:4px">{{q.t}}</span>
+          <span style="display:block;font-size:12px;color:#556070;margin-top:2px">{{q.loc}} · cần: {{q.skill}}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+      <section class="card" style="flex:3 1 560px;padding:20px 8px 12px">
+        <div style="padding:0 12px 12px">
+          <h2 style="margin:0;font-size:15px">Gợi ý phân công cho {{curId}}</h2>
+          <div style="margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#F3F5F7;border-radius:8px;padding:8px 10px;color:#334155;overflow-x:auto;white-space:nowrap">Điểm = 0,35·Chuyên môn + 0,25·(1 − Tải việc) + 0,20·Khoảng cách + 0,20·Tốc độ xử lý</div>
+        </div>
+        <div style="overflow-x:auto">
+          <table style="border-collapse:collapse;width:100%">
+            <thead><tr><th class="th">Nhân viên</th><th class="th">Chuyên môn</th><th class="th">Tải việc</th><th class="th">Khoảng cách</th><th class="th">Tốc độ</th><th class="th" style="min-width:150px">Tổng điểm</th><th class="th"></th></tr></thead>
+            <tbody>
+              <sc-for list="{{cands}}" as="c" hint-placeholder-count="4">
+                <tr><td class="td"><b>{{c.n}}</b><div style="font-size:11.5px;color:#556070">{{c.role}}</div></td><td class="td">{{c.sk}}</td><td class="td">{{c.ld}}</td><td class="td">{{c.ds}}</td><td class="td">{{c.sp}}</td>
+                <td class="td"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:4px;background:#EEF1F4"><div style="height:8px;border-radius:4px;{{c.bar}}"></div></div><b>{{c.score}}</b></div></td>
+                <td class="td"><button onClick="{{c.assign}}" style="height:34px;padding:0 12px;border-radius:8px;font:600 12.5px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{c.btnS}}">{{c.btnL}}</button></td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside style="flex:2 1 320px;display:flex;flex-direction:column;gap:16px;min-width:0">
+        <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0;font-size:15px">Khối lượng công việc hôm nay</h2>
+          <sc-for list="{{staff}}" as="s" hint-placeholder-count="5">
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>{{s.n}}</span><span style="font-size:11.5px;font-weight:600;{{s.stS}}">{{s.st}}</span></div><div style="height:6px;border-radius:3px;background:#EEF1F4"><div style="height:6px;border-radius:3px;{{s.bar}}"></div></div></div>
+          </sc-for>
+        </section>
+        <section class="card" style="padding:20px;background:#0E1726;border-color:#0E1726;color:#fff">
+          <h2 style="margin:0;font-size:15px">So với phân công tuần tự (30 ngày)</h2>
+          <div style="display:flex;gap:16px;margin-top:12px">
+            <div style="flex:1"><div style="font-size:26px;font-weight:700">−27%</div><div style="font-size:12px;color:#B8C2D3">Thời gian xử lý TB</div></div>
+            <div style="flex:1"><div style="font-size:26px;font-weight:700">−41%</div><div style="font-size:12px;color:#B8C2D3">Sự cố quá hạn SLA</div></div>
+          </div>
+          <p style="margin:10px 0 0;font-size:11.5px;color:#9AA6B8">Số liệu mô phỏng để minh hoạ cách đo hiệu quả thuật toán.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: 0, assigned: {} }; }
+  renderVals() {
+    const queue = [
+      { id: '#SC-0127', t: 'Rò nước trần hành lang', loc: 'P.203 · T2', skill: 'Điện nước', p: 'Cao', pc: 'color:#9A3412' },
+      { id: '#SC-0122', t: 'Bàn vẽ gãy chân', loc: 'Studio A103', skill: 'Nội thất', p: 'Thấp', pc: 'color:#334155' },
+      { id: '#SC-0129', t: 'Wifi yếu phòng tự học', loc: 'Thư viện · T3', skill: 'Mạng', p: 'Trung bình', pc: 'color:#92400E' }
+    ];
+    const pool = [
+      { n: 'Hoàng Văn F', role: 'Tổ điện nước', sk: [1, .3, .2], ld: .25, ds: .9, sp: .8 },
+      { n: 'Lê Văn D', role: 'Tổ điện', sk: [.6, .2, .3], ld: .75, ds: .7, sp: .9 },
+      { n: 'Ngô Văn C', role: 'Tổ điện lạnh', sk: [.5, .3, .2], ld: .4, ds: .5, sp: .7 },
+      { n: 'Võ Văn G', role: 'Tổ CNTT', sk: [.1, .2, 1], ld: .2, ds: .6, sp: .85 },
+      { n: 'Phạm Văn E', role: 'KTV xưởng', sk: [.2, .9, .1], ld: .5, ds: .4, sp: .6 }
+    ];
+    const qi = this.state.q;
+    const key = queue[qi].id;
+    const assignedTo = this.state.assigned[key];
+    const scored = pool.map((c) => {
+      const sk = c.sk[qi];
+      const score = 0.35 * sk + 0.25 * (1 - c.ld) + 0.2 * c.ds + 0.2 * c.sp;
+      return { ...c, skv: sk, score };
+    }).sort((a, b) => b.score - a.score).slice(0, 4);
+    const f = (v) => v.toFixed(2).replace('.', ',');
+    const cands = scored.map((c, i) => {
+      const mine = assignedTo === c.n;
+      return {
+        n: c.n, role: c.role, sk: f(c.skv), ld: Math.round(c.ld * 100) + '%', ds: f(c.ds), sp: f(c.sp), score: f(c.score),
+        bar: 'width:' + Math.round(c.score * 100) + '%;background:' + (i === 0 ? '#047857' : '#1E40AF'),
+        btnL: mine ? 'Đã phân công' : i === 0 ? 'Phân công (đề xuất)' : 'Phân công',
+        btnS: mine ? 'background:#DCFCE7;color:#14532D;border:0' : i === 0 ? 'background:#1E40AF;color:#fff;border:0' : 'background:#fff;color:#0E1726;border:1px solid #D5DBE3',
+        assign: () => this.setState({ assigned: { ...this.state.assigned, [key]: c.n } })
+      };
+    });
+    const qs = queue.map((q, i) => ({ ...q, ring: i === qi ? 'border:2px solid #1E40AF' : 'border:1px solid #E2E6EC', pick: () => this.setState({ q: i }) }));
+    const staff = pool.map((s) => {
+      const v = s.ld;
+      const st = v >= .7 ? 'Gần quá tải' : v >= .4 ? 'Đang xử lý' : 'Sẵn sàng';
+      return { n: s.n + ' · ' + s.role, st, stS: v >= .7 ? 'color:#B91C1C' : v >= .4 ? 'color:#92400E' : 'color:#047857', bar: 'width:' + Math.round(v * 100) + '%;background:' + (v >= .7 ? '#B91C1C' : v >= .4 ? '#B45309' : '#047857') };
+    });
+    return { queue: qs, cands, staff, curId: key };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>KTV – Bảo trì định kỳ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:14px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column;position:relative">
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 8px">
+    <a href="TechTasks.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div style="flex:1"><h1 style="margin:0;font-size:18px;font-weight:700">Bảo trì máy chiếu tầng 3</h1><div style="font-size:12px;color:#556070">BT-1210 · Thứ 5, 10/12 · 13:30</div></div>
+  </div>
+
+  <div style="padding:0 16px 110px;display:flex;flex-direction:column;gap:12px">
+    <div style="background:#064E3B;color:#fff;border-radius:16px;padding:14px;display:flex;align-items:center;gap:14px">
+      <div style="flex:1"><div style="font-size:12px;color:#A7F3D0">Tiến độ đợt bảo trì</div><div style="font-weight:700;font-size:20px;margin-top:2px">{{doneRooms}}/14 phòng</div></div>
+      <div style="width:120px;height:8px;border-radius:4px;background:rgba(255,255,255,.18)"><div style="height:8px;border-radius:4px;background:#86EFAC;{{bar}}"></div></div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:4px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h2 style="margin:0;font-size:15px">P.304 · Epson EB-X51</h2>
+        <span style="font-size:11.5px;font-weight:600;background:#FEF3E2;color:#92400E;border-radius:999px;padding:4px 9px">Đang làm</span>
+      </div>
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+        <button role="checkbox" aria-checked="{{s.on}}" onClick="{{s.tg}}" style="display:flex;align-items:center;gap:12px;min-height:48px;background:none;border:0;border-top:1px solid #EEF1F4;padding:0;text-align:left;cursor:pointer;font:500 13.5px 'Be Vietnam Pro',sans-serif;color:#0E1726">
+          <span style="width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none;{{s.box}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <span style="flex:1;{{s.txt}}">{{s.t}}</span>
+        </button>
+      </sc-for>
+      <div style="margin-top:8px"><label for="pm-note" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:6px">Ghi chú tình trạng</label><input id="pm-note" value="Giờ bóng đèn 3.120h, còn khoảng 30%" style="width:100%;box-sizing:border-box;height:44px;border:1px solid #CBD2DC;border-radius:12px;padding:0 12px;font:500 13px 'Be Vietnam Pro',sans-serif;color:#0E1726"></div>
+    </div>
+
+    <div>
+      <h2 style="margin:0 0 8px;font-size:14px;color:#334155">Phòng tiếp theo</h2>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;padding:10px 14px">
+        <sc-for list="{{next}}" as="n" hint-placeholder-count="3">
+          <div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">{{n.r}}</span><span style="{{n.s}}">{{n.note}}</span></div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E2E6EC;padding:12px 16px 20px">
+    <a href="Scan.dc.html" style="height:50px;border-radius:12px;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;{{ctaS}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4"/></svg>{{ctaL}}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { c: [true, true, false, false, false] }; }
+  renderVals() {
+    const c = this.state.c;
+    const steps = ['Vệ sinh lưới lọc gió', 'Kiểm tra giờ bóng đèn', 'Hiệu chỉnh màu và độ nét', 'Thử cổng HDMI và USB-C', 'Kiểm tra remote, thay pin'].map((t, i) => ({
+      t, on: c[i] ? 'true' : 'false',
+      box: c[i] ? 'background:#047857' : 'background:#fff;border:2px solid #94A3B8',
+      txt: c[i] ? 'color:#556070;text-decoration:line-through' : '',
+      tg: () => { const n = c.slice(); n[i] = !n[i]; this.setState({ c: n }); }
+    }));
+    const all = c.every(Boolean);
+    const doneRooms = 3 + (all ? 1 : 0);
+    const next = [
+      { r: 'P.306', note: 'Trống tới 15:00', s: 'color:#047857' },
+      { r: 'P.308', note: 'Đang có lớp, làm sau 16:30', s: 'color:#9A3412' },
+      { r: 'P.310', note: 'Trống', s: 'color:#047857' }
+    ];
+    return {
+      steps, next, doneRooms,
+      bar: 'width:' + Math.round(doneRooms / 14 * 100) + '%',
+      ctaL: all ? 'Quét QR thiết bị để hoàn tất' : 'Còn ' + c.filter(x => !x).length + ' bước chưa xong',
+      ctaS: all ? 'background:#047857;color:#fff' : 'background:#E2E6EC;color:#334155'
+    };
+  }
+}
+</script>
+</body>
+</html>

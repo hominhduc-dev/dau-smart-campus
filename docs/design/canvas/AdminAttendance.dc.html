@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thống kê điểm danh</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#F3F5F7}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height:1060px;display:flex;flex-wrap:wrap;color:#0E1726;background:#F3F5F7">
+  <div style="flex:1 1 220px;max-width:100%;background:#0E1726"><dc-import name="AdminNav" active="attendance" hint-size="100%,1060px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;max-width:1240px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end">
+      <div><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em">Thống kê điểm danh</h1><p style="margin:4px 0 0;font-size:13px;color:#556070">Học kỳ I 2026–2027 · dữ liệu từ các phiên điểm danh QR do giảng viên mở</p></div>
+      <div style="display:flex;gap:8px">
+        <label for="att-khoa" style="position:absolute;left:-9999px">Khoa</label>
+        <select id="att-khoa" style="height:42px;border:1px solid #CBD2DC;border-radius:10px;padding:0 12px;font:500 13px 'Be Vietnam Pro',sans-serif;background:#fff;color:#0E1726"><option>Tất cả khoa</option><option>Kiến trúc</option><option>Xây dựng</option><option>Công nghệ thông tin</option></select>
+        <button style="height:42px;padding:0 16px;border-radius:10px;border:1px solid #CBD2DC;background:#fff;color:#0E1726;font:600 13px 'Be Vietnam Pro',sans-serif">Xuất Excel</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+        <div class="card" style="padding:16px"><div style="font-size:12.5px;color:#556070">{{k.l}}</div><div style="font-size:26px;font-weight:700;margin-top:4px;{{k.s}}">{{k.v}}</div><div style="font-size:12px;color:#556070;margin-top:2px">{{k.sub}}</div></div>
+      </sc-for>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+      <section class="card" style="flex:2 1 420px;padding:20px">
+        <h2 style="margin:0 0 16px;font-size:15px">Tỷ lệ chuyên cần theo tuần</h2>
+        <div role="img" aria-label="Tỷ lệ chuyên cần 8 tuần gần nhất, từ 93% giảm còn 86% ở tuần 14 rồi tăng lại 90%" style="display:flex;align-items:flex-end;gap:10px;height:200px;border-bottom:1px solid #E2E6EC">
+          <sc-for list="{{weeks}}" as="w" hint-placeholder-count="8">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end;height:100%">
+              <span style="font-size:11.5px;color:#334155;font-variant-numeric:tabular-nums">{{w.v}}</span>
+              <div style="width:100%;max-width:36px;border-radius:6px 6px 0 0;{{w.bar}}"></div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:6px">
+          <sc-for list="{{weeks}}" as="w" hint-placeholder-count="8"><span style="flex:1;text-align:center;font-size:11.5px;color:#556070">{{w.l}}</span></sc-for>
+        </div>
+      </section>
+
+      <section class="card" style="flex:3 1 520px;padding:8px">
+        <h2 style="margin:0;font-size:15px;padding:12px 12px 8px">Lớp cần chú ý</h2>
+        <div style="overflow-x:auto">
+          <table style="border-collapse:collapse;width:100%">
+            <thead><tr><th class="th">Lớp học phần</th><th class="th">Giảng viên</th><th class="th">Chuyên cần</th><th class="th">SV vắng &gt; 20%</th><th class="th">Phiên nghi vấn</th></tr></thead>
+            <tbody>
+              <sc-for list="{{classes}}" as="c" hint-placeholder-count="5">
+                <tr><td class="td" style="font-weight:600">{{c.n}}</td><td class="td" style="color:#556070">{{c.gv}}</td><td class="td"><span style="font-weight:600;{{c.pS}}">{{c.p}}</span></td><td class="td">{{c.abs}}</td><td class="td">{{c.sus}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin:8px 12px 12px;font-size:12px;color:#556070;line-height:1.45">Phiên nghi vấn: nhiều lượt quét cùng thiết bị hoặc quét ngoài vị trí phòng học.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const kpis = [
+      { l: 'Chuyên cần toàn trường', v: '90,4%', s: '', sub: 'Tuần này' },
+      { l: 'Phiên điểm danh đã mở', v: '1.286', s: '', sub: 'Học kỳ này' },
+      { l: 'SV vắng quá 20%', v: '74', s: 'color:#9A3412', sub: 'Cần cảnh báo học vụ' },
+      { l: 'Lượt quét bị chặn', v: '19', s: 'color:#9A3412', sub: 'Sai vị trí hoặc mã hết hạn' }
+    ];
+    const vals = [93, 92, 92, 90, 89, 86, 88, 90];
+    const weeks = vals.map((v, i) => ({
+      v: v + '%', l: 'T' + (9 + i),
+      bar: 'height:' + Math.round((v - 70) / 30 * 170) + 'px;background:' + (v < 88 ? '#B45309' : '#1E40AF')
+    }));
+    const warn = 'color:#9A3412', ok = 'color:#047857';
+    const classes = [
+      ['Vẽ ghi công trình – N02', 'ThS. Lê Hoàng', '78%', warn, '9', '2'],
+      ['Cấu tạo kiến trúc – N04', 'TS. Nguyễn An', '83%', warn, '6', '0'],
+      ['Lịch sử kiến trúc – N01', 'ThS. Phạm Thu', '86%', warn, '4', '1'],
+      ['Toán cao cấp – N07', 'TS. Võ Minh', '88%', '', '3', '0'],
+      ['Đồ án kiến trúc 3 – N02', 'KTS. Trần Duy', '95%', ok, '0', '0']
+    ].map(([n, gv, p, pS, abs, sus]) => ({ n, gv, p, pS, abs, sus }));
+    return { kpis, weeks, classes };
+  }
+}
+</script>
+</body>
+</html>

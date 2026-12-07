@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>DAU Smart Campus – Hồ sơ (web)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="me" hint-size="100%,1000px"></dc-import></div>
+
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Hồ sơ" sub="Thông tin tài khoản, hoạt động và cài đặt." hint-size="100%,88px"></dc-import>
+
+    <section style="background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:clamp(18px,2.5vw,28px);display:flex;flex-wrap:wrap;gap:20px;align-items:center">
+      <span style="width:76px;height:76px;border-radius:22px;background:#1E40AF;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;flex:none">MA</span>
+      <div style="flex:1 1 240px;min-width:0">
+        <h1 style="margin:0;font-size:22px">Nguyễn Minh Anh</h1>
+        <p style="margin:4px 0 0;font-size:14.5px;color:#556070">Sinh viên · 23KT2 · Khoa Kiến trúc</p>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;flex:1 1 360px">
+        <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+          <div style="flex:1 1 100px;border:1px solid #E2E6EC;border-radius:14px;padding:12px 14px"><span style="display:block;font-size:22px;font-weight:700;color:{{s.c}}">{{s.v}}</span><span style="font-size:12.5px;color:#556070">{{s.l}}</span></div>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
+      <section style="background:#fff;border:1px solid #E2E6EC;border-radius:16px;overflow:hidden">
+        <h2 style="margin:0;padding:16px 18px;font-size:16px;border-bottom:1px solid #EEF1F4">Hoạt động gần đây</h2>
+        <sc-for list="{{acts}}" as="a" hint-placeholder-count="4">
+          <a href="{{a.href}}" style="display:flex;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid #EEF1F4">
+            <span style="width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none;{{a.s}}">{{a.ic}}</span>
+            <span style="flex:1;min-width:0;font-size:14px;font-weight:500">{{a.t}}<span style="display:block;font-size:12.5px;font-weight:400;color:#556070">{{a.d}}</span></span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A94A3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </a>
+        </sc-for>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <section style="background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:6px 18px">
+          <h2 style="margin:12px 0 4px;font-size:16px">Cài đặt</h2>
+          <sc-for list="{{toggles}}" as="t" hint-placeholder-count="3">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #EEF1F4">
+              <span style="font-size:14px">{{t.l}}<span style="display:block;font-size:12.5px;color:#556070">{{t.d}}</span></span>
+              <button role="switch" aria-checked="{{t.on}}" aria-label="{{t.l}}" onClick="{{t.flip}}" style="width:48px;height:28px;border-radius:999px;border:0;padding:3px;cursor:pointer;flex:none;display:flex;{{t.track}}"><span style="width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></button>
+            </div>
+          </sc-for>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #EEF1F4;flex-wrap:wrap">
+            <span style="font-size:14px">Ngôn ngữ</span>
+            <div style="display:flex;border:1px solid #D5DBE3;border-radius:10px;overflow:hidden">
+              <sc-for list="{{langs}}" as="g" hint-placeholder-count="2">
+                <button onClick="{{g.pick}}" style="min-height:36px;padding:0 14px;border:0;font:600 13px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{g.s}}">{{g.l}}</button>
+              </sc-for>
+            </div>
+          </div>
+        </section>
+
+        <section style="background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <span style="flex:1 1 220px;font-size:14px"><b style="font-weight:600">Cài ứng dụng lên máy</b><span style="display:block;font-size:12.5px;color:#556070;margin-top:2px">Mở nhanh từ màn hình chính, dùng được khi mất mạng.</span></span>
+          <button style="min-height:44px;padding:0 16px;border-radius:12px;border:0;background:#1E40AF;color:#fff;font:600 14px 'Be Vietnam Pro',sans-serif;cursor:pointer">Cài ứng dụng</button>
+        </section>
+
+        <a href="WebLogin.dc.html" style="min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:14px;border:1px solid #F3C4C4;background:#fff;color:#B91C1C;font-size:14.5px;font-weight:600">Đăng xuất</a>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { push: true, sound: false, dark: false, lang: 'vi' }; }
+  renderVals() {
+    const stats = [
+      { v: '6', l: 'Sự cố đã báo', c: '#C2410C' },
+      { v: '9', l: 'Sự kiện tham gia', c: '#5B21B6' },
+      { v: '94%', l: 'Điểm danh', c: '#047857' }
+    ];
+    const acts = [
+      { ic: 'SC', s: 'background:#FDECE4;color:#C2410C', t: 'Báo sự cố #SC-0128', d: 'Máy chiếu P.302 · Hôm nay 14:06', href: 'WebRequests.dc.html' },
+      { ic: 'QR', s: 'background:#E6ECFA;color:#1E40AF', t: 'Điểm danh Đồ án kiến trúc 3', d: 'P.302 · Hôm nay 13:31', href: 'WebRoom.dc.html' },
+      { ic: 'EV', s: 'background:#EDE9FB;color:#5B21B6', t: 'Đăng ký Workshop thiết kế kiến trúc', d: 'Thứ Bảy 09:00', href: 'EventDetail.dc.html' },
+      { ic: 'OK', s: 'background:#E3F4EE;color:#047857', t: 'Đánh giá 5 sao cho #SC-0119', d: 'Điều hoà P.205 · T5', href: 'WebRequests.dc.html' }
+    ];
+    const mk = (key, l, d) => ({
+      l, d, on: String(this.state[key]),
+      track: this.state[key] ? 'background:#1E40AF;justify-content:flex-end' : 'background:#CBD2DC;justify-content:flex-start',
+      flip: () => this.setState({ [key]: !this.state[key] })
+    });
+    const toggles = [
+      mk('push', 'Thông báo đẩy', 'Nhận tin sự cố, lớp và cảnh báo khẩn'),
+      mk('sound', 'Âm thanh thông báo', 'Cảnh báo khẩn luôn có âm thanh'),
+      mk('dark', 'Giao diện tối', 'Dễ nhìn hơn khi trời tối')
+    ];
+    const langs = [{ k: 'vi', l: 'Tiếng Việt' }, { k: 'en', l: 'English' }].map((g) => ({
+      l: g.l,
+      s: this.state.lang === g.k ? 'background:#0E1726;color:#fff' : 'background:#fff;color:#0E1726',
+      pick: () => this.setState({ lang: g.k })
+    }));
+    return { stats, acts, toggles, langs };
+  }
+}
+</script>
+</body>
+</html>
