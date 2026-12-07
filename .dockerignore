@@ -1,0 +1,13 @@
+**/node_modules
+.git
+.github
+.agents
+.next
+apps/web/.next
+apps/api/dist
+apps/api/uploads
+**/.env*
+docs/screenshots
+bench/**/results
+scripts
+*.tsbuildinfo
