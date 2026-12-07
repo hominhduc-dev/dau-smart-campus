@@ -15,6 +15,22 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 12:10 · claude · T22
+
+**Đã làm:** (nhánh `main`, chưa commit; nhánh báo cáo đã gộp vào `main` ở `0fd6fc9`) cập nhật `docs/report.md` theo các commit mới của `main`:
+- Điểm danh GPS (`df922ee`): migration `0013_attendance_gps` (14 migration, 246 cột), `FR-OUT-01`, `UC-E3`, `ENT-17`, lược đồ quan hệ, API `/attendance`, `TC-F16`, thuật ngữ Haversine, `domain/` 9 tệp (thêm `geo`); `datadict.py` thêm mô tả 6 cột, sinh lại Phụ lục D.
+- Web Push/đặt phòng (`804a799`): Bảng 4.13 tách dòng `booking.*` (QL + người đặt), Web Push cho `alert.sent`/`alert.emergency`, `FR-ALERT-07` bỏ ghi chú hạn chế, `TC-F18`; Chương VI bỏ hạn chế Web Push và đặt phòng, đánh lại số, sửa hướng phát triển.
+- Timeline tiến trình (`3d11aeb`, `6d782b7`): mô tả ở Chương V cạnh Ảnh 5.6 (ảnh chụp màn hình chưa chụp lại).
+- Dựng lại Word + PDF: 212 trang, các chương vẫn bắt đầu ở trang lẻ.
+
+**Kiểm tra:** `apps/api` `vitest run` 132/132 (74 API, 9 mở rộng, 34 miền, 12 AI, 3 phòng) trên `main` ngày 07/12. PDF không còn `Error!`, không còn font Arial.
+
+**Dở dang:** `docs/srs.md` (`FR-OUT-01`) và `system-design.md` chưa mô tả xác minh GPS của `df922ee`. Ảnh 5.6 chụp trước khi có timeline.
+
+**Tiếp theo:** commit báo cáo; nếu cần, chụp lại `docs/screenshots/mobile-incident-detail.png`.
+
+---
+
 ## 2026-12-07 11:40 · claude · T22
 
 **Đã làm:** (nhánh `antigravity/docs/report`, commit `43db7cc`, đã gộp vào `main` cục bộ) chỉnh định dạng bản Word theo chủ dự án duyệt:
