@@ -4,7 +4,7 @@ import * as webpushNs from "web-push";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Public } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { pushSubscriptions, users } from "../db/schema.js";
+import { incidents, pushSubscriptions, users } from "../db/schema.js";
 import { OutboxRelay, RealtimeModule } from "../realtime/realtime.module.js";
 
 const webpush = (webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs;
@@ -134,8 +134,10 @@ export class PushService implements OnModuleInit {
     }
 
     if (ev.type === "incident.status_changed") {
-      if (typeof p.reporterId === "string") {
-        await this.sendToUsers([p.reporterId], {
+      const followers = await this.incidentFollowers(ev.incidentId);
+      const notifyIds = [...new Set([typeof p.reporterId === "string" ? p.reporterId : null, ...followers].filter((x): x is string => !!x))];
+      if (notifyIds.length) {
+        await this.sendToUsers(notifyIds, {
           title: `Cập nhật sự cố #${ev.incidentId}`,
           body: `Trạng thái mới: ${typeof p.to === "string" ? p.to : "đã cập nhật"}`,
           url: `/incidents/${ev.incidentId}`,
@@ -157,6 +159,13 @@ export class PushService implements OnModuleInit {
             tag: `tech-sla-breach-${ev.incidentId}`,
           });
         }
+      } else if (p.to === "ON_HOLD") {
+        await this.sendToManagers({
+          title: `Tạm hoãn xử lý #${ev.incidentId}`,
+          body: "Kỹ thuật viên đã tạm hoãn sự cố, cần kiểm tra hoặc hỗ trợ.",
+          url: "/admin/incidents",
+          tag: `on-hold-${ev.incidentId}`,
+        });
       } else if (typeof p.assigneeId === "string") {
         if (p.to === "RESOLVED") {
           await this.sendToUsers([p.assigneeId], {
@@ -177,6 +186,39 @@ export class PushService implements OnModuleInit {
       return;
     }
 
+    if (ev.type === "incident.duplicate_merged") {
+      const dups = typeof p.duplicates === "number" ? p.duplicates : 0;
+      if (dups >= 3) {
+        await this.sendToManagers({
+          title: `Nhiều báo cáo trùng #${ev.incidentId}`,
+          body: `Sự cố đã có ${dups + 1} báo cáo trùng, cần ưu tiên kiểm tra.`,
+          url: "/admin/incidents",
+          tag: `dup-burst-${ev.incidentId}`,
+        });
+      }
+      if (typeof p.assigneeId === "string") {
+        await this.sendToUsers([p.assigneeId], {
+          title: `Có báo cáo trùng mới #${ev.incidentId}`,
+          body: "Người dùng vừa bổ sung thông tin/ảnh cho sự cố bạn đang xử lý.",
+          url: `/tech/${ev.incidentId}`,
+          tag: `tech-dup-${ev.incidentId}`,
+        });
+      }
+      return;
+    }
+
+    if (ev.type === "incident.reclassified") {
+      if (typeof p.assigneeId === "string" && (p.priority === "EMERGENCY" || p.priority === "HIGH")) {
+        await this.sendToUsers([p.assigneeId], {
+          title: `Cập nhật ưu tiên #${ev.incidentId}`,
+          body: `Sự cố được cập nhật mức ưu tiên ${p.priority === "EMERGENCY" ? "Khẩn cấp" : "Cao"}.`,
+          url: `/tech/${ev.incidentId}`,
+          tag: `tech-reclass-${ev.incidentId}`,
+        });
+      }
+      return;
+    }
+
     if (ev.type === "chat.message_sent") {
       const authorId = typeof p.authorId === "string" ? p.authorId : null;
       const sender = typeof p.authorName === "string" ? p.authorName : "Tin nhắn mới";
@@ -188,9 +230,18 @@ export class PushService implements OnModuleInit {
           url: `/tech/${ev.incidentId}`,
           tag: `chat-${ev.incidentId}`,
         });
+      } else if (!p.assigneeId && authorId === p.reporterId) {
+        await this.sendToManagers({
+          title: `${sender} · #${ev.incidentId}`,
+          body: text,
+          url: "/admin/incidents",
+          tag: `chat-mgr-${ev.incidentId}`,
+        });
       }
-      if (typeof p.reporterId === "string" && p.reporterId !== authorId) {
-        await this.sendToUsers([p.reporterId], {
+      const followers = await this.incidentFollowers(ev.incidentId);
+      const notifyIds = [...new Set([typeof p.reporterId === "string" ? p.reporterId : null, ...followers].filter((x): x is string => !!x && x !== authorId))];
+      if (notifyIds.length) {
+        await this.sendToUsers(notifyIds, {
           title: `${sender} · #${ev.incidentId}`,
           body: text,
           url: `/incidents/${ev.incidentId}`,
@@ -245,6 +296,15 @@ export class PushService implements OnModuleInit {
   async unsubscribe(user: AuthUser, endpoint: string) {
     await this.db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint));
     return { ok: true, subscribed: false, userId: user.id };
+  }
+
+  private async incidentFollowers(incidentId: string): Promise<string[]> {
+    const [row] = await this.db
+      .select({ followerIds: incidents.followerIds })
+      .from(incidents)
+      .where(eq(incidents.id, incidentId))
+      .limit(1);
+    return row?.followerIds ?? [];
   }
 
   private async sendToManagers(payload: PushPayload) {

@@ -7,6 +7,7 @@ import { ClipboardCheck, LogOut } from "lucide-react";
 import { EnsureRole } from "@/components/ensure-role";
 import { MobileShell, TechNav } from "@/components/mobile/shell";
 import { PriorityBadge, SlaCountdown } from "@/components/incident-bits";
+import { PushToggleButton } from "@/components/push-toggle";
 import { EmptyState, UnderlineTabs } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { roomByCode, userById } from "@/lib/mock-data";
@@ -67,6 +68,7 @@ export function TechTasks() {
           >
             {onShift ? "● Đang trực" : "○ Ngoài ca"}
           </button>
+          <PushToggleButton className="bg-white/10 text-white hover:bg-white/20" />
           <button
             type="button"
             aria-label="Đăng xuất"
