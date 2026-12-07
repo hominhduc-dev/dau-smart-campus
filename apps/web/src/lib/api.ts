@@ -352,6 +352,7 @@ export interface ApiStats {
   areas: Record<string, number>;
   slaHighHours: number;
   resourceUtilization?: { pct: number; approvedHours: number; approvedCount: number; pendingCount: number };
+  resourceUsage?: { label: string; pct: number }[];
 }
 
 /** GET /ai/insights – đề xuất từ thống kê + phân tích báo cáo khẩn mới nhất (T14) */

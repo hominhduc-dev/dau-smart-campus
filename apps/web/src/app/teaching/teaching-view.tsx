@@ -1,12 +1,15 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { BarChart3, CalendarPlus, ChevronRight, DoorOpen, Map as MapIcon, PackagePlus, QrCode, Sparkles } from "lucide-react";
 import { MobileShell, PageHeader, TabBar } from "@/components/mobile/shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge, Card, SectionTitle } from "@/components/ui/primitives";
+import { apiMode, fetchActiveAttendanceSession, fetchEvents } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { LECTURER_SCHEDULE } from "@/lib/future-data";
+import { useApp } from "@/lib/store";
 
 const TOOLS = [
   { href: "/booking", label: "Đặt phòng học bù", sub: "Ưu tiên duyệt cho giảng viên", Icon: DoorOpen },
@@ -23,6 +26,37 @@ const PROMPTS = [
 ];
 
 export function TeachingView() {
+  const incidents = useApp((s) => s.incidents);
+  const { data: session } = useQuery({
+    queryKey: ["active-attendance"],
+    queryFn: () => fetchActiveAttendanceSession(),
+    enabled: apiMode,
+  });
+  const { data: events = [] } = useQuery({
+    queryKey: ["events"],
+    queryFn: () => fetchEvents(),
+    enabled: apiMode,
+  });
+
+  const heroTitle = apiMode ? (session?.subject ?? events[0]?.title ?? "Quản lý lớp học & điểm danh") : "Workshop thiết kế kiến trúc";
+  const heroSub = apiMode
+    ? session
+      ? `${session.roomCode} · ${session.totalStudents} sinh viên`
+      : "Chưa có phiên điểm danh đang mở"
+    : "P.302 · lớp 23KT2 · 48 sinh viên";
+  const heroRoom = apiMode ? session?.roomCode : "P.302";
+  const roomIncident = heroRoom ? incidents.find((i) => i.roomCode === heroRoom && i.status !== "RESOLVED") : undefined;
+  const scheduleRows = apiMode
+    ? events.slice(0, 4).map((e) => ({
+        day: e.eventDate.slice(5),
+        title: e.title,
+        meta: `${e.timeLabel} · ${e.place}`,
+        badge: e.type,
+        tone: "violet" as const,
+        href: `/events/${e.slug}`,
+      }))
+    : LECTURER_SCHEDULE;
+
   return (
     <MobileShell
       nav={<TabBar active="home" />}
@@ -38,16 +72,24 @@ export function TeachingView() {
         <div className="rounded-[18px] bg-violet p-4 text-white lg:flex lg:items-center lg:justify-between lg:gap-6 lg:p-5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#ddd6fe]">Buổi dạy tiếp theo · 14:00</span>
-              <Badge tone="warn" className="lg:hidden">
-                Máy chiếu đang sửa
-              </Badge>
+              <span className="text-xs font-medium text-[#ddd6fe]">
+                {apiMode ? (session ? `Đang mở · ${session.timeLabel}` : "Phiên điểm danh giảng viên") : "Buổi dạy tiếp theo · 14:00"}
+              </span>
+              {(roomIncident || !apiMode) && (
+                <Badge tone="warn" className="lg:hidden">
+                  {roomIncident ? `Có sự cố #${roomIncident.id}` : "Máy chiếu đang sửa"}
+                </Badge>
+              )}
             </div>
-            <h2 className="mt-1 text-lg font-bold leading-snug lg:text-xl">Workshop thiết kế kiến trúc</h2>
-            <p className="mt-0.5 text-[13px] text-[#ede9fe]">P.302 · lớp 23KT2 · 48 sinh viên</p>
-            <div className="mt-2.5 rounded-control bg-white/10 px-3 py-2 text-xs text-[#f5f3ff]">
-              Máy chiếu P.302 đang sửa (#SC-0128), dự kiến xong 13:40. Có thể mượn máy chiếu di động nếu cần.
-            </div>
+            <h2 className="mt-1 text-lg font-bold leading-snug lg:text-xl">{heroTitle}</h2>
+            <p className="mt-0.5 text-[13px] text-[#ede9fe]">{heroSub}</p>
+            {(roomIncident || !apiMode) && (
+              <div className="mt-2.5 rounded-control bg-white/10 px-3 py-2 text-xs text-[#f5f3ff]">
+                {roomIncident
+                  ? `Phòng ${roomIncident.roomCode} đang có sự cố #${roomIncident.id} (${roomIncident.title}). Có thể mượn thiết bị dự phòng nếu cần.`
+                  : "Máy chiếu P.302 đang sửa (#SC-0128), dự kiến xong 13:40. Có thể mượn máy chiếu di động nếu cần."}
+              </div>
+            )}
           </div>
           <div className="mt-3.5 flex gap-2.5 lg:mt-0 lg:shrink-0">
             <Link
@@ -70,7 +112,8 @@ export function TeachingView() {
           <section className="order-2 lg:order-1">
             <SectionTitle>Lịch dạy tuần này</SectionTitle>
             <Card className="divide-y divide-[#eef1f4] p-0">
-              {LECTURER_SCHEDULE.map((item) => {
+              {scheduleRows.length === 0 && <p className="px-4 py-4 text-xs text-muted">Chưa có lịch sự kiện / buổi dạy sắp tới.</p>}
+              {scheduleRows.map((item) => {
                 const row = (
                   <div className="flex items-center gap-3 px-4 py-3">
                     <span className="w-[74px] shrink-0 text-xs font-semibold text-muted">{item.day}</span>
