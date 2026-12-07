@@ -9,6 +9,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { createPool } from "./db.module.js";
 import { ROOMS } from "./rooms.data.js";
 import * as s from "./schema.js";
+import { insertHistory } from "./seed-history.js";
 
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? "demo1234";
 
@@ -200,7 +201,11 @@ const INCIDENTS: SeedIncident[] = [
     photos: 1,
     history: [
       ["NEW", DAY + 300, "u-sv1"],
-      ["RESOLVED", DAY + 60, "u-ktv2"],
+      ["ASSIGNED", DAY + 280, SYS, "Hoàng Văn F"],
+      ["ACCEPTED", DAY + 272, "u-ktv2"],
+      ["IN_PROGRESS", DAY + 255, "u-ktv2"],
+      ["AWAITING_CONFIRMATION", DAY + 205, "u-ktv2", "Đã thay gioăng vòi"],
+      ["RESOLVED", DAY + 60, "u-sv1"],
     ],
   },
   {
@@ -299,9 +304,14 @@ const INCIDENTS: SeedIncident[] = [
       slaLeft: 0,
       photos: 1,
       rating,
+      // Đủ các bước để màn Hiệu quả vận hành tách được thời gian theo giai đoạn (FR-ADM-07)
       history: [
         ["NEW", doneAgo + 60, "u-gv1"],
-        ["RESOLVED", doneAgo, "u-ktv1"],
+        ["ASSIGNED", doneAgo + 52, SYS, "Trần Văn B"],
+        ["ACCEPTED", doneAgo + 48, "u-ktv1"],
+        ["IN_PROGRESS", doneAgo + 38, "u-ktv1"],
+        ["AWAITING_CONFIRMATION", doneAgo + 12, "u-ktv1"],
+        ["RESOLVED", doneAgo, "u-gv1"],
       ],
     }),
   ),
@@ -335,7 +345,8 @@ async function insertIncidents(tx: Tx, now: number) {
       createdAt: created,
       updatedAt: at(i.history.at(-1)![1]),
       resolvedAt: resolved,
-      slaDeadline: resolved ?? new Date(now + i.slaLeft * 60_000),
+      // Đã đóng: hạn = lúc tạo + thời hạn theo mức ưu tiên (sự cố seed đã đóng đều xong trong hạn)
+      slaDeadline: resolved ? new Date(created.getTime() + SLA.find((p) => p.priority === i.priority)!.minutes * 60_000) : new Date(now + i.slaLeft * 60_000),
       // Sự cố đã qua mốc 75% thì coi như SLA engine đã nhắc, để chạy seed không bật nhắc hàng loạt
       slaWarnedAt: !resolved && i.ago >= 0.75 * (i.ago + i.slaLeft) ? at(i.ago - 0.75 * (i.ago + i.slaLeft)) : null,
       escalationLevel: i.status === "OVERDUE" ? 1 : 0,
@@ -518,7 +529,11 @@ async function insertOutOfScopeSeed(tx: Tx, now: number) {
   ]);
 }
 
-export async function seed(url?: string) {
+/**
+ * `history`: nạp thêm 109 sự cố đã đóng trong 120 ngày (SC-0001 … SC-0109) cho màn Hiệu quả vận hành.
+ * `pnpm db:seed` bật mặc định (tắt bằng SEED_HISTORY=0); test gọi seed() không kèm lịch sử để số đếm ổn định.
+ */
+export async function seed(url?: string, opts: { history?: boolean } = {}) {
   const pool = createPool(url);
   const db = drizzle(pool, { schema: s });
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -539,6 +554,7 @@ export async function seed(url?: string) {
       await insertAlerts(tx, now);
       await insertBookingsAndMaintenance(tx, now);
       await insertOutOfScopeSeed(tx, now);
+      if (opts.history) await insertHistory(tx, now);
     });
   } finally {
     await pool.end();
@@ -546,6 +562,7 @@ export async function seed(url?: string) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  await seed();
-  console.log(`Đã nạp dữ liệu demo · mật khẩu chung: ${DEMO_PASSWORD}`);
+  const history = process.env.SEED_HISTORY !== "0";
+  await seed(undefined, { history });
+  console.log(`Đã nạp dữ liệu demo${history ? " + lịch sử 120 ngày" : ""} · mật khẩu chung: ${DEMO_PASSWORD}`);
 }

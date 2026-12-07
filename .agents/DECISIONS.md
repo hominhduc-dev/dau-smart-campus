@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D36 · 2026-12-07 · Chỉ số hiệu quả vận hành tính từ lịch sử trạng thái; seed thêm lịch sử 120 ngày · claude
+**Bối cảnh:** tên đề tài là "quản lí và **tối ưu vận hành**" nhưng chưa có chỉ số nào đo được mức tối ưu ngoài RQ3. Seed cũ không dùng được để đo: sự cố đã đóng nhảy thẳng `NEW → RESOLVED`, hạn SLA đặt bằng lúc đóng (luôn đạt 100 %), tất cả giao cho một KTV.
+**Quyết định:** `domain/kpi.ts` (hàm thuần) tính thời gian theo giai đoạn = cộng thời gian ở từng trạng thái (OVERDUE là lớp phủ, tính cho trạng thái trước đó), trung vị + p90 thay vì chỉ trung bình. Đạt SLA = chưa từng chuyển sang OVERDUE (tự đúng với ON_HOLD và giờ làm việc). Sửa đạt lần đầu = không có `AWAITING_CONFIRMATION → IN_PROGRESS`. Độ lệch tải = CV số sự cố mỗi KTV (cùng thước đo RQ3). Thời gian giữa hai lần hỏng ước lượng bằng khoảng cách giữa các lần báo (không có giờ chạy máy). `db/seed-history.ts` sinh tất định 109 sự cố đã đóng (SC-0001…0109, đủ vòng đời, có quá hạn / tạm hoãn / trả lại), chỉ nạp khi chạy `pnpm db:seed` (tắt bằng `SEED_HISTORY=0`), không ghi outbox.
+**Hệ quả:** test gọi `seed()` không có lịch sử nên số đếm cũ giữ nguyên. Mã sự cố seed mới phải ≥ SC-0110. Số liệu demo web ở `app/admin/operations/demo-data.ts` sinh từ cùng bộ lịch sử – đổi `seed-history.ts` hoặc `kpi.ts` thì sinh lại.
+
 ## D35 · 2026-12-07 · Tự đăng ký @dau.edu.vn kèm xác thực OTP 6 số qua SMTP/Resend · antigravity
 **Bối cảnh:** chủ dự án bỏ khối đăng nhập nhanh demo trên `/` và thêm tự đăng ký chỉ nhận Gmail trường `@dau.edu.vn`, cần chứng minh quyền sở hữu hộp thư để tránh đăng ký mạo danh.
 **Quyết định:** thêm `nodemailer` vào `apps/api` (`auth/otp.ts`) hỗ trợ gửi OTP 6 số qua Gmail SMTP hoặc Resend API (dev không cấu hình mail sẽ log mã ra console, test tiêm `MailService.useSender`). Lưu hash SHA-256 của mã trong Redis (có `REDIS_URL`) hoặc bộ nhớ (TTL 5 phút, chờ gửi lại 60 giây, tối đa 5 lần nhập sai) thay vì thêm bảng CSDL mới.

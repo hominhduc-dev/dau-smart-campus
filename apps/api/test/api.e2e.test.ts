@@ -590,6 +590,24 @@ describe("Quản trị: dashboard, nhật ký, SLA, tài khoản", () => {
     await http().get("/stats?range=1y").set(as("manager")).expect(400);
   });
 
+  it("chỉ số vận hành (FR-ADM-07): giai đoạn, SLA, tải KTV từ lịch sử trạng thái thật", async () => {
+    await http().get("/stats/operations").set(as("student")).expect(403);
+    await http().get("/stats/operations?range=1y").set(as("manager")).expect(400);
+    const r = await http().get("/stats/operations?range=30d").set(as("manager")).expect(200);
+    expect(r.body.range).toBe("30d");
+    expect(r.body.resolved).toBeGreaterThanOrEqual(5);
+    expect(r.body.resolveHours.median).toBeGreaterThan(0);
+    expect(r.body.stages.map((s: { stage: string }) => s.stage)).toEqual(["DISPATCH", "ACCEPT", "TRAVEL", "REPAIR", "HOLD", "CONFIRM"]);
+    expect(r.body.sla.rate).toBeGreaterThanOrEqual(0);
+    expect(r.body.sla.byPriority).toHaveProperty("EMERGENCY");
+    // KTV có tên, sắp theo số sự cố giảm dần
+    const techs: { name: string; incidents: number }[] = r.body.load.technicians;
+    expect(techs.length).toBeGreaterThan(0);
+    expect(techs[0].name).not.toMatch(/^u-|^s-/);
+    expect(techs.map((t) => t.incidents)).toEqual([...techs.map((t) => t.incidents)].sort((a, b) => b - a));
+    expect(r.body.prev).toHaveProperty("slaRate");
+  });
+
   it("nhật ký tìm được theo mã; chuỗi domain event của một sự cố", async () => {
     const r = await http().get("/audit-logs?q=SC-0128").set(as("manager")).expect(200);
     expect(r.body.length).toBeGreaterThan(0);

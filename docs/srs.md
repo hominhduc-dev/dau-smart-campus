@@ -218,6 +218,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-ADM-04 | Xem chuỗi domain event (outbox) của một sự cố. | S | ✅ | `GET /audit-logs/events` | e2e |
 | FR-ADM-05 | Danh mục sự cố kèm số sự cố 30 ngày; thêm/sửa danh mục và từ khoá. | S | ✅ | `GET /categories`, `PATCH /categories/:code` (tổ, ưu tiên mặc định, từ khoá; audit `category.update`); `app/admin/sla/category-form.tsx`. Mã danh mục cố định – loại mới thêm bằng từ khoá, chủ dự án chọn giữ (D27) | `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | FR-ADM-06 | Tỷ lệ sử dụng tài nguyên (phòng, studio). | C | ✅ | `AdminService.stats()` tính `resourceUtilization` từ bảng `bookings`, hiển thị trên Dashboard Admin | `api.e2e.test.ts` |
+| FR-ADM-07 | Màn Hiệu quả vận hành theo 7 ngày / 30 ngày / học kỳ, so với kỳ liền trước: thời gian xử lý và thời gian chờ phân công (trung vị, p90), thời gian theo giai đoạn (chờ điều phối, chờ KTV nhận, di chuyển, sửa, tạm hoãn, chờ xác nhận) kèm chỗ nghẽn, tỷ lệ đạt SLA theo mức ưu tiên, tỷ lệ sửa đạt ngay lần đầu, độ lệch tải KTV (CV), thiết bị hỏng lặp lại (số lần, thời gian giữa hai lần hỏng) và tỷ lệ tái phát trong 30 ngày. | S | ✅ | `GET /stats/operations`, `domain/kpi.ts`, `db/seed-history.ts` (lịch sử 120 ngày cho `pnpm db:seed`), `app/admin/operations` (D36) | `kpi.test.ts`, `api.e2e.test.ts` |
 
 ### 3.11 Các module mở rộng (OUT)
 

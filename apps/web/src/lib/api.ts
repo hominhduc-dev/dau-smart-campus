@@ -371,6 +371,39 @@ export interface ApiStats {
   resourceUsage?: { label: string; pct: number }[];
 }
 
+/** GET /stats/operations – chỉ số hiệu quả vận hành (FR-ADM-07), tính ở apps/api/src/domain/kpi.ts */
+export type OpsStage = "DISPATCH" | "ACCEPT" | "TRAVEL" | "REPAIR" | "HOLD" | "CONFIRM";
+export type OpsSpread = { median: number | null; p90: number | null; mean: number | null };
+export type OpsRatio = { n: number; total: number; rate: number | null };
+export interface ApiOperations {
+  range: ApiStats["range"];
+  created: number;
+  resolved: number;
+  /** giờ */
+  resolveHours: OpsSpread;
+  /** phút */
+  assignMinutes: OpsSpread;
+  /** phút ở từng giai đoạn; share = tỷ trọng trên tổng thời gian trung bình */
+  stages: (OpsSpread & { stage: OpsStage; share: number | null })[];
+  bottleneck: OpsStage | null;
+  sla: OpsRatio & { byPriority: Record<Priority, OpsRatio> };
+  firstTimeFix: OpsRatio;
+  returned: OpsRatio;
+  load: { cv: number | null; technicians: { id: string; name: string; incidents: number }[] };
+  equipment: { code: string; name: string; roomCode: string | null; failures: number; mtbfDays: number | null }[];
+  repeat: OpsRatio;
+  prev: {
+    created: number;
+    resolved: number;
+    resolveHoursMedian: number | null;
+    assignMinutesMedian: number | null;
+    slaRate: number | null;
+    firstTimeFixRate: number | null;
+    loadCv: number | null;
+    repeatRate: number | null;
+  };
+}
+
 /** GET /ai/insights – đề xuất từ thống kê + phân tích báo cáo khẩn mới nhất (T14) */
 export interface ApiInsights {
   suggestions: { kind: "equipment" | "sla" | "area"; text: string }[];

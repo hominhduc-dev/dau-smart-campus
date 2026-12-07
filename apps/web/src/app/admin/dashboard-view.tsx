@@ -132,19 +132,24 @@ export function DashboardView() {
       title="Tổng quan vận hành"
       subtitle={apiMode ? "Số liệu sự cố và sử dụng tài nguyên lấy trực tiếp từ hệ thống." : "Toàn bộ số liệu là dữ liệu giả lập."}
       actions={
-        <div role="group" aria-label="Khoảng thời gian" className="flex rounded-[10px] border border-line-strong bg-white p-[3px]">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={r === range}
-              onClick={() => setRange(r)}
-              className={cn("hit-44 relative h-[34px] rounded-lg px-3 text-[13px] font-medium", r === range ? "bg-ink text-white" : "text-[#334155]")}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
+        <>
+          <div role="group" aria-label="Khoảng thời gian" className="flex rounded-[10px] border border-line-strong bg-white p-[3px]">
+            {RANGES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={r === range}
+                onClick={() => setRange(r)}
+                className={cn("hit-44 relative h-[34px] rounded-lg px-3 text-[13px] font-medium", r === range ? "bg-ink text-white" : "text-[#334155]")}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <Link href="/admin/operations" className="flex h-11 items-center rounded-[10px] border border-line-strong bg-white px-4 text-[13px] font-semibold text-brand">
+            Hiệu quả vận hành
+          </Link>
+        </>
       }
     >
       {allSuggestions.length > 0 && !suggestions.length ? (
