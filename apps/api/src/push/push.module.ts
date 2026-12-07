@@ -46,7 +46,8 @@ export class PushService implements OnModuleInit {
 
   onModuleInit() {
     this.relay.onPublished(async (ev) => {
-      if (ev.type === "alert.created") {
+      // AlertsService phát "alert.sent" (thông báo thường) hoặc "alert.emergency" (cảnh báo khẩn)
+      if (ev.type === "alert.sent" || ev.type === "alert.emergency") {
         const title = typeof ev.payload.title === "string" ? ev.payload.title : "Thông báo từ DAU Smart Campus";
         const body = typeof ev.payload.body === "string" ? ev.payload.body : "Mở ứng dụng để xem chi tiết";
         const ids = Array.isArray(ev.payload.audienceIds) ? (ev.payload.audienceIds as string[]) : null;

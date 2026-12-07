@@ -205,7 +205,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-ALERT-04 | Người nhận báo "an toàn" hoặc "cần hỗ trợ"; mở cảnh báo hoặc đánh dấu đã đọc ghi "đã xem". "Đã xem" không ghi đè hai trạng thái kia. | M | ✅ | `POST /alerts/:id/ack` | e2e |
 | FR-ALERT-05 | Quản lý theo dõi số đã gửi / đã xem / an toàn / cần hỗ trợ gần thời gian thực và kết thúc cảnh báo. | M | ✅ | `GET /alerts/:id/stats`, `POST /alerts/:id/resolve` | e2e |
 | FR-ALERT-06 | Chỉ gửi tới người trong khu vực / khoa / lớp / cá nhân được chọn; xem trước và lưu số người nhận theo tiêu chí. | S | ✅ | `domain/audience.ts`, `alerts.audience_ids`, `GET /alerts/audience`; "trong khu vực" = có hoạt động ở phòng thuộc khu vực trong 12 giờ hoặc KTV trong ca phụ trách tầng (D25) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
-| FR-ALERT-07 | Đẩy thông báo hệ điều hành (Web Push/FCM) khi ứng dụng đóng. | C | ✅ | `PushModule` (`GET /push/vapid-public-key`, `POST/DELETE /push/subscribe`), bảng `push_subscriptions`, `OutboxRelay` đẩy qua `web-push`, `sw.js` xử lý `push` & `notificationclick` | `out-of-scope.e2e.test.ts` |
+| FR-ALERT-07 | Đẩy thông báo hệ điều hành (Web Push/FCM) khi ứng dụng đóng. | C | ✅ | `PushModule` (`GET /push/vapid-public-key`, `POST/DELETE /push/subscribe`), bảng `push_subscriptions`, `PushService` nghe `OutboxRelay.onPublished` và đẩy qua `web-push` khi có `alert.sent` / `alert.emergency` (khẩn mở `/emergency`), `incident.assigned`, `incident.status_changed`; `sw.js` xử lý `push` & `notificationclick` | `out-of-scope.e2e.test.ts` |
 
 ### 3.10 Quản trị: dashboard và nhật ký (ADM)
 
@@ -224,7 +224,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | --- | --- | --- | --- | --- |
 | FR-OUT-01 | Điểm danh QR (`/attendance`, `/attendance/session`) | ✅ | `apps/api/src/attendance/attendance.module.ts`, token HMAC 30 giây, tổng hợp chuyên cần | `out-of-scope.e2e.test.ts` |
 | FR-OUT-02 | Sự kiện (`/events`, `/events/[slug]`, `/admin/events`) | ✅ | `apps/api/src/events/events.module.ts`, đăng ký, danh sách chờ tự thăng hạng, check-in, xuất CSV | `out-of-scope.e2e.test.ts` |
-| FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ✅ | `apps/api/src/bookings/bookings.module.ts`, chống trùng lịch bằng transaction, khoá phòng/thiết bị có sự cố | `out-of-scope.e2e.test.ts` |
+| FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ✅ | `apps/api/src/bookings/bookings.module.ts`, chống trùng lịch bằng transaction, khoá phòng/thiết bị có sự cố; sự kiện `booking.created/approved/rejected` tới QL và người đặt (`audienceIds`) | `out-of-scope.e2e.test.ts` |
 | FR-OUT-04 | Trợ lý AI (`/assistant`) | ✅ | `apps/api/src/assistant/assistant.module.ts`, Gemini kèm ngữ cảnh DB thật + fallback luật + đặt phòng trực tiếp | `out-of-scope.e2e.test.ts` |
 | FR-OUT-05 | Đồ thất lạc (`/lost-found`) | ✅ | `apps/api/src/lost-found/lost-found.module.ts`, đăng tin nhặt được / tìm đồ, xác nhận đã trả | `out-of-scope.e2e.test.ts` |
 | FR-OUT-06 | Bảo trì định kỳ (`/admin/maintenance`) | ✅ | `apps/api/src/maintenance/maintenance.module.ts`, lịch tuần, chu kỳ nhóm thiết bị, đề xuất AI từ thống kê sự cố | `out-of-scope.e2e.test.ts` |

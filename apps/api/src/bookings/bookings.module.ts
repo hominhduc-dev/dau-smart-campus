@@ -71,8 +71,12 @@ const BookingId = z.string().regex(/^BK-\d{4,}$/, "Mã đặt phòng dạng BK-0
 const BOOKABLE_ROOM_CODES = ["P. Studio", "Phòng Lab", "P.205", "P.308", "P.302", "Hội trường P.101"] as const;
 const SLOTS = ["08:00", "09:00", "10:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
 
-async function emit(tx: Tx, type: string, bookingId: string, payload: Record<string, unknown>) {
-  await tx.insert(outboxEvents).values({ type, aggregateId: bookingId, payload: { bookingId, ...payload } });
+/**
+ * Sự kiện đặt phòng tới quản lý (role:MANAGER) và người đặt: `userId` được đưa vào `audienceIds`
+ * để `audienceOf` (phát realtime) và `sync` (bù sự kiện lỡ) đều nhận ra người đặt.
+ */
+async function emit(tx: Tx, type: string, bookingId: string, payload: { userId: string } & Record<string, unknown>) {
+  await tx.insert(outboxEvents).values({ type, aggregateId: bookingId, payload: { bookingId, ...payload, audienceIds: [payload.userId] } });
 }
 
 @Injectable()

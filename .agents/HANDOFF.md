@@ -15,6 +15,23 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 10:20 · claude · T36 (sửa Web Push cảnh báo + realtime đặt phòng)
+
+**Đã làm:** (nhánh `claude/fix/push-alert-booking-audience`, cắt từ `main` 6d782b7, chưa push)
+- `PushService` nghe đúng `alert.sent` / `alert.emergency` (trước so `alert.created` – sự kiện không tồn tại nên Web Push cho thông báo không bao giờ chạy); payload `alert.*` thêm `body` để nội dung đẩy đúng.
+- Sự kiện `booking.created/approved/rejected` thêm `audienceIds: [userId]` → `audienceOf` và `sync` nhận ra người đặt (trước chỉ quản lý nhận). Không đổi `audienceOf`, người nhận sự kiện sự cố giữ nguyên.
+- Thêm 2 ca trong `out-of-scope.e2e.test.ts` (đã xác nhận đỏ khi gỡ phần sửa); cập nhật `srs.md` (FR-ALERT-07, FR-OUT-03) và `system-design.md` §9.3.
+
+**Kiểm tra:** `pnpm --filter api typecheck` → `pnpm --filter api test` (5/5 file, 132/132 test) → `pnpm --filter api build` đều qua.
+
+**Dở dang:** không. Báo cáo `docs/report.md` (nhánh `antigravity/docs/report`) còn ghi hai lỗi này là hạn chế ở Chương VI – cần sửa sau khi nhánh này vào `main`.
+
+**Tiếp theo:** chủ dự án duyệt rồi merge/push nhánh; CI deploy API tự chạy khi `apps/api/**` vào `main`.
+
+**Câu hỏi cho chủ dự án:** đồng ý push nhánh và mở PR không?
+
+---
+
 ## 2026-12-07 09:20 · antigravity · T21 (Docker + VPS + CI/CD)
 
 **Đã làm:** (trên nhánh `main`, đã push `origin/main`)

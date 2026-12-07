@@ -3,14 +3,19 @@
  */
 import type { INestApplication } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { type Socket, io } from "socket.io-client";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createPool } from "../src/db/db.module.js";
 import { runMigrations } from "../src/db/migrate.js";
 import { seed } from "../src/db/seed.js";
 import { createApp } from "../src/main.js";
+import { PushService } from "../src/push/push.module.js";
+import { OutboxRelay, type OutgoingEvent } from "../src/realtime/realtime.module.js";
 
 let app: INestApplication;
+let url: string;
+let relay: OutboxRelay;
 const pool = createPool();
 const tokens: Record<string, string> = {};
 
@@ -22,6 +27,8 @@ beforeAll(async () => {
   await seed();
   app = await createApp();
   await app.listen(0);
+  url = await app.getUrl();
+  relay = app.get(OutboxRelay);
   const emails = {
     student: "minhanh@st.dau.edu.vn",
     lecturer: "tung.dt@dau.edu.vn",
@@ -79,6 +86,45 @@ describe("Đặt phòng & tài nguyên", () => {
     // Quản lý duyệt yêu cầu 1 → OK, duyệt yêu cầu 2 trùng giờ → 409
     await http().post(`/bookings/${bkId}/approve`).set(as("manager")).expect(201);
     await http().post(`/bookings/${b.body.booking.id}/approve`).set(as("manager")).expect(409);
+  });
+
+  it("người đặt nhận sự kiện realtime khi đơn được duyệt / từ chối, người khác thì không; sync bù được", async () => {
+    await relay.tick(1000); // xả các sự kiện từ test trước
+    const lastSeen = Number((await pool.query("SELECT coalesce(max(id), 0) AS m FROM outbox_events")).rows[0].m);
+    const connect = (who: "student" | "lecturer") =>
+      new Promise<Socket>((resolve, reject) => {
+        const s = io(url, { auth: { token: tokens[who] }, transports: ["websocket"], forceNew: true });
+        s.once("ready", () => resolve(s));
+        s.once("connect_error", reject);
+      });
+    const student = await connect("student");
+    const lecturer = await connect("lecturer");
+    const got: Record<"student" | "lecturer", OutgoingEvent[]> = { student: [], lecturer: [] };
+    student.on("event", (e: OutgoingEvent) => got.student.push(e));
+    lecturer.on("event", (e: OutgoingEvent) => got.lecturer.push(e));
+
+    const today = new Date().toISOString().slice(0, 10);
+    const base = { targetType: "ROOM", roomCode: "P.205", date: today, purpose: "Họp nhóm đồ án", attendees: 4 };
+    const ok = await http().post("/bookings").set(as("student")).set("Idempotency-Key", randomUUID()).send({ ...base, startTime: "08:00", endTime: "09:00" }).expect(201);
+    const no = await http().post("/bookings").set(as("student")).set("Idempotency-Key", randomUUID()).send({ ...base, startTime: "10:00", endTime: "11:00" }).expect(201);
+    await http().post(`/bookings/${ok.body.booking.id}/approve`).set(as("manager")).expect(201);
+    await http().post(`/bookings/${no.body.booking.id}/reject`).set(as("manager")).send({ reason: "Phòng đã có lịch" }).expect(201);
+    await relay.tick();
+    await new Promise((r) => setTimeout(r, 200));
+
+    const seen = (who: "student" | "lecturer") => got[who].map((e) => [e.type, e.incidentId]);
+    expect(seen("student")).toContainEqual(["booking.approved", ok.body.booking.id]);
+    expect(seen("student")).toContainEqual(["booking.rejected", no.body.booking.id]);
+    expect(got.lecturer.filter((e) => e.type.startsWith("booking."))).toHaveLength(0);
+    student.close();
+    lecturer.close();
+
+    // Mất kết nối lúc được duyệt → kết nối lại và "sync" vẫn lấy được sự kiện
+    const again = await connect("student");
+    const missed: OutgoingEvent[] = await again.emitWithAck("sync", { afterId: lastSeen });
+    again.close();
+    expect(missed.map((e) => [e.type, e.incidentId])).toContainEqual(["booking.approved", ok.body.booking.id]);
+    expect(missed.map((e) => [e.type, e.incidentId])).toContainEqual(["booking.rejected", no.body.booking.id]);
   });
 });
 
@@ -245,5 +291,31 @@ describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {
     const stats = await http().get("/stats?range=30d").set(as("manager")).expect(200);
     expect(stats.body.resourceUtilization).toBeDefined();
     expect(typeof stats.body.resourceUtilization.pct).toBe("number");
+  });
+
+  it("thông báo (alert.sent) và cảnh báo khẩn (alert.emergency) kích hoạt Web Push đúng người nhận", async () => {
+    await relay.tick(1000); // xả các sự kiện từ test trước
+    const push = app.get(PushService);
+    const spy = vi.spyOn(push, "sendToUsers").mockResolvedValue(0);
+    try {
+      const post = (body: Record<string, unknown>) =>
+        http().post("/alerts").set(as("manager")).set("Idempotency-Key", randomUUID()).send({ level: "INFO", body: "Nội dung thông báo thử", ...body });
+
+      await post({ kind: "PERSONAL", area: "Cá nhân", title: "Nhắc lịch bảo vệ", target: { userId: "u-sv1" } }).expect(201);
+      await relay.tick();
+      await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+      // Đúng danh sách người nhận của thông báo (người được nhắc + quản lý), không gửi cho người khác
+      const [ids, payload] = spy.mock.lastCall!;
+      expect(ids).toContain("u-sv1");
+      expect(ids).not.toContain("u-gv1");
+      expect(payload).toMatchObject({ title: "Nhắc lịch bảo vệ", body: "Nội dung thông báo thử", url: "/notifications" });
+
+      await post({ kind: "EMERGENCY", level: "CRITICAL", area: "Toà nhà chính", title: "Sơ tán khẩn cấp", target: { zone: "MAIN" }, confirm: true }).expect(201);
+      await relay.tick();
+      await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+      expect(spy).toHaveBeenLastCalledWith(null, expect.objectContaining({ title: "Sơ tán khẩn cấp", url: "/emergency" }));
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -633,7 +633,7 @@ erDiagram
 - **Kết nối:** `io(API_URL, { auth: { token } })`. Token hợp lệ → vào phòng `user:<id>` và `role:<role>`, server phát `ready`; sai → `auth_error` rồi ngắt.
 - **Sự kiện:** server phát `event` với `{ id, type, incidentId, payload, createdAt }`, trong đó `id` là id outbox, tăng dần.
 - **Bù sự kiện:** client gửi `emitWithAck("sync", { afterId })`, nhận các sự kiện đã phát có `id > afterId` mà người đó được xem (tối đa 500). Web lưu `lastEventId` theo tài khoản trong localStorage.
-- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload, `audienceIds` của thông báo theo đối tượng và `follower_ids` của sự cố (relay đọc theo lô lúc phát; `sync` cũng xét). `broadcast: true` → mọi vai trò.
+- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload, `audienceIds` (thông báo theo đối tượng; người đặt trong sự kiện đặt phòng) và `follower_ids` của sự cố (relay đọc theo lô lúc phát; `sync` cũng xét). `broadcast: true` → mọi vai trò.
 
 | Sự kiện | Phát khi | Payload chính |
 | --- | --- | --- |
@@ -648,7 +648,7 @@ erDiagram
 | `incident.duplicate_merged` | báo cáo trùng được gộp (FR-REP-07) | reporterId, assigneeId, followerId, duplicates, photos |
 | `incident.rated` | chấm sao | rating, reporterId, assigneeId |
 | `chat.message_sent` | tin nhắn | messageId, authorId, authorName, text, reporterId, assigneeId |
-| `alert.sent` / `alert.emergency` | phát thông báo | broadcast (mọi người) hoặc audienceIds (theo đối tượng), kind, level, area, title, requireAck |
+| `alert.sent` / `alert.emergency` | phát thông báo | broadcast (mọi người) hoặc audienceIds (theo đối tượng), kind, level, area, title, body, requireAck – `PushService` đẩy Web Push cho cùng người nhận (khẩn mở `/emergency`) |
 | `alert.ack` | người nhận phản hồi | status, userId (chỉ QL) |
 | `alert.resolved` | kết thúc cảnh báo | broadcast hoặc audienceIds như lúc phát, kind |
 | `sla.policy_updated` | sửa SLA | diff (chỉ QL) |
@@ -656,6 +656,7 @@ erDiagram
 | `category.updated` | sửa danh mục | code, diff (chỉ QL) |
 | `equipment.created` | thêm thiết bị | equipmentCode, roomCode, name, status (chỉ QL) |
 | `equipment.updated` | sửa / chuyển phòng / đổi trạng thái | equipmentCode, roomCode, status, changes (chỉ QL) |
+| `booking.created` / `booking.approved` / `booking.rejected` | tạo / duyệt / từ chối đặt phòng | bookingId, userId (người đặt), audienceIds = [userId], status, reason? (QL + người đặt) |
 
 ## 10. Thiết kế phía web
 

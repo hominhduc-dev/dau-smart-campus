@@ -145,6 +145,7 @@ export class AlertsService {
         level: b.level,
         area: b.area,
         title: b.title,
+        body: b.body, // nội dung cho Web Push (PushService)
         requireAck: alert.requireAck,
       });
       await tx.insert(auditLogs).values({
