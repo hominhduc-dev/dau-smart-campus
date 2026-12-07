@@ -7,6 +7,10 @@ import type { AiAnalysis, AppNotification, CategoryCode, ChatMessage, EmergencyA
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 export const apiMode = API_URL !== "";
+export const resolveMediaUrl = (url: string) =>
+  /^https?:\/\//i.test(url) || /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(url)
+    ? url
+    : `${API_URL}${url.startsWith("/") && !url.startsWith("//") ? url : `/${url.replace(/^\/+/, "")}`}`;
 
 /** Tài khoản demo do apps/api/src/db/seed.ts tạo – dùng cho các nút "Đăng nhập nhanh khi demo" */
 export const DEMO_ACCOUNTS: Record<Role, string> = {

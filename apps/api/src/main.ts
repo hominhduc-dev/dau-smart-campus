@@ -9,6 +9,7 @@ export async function createApp() {
     logger: process.env.VITEST ? ["error", "warn"] : undefined,
     cors: { origin: process.env.WEB_ORIGIN?.split(",") ?? true, exposedHeaders: ["Idempotency-Key"] },
   });
+  app.useBodyParser("json", { limit: "10mb" });
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   // Sau Nginx: lấy IP thật từ X-Forwarded-For để giới hạn đăng nhập theo IP (NFR-11). Ví dụ TRUST_PROXY=1
   if (process.env.TRUST_PROXY) app.set("trust proxy", /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY);

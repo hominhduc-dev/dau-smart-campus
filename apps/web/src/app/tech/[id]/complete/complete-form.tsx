@@ -11,7 +11,7 @@ import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState, Input, Label, Textarea } from "@/components/ui/primitives";
-import { API_URL, apiMode, uploadImage } from "@/lib/api";
+import { apiMode, resolveMediaUrl, uploadImage } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
 import type { WorkOutcome } from "@/lib/types";
@@ -200,7 +200,7 @@ export function CompleteForm({ id }: { id: string }) {
                 return (
                   <div key={i} className="relative">
                     {url ? (
-                      <img src={`${API_URL}${url}`} alt={`Ảnh sau xử lý ${i + 1}`} className="h-[84px] w-[84px] rounded-xl border border-line object-cover" />
+                      <img src={resolveMediaUrl(url)} alt={`Ảnh sau xử lý ${i + 1}`} className="h-[84px] w-[84px] rounded-xl border border-line object-cover" />
                     ) : (
                       <PhotoPlaceholder tone="success" label={`Ảnh ${i + 1}`} className="h-[84px] w-[84px]" />
                     )}

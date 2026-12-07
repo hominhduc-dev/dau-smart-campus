@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D38 · 2026-12-07 · Lưu ảnh sự cố trên Supabase Storage (fallback ổ đĩa cục bộ) · antigravity
+**Bối cảnh:** Trên VPS production, ảnh sự cố trước đây lưu trong Docker volume `dau_uploads` gắn chặt với máy chủ; cần chuyển sang Supabase Storage cùng hạ tầng CSDL production (D37) để dễ sao lưu và giảm tải ổ đĩa VPS.
+**Quyết định:** Upload ảnh sự cố lên Supabase Storage (bucket công khai `incident-photos`) qua REST API bằng `fetch` với `SUPABASE_SECRET_KEY` (không thêm SDK); khi bỏ trống cấu hình ở môi trường dev/test thì tự động fallback lưu ổ đĩa cục bộ `uploads/`.
+**Hệ quả:** Production cần khai báo `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET`; frontend dùng `resolveMediaUrl` để tương thích cả URL tuyệt đối và đường dẫn `/uploads/...`.
+
 ## D37 · 2026-12-07 · CSDL production chuyển sang Supabase (session pooler) · duc
 **Bối cảnh:** PostgreSQL chạy trong Docker trên VPS bị giới hạn 512 MB RAM; chủ dự án chuyển CSDL production sang Supabase (PostgreSQL 17.12, `ap-southeast-1`), API và Redis vẫn ở VPS.
 **Quyết định:** kết nối qua Supavisor **session pooler** cổng 5432 (`sslmode=require`, `DB_POOL_MAX=5`). Không dùng host trực tiếp (chỉ IPv6, Docker trên VPS chỉ IPv4) và không dùng cổng 6543 transaction mode (mất `LISTEN/NOTIFY`). Bỏ hẳn service `postgres` khỏi `docker-compose.prod.yml` (VPS chỉ còn `api`, `redis`; `DATABASE_URL` lấy từ `.env.prod`), PostgreSQL Docker chỉ còn ở `docker-compose.yml` cho dev/test và CI; migration production do `.github/workflows/migrate-db.yml` chạy (thử trên PostgreSQL 16 sạch trước).

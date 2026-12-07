@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { aiSourceEnum, categoryEnum, priorityEnum, statusEnum } from "../db/schema.js";
 
+const PhotoUrl = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine((u) => u.startsWith("/uploads/") || /^https:\/\//i.test(u), "URL ảnh không hợp lệ");
+
 export const CreateIncidentBody = z.object({
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().min(3).max(2000),
@@ -8,7 +15,7 @@ export const CreateIncidentBody = z.object({
   equipmentCode: z.string().trim().max(40).optional(),
   categoryHint: z.enum(categoryEnum.enumValues).optional(),
   photos: z.number().int().min(0).max(10).default(0),
-  photoUrls: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
+  photoUrls: z.array(PhotoUrl).max(10).default([]),
 });
 export type CreateIncident = z.infer<typeof CreateIncidentBody>;
 
@@ -27,7 +34,7 @@ export const TransitionBody = z.object({
         .max(20)
         .default([]),
       photos: z.number().int().min(0).max(10).default(0),
-      photoUrls: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
+      photoUrls: z.array(PhotoUrl).max(10).default([]),
       workMin: z.number().int().min(0).max(1440).optional(),
     })
     .optional(),

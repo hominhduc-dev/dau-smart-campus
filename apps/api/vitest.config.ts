@@ -21,6 +21,11 @@ export default defineConfig({
       // AI: không gọi LLM thật trong test – test gắn client giả qua AiClassifier.useClient
       AI_PROVIDER: "",
       AI_API_KEY: "",
+      // Storage: luôn dùng ổ đĩa cục bộ trong test E2E dù shell có đặt biến Supabase
+      SUPABASE_URL: "",
+      SUPABASE_SECRET_KEY: "",
+      SUPABASE_SERVICE_ROLE_KEY: "",
+      SUPABASE_STORAGE_BUCKET: "",
     },
   },
 });

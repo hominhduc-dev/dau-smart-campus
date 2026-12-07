@@ -28,12 +28,7 @@ services:
       TRUST_PROXY: "1"
     ports:
       - "127.0.0.1:${API_HOST_PORT:-4100}:4000"
-    volumes:
-      - dau_uploads:/app/uploads
     depends_on:
       redis:
         condition: service_healthy
     mem_limit: 512m
-
-volumes:
-  dau_uploads:

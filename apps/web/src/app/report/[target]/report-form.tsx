@@ -10,7 +10,7 @@ import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { IncidentTimeline } from "@/components/incident-timeline";
 import { buttonVariants } from "@/components/ui/button";
-import { API_URL, apiMode, uploadImage } from "@/lib/api";
+import { apiMode, resolveMediaUrl, uploadImage } from "@/lib/api";
 import { classifyByRules } from "@/lib/ai";
 import { cn } from "@/lib/cn";
 import { PRIORITY } from "@/lib/labels";
@@ -96,7 +96,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
             <span className="mb-2 block text-[12.5px] font-semibold text-[#334155]">Hình ảnh</span>
             <div className="flex gap-2">
               {photoUrls.map((u, i) => (
-                <img key={u} src={`${API_URL}${u}`} alt={`Ảnh sự cố ${i + 1}`} className="h-[84px] w-[84px] rounded-xl border border-line object-cover" />
+                <img key={u} src={resolveMediaUrl(u)} alt={`Ảnh sự cố ${i + 1}`} className="h-[84px] w-[84px] rounded-xl border border-line object-cover" />
               ))}
               {Array.from({ length: Math.max(0, photos - photoUrls.length) }).map((_, i) => (
                 <PhotoPlaceholder key={i} label={`Ảnh ${photoUrls.length + i + 1}`} className="h-[84px] w-[84px]" />
