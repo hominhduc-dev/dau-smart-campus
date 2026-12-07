@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminShell } from "@/components/admin/shell";
@@ -106,6 +107,8 @@ export function IncidentsAdmin() {
   const [fs, setFs] = useState(STATUS_FILTERS[0]);
   const [fp, setFp] = useState(PRIORITY_FILTERS[0]);
   const [fa, setFa] = useState(AREA_FILTERS[0]);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const activeFilterCount = (fs !== STATUS_FILTERS[0] ? 1 : 0) + (fp !== PRIORITY_FILTERS[0] ? 1 : 0) + (fa !== AREA_FILTERS[0] ? 1 : 0);
 
   const openCount = incidents.filter((i) => i.status !== "RESOLVED").length;
   const overdue = incidents.filter((i) => i.status === "OVERDUE").length;
@@ -137,32 +140,86 @@ export function IncidentsAdmin() {
         </>
       }
     >
-      <div className="flex flex-wrap gap-2">
-        <label htmlFor="q" className="sr-only">
-          Tìm sự cố
-        </label>
-        <input
-          id="q"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm theo mã, mô tả, phòng…"
-          className="h-11 flex-[1_1_240px] rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
-        />
-        <select aria-label="Trạng thái" value={fs} onChange={(e) => setFs(e.target.value)} className={selCls}>
-          {STATUS_FILTERS.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-        <select aria-label="Ưu tiên" value={fp} onChange={(e) => setFp(e.target.value)} className={selCls}>
-          {PRIORITY_FILTERS.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-        <select aria-label="Khu vực" value={fa} onChange={(e) => setFa(e.target.value)} className={selCls}>
-          {AREA_FILTERS.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <label htmlFor="q" className="sr-only">
+            Tìm sự cố
+          </label>
+          <input
+            id="q"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Tìm theo mã, mô tả, phòng…"
+            className="h-11 min-w-0 flex-1 rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
+          />
+          <button
+            type="button"
+            aria-label="Bộ lọc"
+            aria-expanded={filterOpen}
+            onClick={() => setFilterOpen((o) => !o)}
+            className={cn(
+              "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border bg-white md:hidden",
+              filterOpen || activeFilterCount > 0 ? "border-brand text-brand" : "border-line-strong text-ink",
+            )}
+          >
+            <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
+            {activeFilterCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+          <div className="hidden items-center gap-2 md:flex">
+            <select aria-label="Trạng thái" value={fs} onChange={(e) => setFs(e.target.value)} className={selCls}>
+              {STATUS_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            <select aria-label="Ưu tiên" value={fp} onChange={(e) => setFp(e.target.value)} className={selCls}>
+              {PRIORITY_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            <select aria-label="Khu vực" value={fa} onChange={(e) => setFa(e.target.value)} className={selCls}>
+              {AREA_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {filterOpen && (
+          <div className="grid grid-cols-1 gap-2 rounded-[12px] border border-line bg-white p-3 md:hidden">
+            <select aria-label="Trạng thái" value={fs} onChange={(e) => setFs(e.target.value)} className={cn(selCls, "w-full")}>
+              {STATUS_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            <select aria-label="Ưu tiên" value={fp} onChange={(e) => setFp(e.target.value)} className={cn(selCls, "w-full")}>
+              {PRIORITY_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            <select aria-label="Khu vực" value={fa} onChange={(e) => setFa(e.target.value)} className={cn(selCls, "w-full")}>
+              {AREA_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFs(STATUS_FILTERS[0]);
+                  setFp(PRIORITY_FILTERS[0]);
+                  setFa(AREA_FILTERS[0]);
+                }}
+                className="min-h-[44px] rounded-[10px] border border-line-strong text-[13px] font-semibold text-muted"
+              >
+                Xoá bộ lọc
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
