@@ -1,0 +1,129 @@
+name: Migrate DB (VPS Prod)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/drizzle/**"
+      - "apps/api/src/db/schema.ts"
+      - "apps/api/src/db/migrate.ts"
+      - "apps/api/drizzle.config.ts"
+      - ".github/workflows/migrate-db.yml"
+  pull_request:
+    paths:
+      - "apps/api/drizzle/**"
+      - "apps/api/src/db/schema.ts"
+      - "apps/api/src/db/migrate.ts"
+      - "apps/api/drizzle.config.ts"
+      - ".github/workflows/migrate-db.yml"
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Lý do chạy migrate thủ công (ghi log)"
+        required: false
+        default: "manual"
+
+# Không huỷ migration đang chạy dở để tránh hỏng trạng thái DB
+concurrency:
+  group: vps-prod-db-migrate
+  cancel-in-progress: false
+
+jobs:
+  verify-migrations:
+    name: Kiểm thử migration trên PostgreSQL 16 sạch
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dau_campus_migrate_check
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Cài dependencies & build API
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter api typecheck
+          pnpm --filter api build
+
+      - name: Chạy thử migration (2 lần để đảm bảo idempotent) & seed
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/dau_campus_migrate_check
+        run: |
+          node apps/api/dist/db/migrate.js
+          node apps/api/dist/db/migrate.js
+          SEED_HISTORY=0 node apps/api/dist/db/seed.js
+
+      - name: Đóng gói artifact migration (dist/db + drizzle)
+        if: github.event_name != 'pull_request'
+        run: tar -czf db-migration-bundle.tar.gz -C apps/api dist/db drizzle
+
+      - name: Tải lên artifact migration
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-migration-bundle
+          path: db-migration-bundle.tar.gz
+          retention-days: 1
+
+  migrate-prod:
+    name: Áp dụng migration lên DB Production qua VPS
+    needs: verify-migrations
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      vars.VPS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tải artifact migration đã kiểm thử
+        uses: actions/download-artifact@v4
+        with:
+          name: db-migration-bundle
+          path: .
+
+      - name: Chuẩn bị kết nối SSH tới VPS
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Chạy migration trên VPS prod và kiểm tra sức khoẻ API
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          REMOTE_TMP="/tmp/dau-migrate-${RUN_ID}"
+          ssh -i ~/.ssh/id_deploy "$VPS_USER@$VPS_HOST" "rm -rf '$REMOTE_TMP' && mkdir -p '$REMOTE_TMP'"
+          scp -i ~/.ssh/id_deploy db-migration-bundle.tar.gz "$VPS_USER@$VPS_HOST:$REMOTE_TMP/bundle.tar.gz"
+
+          ssh -i ~/.ssh/id_deploy "$VPS_USER@$VPS_HOST" "
+            set -euo pipefail
+            trap 'rm -rf \"$REMOTE_TMP\"' EXIT
+            tar -xzf \"$REMOTE_TMP/bundle.tar.gz\" -C \"$REMOTE_TMP\"
+            chmod -R a+rX \"$REMOTE_TMP\"
+
+            cd ~/dau-smart-campus
+            echo '=== Chạy Drizzle migration lên DB production ==='
+            docker compose -f docker-compose.prod.yml run --rm --no-deps -T \
+              -v \"$REMOTE_TMP/drizzle:/app/drizzle:ro\" \
+              -v \"$REMOTE_TMP/dist/db:/app/dist/db:ro\" \
+              api node /app/dist/db/migrate.js </dev/null
+
+            echo '=== Kiểm tra /health của API ==='
+            curl -fsS http://127.0.0.1:4100/health | grep -q '\"db\":\"ok\"'
+            echo 'Migration production thành công và DB health OK.'
+          "
