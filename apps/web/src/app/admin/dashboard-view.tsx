@@ -117,17 +117,17 @@ export function DashboardView() {
         </>
       }
     >
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-4">
         {[
           ["Tổng sự cố", String(st.total), st.trend, "text-accent-ink"],
           ["Tỷ lệ xử lý", `${st.total ? Math.round((st.closed / st.total) * 100) : 0}%`, `${st.closed} / ${st.total} đã đóng`, "text-success"],
           ["Thời gian xử lý TB", st.avg, st.avgTrend, "text-success"],
           ["Đánh giá hài lòng", st.rating, `${st.votes} lượt đánh giá`, "text-muted"],
         ].map(([l, v, h, c]) => (
-          <div key={l} className={cardCls}>
-            <div className="text-[12.5px] text-muted sm:text-[13px]">{l}</div>
-            <div className="mt-1.5 text-[26px] font-bold leading-tight sm:text-[34px]">{v}</div>
-            <div className={cn("mt-1 text-xs", c)}>{h}</div>
+          <div key={l} className={cn(cardCls, "flex min-w-0 flex-col justify-between p-2 sm:p-4 lg:p-5")}>
+            <div className="text-[10.5px] leading-tight text-muted sm:text-[13px]">{l}</div>
+            <div className="mt-1 text-[18px] font-bold leading-tight tabular-nums sm:mt-1.5 sm:text-[26px] lg:text-[34px]">{v}</div>
+            <div className={cn("mt-1 text-[10px] leading-tight sm:text-xs", c)}>{h}</div>
           </div>
         ))}
       </div>
