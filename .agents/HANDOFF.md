@@ -26,9 +26,9 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 **Dở dang:** không. Báo cáo `docs/report.md` (nhánh `antigravity/docs/report`) còn ghi hai lỗi này là hạn chế ở Chương VI – cần sửa sau khi nhánh này vào `main`.
 
-**Tiếp theo:** chủ dự án duyệt rồi merge/push nhánh; CI deploy API tự chạy khi `apps/api/**` vào `main`.
+**Tiếp theo:** đã merge fast-forward vào `main` cục bộ; chủ dự án `git push origin main` khi sẵn sàng (CI deploy API tự chạy khi `apps/api/**` vào `main`).
 
-**Câu hỏi cho chủ dự án:** đồng ý push nhánh và mở PR không?
+**Câu hỏi cho chủ dự án:** không.
 
 ---
 
