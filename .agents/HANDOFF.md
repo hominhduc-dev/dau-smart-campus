@@ -15,6 +15,21 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 12:40 · claude · T22
+
+**Đã làm:** (nhánh `main`, chưa commit) cập nhật báo cáo theo nhánh `antigravity/feat/ui-polish` đã gộp (`8f3a92f`, Web Push mở rộng):
+- `report.md`: Bảng 4.14 mới "Ngữ cảnh gửi Web Push theo sự kiện và vai trò" (13 loại sự kiện; bảng 4.14–4.16 cũ dời thành 4.15–4.17), `FR-ALERT-07`, mô tả `PushService`, nút bật/tắt Web Push cho KTV và quản lý, giao diện quản trị dạng thẻ trên mobile; Chương VI thêm hạn chế 8 (các ngữ cảnh Web Push mới chưa có test, gửi lỗi không thử lại).
+- Sửa test `out-of-scope.e2e.test.ts` (Web Push cho alert): test đếm số lần gọi `sendToUsers` nên hỏng khi push `booking.created` của test trước tới muộn (listener `onPublished` chạy bất đồng bộ) → tìm lần gửi theo tiêu đề.
+- `build_docx.py`: cột bảng đủ rộng cho token `code` dài nhất (tên sự kiện, đường dẫn không bị ngắt giữa từ). Dựng lại Word + PDF: 215 trang.
+
+**Kiểm tra:** `apps/api` `vitest run` 132/132 sau khi sửa test (trước đó 131/132 trên `main` sau `8f3a92f`). 166 chú thích hình/bảng khớp danh mục, đánh số liên tục; PDF không có `Error!`, các chương vẫn ở trang lẻ.
+
+**Dở dang:** như mục 12:10 (srs/system-design chưa mô tả GPS; Ảnh 5.6 và ảnh màn quản trị chụp trước khi đổi giao diện).
+
+**Tiếp theo:** commit; cân nhắc thêm test cho các ngữ cảnh Web Push mới.
+
+---
+
 ## 2026-12-07 12:10 · claude · T22
 
 **Đã làm:** (nhánh `main`, chưa commit; nhánh báo cáo đã gộp vào `main` ở `0fd6fc9`) cập nhật `docs/report.md` theo các commit mới của `main`:

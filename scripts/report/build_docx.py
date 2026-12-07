@@ -535,7 +535,24 @@ def add_table(rows, cover=False):
         avg = sum(lens) / max(len(lens), 1)
         mx = max(lens) if lens else 1
         weights.append(max(min(0.6 * avg + 0.4 * min(mx, 80), 70), 4) ** 0.85)
-    widths = [total * w_ / sum(weights) for w_ in weights]
+    # a column must fit its longest `code` token (event names, paths) so Word does not break it mid-word
+    mins = []
+    for ci in range(ncol):
+        toks = [m for r in all_rows for m in re.findall(r"`([^`\s]+)`", r[ci] if ci < len(r) else "")]
+        mins.append(min(max((len(x) for x in toks), default=0) * 0.19 + 0.3, total * 0.4))
+    if sum(mins) > 0.85 * total:
+        mins = [m * 0.85 * total / sum(mins) for m in mins]
+    fixed = {}
+    for _ in range(ncol):
+        free = [ci for ci in range(ncol) if ci not in fixed]
+        rem, wsum = total - sum(fixed.values()), sum(weights[ci] for ci in free)
+        grow = [ci for ci in free if rem * weights[ci] / wsum < mins[ci]]
+        if not grow:
+            break
+        for ci in grow:
+            fixed[ci] = mins[ci]
+    free_w = sum(weights[ci] for ci in range(ncol) if ci not in fixed)
+    widths = [fixed[ci] if ci in fixed else (total - sum(fixed.values())) * weights[ci] / free_w for ci in range(ncol)]
     widths = [max(w_, 1.65) for w_ in widths]
     scale = total / sum(widths)
     widths = [w_ * scale for w_ in widths]

@@ -337,9 +337,10 @@ Mọi đoạn mã nguồn, lược đồ cơ sở dữ liệu, kết quả kiể
 - **Bảng 4.11:** Quy ước mã trạng thái HTTP và mã lỗi nghiệp vụ của REST API
 - **Bảng 4.12:** Tổng hợp danh sách REST API endpoint theo phân hệ
 - **Bảng 4.13:** Danh mục 31 sự kiện miền phát qua Transactional Outbox và Socket.IO
-- **Bảng 4.14:** Tổng hợp kiến trúc bảo mật nhiều lớp của hệ thống
-- **Bảng 4.15:** Yêu cầu môi trường triển khai
-- **Bảng 4.16:** Biến môi trường cấu hình hệ thống
+- **Bảng 4.14:** Ngữ cảnh gửi Web Push theo sự kiện và vai trò người nhận
+- **Bảng 4.15:** Tổng hợp kiến trúc bảo mật nhiều lớp của hệ thống
+- **Bảng 4.16:** Yêu cầu môi trường triển khai
+- **Bảng 4.17:** Biến môi trường cấu hình hệ thống
 - **Bảng 5.1:** Môi trường phát triển và kiểm thử
 - **Bảng 5.2:** Các mức kiểm thử, công cụ và phương pháp
 - **Bảng 5.3:** Kịch bản kiểm thử chức năng
@@ -877,7 +878,7 @@ Nhóm yêu cầu về giao tiếp thời gian thực, cảnh báo an toàn khuô
 | `FR-ALERT-04` | Người nhận phản hồi `SEEN`, `SAFE` (đã an toàn) hoặc `HELP` (cần hỗ trợ); `SEEN` không được ghi đè `SAFE`/`HELP`. | M | Đã xong | `UC-05` |
 | `FR-ALERT-05` | Quản lý theo dõi thống kê đã gửi / đã xem / an toàn / cần hỗ trợ gần thời gian thực và kết thúc cảnh báo. | M | Đã xong | `UC-09` |
 | `FR-ALERT-06` | Lọc đúng danh sách người nhận theo khu vực (hoạt động 12 giờ + KTV phụ trách tầng), khoa, lớp hoặc cá nhân; xem trước số người nhận. | S | Đã xong | `UC-09` |
-| `FR-ALERT-07` | Đẩy thông báo hệ điều hành (Web Push, khóa VAPID) khi người dùng đã đóng ứng dụng, gồm thông báo, cảnh báo khẩn, phân công và đổi trạng thái sự cố; người dùng bật/tắt trong Hồ sơ. | C | Đã xong | `UC-05` |
+| `FR-ALERT-07` | Đẩy thông báo hệ điều hành (Web Push, khóa VAPID) khi người dùng đã đóng ứng dụng cho 13 loại sự kiện theo vai trò: thông báo, cảnh báo khẩn, sự cố khẩn cấp mới, phân công, sắp quá hạn, quá hạn, chuyển cấp, đổi trạng thái, báo cáo trùng, nâng ưu tiên, tin nhắn chat và đặt phòng; người dùng bật/tắt trong Hồ sơ, KTV và quản lý bật/tắt ngay trên thanh công cụ. | C | Đã xong | `UC-05` |
 | `FR-ADM-01` | Dashboard theo 7 ngày / 30 ngày / học kỳ: tổng sự cố, tỷ lệ xử lý, thời gian xử lý trung bình, điểm hài lòng, so kỳ trước và biểu đồ khu vực. | M | Đã xong | `UC-10b` |
 | `FR-ADM-02` | Danh sách sự cố quản trị lọc theo trạng thái, ưu tiên, khu vực; xuất CSV UTF-8 có BOM và chống chèn công thức Excel. | M | Đã xong | `UC-10b` |
 | `FR-ADM-03` | Nhật ký kiểm toán (`audit_logs`) ghi mọi thay đổi dữ liệu (ai, lúc nào, đối tượng, `diff`), tìm kiếm phía server và xuất CSV. | M | Đã xong | `UC-10b` |
@@ -2001,7 +2002,7 @@ Phản hồi lỗi dùng cấu trúc chuẩn của NestJS gồm `statusCode`, `m
 
 #### 5.1.4. Giao thức Socket.IO và danh mục 31 sự kiện miền
 
-Mọi kết nối Socket.IO xác thực bằng `{ auth: { token } }`, nhận sự kiện `ready` khi hợp lệ và tự gia nhập phòng `user:<id>` cùng `role:<role>`. Mọi sự kiện miền đều được chuẩn hóa theo gói tin `{ id, type, incidentId, payload, createdAt }` gửi qua tên sự kiện chung `event` để client dễ cập nhật `lastEventId` tăng dần. Danh mục 31 loại sự kiện miền phát qua *Transactional Outbox* (21 loại của phân hệ sự cố, 10 loại của phân hệ mở rộng) được liệt kê trong Bảng 4.13. Sau khi phát Socket.IO, `OutboxRelay` gọi thêm `onPublished` để gửi Web Push cho `incident.assigned`, `incident.status_changed`, `alert.sent` và `alert.emergency` (cảnh báo khẩn mở thẳng màn `/emergency`) tới thiết bị đã đăng ký của đúng những người nhận sự kiện đó.
+Mọi kết nối Socket.IO xác thực bằng `{ auth: { token } }`, nhận sự kiện `ready` khi hợp lệ và tự gia nhập phòng `user:<id>` cùng `role:<role>`. Mọi sự kiện miền đều được chuẩn hóa theo gói tin `{ id, type, incidentId, payload, createdAt }` gửi qua tên sự kiện chung `event` để client dễ cập nhật `lastEventId` tăng dần. Danh mục 31 loại sự kiện miền phát qua *Transactional Outbox* (21 loại của phân hệ sự cố, 10 loại của phân hệ mở rộng) được liệt kê trong Bảng 4.13. Sau khi phát Socket.IO, `OutboxRelay` gọi thêm các hàm `onPublished`; `PushService` dùng điểm móc này để chuyển 13 loại sự kiện thành thông báo đẩy theo vai trò người nhận (Bảng 4.14).
 
 | Nhóm | Loại sự kiện (`type`) | Phạm vi người nhận (`audienceOf`) | Dữ liệu chính trong `payload` |
 | --- | --- | --- | --- |
@@ -2020,13 +2021,34 @@ Mọi kết nối Socket.IO xác thực bằng `{ auth: { token } }`, nhận s�
 
 *Bảng 4.13: Danh mục 31 sự kiện miền phát qua Transactional Outbox và Socket.IO*
 
+Socket.IO chỉ tới được người đang mở ứng dụng, nên những sự kiện cần người dùng phản ứng ngay được `PushService` gửi thêm qua Web Push. Bảng 4.14 liệt kê các ngữ cảnh này: mỗi thông báo mang tiêu đề, nội dung ngắn và đường dẫn mở thẳng màn hình xử lý; người nhận là quản lý đang hoạt động (`role = MANAGER`, `active = true`), KTV phụ trách, người báo, người theo dõi hoặc người đặt phòng, và không gửi lại cho chính người tạo ra sự kiện (tin nhắn chat).
+
+| Sự kiện | Điều kiện | Người nhận Web Push | Màn hình mở ra |
+| --- | --- | --- | --- |
+| `alert.sent`, `alert.emergency` | Mọi thông báo | Đúng người nhận của thông báo (`broadcast` hoặc `audienceIds`) | `/notifications`; cảnh báo khẩn mở `/emergency` |
+| `incident.created` | Mức ưu tiên `EMERGENCY` | Quản lý | `/admin/dispatch` |
+| `incident.assigned` | Có KTV được giao; khi điều phối lại thì báo cả KTV cũ | KTV mới, KTV cũ | `/tech/:id`, `/tech` |
+| `incident.sla_warning` | Đã dùng 75 % thời hạn xử lý | Quản lý, KTV phụ trách | `/admin/incidents`, `/tech/:id` |
+| `incident.escalated` | Chuyển cấp | Quản lý, KTV phụ trách | `/admin/incidents`, `/tech/:id` |
+| `incident.status_changed` | Mọi lần đổi trạng thái | Người báo và người theo dõi | `/incidents/:id` |
+| | Sang `OVERDUE` | Quản lý, KTV phụ trách | `/admin/incidents`, `/tech/:id` |
+| | Sang `ON_HOLD` | Quản lý | `/admin/incidents` |
+| | Sang `RESOLVED`, hoặc bị trả lại từ `AWAITING_CONFIRMATION` về `IN_PROGRESS` | KTV phụ trách | `/tech/:id` |
+| `incident.duplicate_merged` | Có báo cáo trùng mới; từ 4 báo cáo trở lên thì báo cả quản lý | KTV phụ trách, quản lý | `/tech/:id`, `/admin/incidents` |
+| `incident.reclassified` | Mức ưu tiên mới là `HIGH` hoặc `EMERGENCY` | KTV phụ trách | `/tech/:id` |
+| `chat.message_sent` | Tin nhắn mới (trừ người gửi) | KTV phụ trách; người báo và người theo dõi; quản lý nếu sự cố chưa có KTV và người báo nhắn | `/tech/:id`, `/incidents/:id`, `/admin/incidents` |
+| `booking.created` | Có đơn đặt phòng/mượn thiết bị mới | Quản lý | `/admin/bookings` |
+| `booking.approved`, `booking.rejected` | Đơn được duyệt hoặc từ chối (kèm lý do) | Người đặt | `/booking` |
+
+*Bảng 4.14: Ngữ cảnh gửi Web Push theo sự kiện và vai trò người nhận*
+
 ### 5.2. Cơ chế xác thực và phân quyền theo vai trò (RBAC)
 
 Luồng xác thực gồm ba bước: (1) `POST /auth/login` cấp JWT ký HS256, hạn mặc định 8 giờ; (2) mọi yêu cầu REST gửi `Authorization: Bearer <token>`, kết nối Socket.IO gửi `auth.token`; (3) `AuthGuard` đăng ký toàn cục xác minh chữ ký, **đọc lại tài khoản từ bảng `users` ở mỗi yêu cầu** để kiểm tra `active` và vai trò hiện hành (`BR-01`), nên việc khóa tài khoản có hiệu lực ngay mà không chờ token hết hạn. Endpoint công khai (đăng nhập, tra cứu phòng/thiết bị qua QR, `/health`) được đánh dấu `@Public`.
 
 Phân quyền kết hợp hai tầng: **RBAC** qua decorator `@Roles(...)` giới hạn endpoint theo vai trò (ví dụ chỉ `MANAGER` được gọi điều phối, cấu hình, phát cảnh báo), và **ABAC** theo quan hệ với từng sự cố trong `IncidentsService#getVisible` (người báo đầu, người theo dõi, KTV được giao). Người không liên quan nhận `404` thay vì `403` để không lộ sự tồn tại của sự cố (`BR-03`). Ma trận quyền chi tiết theo vai trò đã trình bày tại Bảng 3.28; các lớp bảo mật bổ trợ được tổng hợp dưới đây.
 
-Hệ thống triển khai cơ chế phòng vệ theo chiều sâu ở cả tầng xác thực, phân quyền, bảo vệ đầu vào và chống lạm dụng tần suất như tổng hợp trong Bảng 4.14.
+Hệ thống triển khai cơ chế phòng vệ theo chiều sâu ở cả tầng xác thực, phân quyền, bảo vệ đầu vào và chống lạm dụng tần suất như tổng hợp trong Bảng 4.15.
 
 | Lớp bảo mật | Cơ chế thiết kế | Chi tiết hiện thực |
 | --- | --- | --- |
@@ -2036,7 +2058,7 @@ Hệ thống triển khai cơ chế phòng vệ theo chiều sâu ở cả tần
 | **Giới hạn tần suất (`NFR-11`)** | Cửa sổ cố định trên Redis (`rl:*`), dự phòng bộ nhớ | 5 lần đăng nhập sai / 15 phút theo `(IP, email)`; 10 sự cố mới / 10 phút theo tài khoản (không đếm yêu cầu gửi lặp cùng `Idempotency-Key`); trả `429 + Retry-After`. |
 | **Đầu vào & Xuất tệp** | Zod 4 Standard Schema + chống CSV Injection | Giới hạn độ dài mọi chuỗi, kiểm tra định dạng mã bằng regex (`SC-\d{4,}`); xuất CSV UTF-8 BOM kèm tiền tố chống công thức Excel; khóa CORS & Socket.IO theo `WEB_ORIGIN`. |
 
-*Bảng 4.14: Tổng hợp kiến trúc bảo mật nhiều lớp của hệ thống*
+*Bảng 4.15: Tổng hợp kiến trúc bảo mật nhiều lớp của hệ thống*
 
 ## 6. Thiết kế giao diện người dùng (UI/UX)
 
@@ -2094,7 +2116,7 @@ Kiến trúc triển khai vật lý (Ảnh 4.34) tách hai nơi chạy. Ứng d�
 
 ### 7.2. Yêu cầu môi trường triển khai
 
-Bảng 4.15 tổng hợp yêu cầu phần mềm và dịch vụ cho môi trường triển khai theo cấu hình thiết kế của hệ thống.
+Bảng 4.16 tổng hợp yêu cầu phần mềm và dịch vụ cho môi trường triển khai theo cấu hình thiết kế của hệ thống.
 
 | Thành phần | Yêu cầu | Ghi chú |
 | --- | --- | --- |
@@ -2108,9 +2130,9 @@ Bảng 4.15 tổng hợp yêu cầu phần mềm và dịch vụ cho môi trư�
 | Dịch vụ AI (tùy chọn) | Khóa Gemini API | Bỏ trống `AI_PROVIDER` thì hệ thống chỉ dùng luật từ khóa |
 | Máy chủ | Mục tiêu 2 vCPU theo `NFR-06` | API đã chạy trên VPS nhưng chưa đo lại RQ2 trên máy chủ này (xem Chương V, mục 5.3) |
 
-*Bảng 4.15: Yêu cầu môi trường triển khai*
+*Bảng 4.16: Yêu cầu môi trường triển khai*
 
-Các biến môi trường chính của dịch vụ API và ứng dụng web được tổng hợp trong Bảng 4.16; giá trị bí mật phải được cấu hình riêng cho môi trường triển khai.
+Các biến môi trường chính của dịch vụ API và ứng dụng web được tổng hợp trong Bảng 4.17; giá trị bí mật phải được cấu hình riêng cho môi trường triển khai.
 
 | Biến | Mặc định / ví dụ | Ý nghĩa |
 | --- | --- | --- |
@@ -2129,7 +2151,7 @@ Các biến môi trường chính của dịch vụ API và ứng dụng web đ�
 | `POSTGRES_PASSWORD`, `API_HOST_PORT`, `API_IMAGE` (Compose) | `postgres`, `4100`, ảnh `ghcr.io/…/dau-smart-campus-api:latest` | Biến của `docker-compose.prod.yml` trên VPS, đọc kèm tệp `.env.prod` |
 | `NEXT_PUBLIC_API_URL` (web) | rỗng hoặc URL API | Rỗng: chế độ trình diễn; có giá trị: chế độ API thật |
 
-*Bảng 4.16: Biến môi trường cấu hình hệ thống*
+*Bảng 4.17: Biến môi trường cấu hình hệ thống*
 
 ## 8. Tổng kết chương
 
@@ -2257,7 +2279,7 @@ export function scoreCandidates(category: CategoryCode, floor: number, staff: Ca
 }
 ```
 
-Các mô-đun bổ sung sau giai đoạn lõi tuân theo cùng khuôn mẫu controller – service – một transaction kèm outbox và audit log. `UploadsService` nhận ảnh dạng data URL, kiểm tra kích thước (≤ 5 MB) và chữ ký tệp (PNG, JPEG, WebP) trước khi ghi với tên UUID; đường dẫn ảnh được lưu vào `incidents.photo_urls` và `work_reports.photo_urls`. `PushService` lưu đăng ký Web Push và đăng ký một hàm `onPublished` vào `OutboxRelay`, nhờ đó thông báo đẩy cũng chỉ được gửi sau khi sự kiện đã commit. Sáu mô-đun phân hệ mở rộng tái dùng hạ tầng sẵn có: `BookingsService` khóa dòng phòng/thiết bị bằng `FOR UPDATE` khi duyệt để chặn hai đơn chồng khung giờ, và từ chối tài nguyên đang có sự cố mở; `EventsService` chuyển người đăng ký vượt sức chứa sang danh sách chờ và đôn người đầu hàng chờ khi có người hủy; `AttendanceService` sinh mã QR bằng HMAC-SHA256 trên số thứ tự cửa sổ 30 giây, chấp nhận cả cửa sổ liền trước để bù trễ quét; `MaintenanceService` đề xuất công việc cho thiết bị hoặc phòng có từ hai sự cố trở lên trong 90 ngày (luật, không dùng LLM); `AssistantService` gọi Gemini kèm ngữ cảnh truy vấn từ CSDL với giới hạn 4 giây và rơi về câu trả lời theo luật khi lỗi.
+Các mô-đun bổ sung sau giai đoạn lõi tuân theo cùng khuôn mẫu controller – service – một transaction kèm outbox và audit log. `UploadsService` nhận ảnh dạng data URL, kiểm tra kích thước (≤ 5 MB) và chữ ký tệp (PNG, JPEG, WebP) trước khi ghi với tên UUID; đường dẫn ảnh được lưu vào `incidents.photo_urls` và `work_reports.photo_urls`. `PushService` lưu đăng ký Web Push và đăng ký một hàm `onPublished` vào `OutboxRelay`, nhờ đó thông báo đẩy cũng chỉ được gửi sau khi sự kiện đã commit; hàm này chuyển 13 loại sự kiện thành thông báo theo vai trò (Bảng 4.14), tra thêm người theo dõi sự cố hoặc danh sách quản lý đang hoạt động khi cần. Sáu mô-đun phân hệ mở rộng tái dùng hạ tầng sẵn có: `BookingsService` khóa dòng phòng/thiết bị bằng `FOR UPDATE` khi duyệt để chặn hai đơn chồng khung giờ, và từ chối tài nguyên đang có sự cố mở; `EventsService` chuyển người đăng ký vượt sức chứa sang danh sách chờ và đôn người đầu hàng chờ khi có người hủy; `AttendanceService` sinh mã QR bằng HMAC-SHA256 trên số thứ tự cửa sổ 30 giây, chấp nhận cả cửa sổ liền trước để bù trễ quét; `MaintenanceService` đề xuất công việc cho thiết bị hoặc phòng có từ hai sự cố trở lên trong 90 ngày (luật, không dùng LLM); `AssistantService` gọi Gemini kèm ngữ cảnh truy vấn từ CSDL với giới hạn 4 giây và rơi về câu trả lời theo luật khi lỗi.
 
 ### 2.3. Xây dựng giao diện người dùng (Frontend)
 
@@ -2328,7 +2350,7 @@ Sau khi gửi, người báo thấy dòng thời gian dọc gồm các mốc Đ�
 
 *Ảnh 5.7: Màn hình Cảnh báo khẩn toàn màn và phản hồi an toàn*
 
-Với kỹ thuật viên, màn Việc của tôi (Ảnh 5.8) hiển thị số việc đang mở, sắp quá hạn, đã xong và danh sách phiếu kèm thời gian hạn xử lý còn lại.
+Với kỹ thuật viên, màn Việc của tôi (Ảnh 5.8) hiển thị số việc đang mở, sắp quá hạn, đã xong và danh sách phiếu kèm thời gian hạn xử lý còn lại; thanh tiêu đề có nút bật/tắt thông báo đẩy để KTV nhận việc mới cả khi đã đóng ứng dụng.
 
 ![Ảnh 5.8: Màn hình Việc của tôi của Kỹ thuật viên](screenshots/mobile-tech-list.png)
 
@@ -2366,7 +2388,7 @@ Cổng Quản trị phục vụ Phòng Quản trị gồm bốn màn hình trọ
 
 *Ảnh 5.14: Màn hình Quản lý cơ sở vật chất, thiết bị và xuất mã QR*
 
-Ngoài bốn màn hình trên, cổng Quản trị còn có màn Quản lý sự cố với bộ lọc và xuất CSV (Ảnh 5.15), màn Cấu hình hạn xử lý & danh mục với thời hạn theo mức ưu tiên, chế độ giờ làm việc và bảng danh mục – từ khóa luật dự phòng (Ảnh 5.16), và màn Nhật ký hệ thống tra cứu `audit_logs` (Ảnh 5.17).
+Ngoài bốn màn hình trên, cổng Quản trị còn có màn Quản lý sự cố với bộ lọc và xuất CSV (Ảnh 5.15), màn Cấu hình hạn xử lý & danh mục với thời hạn theo mức ưu tiên, chế độ giờ làm việc và bảng danh mục – từ khóa luật dự phòng (Ảnh 5.16), và màn Nhật ký hệ thống tra cứu `audit_logs` (Ảnh 5.17). Trên điện thoại, bảng điều phối và danh sách sự cố chuyển sang dạng thẻ, bộ lọc gom vào một nút biểu tượng và bốn thẻ KPI nằm trên cùng một hàng; thanh trên cùng có menu điều hướng và nút bật/tắt thông báo đẩy cho quản lý.
 
 ![Ảnh 5.15: Màn hình Quản lý sự cố của cổng Quản trị](screenshots/admin-incidents.png)
 
@@ -2639,12 +2661,13 @@ Báo cáo ghi nhận trung thực các hạn chế còn tồn tại ở phiên b
 5. **Bộ tham số mô phỏng RQ3 chưa hiệu chuẩn từ nhật ký thực tế:** Các tỷ lệ sự cố và thời gian sửa chuẩn là giả định hợp lý (đã kiểm tra độ nhạy) nhưng cần cập nhật lại khi có số liệu vận hành thật của Phòng Quản trị.
 6. **Một số màn hình và dữ liệu của phân hệ mở rộng còn ở mức trình diễn:** Màn thống kê điểm danh của quản lý (`/admin/attendance`), trang Tiện ích (`/utilities`), trang tổng hợp Giảng dạy (`/teaching`) và màn dẫn đường của KTV (`/tech/[id]/navigate`) vẫn đọc dữ liệu mẫu; bảng `device_loans` lưu phòng và người mượn dạng văn bản, chưa có luồng duyệt; gợi ý bảo trì dựa trên luật đếm sự cố, chưa phải mô hình học máy.
 7. **Ảnh tải lên lưu trên đĩa của máy chủ API:** Ảnh được ghi vào volume Docker `dau_uploads`, chưa dùng kho đối tượng (S3/MinIO) nên chưa mở rộng ngang được nhiều bản API.
+8. **Các ngữ cảnh Web Push mở rộng chưa có kiểm thử tự động riêng:** Bộ kiểm thử mới kiểm chứng Web Push cho thông báo và cảnh báo khẩn; các nhánh cho KTV, chat, đặt phòng và quản lý trong Bảng 4.14 chưa có ca kiểm thử tương ứng. Hàm `onPublished` cũng chạy bất đồng bộ sau khi relay phát, nên một lần gửi lỗi chỉ được ghi log, không được thử lại.
 
 ## 4. Hướng phát triển tiếp theo
 
 Từ các hạn chế đã phân tích, hệ thống có lộ trình mở rộng rõ ràng theo bốn hướng ưu tiên:
 1. **Hoàn tất production và đo lại trên máy chủ thật:** Trỏ tên miền, cấp chứng chỉ HTTPS cho Nginx, đặt `WEB_ORIGIN` và `NEXT_PUBLIC_API_URL` để nối web Vercel với API; chạy lại `bench/rq1` trên mã hiện hành và `bench/rq2` trên VPS có độ trễ mạng thật; bổ sung PostgreSQL `LISTEN/NOTIFY` cho `OutboxRelay` và kiểm chứng hai relay song song cùng Redis Adapter.
-2. **Hoàn thiện lưu trữ ảnh hiện trường:** Chuyển ảnh hiện trường sang kho đối tượng S3/MinIO kèm nén ảnh phía client và URL có chữ ký.
+2. **Hoàn thiện lưu trữ ảnh và thông báo đẩy:** Bổ sung kiểm thử tự động cho từng ngữ cảnh Web Push và hàng đợi thử lại khi gửi lỗi; chuyển ảnh hiện trường sang kho đối tượng S3/MinIO kèm nén ảnh phía client và URL có chữ ký.
 3. **Hoàn thiện phân hệ mở rộng:** Nối API cho các màn còn dùng dữ liệu mẫu, chuẩn hóa `device_loans` bằng khóa ngoại tới `rooms`/`users` và thêm luồng duyệt, và nâng gợi ý bảo trì từ luật đếm sang mô hình dự báo dựa trên lịch sử `work_reports`.
 4. **Tự động hiệu chuẩn điều phối:** Thu thập thời gian sửa thực tế từ bảng `work_reports` để tự động cập nhật `staff.speed`, hiệu chuẩn lại mô phỏng RQ3 trên dữ liệu lịch sử thật, và cân nhắc `FR-DIS-05` (tự động phân công khi độ tin cậy cao) sau khi có đủ số liệu.
 
@@ -2717,7 +2740,7 @@ Bảng A.1 tổng hợp liên kết truy vết hai chiều từ ba câu hỏi ng
 | **Phân loại AI & hạn xử lý** | `FR-AI-01..05`, `FR-SLA-01..08` | `UC-08`, `UC-11`, `UC-10b` | `src/ai/`, `domain/sla.ts`, `PUT /sla-policies`, `PUT /sla-settings`, `POST /escalate` | `ai.test.ts`, `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | **QR & CSVC 135 phòng** | `FR-ROOM-01..05`, `FR-LIFE-07..08` | `UC-02`, `UC-06`, `UC-10a` | `rooms.data.ts`, `floorplan.ts`, `/equipment`, `/r/[slug]`, `/e/[code]`, `work_reports` | `rooms-data.test.ts`, `scripts/e2e-facilities.mjs`, `scripts/e2e-tech.mjs` |
 | **Bảo mật & UI** | `FR-AUTH-01..06`, `FR-ADM-01..05`, `NFR-10..17` | `UC-01`, `UC-10b` | `AuthGuard`, `rate-limit.ts`, `audit_logs`, `design-system.md` | `api.e2e.test.ts`, `scripts/check-responsive.mjs`, `.github/workflows/ci.yml` |
-| **Ảnh hiện trường & Web Push** | `FR-REP-08`, `FR-ALERT-07` | `UC-03`, `UC-06` | `POST /uploads`, `photo_urls`, `/push/*`, `push_subscriptions`, `OutboxRelay.onPublished`, `lib/push.ts` | `out-of-scope.e2e.test.ts` |
+| **Ảnh hiện trường & Web Push** | `FR-REP-08`, `FR-ALERT-07` | `UC-03`, `UC-06` | `POST /uploads`, `photo_urls`, `/push/*`, `push_subscriptions`, `OutboxRelay.onPublished`, `PushService` (Bảng 4.14), `lib/push.ts`, `push-toggle.tsx` | `out-of-scope.e2e.test.ts` |
 | **Phân hệ mở rộng** | `FR-OUT-01..06`, `FR-ADM-06` | `UC-E1`..`UC-E6`, `UC-10b` | `/bookings`, `/maintenance`, `/events`, `/attendance`, `/lost-found`, `/assistant/chat`, `/campus/loans` | `out-of-scope.e2e.test.ts` |
 | **Triển khai** | `NFR-16` | — | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `.github/workflows/deploy-api.yml` | Lần chạy workflow triển khai thành công, `GET /health` trên VPS |
 
