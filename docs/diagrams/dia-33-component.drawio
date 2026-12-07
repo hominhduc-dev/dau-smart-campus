@@ -32,7 +32,7 @@
         <mxCell id="10" value="«component»&#10;Auth &amp; RateLimit&#10;(JWT · RBAC)" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
           <mxGeometry x="22" y="48" width="195" height="68" as="geometry" />
         </mxCell>
-        <mxCell id="11" value="«component»&#10;Incidents, Rooms&#10;&amp; Equipment API" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
+        <mxCell id="11" value="«component»&#10;Incidents, Rooms,&#10;Equipment &amp; Uploads API" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
           <mxGeometry x="248" y="48" width="195" height="68" as="geometry" />
         </mxCell>
         <mxCell id="12" value="«component»&#10;Alerts &amp; Admin API&#10;(Stats · Audit · hạn xử lý)" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
@@ -53,17 +53,20 @@
         <mxCell id="17" value="«component»&#10;AI Adapter&#10;(Gemini + Fallback)" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
           <mxGeometry x="248" y="362" width="195" height="68" as="geometry" />
         </mxCell>
-        <mxCell id="18" value="«component»&#10;Drizzle ORM Layer&#10;(26 tables · ACID TX)" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
+        <mxCell id="18" value="«component»&#10;Drizzle ORM Layer&#10;(27 tables · ACID TX)" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="9">
           <mxGeometry x="95" y="456" width="275" height="62" as="geometry" />
         </mxCell>
         <mxCell id="19" value="«infrastructure» Dữ liệu &amp; Dịch vụ ngoài" style="swimlane;startSize=28;container=1;pointerEvents=0;fillColor=#FAFAFA;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=11.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
           <mxGeometry x="1065" y="78" width="205" height="535" as="geometry" />
         </mxCell>
-        <mxCell id="20" value="PostgreSQL 16&#10;(26 bảng · 14 migrations)" style="shape=cylinder3;size=10;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="19">
-          <mxGeometry x="15" y="78" width="175" height="96" as="geometry" />
+        <mxCell id="20" value="PostgreSQL 17 (Supabase)&#10;(27 bảng · 15 migrations)" style="shape=cylinder3;size=10;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="19">
+          <mxGeometry x="15" y="48" width="175" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="39" value="Supabase Storage&#10;(bucket incident-photos)" style="shape=cylinder3;size=10;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="19">
+          <mxGeometry x="15" y="160" width="175" height="86" as="geometry" />
         </mxCell>
         <mxCell id="21" value="Redis 7&#10;(BullMQ · rl:* keys)" style="shape=cylinder3;size=10;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="19">
-          <mxGeometry x="15" y="240" width="175" height="90" as="geometry" />
+          <mxGeometry x="15" y="276" width="175" height="86" as="geometry" />
         </mxCell>
         <mxCell id="22" value="«external service»&#10;Google Gemini API&#10;(HTTPS JSON)" style="shape=component;align=center;spacingLeft=16;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.1;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="19">
           <mxGeometry x="15" y="396" width="175" height="82" as="geometry" />
@@ -152,11 +155,20 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="36" value="TCP :5432&#10;SQL / TX" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;dashed=1;dashPattern=5 4;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="18" target="20">
-          <mxGeometry x="0.35" y="-36" relative="1" as="geometry">
+        <mxCell id="36" value="TLS :5432&#10;SQL / TX" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;dashed=1;dashPattern=5 4;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="18" target="20">
+          <mxGeometry x="0.65" y="0" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1020" y="565" />
-              <mxPoint x="1020" y="204" />
+              <mxPoint x="1032" y="565" />
+              <mxPoint x="1032" y="169" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="40" value="HTTPS REST&#10;/uploads" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;dashed=1;dashPattern=5 4;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="11" target="39">
+          <mxGeometry x="-0.08" y="0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="974" y="160" />
+              <mxPoint x="974" y="281" />
             </Array>
             <mxPoint as="offset" />
           </mxGeometry>
@@ -166,7 +178,7 @@
             <Array as="points">
               <mxPoint x="628" y="424" />
               <mxPoint x="982" y="424" />
-              <mxPoint x="982" y="363" />
+              <mxPoint x="982" y="397" />
             </Array>
             <mxPoint as="offset" />
           </mxGeometry>
