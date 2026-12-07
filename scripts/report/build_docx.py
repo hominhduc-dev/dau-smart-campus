@@ -276,13 +276,12 @@ mm = OxmlElement("w:mirrorMargins")
 settings.insert(0, mm)
 pg_num(sec0, "lowerRoman", 1)
 sec0.different_first_page_header_footer = True
-apply_header_footer(sec0, landscape=False)
 
 state = {"landscape": False}
 HEADING_IDS = {st[n].style_id for n in ("Heading 2", "Heading 3", "Heading 4")}
 
 
-def new_section(landscape, restart=None, odd=False):
+def new_section(landscape, restart=None, odd=False, num_fmt="decimal"):
     """Close the current section on the last paragraph (no extra empty paragraph) and start a new one."""
     from copy import deepcopy
     from docx.section import Section
@@ -325,7 +324,7 @@ def new_section(landscape, restart=None, odd=False):
     el = final.find(qn("w:pgNumType"))
     if el is not None:
         final.remove(el)
-    pg_num(sec, "decimal", restart)
+    pg_num(sec, num_fmt, restart)
     if restart is None:
         el = final.find(qn("w:pgNumType"))
         if el is not None and el.get(qn("w:start")) is not None:
@@ -894,6 +893,7 @@ lines = lines.split("\n")
 i = 0
 align_stack = []
 in_cover = True
+just_left_cover = False
 para_buf = []
 pending_bm = None
 bm_id = [100]
@@ -921,7 +921,7 @@ def flush_para():
 
 
 def heading_block(level, title):
-    global chapter_started, in_cover
+    global chapter_started, in_cover, just_left_cover
     flush_para()
     plain = re.sub(r"`([^`]*)`", r"\1", title)
     if in_cover:
@@ -948,6 +948,9 @@ def heading_block(level, title):
             add_field(p2, 'TOC \\o "1-3" \\h \\z \\u', "Nhấn chuột phải → Update Field để cập nhật mục lục.")
             return "skip"
         p = doc.add_paragraph(style=st["Heading 1"]); add_inline(p, title)
+        if just_left_cover:
+            p.paragraph_format.page_break_before = False
+            just_left_cover = False
         if title == "DANH MỤC HÌNH ẢNH VÀ SƠ ĐỒ":
             p2 = doc.add_paragraph(style=normal); p2.paragraph_format.first_line_indent = Cm(0)
             add_field(p2, 'TOC \\h \\z \\t "Caption Anh,4"', "Cập nhật trường để sinh danh mục hình.")
@@ -998,6 +1001,8 @@ while i < len(lines):
         flush_para()
         if in_cover:
             in_cover = False
+            new_section(False, restart=1, odd=True, num_fmt="lowerRoman")
+            just_left_cover = True
         i += 1
         continue
     m = re.match(r"^<a id=\"(ref-\d+)\"></a>$", s)
