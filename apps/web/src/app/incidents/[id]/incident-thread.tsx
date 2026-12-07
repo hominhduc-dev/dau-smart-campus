@@ -236,7 +236,7 @@ export function IncidentThread({ id, embedded = false }: { id: string; embedded?
           <div className="rounded-card border border-line bg-white p-4">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-bold">Tiến trình xử lý</h2>
-              <span className="text-xs text-muted">SLA: {incident.slaDeadline}</span>
+              <span className="text-xs text-muted">Hạn xử lý: {incident.slaDeadline}</span>
             </div>
             <IncidentTimeline incident={incident} className="border-0 p-0" />
           </div>

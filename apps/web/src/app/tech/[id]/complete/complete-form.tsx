@@ -48,7 +48,7 @@ const NOTE_LABEL: Record<WorkOutcome, { label: string; placeholder: string }> = 
 
 const DONE_TEXT: Record<WorkOutcome, string> = {
   FIXED: "Sự cố chuyển sang Chờ xác nhận. Người báo xác nhận hoàn thành, hoặc trả lại nếu chưa khắc phục.",
-  ON_HOLD: "Sự cố tạm hoãn, SLA dừng đếm. Khi quay lại, quét QR tại phòng để tiếp tục xử lý.",
+  ON_HOLD: "Sự cố tạm hoãn, đồng hồ hạn xử lý tạm dừng. Khi quay lại, quét QR tại phòng để tiếp tục xử lý.",
   RETURNED: "Sự cố đã trả về điều phối viên để phân công lại. Việc này không còn trong danh sách của bạn.",
 };
 

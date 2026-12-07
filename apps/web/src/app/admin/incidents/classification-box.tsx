@@ -165,7 +165,7 @@ export function ClassificationBox({ incident: d, categoryLabel }: { incident: In
               {warn}
             </p>
           ) : (
-            priority !== d.priority && <p className="text-[12px] text-muted">Đổi mức ưu tiên sẽ tính lại hạn SLA theo cấu hình.</p>
+            priority !== d.priority && <p className="text-[12px] text-muted">Đổi mức ưu tiên sẽ tính lại hạn xử lý theo cấu hình.</p>
           )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={busy} className={`${btn} ${warn ? "bg-danger" : "bg-violet"} text-white`}>

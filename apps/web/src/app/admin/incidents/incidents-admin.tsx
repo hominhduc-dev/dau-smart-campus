@@ -77,7 +77,7 @@ const csvCell = (v: string | number) => {
 
 /** Xuất danh sách đang lọc ra CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt) */
 function exportCsv(rows: Incident[]) {
-  const head = ["Mã", "Tiêu đề", "Vị trí", "Danh mục", "Mức ưu tiên", "Trạng thái", "Người xử lý", "Báo lúc", "Hạn SLA", "SLA còn lại", "Bậc chuyển cấp", "Đánh giá"];
+  const head = ["Mã", "Tiêu đề", "Vị trí", "Danh mục", "Mức ưu tiên", "Trạng thái", "Người xử lý", "Báo lúc", "Hạn xử lý", "Thời gian còn lại", "Chuyển cấp", "Đánh giá"];
   const body = rows.map((i) => [
     i.id,
     i.title,
@@ -178,7 +178,7 @@ export function IncidentsAdmin() {
     <AdminShell
       active="incidents"
       title="Quản lý sự cố"
-      subtitle={`${loaded ? `${openCount} sự cố đang mở · ${overdue} quá hạn SLA` : "Đang tải sự cố…"} · ${apiMode ? "Dữ liệu trực tiếp từ hệ thống" : "Dữ liệu giả lập"}`}
+      subtitle={`${loaded ? `${openCount} sự cố đang mở · ${overdue} quá hạn xử lý` : "Đang tải sự cố…"} · ${apiMode ? "Dữ liệu trực tiếp từ hệ thống" : "Dữ liệu giả lập"}`}
       actions={
         <>
           <Button variant="outline" className="h-11 rounded-[10px] text-[13px]" disabled={!list.length} onClick={() => exportCsv(list)}>

@@ -93,7 +93,7 @@ export function SlaView() {
   return (
     <AdminShell
       active="sla"
-      title="Cấu hình SLA & danh mục sự cố"
+      title="Hạn xử lý & danh mục sự cố"
       subtitle="Thay đổi có hiệu lực cho sự cố mới · mọi lần sửa được ghi vào nhật ký hệ thống"
       actions={
         <Button onClick={() => void save()} disabled={saved}>

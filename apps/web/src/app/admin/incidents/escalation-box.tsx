@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { ESCALATION_TARGET, escalationLevelOf } from "@/lib/labels";
+import { escalationLevelOf } from "@/lib/labels";
 import { useApp } from "@/lib/store";
 import type { Incident } from "@/lib/types";
 
@@ -47,13 +47,13 @@ export function EscalationBox({ incident: d }: { incident: Incident }) {
     <div className="flex flex-col gap-2.5">
       {level > 0 && (
         <p className="rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] font-semibold text-danger-strong">
-          Đã chuyển cấp bậc {level} – {ESCALATION_TARGET[level as 1 | 2]}
+          Đã chuyển cấp xử lý khẩn (Quản trị viên)
         </p>
       )}
       {open && next ? (
         <form onSubmit={submit} className="flex flex-col gap-2 rounded-[10px] border border-line p-3" noValidate>
           <label htmlFor="esc-reason" className="text-[12.5px] font-semibold">
-            Chuyển cấp bậc {next} ({ESCALATION_TARGET[next]}) – lý do
+            Chuyển cấp xử lý – lý do
           </label>
           <textarea
             id="esc-reason"

@@ -18,9 +18,9 @@ type Range = (typeof RANGES)[number];
 
 /** Số liệu thống kê giả lập theo khoảng thời gian (Dashboard.dc.html) */
 const STATS: Record<Range, { total: number; closed: number; trend: string; avg: string; avgTrend: string; rating: string; votes: number; areas: number[]; usage: number[] }> = {
-  "7 ngày": { total: 31, closed: 27, trend: "▲ 4% so với kỳ trước", avg: "2,9h", avgTrend: "▼ 0,3h · SLA 4h", rating: "4,7/5", votes: 24, areas: [11, 7, 6, 4, 3], usage: [91, 79, 66, 38] },
-  "30 ngày": { total: 128, closed: 118, trend: "▲ 12% so với kỳ trước", avg: "3,2h", avgTrend: "▼ 0,6h · SLA 4h", rating: "4,6/5", votes: 96, areas: [42, 31, 24, 19, 12], usage: [87, 76, 64, 42] },
-  "Học kỳ": { total: 486, closed: 461, trend: "▲ 8% so với kỳ trước", avg: "3,5h", avgTrend: "▼ 0,4h · SLA 4h", rating: "4,5/5", votes: 352, areas: [158, 117, 92, 71, 48], usage: [82, 74, 61, 45] },
+  "7 ngày": { total: 31, closed: 27, trend: "▲ 4% so với kỳ trước", avg: "2,9h", avgTrend: "▼ 0,3h · Hạn 4h", rating: "4,7/5", votes: 24, areas: [11, 7, 6, 4, 3], usage: [91, 79, 66, 38] },
+  "30 ngày": { total: 128, closed: 118, trend: "▲ 12% so với kỳ trước", avg: "3,2h", avgTrend: "▼ 0,6h · Hạn 4h", rating: "4,6/5", votes: 96, areas: [42, 31, 24, 19, 12], usage: [87, 76, 64, 42] },
+  "Học kỳ": { total: 486, closed: 461, trend: "▲ 8% so với kỳ trước", avg: "3,5h", avgTrend: "▼ 0,4h · Hạn 4h", rating: "4,5/5", votes: 352, areas: [158, 117, 92, 71, 48], usage: [82, 74, 61, 45] },
 };
 /** Đề xuất giả lập (chế độ demo); chế độ API lấy từ GET /ai/insights */
 const MOCK_SUGGESTIONS = [
@@ -49,7 +49,7 @@ function fromApi(a: ApiStats): (typeof STATS)[Range] & { resourceUsage: { label:
     closed: a.closed,
     trend: `${change >= 0 ? "▲" : "▼"} ${Math.abs(change)}% so với kỳ trước`,
     avg: `${dec(avg)}h`,
-    avgTrend: `${diff <= 0 ? "▼" : "▲"} ${dec(Math.abs(diff))}h · SLA ${dec(a.slaHighHours)}h`,
+    avgTrend: `${diff <= 0 ? "▼" : "▲"} ${dec(Math.abs(diff))}h · Hạn ${dec(a.slaHighHours)}h`,
     rating: a.rating === null ? "—" : `${dec(a.rating)}/5`,
     votes: a.votes,
     areas: AREA_LABELS.map((l) => a.areas[l] ?? 0),
@@ -152,7 +152,7 @@ export function DashboardView() {
           </div>
           {apiMode && !allSuggestions.length && (
             <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
-              {insights.isPending ? "Đang phân tích số liệu…" : "Chưa đủ dữ liệu để đề xuất. Đề xuất xuất hiện khi có thiết bị hỏng lặp lại hoặc danh mục hay trễ SLA."}
+              {insights.isPending ? "Đang phân tích số liệu…" : "Chưa đủ dữ liệu để đề xuất. Đề xuất xuất hiện khi có thiết bị hỏng lặp lại hoặc danh mục hay trễ hạn."}
             </p>
           )}
           {suggestions.length > 0 && (

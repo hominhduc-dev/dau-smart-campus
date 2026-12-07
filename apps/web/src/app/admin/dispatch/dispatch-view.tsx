@@ -238,7 +238,7 @@ export function DispatchView() {
                 </div>
                 <div className="flex-1">
                   <div className="text-[26px] font-bold">−41%</div>
-                  <div className="text-xs text-[#b8c2d3]">Sự cố quá hạn SLA</div>
+                  <div className="text-xs text-[#b8c2d3]">Sự cố quá hạn xử lý</div>
                 </div>
               </div>
               <p className="mt-2.5 text-[11.5px] text-[#9aa6b8]">Số liệu mô phỏng để minh hoạ cách đo hiệu quả thuật toán.</p>
