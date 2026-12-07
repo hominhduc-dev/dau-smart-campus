@@ -10,7 +10,7 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   title: { default: "DAU Smart Campus", template: "%s · DAU Smart Campus" },
   description:
-    "Hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực – Trường Đại học Kiến trúc Đà Nẵng",
+    "Hệ thống quản lí và tối ưu vận hành trường Đại học – Trường Đại học Kiến trúc Đà Nẵng",
   applicationName: "DAU Smart Campus",
   appleWebApp: { capable: true, title: "DAU Campus", statusBarStyle: "default" },
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },

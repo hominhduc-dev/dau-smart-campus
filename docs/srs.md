@@ -26,7 +26,7 @@
 
 ### 1.1 Mục đích
 
-Hệ thống tiếp nhận, phân loại, điều phối và theo dõi sự cố cơ sở vật chất **theo thời gian thực** cho Trường Đại học Kiến trúc Đà Nẵng (DAU). Sinh viên, giảng viên quét QR tại phòng để báo sự cố; hệ thống đề xuất phân loại và nhân viên xử lý; kỹ thuật viên nhận việc trên điện thoại; Phòng Quản trị theo dõi SLA, phát thông báo khu vực và cảnh báo khẩn.
+Hệ thống quản lí và tối ưu vận hành trường Đại học cho Trường Đại học Kiến trúc Đà Nẵng (DAU), lấy bài toán tiếp nhận, phân loại, điều phối và theo dõi sự cố cơ sở vật chất **theo thời gian thực** làm trọng tâm. Sinh viên, giảng viên quét QR tại phòng để báo sự cố; hệ thống đề xuất phân loại và nhân viên xử lý; kỹ thuật viên nhận việc trên điện thoại; Phòng Quản trị theo dõi SLA, phát thông báo khu vực và cảnh báo khẩn.
 
 ### 1.2 Câu hỏi nghiên cứu (định hướng yêu cầu phi chức năng)
 

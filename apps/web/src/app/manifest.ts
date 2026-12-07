@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "DAU Smart Campus",
     short_name: "DAU Campus",
-    description: "Báo và theo dõi sự cố cơ sở vật chất – Trường Đại học Kiến trúc Đà Nẵng",
+    description: "Hệ thống quản lí và tối ưu vận hành trường Đại học – Trường Đại học Kiến trúc Đà Nẵng",
     lang: "vi",
     start_url: "/home",
     scope: "/",

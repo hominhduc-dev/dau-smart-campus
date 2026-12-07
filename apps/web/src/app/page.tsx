@@ -48,7 +48,7 @@ export default function LoginPage() {
             <span className="hidden lg:inline">Đăng nhập</span>
           </h1>
           <p className="max-w-[280px] text-[13.5px] leading-normal text-muted lg:max-w-none lg:text-sm">
-            <span className="lg:hidden">Báo cáo và theo dõi xử lý sự cố cơ sở vật chất – Trường Đại học Kiến trúc Đà Nẵng</span>
+            <span className="lg:hidden">Hệ thống quản lí và tối ưu vận hành trường Đại học – Trường Đại học Kiến trúc Đà Nẵng</span>
             <span className="hidden lg:inline">Dùng email trường để tiếp tục.</span>
           </p>
         </div>
