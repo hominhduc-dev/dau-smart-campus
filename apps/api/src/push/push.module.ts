@@ -45,66 +45,190 @@ export class PushService implements OnModuleInit {
   }
 
   onModuleInit() {
-    this.relay.onPublished(async (ev) => {
-      if (ev.type === "alert.created") {
-        const title = typeof ev.payload.title === "string" ? ev.payload.title : "Thông báo từ DAU Smart Campus";
-        const body = typeof ev.payload.body === "string" ? ev.payload.body : "Mở ứng dụng để xem chi tiết";
-        const ids = Array.isArray(ev.payload.audienceIds) ? (ev.payload.audienceIds as string[]) : null;
-        await this.sendToUsers(ev.payload.broadcast === true ? null : ids, {
-          title,
-          body,
-          url: ev.payload.kind === "EMERGENCY" ? "/emergency" : "/notifications",
-          tag: `alert-${ev.incidentId}`,
-        });
-      } else if (ev.type === "incident.created" && ev.payload.priority === "EMERGENCY") {
-        const room = typeof ev.payload.roomCode === "string" ? ` tại ${ev.payload.roomCode}` : "";
-        await this.sendToManagers({
-          title: `Sự cố khẩn cấp #${ev.incidentId}`,
-          body: `Có sự cố mức Khẩn cấp${room}, cần điều phối ngay.`,
-          url: "/admin/dispatch",
-          tag: `emergency-${ev.incidentId}`,
-        });
-      } else if (ev.type === "incident.sla_warning") {
-        await this.sendToManagers({
-          title: `Sắp quá hạn SLA #${ev.incidentId}`,
-          body: "Sự cố đã dùng 75% thời hạn xử lý.",
-          url: "/admin/incidents",
-          tag: `sla-warn-${ev.incidentId}`,
-        });
-      } else if (ev.type === "incident.escalated") {
-        const level = typeof ev.payload.escalationLevel === "number" ? ev.payload.escalationLevel : 1;
-        await this.sendToManagers({
-          title: `Chuyển cấp bậc ${level} #${ev.incidentId}`,
-          body: "Sự cố cần quản trị viên can thiệp xử lý.",
-          url: "/admin/incidents",
-          tag: `escalate-${ev.incidentId}`,
-        });
-      } else if (ev.type === "incident.assigned" && typeof ev.payload.assigneeId === "string") {
-        await this.sendToUsers([ev.payload.assigneeId], {
+    this.relay.onPublished((ev) => this.dispatchEvent(ev));
+  }
+
+  private async dispatchEvent(ev: { incidentId: string; type: string; payload: Record<string, unknown> }) {
+    const p = ev.payload;
+    if (ev.type === "alert.created" || ev.type === "alert.sent" || ev.type === "alert.emergency") {
+      const title = typeof p.title === "string" ? p.title : "Thông báo từ DAU Smart Campus";
+      const area = typeof p.area === "string" && p.area ? `Khu vực: ${p.area}` : "Mở ứng dụng để xem chi tiết";
+      const body = typeof p.body === "string" ? p.body : area;
+      const ids = Array.isArray(p.audienceIds) ? (p.audienceIds as string[]) : null;
+      const isEmergency = ev.type === "alert.emergency" || p.kind === "EMERGENCY";
+      await this.sendToUsers(p.broadcast === true ? null : ids, {
+        title,
+        body,
+        url: isEmergency ? "/emergency" : "/notifications",
+        tag: `alert-${ev.incidentId}`,
+      });
+      return;
+    }
+
+    if (ev.type === "incident.created" && p.priority === "EMERGENCY") {
+      const room = typeof p.roomCode === "string" ? ` tại ${p.roomCode}` : "";
+      await this.sendToManagers({
+        title: `Sự cố khẩn cấp #${ev.incidentId}`,
+        body: `Có sự cố mức Khẩn cấp${room}, cần điều phối ngay.`,
+        url: "/admin/dispatch",
+        tag: `emergency-${ev.incidentId}`,
+      });
+      return;
+    }
+
+    if (ev.type === "incident.assigned") {
+      if (typeof p.assigneeId === "string") {
+        await this.sendToUsers([p.assigneeId], {
           title: `Phân công xử lý #${ev.incidentId}`,
           body: "Bạn vừa được giao một sự cố mới.",
           url: `/tech/${ev.incidentId}`,
           tag: `inc-${ev.incidentId}`,
         });
-      } else if (ev.type === "incident.status_changed") {
-        if (typeof ev.payload.reporterId === "string") {
-          await this.sendToUsers([ev.payload.reporterId], {
-            title: `Cập nhật sự cố #${ev.incidentId}`,
-            body: `Trạng thái mới: ${typeof ev.payload.to === "string" ? ev.payload.to : "đã cập nhật"}`,
-            url: `/incidents/${ev.incidentId}`,
-            tag: `inc-${ev.incidentId}`,
+      }
+      if (typeof p.previousAssigneeId === "string" && p.previousAssigneeId !== p.assigneeId) {
+        await this.sendToUsers([p.previousAssigneeId], {
+          title: `Chuyển giao sự cố #${ev.incidentId}`,
+          body: "Sự cố đã được điều phối sang kỹ thuật viên khác.",
+          url: "/tech",
+          tag: `inc-reassigned-${ev.incidentId}`,
+        });
+      }
+      return;
+    }
+
+    if (ev.type === "incident.sla_warning") {
+      await this.sendToManagers({
+        title: `Sắp quá hạn SLA #${ev.incidentId}`,
+        body: "Sự cố đã dùng 75% thời hạn xử lý.",
+        url: "/admin/incidents",
+        tag: `sla-warn-${ev.incidentId}`,
+      });
+      if (typeof p.assigneeId === "string") {
+        await this.sendToUsers([p.assigneeId], {
+          title: `Sắp quá hạn SLA #${ev.incidentId}`,
+          body: "Sự cố bạn phụ trách đã dùng 75% thời hạn xử lý.",
+          url: `/tech/${ev.incidentId}`,
+          tag: `tech-sla-warn-${ev.incidentId}`,
+        });
+      }
+      return;
+    }
+
+    if (ev.type === "incident.escalated") {
+      const level = typeof p.escalationLevel === "number" ? p.escalationLevel : 1;
+      await this.sendToManagers({
+        title: `Chuyển cấp bậc ${level} #${ev.incidentId}`,
+        body: "Sự cố cần quản trị viên can thiệp xử lý.",
+        url: "/admin/incidents",
+        tag: `escalate-${ev.incidentId}`,
+      });
+      if (typeof p.assigneeId === "string") {
+        await this.sendToUsers([p.assigneeId], {
+          title: `Chuyển cấp bậc ${level} #${ev.incidentId}`,
+          body: "Sự cố bạn phụ trách đã được chuyển cấp.",
+          url: `/tech/${ev.incidentId}`,
+          tag: `tech-escalate-${ev.incidentId}`,
+        });
+      }
+      return;
+    }
+
+    if (ev.type === "incident.status_changed") {
+      if (typeof p.reporterId === "string") {
+        await this.sendToUsers([p.reporterId], {
+          title: `Cập nhật sự cố #${ev.incidentId}`,
+          body: `Trạng thái mới: ${typeof p.to === "string" ? p.to : "đã cập nhật"}`,
+          url: `/incidents/${ev.incidentId}`,
+          tag: `inc-${ev.incidentId}`,
+        });
+      }
+      if (p.to === "OVERDUE") {
+        await this.sendToManagers({
+          title: `Quá hạn SLA #${ev.incidentId}`,
+          body: "Sự cố đã vượt quá thời hạn SLA và chuyển trạng thái Quá hạn.",
+          url: "/admin/incidents",
+          tag: `sla-breach-${ev.incidentId}`,
+        });
+        if (typeof p.assigneeId === "string") {
+          await this.sendToUsers([p.assigneeId], {
+            title: `Quá hạn SLA #${ev.incidentId}`,
+            body: "Sự cố bạn phụ trách đã quá hạn SLA.",
+            url: `/tech/${ev.incidentId}`,
+            tag: `tech-sla-breach-${ev.incidentId}`,
           });
         }
-        if (ev.payload.to === "OVERDUE") {
-          await this.sendToManagers({
-            title: `Quá hạn SLA #${ev.incidentId}`,
-            body: "Sự cố đã vượt quá thời hạn SLA và chuyển trạng thái Quá hạn.",
-            url: "/admin/incidents",
-            tag: `sla-breach-${ev.incidentId}`,
+      } else if (typeof p.assigneeId === "string") {
+        if (p.to === "RESOLVED") {
+          await this.sendToUsers([p.assigneeId], {
+            title: `Đã xác nhận hoàn thành #${ev.incidentId}`,
+            body: "Người báo đã xác nhận kết quả xử lý sự cố.",
+            url: `/tech/${ev.incidentId}`,
+            tag: `tech-resolved-${ev.incidentId}`,
+          });
+        } else if (p.from === "AWAITING_CONFIRMATION" && p.to === "IN_PROGRESS") {
+          await this.sendToUsers([p.assigneeId], {
+            title: `Cần kiểm tra lại #${ev.incidentId}`,
+            body: "Người báo chưa xác nhận hoàn thành và yêu cầu xử lý lại.",
+            url: `/tech/${ev.incidentId}`,
+            tag: `tech-reopen-${ev.incidentId}`,
           });
         }
       }
-    });
+      return;
+    }
+
+    if (ev.type === "chat.message_sent") {
+      const authorId = typeof p.authorId === "string" ? p.authorId : null;
+      const sender = typeof p.authorName === "string" ? p.authorName : "Tin nhắn mới";
+      const text = typeof p.text === "string" ? p.text.slice(0, 120) : "Có tin nhắn mới trong luồng sự cố.";
+      if (typeof p.assigneeId === "string" && p.assigneeId !== authorId) {
+        await this.sendToUsers([p.assigneeId], {
+          title: `${sender} · #${ev.incidentId}`,
+          body: text,
+          url: `/tech/${ev.incidentId}`,
+          tag: `chat-${ev.incidentId}`,
+        });
+      }
+      if (typeof p.reporterId === "string" && p.reporterId !== authorId) {
+        await this.sendToUsers([p.reporterId], {
+          title: `${sender} · #${ev.incidentId}`,
+          body: text,
+          url: `/incidents/${ev.incidentId}`,
+          tag: `chat-${ev.incidentId}`,
+        });
+      }
+      return;
+    }
+
+    if (ev.type === "booking.created") {
+      await this.sendToManagers({
+        title: `Yêu cầu đặt phòng mới #${ev.incidentId}`,
+        body: "Có yêu cầu đặt phòng/mượn thiết bị đang chờ duyệt.",
+        url: "/admin/bookings",
+        tag: `booking-${ev.incidentId}`,
+      });
+      return;
+    }
+
+    if (ev.type === "booking.approved" && typeof p.userId === "string") {
+      await this.sendToUsers([p.userId], {
+        title: `Đã duyệt đặt phòng #${ev.incidentId}`,
+        body: "Yêu cầu đặt phòng/mượn thiết bị của bạn đã được chấp thuận.",
+        url: "/booking",
+        tag: `booking-${ev.incidentId}`,
+      });
+      return;
+    }
+
+    if (ev.type === "booking.rejected" && typeof p.userId === "string") {
+      const reason = typeof p.reason === "string" && p.reason ? ` Lý do: ${p.reason}` : "";
+      await this.sendToUsers([p.userId], {
+        title: `Từ chối đặt phòng #${ev.incidentId}`,
+        body: `Yêu cầu đặt phòng/mượn thiết bị của bạn chưa được duyệt.${reason}`,
+        url: "/booking",
+        tag: `booking-${ev.incidentId}`,
+      });
+    }
   }
 
   async subscribe(user: AuthUser, body: z.infer<typeof SubscribeBody>, userAgent = "") {
