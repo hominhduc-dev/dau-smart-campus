@@ -1193,18 +1193,18 @@ describe("Giới hạn tần suất (NFR-11)", () => {
   const login = (email: string, password: string) => http().post("/auth/login").send({ email, password });
 
   it("đăng nhập sai liên tiếp → 429 kèm Retry-After, kể cả khi sau đó nhập đúng; email khác không bị ảnh hưởng", async () => {
-    const email = "c.nv@dau.edu.vn";
+    const email = "c_ktv04@dau.edu.vn";
     for (let k = 0; k < 3; k++) expect((await login(email, "sai")).status).toBe(401);
     const blocked = await login(email, "demo1234");
     expect(blocked.status).toBe(429);
     expect(blocked.body).toMatchObject({ code: "RATE_LIMITED", retryAfter: expect.any(Number) });
     expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
     expect(blocked.body.message).toMatch(/thử lại sau \d+ phút/);
-    expect((await login("e.pv@dau.edu.vn", "demo1234")).status).toBe(200);
+    expect((await login("e_ktv06@dau.edu.vn", "demo1234")).status).toBe(200);
   });
 
   it("đăng nhập đúng xoá bộ đếm sai", async () => {
-    const email = "d.lv@dau.edu.vn";
+    const email = "d_ktv03@dau.edu.vn";
     for (let k = 0; k < 2; k++) expect((await login(email, "sai")).status).toBe(401);
     expect((await login(email, "demo1234")).status).toBe(200);
     for (let k = 0; k < 2; k++) expect((await login(email, "sai")).status).toBe(401);
@@ -1212,7 +1212,7 @@ describe("Giới hạn tần suất (NFR-11)", () => {
   });
 
   it("tạo sự cố mới vượt giới hạn → 429; gửi lại cùng Idempotency-Key không bị tính", async () => {
-    const token = (await login("g.vv@dau.edu.vn", "demo1234").expect(200)).body.accessToken;
+    const token = (await login("g_ktv05@dau.edu.vn", "demo1234").expect(200)).body.accessToken;
     const send = (key: string, roomCode: string) =>
       http().post("/incidents").set({ authorization: `Bearer ${token}` }).set("Idempotency-Key", key).send(report({ roomCode, title: "Ổ cắm lỏng", description: "Ổ cắm cạnh bảng bị lỏng" }));
     const k1 = randomUUID();
