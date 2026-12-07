@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Download, Pencil, Plus, Printer, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, Pencil, Plus, Printer } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { QrCode } from "@/components/qr-code";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/primitives";
 import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -328,33 +329,15 @@ export function FacilitiesView() {
         </section>
       </div>
 
-      {roomPopup && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Thông tin phòng ${room}`}
-          onClick={() => setRoomPopup(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[90vh] w-full max-w-[780px] flex-col gap-4 overflow-y-auto rounded-card border border-line bg-canvas p-4 shadow-xl sm:p-5"
-          >
-            <Panel className="relative">
-              <button
-                type="button"
-                aria-label="Đóng"
-                onClick={() => setRoomPopup(false)}
-                className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-              <div className="pr-8">{roomSummaryContent}</div>
-            </Panel>
-            {equipmentPanel}
-          </div>
-        </div>
-      )}
+      <Modal
+        open={roomPopup}
+        onClose={() => setRoomPopup(false)}
+        label={`Thông tin phòng ${room}`}
+        panelClassName="max-w-[780px] gap-4 bg-canvas p-4 sm:p-5"
+      >
+        <Panel className="pr-8">{roomSummaryContent}</Panel>
+        {equipmentPanel}
+      </Modal>
     </AdminShell>
   );
 }

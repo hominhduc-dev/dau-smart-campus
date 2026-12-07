@@ -1,11 +1,12 @@
 "use client";
 
-import { SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminShell } from "@/components/admin/shell";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { escalationLevelOf, PRIORITY } from "@/lib/labels";
@@ -378,33 +379,15 @@ export function IncidentsAdmin() {
         )}
       </div>
 
-      {detailOpen && d && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Chi tiết sự cố #${d.id}`}
-          onClick={() => setDetailOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 xl:hidden"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[90vh] w-full max-w-[540px] flex-col gap-3.5 overflow-y-auto rounded-card border border-line bg-white p-5 shadow-xl"
-          >
-            <div className="flex items-center justify-between border-b border-line pb-2.5">
-              <span className="text-sm font-bold text-ink">Chi tiết sự cố</span>
-              <button
-                type="button"
-                aria-label="Đóng"
-                onClick={() => setDetailOpen(false)}
-                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            {detailBody}
-          </div>
-        </div>
-      )}
+      <Modal
+        open={detailOpen && !!d}
+        onClose={() => setDetailOpen(false)}
+        label={d ? `Chi tiết sự cố #${d.id}` : "Chi tiết sự cố"}
+        title="Chi tiết sự cố"
+        overlayClassName="xl:hidden"
+      >
+        {detailBody}
+      </Modal>
     </AdminShell>
   );
 }
