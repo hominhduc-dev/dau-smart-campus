@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Download, Pencil, Plus, Printer } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, Pencil, Plus, Printer, X } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { QrCode } from "@/components/qr-code";
@@ -29,6 +29,7 @@ type FormState = { mode: "create" } | { mode: "edit"; code: string } | null;
 export function FacilitiesView() {
   const [floor, setFloor] = useState<number | null>(null);
   const [room, setRoom] = useState("P.302");
+  const [roomPopup, setRoomPopup] = useState(false);
   const [form, setForm] = useState<FormState>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const { rows, loading, error, create, update } = useEquipment();
@@ -43,9 +44,54 @@ export function FacilitiesView() {
 
   const pickRoom = (code: string) => {
     setRoom(code);
+    setRoomPopup(true);
     setForm(null);
     setFlash(null);
   };
+  const roomSummaryContent = (
+    <div className="flex flex-wrap items-center gap-5">
+      <div className="flex-[1_1_280px]">
+        <div className="text-[12.5px] text-muted">{cell ? `Tầng ${cell.floor} · ${cell.block} · ${cell.side}` : "Toà nhà chính"}</div>
+        <h2 className="mt-1 text-2xl font-bold">{room}</h2>
+        <dl className="mt-3 flex flex-wrap gap-5 text-[13px]">
+          <div>
+            <dt className="text-xs text-muted">Loại phòng</dt>
+            <dd className="font-semibold">{info?.kind ?? cell?.kind ?? "Phòng chức năng"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Sức chứa</dt>
+            <dd className="font-semibold">{info?.capacity ? `${info.capacity} chỗ` : "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Thiết bị</dt>
+            <dd className="font-semibold">{eq.length}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Hỏng hóc 90 ngày</dt>
+            <dd className={cn("font-semibold", failures >= 5 && "text-accent-ink")}>{failures} lần</dd>
+          </div>
+        </dl>
+      </div>
+      <div className="flex items-center gap-3.5 rounded-[14px] bg-canvas p-3">
+        <QrCode value={qrUrl} size={108} className="rounded-md" />
+        <div className="text-xs leading-relaxed text-muted">
+          QR phòng · cố định
+          <br />
+          <b className="break-all text-ink">{shortUrl(qrUrl)}</b>
+          <br />
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-1.5 h-11 text-xs"
+            onClick={() => downloadQrPng(qrUrl, [room, "Quét để báo sự cố"], pngName(cell?.slug ?? room))}
+          >
+            <Download size={14} aria-hidden />
+            Tải PNG
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
   const openCreate = () => {
     setForm({ mode: "create" });
     setFlash(null);
@@ -121,50 +167,7 @@ export function FacilitiesView() {
         </nav>
 
         <section className="flex min-w-0 flex-[4_1_560px] flex-col gap-4">
-          <Panel>
-            <div className="flex flex-wrap items-center gap-5">
-              <div className="flex-[1_1_280px]">
-                <div className="text-[12.5px] text-muted">{cell ? `Tầng ${cell.floor} · ${cell.block} · ${cell.side}` : "Toà nhà chính"}</div>
-                <h2 className="mt-1 text-2xl font-bold">{room}</h2>
-                <dl className="mt-3 flex flex-wrap gap-5 text-[13px]">
-                  <div>
-                    <dt className="text-xs text-muted">Loại phòng</dt>
-                    <dd className="font-semibold">{info?.kind ?? cell?.kind ?? "Phòng chức năng"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted">Sức chứa</dt>
-                    <dd className="font-semibold">{info?.capacity ? `${info.capacity} chỗ` : "—"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted">Thiết bị</dt>
-                    <dd className="font-semibold">{eq.length}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted">Hỏng hóc 90 ngày</dt>
-                    <dd className={cn("font-semibold", failures >= 5 && "text-accent-ink")}>{failures} lần</dd>
-                  </div>
-                </dl>
-              </div>
-              <div className="flex items-center gap-3.5 rounded-[14px] bg-canvas p-3">
-                <QrCode value={qrUrl} size={108} className="rounded-md" />
-                <div className="text-xs leading-relaxed text-muted">
-                  QR phòng · cố định
-                  <br />
-                  <b className="break-all text-ink">{shortUrl(qrUrl)}</b>
-                  <br />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-1.5 h-11 text-xs"
-                    onClick={() => downloadQrPng(qrUrl, [room, "Quét để báo sự cố"], pngName(cell?.slug ?? room))}
-                  >
-                    <Download size={14} aria-hidden />
-                    Tải PNG
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </Panel>
+          <Panel>{roomSummaryContent}</Panel>
 
           <Panel
             title="Thiết bị trong phòng"
@@ -239,6 +242,31 @@ export function FacilitiesView() {
           </Panel>
         </section>
       </div>
+
+      {roomPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Thông tin phòng ${room}`}
+          onClick={() => setRoomPopup(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[640px] rounded-card border border-line bg-white p-5 shadow-xl"
+          >
+            <button
+              type="button"
+              aria-label="Đóng"
+              onClick={() => setRoomPopup(false)}
+              className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+            <div className="pr-8">{roomSummaryContent}</div>
+          </div>
+        </div>
+      )}
     </AdminShell>
   );
 }
