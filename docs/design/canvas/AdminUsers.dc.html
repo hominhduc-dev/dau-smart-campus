@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tài khoản và phân quyền</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#F3F5F7}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:11px 12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height:1060px;display:flex;flex-wrap:wrap;color:#0E1726;background:#F3F5F7">
+  <div style="flex:1 1 220px;max-width:100%;background:#0E1726"><dc-import name="AdminNav" active="users" hint-size="100%,1060px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;max-width:1240px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end">
+      <div><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em">Tài khoản & phân quyền</h1><p style="margin:4px 0 0;font-size:13px;color:#556070">7.214 tài khoản · Phân quyền theo vai trò (RBAC)</p></div>
+      <button style="height:42px;padding:0 16px;border-radius:10px;border:0;background:#1E40AF;color:#fff;font:600 13px 'Be Vietnam Pro',sans-serif">Thêm tài khoản</button>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+      <section class="card" style="flex:1 1 460px;padding:8px">
+        <h2 style="margin:0;font-size:15px;padding:12px 12px 8px">Người dùng</h2>
+        <div style="overflow-x:auto">
+          <table style="border-collapse:collapse;width:100%">
+            <thead><tr><th class="th">Họ tên</th><th class="th">Vai trò</th><th class="th">Đơn vị</th><th class="th">Trạng thái</th></tr></thead>
+            <tbody>
+              <sc-for list="{{users}}" as="u" hint-placeholder-count="7">
+                <tr><td class="td"><b>{{u.n}}</b><div style="font-size:11.5px;color:#556070">{{u.e}}</div></td><td class="td"><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;{{u.rS}}">{{u.r}}</span></td><td class="td" style="color:#556070">{{u.dep}}</td><td class="td" style="{{u.sS}}">{{u.s}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" style="flex:1 1 460px;padding:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 12px 8px;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:15px">Ma trận quyền</h2><span style="font-size:12px;color:#556070">Bấm ô để bật/tắt quyền</span></div>
+        <div style="overflow-x:auto">
+          <table style="border-collapse:collapse;width:100%">
+            <thead><tr><th class="th">Chức năng</th><th class="th" style="text-align:center">Sinh viên</th><th class="th" style="text-align:center">Giảng viên</th><th class="th" style="text-align:center">Nhân viên</th><th class="th" style="text-align:center">Quản lý</th></tr></thead>
+            <tbody>
+              <sc-for list="{{matrix}}" as="m" hint-placeholder-count="12">
+                <tr><td class="td">{{m.f}}</td>
+                  <td class="td" style="text-align:center;padding:6px"><button aria-label="{{m.c0.label}}" onClick="{{m.c0.flip}}" style="width:34px;height:30px;border-radius:8px;cursor:pointer;font:700 12px 'Be Vietnam Pro',sans-serif;{{m.c0.s}}">{{m.c0.v}}</button></td><td class="td" style="text-align:center;padding:6px"><button aria-label="{{m.c1.label}}" onClick="{{m.c1.flip}}" style="width:34px;height:30px;border-radius:8px;cursor:pointer;font:700 12px 'Be Vietnam Pro',sans-serif;{{m.c1.s}}">{{m.c1.v}}</button></td><td class="td" style="text-align:center;padding:6px"><button aria-label="{{m.c2.label}}" onClick="{{m.c2.flip}}" style="width:34px;height:30px;border-radius:8px;cursor:pointer;font:700 12px 'Be Vietnam Pro',sans-serif;{{m.c2.s}}">{{m.c2.v}}</button></td><td class="td" style="text-align:center;padding:6px"><button aria-label="{{m.c3.label}}" onClick="{{m.c3.flip}}" style="width:34px;height:30px;border-radius:8px;cursor:pointer;font:700 12px 'Be Vietnam Pro',sans-serif;{{m.c3.s}}">{{m.c3.v}}</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const base = [
+      ['Báo cáo sự cố', [1, 1, 1, 1]], ['Xử lý sự cố', [0, 0, 1, 1]], ['Điều phối nhân viên', [0, 0, 0, 1]],
+      ['Điểm danh QR', [1, 1, 0, 1]], ['Tạo phiên điểm danh', [0, 1, 0, 1]], ['Chat nội bộ', [1, 1, 1, 1]],
+      ['Phát thông báo khẩn', [0, 0, 0, 1]], ['Đặt phòng & thiết bị', [1, 1, 1, 1]], ['Tạo sự kiện', [0, 1, 1, 1]],
+      ['Đăng ký sự kiện', [1, 1, 1, 1]], ['Dashboard quản trị', [0, 0, 2, 1]]
+    ];
+    this.state = { m: base };
+  }
+  renderVals() {
+    const roles = ['Sinh viên', 'Giảng viên', 'Nhân viên', 'Quản lý'];
+    const R = { 'Sinh viên': 'background:#E6ECFA;color:#1E3A8A', 'Giảng viên': 'background:#EDE9FB;color:#5B21B6', 'Nhân viên': 'background:#E3F4EE;color:#065F46', 'Quản lý': 'background:#0E1726;color:#fff' };
+    const users = [
+      ['Nguyễn Minh Anh', 'minhanh@st.dau.edu.vn', 'Sinh viên', 'Lớp 23KT2', 'Hoạt động'],
+      ['Lê Hoàng Phúc', 'phuc.lh@st.dau.edu.vn', 'Sinh viên', 'Lớp 23KT2', 'Hoạt động'],
+      ['TS. Đỗ Thanh Tùng', 'tung.dt@dau.edu.vn', 'Giảng viên', 'Khoa Kiến trúc', 'Hoạt động'],
+      ['Trần Văn B', 'b.tv@dau.edu.vn', 'Nhân viên', 'Tổ kỹ thuật AV', 'Đang làm nhiệm vụ'],
+      ['Hoàng Văn F', 'f.hv@dau.edu.vn', 'Nhân viên', 'Tổ điện nước', 'Hoạt động'],
+      ['Phòng Quản trị', 'quantri@dau.edu.vn', 'Quản lý', 'Phòng Quản trị', 'Hoạt động'],
+      ['Phạm Thu Hà', 'ha.pt@st.dau.edu.vn', 'Sinh viên', 'Lớp 23KT1', 'Tạm khoá']
+    ].map(([n, e, r, dep, s]) => ({ n, e, r, dep, s, rS: R[r], sS: s === 'Tạm khoá' ? 'color:#B91C1C;font-weight:600' : 'color:#047857' }));
+    const matrix = this.state.m.map(([f, vals], ri) => {
+      const cells = vals.map((v, ci) => ({
+        label: f + ' – ' + roles[ci],
+        v: v === 1 ? '✓' : v === 2 ? '½' : '—',
+        s: v === 1 ? 'background:#E6ECFA;color:#1E40AF;border:1px solid #C7D2FE' : v === 2 ? 'background:#FEF3E2;color:#9A3412;border:1px solid #FCD9A8' : 'background:#fff;color:#94A3B8;border:1px solid #E2E6EC',
+        flip: () => {
+          const m = this.state.m.map(([ff, vv]) => [ff, vv.slice()]);
+          m[ri][1][ci] = (m[ri][1][ci] + 1) % 3;
+          this.setState({ m });
+        }
+      }));
+      return { f, c0: cells[0], c1: cells[1], c2: cells[2], c3: cells[3] };
+    });
+    return { users, matrix };
+  }
+}
+</script>
+</body>
+</html>

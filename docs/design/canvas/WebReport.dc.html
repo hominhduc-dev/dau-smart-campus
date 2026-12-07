@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>DAU Smart Campus – Báo cáo sự cố (web)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.lb{font-size:14px;font-weight:600;margin:0}
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="requests" hint-size="100%,1000px"></dc-import></div>
+
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Báo cáo sự cố" sub="Phòng P.302 · Máy chiếu TB-P302-01" crumb="Phòng P.302" crumb-href="WebRoom.dc.html" hint-size="100%,110px"></dc-import>
+
+    <sc-if value="{{showForm}}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
+        <section class="card">
+          <div style="display:flex;gap:12px;align-items:center;background:#F3F5F7;border-radius:12px;padding:12px 14px">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            <span style="font-size:14px;font-weight:600">Phòng P.302 · Máy chiếu TB-P302-01<span style="display:block;font-size:12.5px;font-weight:400;color:#556070">Vị trí tự điền từ mã QR thiết bị</span></span>
+          </div>
+
+          <p class="lb">Hình ảnh</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px">
+            <div style="aspect-ratio:4/3;border-radius:12px;background:#E2E6EC;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:#556070">Ảnh 1</div>
+            <div style="aspect-ratio:4/3;border-radius:12px;background:#E2E6EC;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:#556070">Ảnh 2</div>
+            <button style="aspect-ratio:4/3;border-radius:12px;border:1.5px dashed #C7CED8;background:#fff;color:#334155;font:500 13px 'Be Vietnam Pro',sans-serif;cursor:pointer">+ Thêm ảnh</button>
+          </div>
+
+          <p class="lb">Loại sự cố</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+              <button onClick="{{c.pick}}" style="min-height:40px;padding:0 16px;border-radius:999px;font:500 13.5px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{c.style}}">{{c.label}}</button>
+            </sc-for>
+          </div>
+
+          <label class="lb" for="desc">Mô tả</label>
+          <textarea id="desc" rows="5" style="width:100%;box-sizing:border-box;border:1px solid #D5DBE3;border-radius:12px;padding:12px 14px;font:400 14.5px/1.5 'Be Vietnam Pro',sans-serif;color:#0E1726;resize:vertical">Máy chiếu không lên hình, đèn báo nhấp nháy đỏ. Lớp workshop đang diễn ra.</textarea>
+        </section>
+
+        <aside style="display:flex;flex-direction:column;gap:16px">
+          <div class="card" style="border-color:#DDD6FE;background:#FBFAFF">
+            <div style="display:flex;align-items:center;gap:8px;color:#5B21B6;font-weight:700;font-size:14px">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
+              AI đánh giá sơ bộ
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <span style="font-size:12.5px;font-weight:600;border-radius:999px;padding:5px 10px;background:#FDECE4;color:#9A3412">Ưu tiên: Cao</span>
+              <span style="font-size:12.5px;font-weight:600;border-radius:999px;padding:5px 10px;background:#EDE9FB;color:#5B21B6">Thiết bị trình chiếu</span>
+              <span style="font-size:12.5px;font-weight:600;border-radius:999px;padding:5px 10px;background:#F1F3F6;color:#334155">Gợi ý: KTV âm thanh – hình ảnh</span>
+            </div>
+            <p style="margin:0;font-size:13.5px;color:#334155;line-height:1.5">Thiết bị này đã hỏng 5 lần trong 3 tháng — đã gửi đề xuất thay thế cho quản lý.</p>
+          </div>
+          <button onClick="{{submit}}" style="min-height:52px;border-radius:14px;border:0;background:#C2410C;color:#fff;font:600 15.5px 'Be Vietnam Pro',sans-serif;cursor:pointer">Gửi báo cáo</button>
+          <p style="margin:0;font-size:12.5px;color:#556070;line-height:1.5">Mất mạng khi gửi? Báo cáo được lưu trên máy và tự gửi lại khi có mạng (<a href="WebOffline.dc.html" style="color:#1E40AF;font-weight:600">xem hàng đợi</a>).</p>
+        </aside>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
+        <section class="card" style="align-items:flex-start">
+          <span style="width:56px;height:56px;border-radius:50%;background:#E3F4EE;color:#047857;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>
+          <h2 style="margin:0;font-size:22px;font-weight:700">Đã gửi báo cáo #SC-0128</h2>
+          <p style="margin:0;font-size:14px;color:#556070;line-height:1.5">Hệ thống đã điều phối kỹ thuật viên và mở luồng chat cho sự cố này.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <a href="WebMessages.dc.html" style="min-height:46px;padding:0 18px;border-radius:12px;background:#1E40AF;color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center">Mở chat sự cố</a>
+            <a href="WebHome.dc.html" style="min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D5DBE3;background:#fff;font-weight:600;font-size:14px;display:flex;align-items:center">Về trang chủ</a>
+          </div>
+        </section>
+        <section class="card">
+          <h3 style="margin:0;font-size:15px;font-weight:700">Tiến trình xử lý</h3>
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <span style="width:18px;height:18px;border-radius:50%;margin-top:2px;flex:none;{{s.dot}}"></span>
+              <span style="font-size:14px;font-weight:600">{{s.title}}<span style="display:block;font-size:13px;font-weight:400;color:#556070">{{s.sub}}</span></span>
+            </div>
+          </sc-for>
+        </section>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cat: 'Thiết bị', done: false }; }
+  renderVals() {
+    const labels = ['Điện', 'Thiết bị', 'Nước', 'Vệ sinh', 'An toàn'];
+    const cats = labels.map((l) => ({
+      label: l,
+      style: l === this.state.cat ? 'background:#0E1726;color:#fff;border:1px solid #0E1726' : 'background:#fff;color:#0E1726;border:1px solid #D5DBE3',
+      pick: () => this.setState({ cat: l })
+    }));
+    const on = 'background:#047857;box-shadow:inset 0 0 0 5px #DCFCE7';
+    const off = 'background:#fff;border:2px solid #C7CED8;box-sizing:border-box';
+    return {
+      cats,
+      showForm: !this.state.done,
+      showDone: this.state.done,
+      submit: () => this.setState({ done: true }),
+      steps: [
+        { title: 'Đã tiếp nhận', sub: '14:06 · AI phân loại: Thiết bị · Cao', dot: on },
+        { title: 'Đã phân công', sub: '14:07 · KTV Trần Văn B · ETA 15 phút', dot: on },
+        { title: 'Đang xử lý', sub: 'Chờ kỹ thuật viên quét QR xác nhận tại phòng', dot: off },
+        { title: 'Hoàn thành & đánh giá', sub: 'Bạn sẽ nhận thông báo khi xong', dot: off }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

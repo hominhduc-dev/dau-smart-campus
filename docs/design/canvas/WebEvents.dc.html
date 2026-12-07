@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Web · Sự kiện</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+.lbl{font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px;display:block}
+.fld{width:100%;box-sizing:border-box;height:44px;border:1px solid #CBD2DC;border-radius:12px;padding:0 12px;font:500 13.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#fff}
+.pill{font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="util" show-util="{{ true }}" role="sv" hint-size="100%,1000px"></dc-import></div>
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Sự kiện" sub="Đã đăng ký: 2 sự kiện" crumb="Tiện ích" crumb-href="WebUtilities.dc.html" hint-size="100%,88px"></dc-import>
+
+    <div role="tablist" aria-label="Loại sự kiện" style="display:flex;flex-wrap:wrap;gap:8px">
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="5"><button role="tab" aria-selected="{{c.on}}" onClick="{{c.pick}}" style="height:38px;padding:0 16px;border-radius:999px;font:600 13px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{c.s}}">{{c.label}}</button></sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <section style="flex:1 1 380px;display:flex;flex-direction:column;gap:10px;min-width:0">
+        <sc-for list="{{events}}" as="e" hint-placeholder-count="4">
+          <button onClick="{{e.pick}}" style="display:flex;gap:14px;align-items:center;text-align:left;background:#fff;border-radius:16px;padding:14px;cursor:pointer;font-family:inherit;color:#0E1726;{{e.ring}}">
+            <span style="width:54px;height:58px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;{{e.dS}}"><span style="font-size:11px;font-weight:600">{{e.m}}</span><span style="font-size:20px;font-weight:700;line-height:1.1">{{e.d}}</span></span>
+            <span style="flex:1;min-width:0"><span style="display:block;font-size:11.5px;color:#5B21B6;font-weight:600">{{e.type}}</span><span style="display:block;font-weight:600;font-size:14.5px;margin-top:2px">{{e.t}}</span><span style="display:block;font-size:12.5px;color:#556070;margin-top:2px">{{e.meta}}</span></span>
+            <span class="pill" style="{{e.bS}}">{{e.badge}}</span>
+          </button>
+        </sc-for>
+      </section>
+      <aside class="card" style="flex:1.2 1 420px;padding:24px;display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:12px;font-weight:600;color:#5B21B6;letter-spacing:.04em">{{sel.type}} · KHOA KIẾN TRÚC</div>
+        <h2 style="margin:0;font-size:22px;letter-spacing:-0.01em">{{sel.t}}</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+          <div style="background:#F3F5F7;border-radius:12px;padding:12px"><div style="font-size:12px;color:#556070">Thời gian</div><div style="font-weight:600;font-size:14px;margin-top:2px">{{sel.when}}</div></div>
+          <div style="background:#F3F5F7;border-radius:12px;padding:12px"><div style="font-size:12px;color:#556070">Địa điểm</div><div style="font-weight:600;font-size:14px;margin-top:2px">{{sel.meta}}</div></div>
+          <div style="background:#F3F5F7;border-radius:12px;padding:12px"><div style="font-size:12px;color:#556070">Đăng ký</div><div style="font-weight:600;font-size:14px;margin-top:2px">{{sel.n}}/{{sel.cap}}</div><div style="height:6px;border-radius:3px;background:#E2E6EC;margin-top:8px"><div style="height:6px;border-radius:3px;background:#5B21B6;{{sel.bar}}"></div></div></div>
+        </div>
+        <p style="margin:0;font-size:14px;line-height:1.6;color:#334155">{{sel.desc}}</p>
+        <sc-if value="{{sel.reg}}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:14px;align-items:center;border:1px dashed #A5B4FC;border-radius:14px;padding:14px"><div style="width:72px;height:72px;border-radius:10px;background:repeating-linear-gradient(90deg,#0E1726 0 6px,#fff 6px 10px);flex:none" role="img" aria-label="Mã QR check-in"></div><div style="font-size:13px;line-height:1.5"><b>Vé check-in của bạn</b><br>Đưa mã cho ban tổ chức quét tại cửa. Nhắc lịch trước 30 phút.</div></div></sc-if>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <button onClick="{{toggle}}" style="height:46px;padding:0 20px;border-radius:12px;font:600 14px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{btnS}}">{{btnL}}</button>
+          <a href="WebMessages.dc.html" style="height:46px;padding:0 18px;border-radius:12px;border:1px solid #CBD2DC;background:#fff;font-weight:600;font-size:14px;display:flex;align-items:center">Nhóm chat sự kiện</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cat: 'Tất cả', sel: 0, reg: { 0: true, 2: true } }; }
+  renderVals() {
+    const cats = ['Tất cả', 'Workshop', 'Triển lãm', 'Hội thảo', 'Cuộc thi'].map((label) => ({ label, on: label === this.state.cat ? 'true' : 'false', s: label === this.state.cat ? 'background:#0E1726;color:#fff;border:1px solid #0E1726' : 'background:#fff;color:#0E1726;border:1px solid #D5DBE3', pick: () => this.setState({ cat: label }) }));
+    const all = [
+      { type: 'Workshop', m: 'TH 12', d: '05', t: 'Workshop thiết kế kiến trúc', meta: 'P.308 (đã đổi từ P.302)', when: 'Thứ 7, 05/12 · 14:00–16:30', n: 42, cap: 60, desc: 'Thực hành phát triển ý tưởng mặt bằng và khối công trình theo nhóm. Mang theo laptop, bút vẽ và giấy can. Được ghi nhận hoạt động rèn luyện.' },
+      { type: 'Triển lãm', m: 'TH 12', d: '12', t: 'Triển lãm đồ án tốt nghiệp K2021', meta: 'Hội trường P.101', when: 'Thứ 7, 12/12 · cả ngày', n: 180, cap: 200, desc: 'Trưng bày đồ án tốt nghiệp xuất sắc của khoá 2021, có buổi giao lưu với tác giả lúc 15:00.' },
+      { type: 'Hội thảo', m: 'TH 12', d: '18', t: 'Kiến trúc xanh và đô thị bền vững', meta: 'Hội trường P.101', when: 'Thứ 6, 18/12 · 08:00–11:30', n: 300, cap: 300, desc: 'Hội thảo chuyên đề với diễn giả từ các văn phòng kiến trúc tại Đà Nẵng. Đã đủ chỗ, đăng ký sẽ vào danh sách chờ.' },
+      { type: 'Cuộc thi', m: 'TH 12', d: '30', t: 'Thiết kế nhà ở xã hội 2027', meta: 'Khoa Kiến trúc', when: 'Hạn nộp 30/12', n: 38, cap: 100, desc: 'Cuộc thi ý tưởng thiết kế nhà ở xã hội, thi theo nhóm 2–4 người.' }
+    ];
+    const reg = this.state.reg, sel = this.state.sel;
+    const events = all.map((e, i) => ({ ...e, i })).filter((e) => this.state.cat === 'Tất cả' || e.type === this.state.cat).map((e) => {
+      const r = !!reg[e.i], full = e.n >= e.cap;
+      return { ...e, badge: r ? (full ? 'Danh sách chờ' : 'Đã đăng ký') : (full ? 'Hết chỗ' : 'Còn chỗ'), bS: r ? 'background:#DCFCE7;color:#14532D' : (full ? 'background:#FEF3E2;color:#9A3412' : 'background:#E6ECFA;color:#1E3A8A'), dS: r ? 'background:#5B21B6;color:#fff' : 'background:#F1F3F6;color:#0E1726', ring: e.i === sel ? 'border:2px solid #5B21B6' : 'border:1px solid #E2E6EC', pick: () => this.setState({ sel: e.i }) };
+    });
+    const s = all[sel], r = !!reg[sel];
+    return {
+      cats, events,
+      sel: { ...s, type: s.type.toUpperCase(), reg: r, bar: 'width:' + Math.round(s.n / s.cap * 100) + '%' },
+      btnL: r ? 'Huỷ đăng ký' : 'Đăng ký tham gia',
+      btnS: r ? 'background:#fff;color:#B91C1C;border:1px solid #FCA5A5' : 'background:#5B21B6;color:#fff;border:0',
+      toggle: () => this.setState({ reg: { ...reg, [sel]: !r } })
+    };
+  }
+}
+</script>
+</body>
+</html>

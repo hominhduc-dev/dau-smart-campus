@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Chi tiết sự kiện workshop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.ir{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #EEF1F4;font-size:13.5px}
+.ii{width:36px;height:36px;border-radius:10px;background:#F1F3F6;color:#334155;display:flex;align-items:center;justify-content:center;flex:none}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column">
+  <div style="background:#1E3A8A;color:#fff;padding:16px 20px 22px;position:relative">
+    <span style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 1px,transparent 1px 22px)"></span>
+    <div style="position:relative;display:flex;justify-content:space-between">
+      <a href="Events.dc.html" aria-label="Quay lại" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <button aria-label="Chia sẻ" style="width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+    </div>
+    <div style="position:relative;margin-top:18px;font-size:12px;color:#BFDBFE;font-weight:600">WORKSHOP · KHOA KIẾN TRÚC</div>
+    <h1 style="position:relative;margin:6px 0 0;font-size:24px;line-height:1.25;font-weight:700">Workshop thiết kế kiến trúc</h1>
+  </div>
+
+  <div style="flex:1;padding:4px 20px 0;background:#fff;overflow:hidden">
+    <div class="ir"><span class="ii"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><div><b>Thứ 7, 05/12/2026</b><div style="font-size:12px;color:#556070">14:00 – 16:30</div></div></div>
+    <a class="ir" href="Room.dc.html"><span class="ii"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><div style="flex:1"><b>Phòng P.308 · Tầng 3, khối nhà số 1</b><div style="font-size:12px;color:#B45309">Đã đổi từ P.302 do sự cố thiết bị</div></div></a>
+    <div class="ir"><span class="ii"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M22 20a7 7 0 0 0-4-6.3"/></svg></span><div style="flex:1"><b>42 / 60 đã đăng ký</b><div style="height:4px;border-radius:2px;background:#EEF1F4;margin-top:6px"><div style="width:70%;height:4px;border-radius:2px;background:#1E40AF"></div></div></div></div>
+    <p style="margin:12px 0 0;font-size:13.5px;line-height:1.55;color:#334155">Thực hành phát triển ý tưởng mặt bằng và khối công trình theo nhóm. Mang theo laptop, bút vẽ và giấy can. Tham gia được ghi nhận hoạt động rèn luyện.</p>
+
+    <sc-if value="{{reg}}" hint-placeholder-val="{{ true }}">
+      <div style="margin-top:14px;border:1.5px dashed #A5B4FC;border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center;background:#F5F7FF">
+        <div style="width:64px;height:64px;border-radius:10px;background:#0E1726;flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:7px;box-sizing:border-box">
+          <span style="background:#fff"></span><span></span><span style="background:#fff"></span><span style="background:#fff"></span><span></span><span style="background:#fff"></span><span></span><span style="background:#fff"></span><span style="background:#fff"></span><span style="background:#fff"></span><span></span><span></span><span></span><span style="background:#fff"></span><span style="background:#fff"></span><span></span>
+        </div>
+        <div style="flex:1"><div style="font-size:13.5px;font-weight:700">Vé check-in của bạn</div><div style="font-size:12px;color:#556070;margin-top:2px">Đưa mã cho BTC quét tại cửa · Nhắc lịch lúc 13:30</div></div>
+      </div>
+    </sc-if>
+    <a href="ChatList.dc.html" style="margin-top:12px;display:flex;align-items:center;gap:10px;font-size:13px;color:#1E40AF;font-weight:600;min-height:44px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Nhóm chat sự kiện · 43 thành viên</a>
+  </div>
+
+  <div style="padding:12px 16px 24px;background:#fff;border-top:1px solid #E2E6EC;display:flex;gap:10px">
+    <button aria-label="Thêm vào lịch" style="width:50px;height:50px;border-radius:14px;border:1px solid #D5DBE3;background:#fff;color:#0E1726;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button>
+    <button onClick="{{toggle}}" style="flex:1;height:50px;border-radius:14px;font:600 15px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{btnS}}">{{btnL}}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { reg: true }; }
+  renderVals() {
+    const r = this.state.reg;
+    return {
+      reg: r,
+      btnL: r ? 'Huỷ đăng ký' : 'Đăng ký tham gia',
+      btnS: r ? 'background:#fff;color:#B91C1C;border:1px solid #FCA5A5' : 'background:#1E40AF;color:#fff;border:0',
+      toggle: () => this.setState({ reg: !r })
+    };
+  }
+}
+</script>
+</body>
+</html>

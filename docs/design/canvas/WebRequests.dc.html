@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>DAU Smart Campus – Báo cáo &amp; yêu cầu của tôi (web)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+th{font-size:12.5px;font-weight:600;color:#556070;text-align:left;padding:12px 16px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+td{font-size:14px;padding:14px 16px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="requests" hint-size="100%,1000px"></dc-import></div>
+
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Báo cáo &amp; yêu cầu của tôi" sub="Theo dõi sự cố, đặt phòng và yêu cầu hành chính ở một nơi." hint-size="100%,88px"></dc-import>
+
+    <div role="tablist" aria-label="Lọc yêu cầu" style="display:flex;gap:24px;border-bottom:1px solid #E2E6EC">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button role="tab" onClick="{{t.pick}}" style="background:none;border:0;min-height:44px;padding:0 2px;font:600 14px 'Be Vietnam Pro',sans-serif;cursor:pointer;margin-bottom:-1px;{{t.s}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px">
+        <sc-for list="{{openItems}}" as="it" hint-placeholder-count="4">
+          <dc-import name="IncidentCard" item="{{ it }}" hint-size="100%,150px"></dc-import>
+        </sc-for>
+      </div>
+      <div style="background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:18px;display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+        <div style="flex:1 1 260px">
+          <div style="font-size:15px;font-weight:600">Đánh giá xử lý #SC-0119 · Vòi nước rò – WC tầng 2</div>
+          <div style="font-size:13px;color:#556070;margin-top:2px">Hoàn thành trong 2,1 giờ · Bạn đánh giá chất lượng thế nào?</div>
+        </div>
+        <div role="radiogroup" aria-label="Số sao" style="display:flex;gap:4px">
+          <sc-for list="{{stars}}" as="s" hint-placeholder-count="5">
+            <button aria-label="{{s.label}}" onClick="{{s.pick}}" style="width:44px;height:44px;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="{{s.c}}"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{closed}}" hint-placeholder-val="{{ false }}">
+      <div style="background:#fff;border:1px solid #E2E6EC;border-radius:16px;overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr><th>Mã · loại</th><th>Nội dung</th><th>Ngày đóng</th><th>Trạng thái</th></tr></thead>
+          <tbody>
+            <sc-for list="{{history}}" as="h" hint-placeholder-count="4">
+              <tr><td style="color:#556070">{{h.id}}</td><td style="font-weight:600">{{h.t}}</td><td>{{h.d}}</td><td><span style="font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;background:#E3F4EE;color:#047857">Đã đóng</span></td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <div style="padding:12px 16px;font-size:13px;color:#556070">Hiển thị 4 / 12 yêu cầu đã đóng</div>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, rate: 0 }; }
+  renderVals() {
+    const tabs = ['Đang theo dõi (3)', 'Đã đóng (12)'].map((label, i) => ({
+      label,
+      s: i === this.state.tab ? 'color:#1E40AF;border-bottom:2px solid #1E40AF' : 'color:#556070;border-bottom:2px solid transparent',
+      pick: () => this.setState({ tab: i })
+    }));
+    const stars = [1, 2, 3, 4, 5].map((n) => ({
+      label: n + ' sao', c: n <= this.state.rate ? '#F59E0B' : '#D5DBE3', pick: () => this.setState({ rate: n })
+    }));
+    return {
+      tabs, stars, open: this.state.tab === 0, closed: this.state.tab === 1,
+      openItems: [
+        { code: '#SC-0128 · Sự cố thiết bị', status: 'Đang xử lý', tone: 'brand', title: 'Máy chiếu không lên hình – P.302', meta: 'KTV đã có mặt · 14:18', extra: '2 tin nhắn mới', href: 'WebMessages.dc.html' },
+        { code: 'BK-2412-031 · Đặt phòng', status: 'Chờ duyệt', tone: 'warn', title: 'P. Studio · 14:00–16:00 · 5 người', meta: 'Gửi qua Trợ lý AI · Thứ 7, 05/12', extra: '', href: 'Booking.dc.html' },
+        { code: 'YC-0412 · Hành chính', status: 'Đã tiếp nhận', tone: 'neutral', title: 'Xin giấy xác nhận sinh viên', meta: 'Phòng Đào tạo · Dự kiến trả kết quả 08/12', extra: '', href: 'WebRequests.dc.html' },
+        { code: '#SC-0119 · Điện nước', status: 'Hoàn thành', tone: 'success', title: 'Vòi nước rò – WC tầng 2', meta: 'Xử lý trong 2,1 giờ', extra: 'Chờ bạn đánh giá', href: 'WebRequests.dc.html' }
+      ],
+      history: [
+        { id: '#SC-0102 · Vệ sinh', t: 'Thùng rác đầy – sảnh tầng 1', d: '28/11' },
+        { id: 'BK-2411-087 · Đặt phòng', t: 'P.205 · 3 giờ', d: '25/11' },
+        { id: '#SC-0094 · Điện', t: 'Ổ cắm hỏng – P. Studio', d: '20/11' },
+        { id: 'YC-0388 · Hành chính', t: 'Đăng ký mượn máy chiếu', d: '14/11' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

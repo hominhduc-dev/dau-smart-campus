@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Duyệt đặt phòng và tài nguyên</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#F3F5F7}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+</style>
+</helmet>
+<div style="min-height:1060px;display:flex;flex-wrap:wrap;color:#0E1726;background:#F3F5F7">
+  <div style="flex:1 1 220px;max-width:100%;background:#0E1726"><dc-import name="AdminNav" active="bookings" hint-size="100%,1060px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;max-width:1240px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end">
+      <div><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em">Duyệt đặt phòng & tài nguyên</h1><p style="margin:4px 0 0;font-size:13px;color:#556070">Thứ 7, 05/12/2026 · Trùng lịch được chặn bằng transaction ở tầng cơ sở dữ liệu</p></div>
+      <div style="display:flex;gap:8px"><button aria-label="Ngày trước" style="width:42px;height:42px;border-radius:10px;border:1px solid #D5DBE3;background:#fff">‹</button><button style="height:42px;padding:0 14px;border-radius:10px;border:1px solid #D5DBE3;background:#fff;font:600 13px 'Be Vietnam Pro',sans-serif">Hôm nay</button><button aria-label="Ngày sau" style="width:42px;height:42px;border-radius:10px;border:1px solid #D5DBE3;background:#fff">›</button></div>
+    </div>
+
+    <section class="card" style="padding:16px 16px 20px;overflow-x:auto">
+      <div style="min-width:860px">
+        <div style="display:flex;padding-left:170px;margin-bottom:6px">
+          <sc-for list="{{hours}}" as="h" hint-placeholder-count="11"><span style="flex:1;font-size:11.5px;color:#556070">{{h}}</span></sc-for>
+        </div>
+        <sc-for list="{{lanes}}" as="l" hint-placeholder-count="6">
+          <div style="display:flex;align-items:center;height:48px;border-top:1px solid #EEF1F4">
+            <div style="width:170px;flex:none;font-size:13px;font-weight:600">{{l.n}}<div style="font-size:11px;color:#556070;font-weight:400">{{l.sub}}</div></div>
+            <div style="flex:1;position:relative;height:36px;background:repeating-linear-gradient(90deg,#F3F5F7 0 1px,transparent 1px 10%)">
+              <sc-for list="{{l.blocks}}" as="b" hint-placeholder-count="2">
+                <div style="position:absolute;top:2px;bottom:2px;border-radius:8px;font-size:11.5px;padding:0 8px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;{{b.s}}">{{b.t}}</div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+        <div style="display:flex;gap:16px;margin-top:12px;padding-left:170px;font-size:12px;color:#556070;flex-wrap:wrap">
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#1E40AF;margin-right:6px"></span>Đã duyệt</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#FDE68A;margin-right:6px"></span>Chờ duyệt</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#F1F3F6;border:1px dashed #94A3B8;margin-right:6px"></span>Khoá do bảo trì / sự cố</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="padding:20px">
+      <h2 style="margin:0 0 12px;font-size:15px">Yêu cầu chờ duyệt ({{pendingCount}})</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+        <sc-for list="{{reqs}}" as="r" hint-placeholder-count="4">
+          <div style="border:1px solid #E2E6EC;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:#556070"><span>{{r.id}}</span><span>{{r.via}}</span></div>
+            <div style="font-weight:600;font-size:14px">{{r.res}} · {{r.time}}</div>
+            <div style="font-size:12.5px;color:#556070">{{r.who}} · {{r.purpose}}</div>
+            <div style="font-size:12px;{{r.checkS}}">{{r.check}}</div>
+            <sc-if value="{{r.open}}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;gap:8px;margin-top:4px"><button onClick="{{r.ok}}" style="flex:1;height:36px;border-radius:8px;border:0;background:#1E40AF;color:#fff;font:600 12.5px 'Be Vietnam Pro',sans-serif;cursor:pointer">Duyệt</button><button onClick="{{r.no}}" style="flex:1;height:36px;border-radius:8px;border:1px solid #D5DBE3;background:#fff;font:600 12.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;cursor:pointer">Từ chối</button></div>
+            </sc-if>
+            <sc-if value="{{r.closed}}" hint-placeholder-val="{{ false }}"><div style="margin-top:4px;font-size:12.5px;font-weight:600;border-radius:8px;padding:8px 10px;{{r.resS}}">{{r.resL}}</div></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dec: {} }; }
+  renderVals() {
+    const H0 = 7, H1 = 18;
+    const pos = (a, b) => 'left:' + ((a - H0) / (H1 - H0) * 100) + '%;width:' + ((b - a) / (H1 - H0) * 100) + '%';
+    const ap = 'background:#1E40AF;color:#fff', pe = 'background:#FDE68A;color:#713F12', lk = 'background:#F1F3F6;color:#475569;border:1px dashed #94A3B8';
+    const dec = this.state.dec;
+    const st = (id, base) => dec[id] === 'ok' ? ap : dec[id] === 'no' ? 'display:none' : base;
+    const lanes = [
+      { n: 'P. Studio', sub: '30 chỗ', blocks: [[8, 11, 'Đồ án 3 · 23KT1', ap], [14, 16, 'BK-2412-031 · 5 người', st('BK-2412-031', pe)]] },
+      { n: 'Phòng P.302', sub: 'Phòng học', blocks: [[7.5, 11, 'Lịch học', ap], [14, 16.5, 'Bị khoá · sự cố #SC-0128', lk]] },
+      { n: 'Phòng P.308', sub: 'Phòng học', blocks: [[14, 16.5, 'Workshop (chuyển từ P.302)', ap]] },
+      { n: 'Phòng Lab', sub: '45 máy', blocks: [[8, 12, 'Tin học ứng dụng', ap], [13, 17, 'BK-2412-034 · CLB BIM', st('BK-2412-034', pe)]] },
+      { n: 'P.205', sub: 'Phòng nhóm', blocks: [[15, 18, 'BK-2412-035 · 6 người', st('BK-2412-035', pe)]] },
+      { n: 'Máy in 3D số 02', sub: 'Xưởng', blocks: [[7, 18, 'Khoá đặt lịch · đang bảo trì', lk]] }
+    ].map((l) => ({ ...l, blocks: l.blocks.map(([a, b, t, s]) => ({ t, s: pos(a, b) + ';' + s })) }));
+    const hours = [];
+    for (let h = H0; h < H1; h++) hours.push(h + ':00');
+    const raw = [
+      { id: 'BK-2412-031', via: 'Trợ lý AI', res: 'P. Studio', time: '14:00–16:00', who: 'Nguyễn Minh Anh', purpose: 'Làm đồ án nhóm 5 người', check: 'Không trùng lịch · trong sức chứa', ok: true },
+      { id: 'BK-2412-034', via: 'Web', res: 'Phòng Lab', time: '13:00–17:00', who: 'CLB BIM', purpose: 'Workshop Revit', check: 'Không trùng lịch', ok: true },
+      { id: 'BK-2412-035', via: 'PWA', res: 'P.205', time: '15:00–18:00', who: 'Lê Hoàng Phúc', purpose: 'Họp nhóm thi thiết kế', check: 'Không trùng lịch', ok: true },
+      { id: 'BK-2412-036', via: 'PWA', res: 'Máy in 3D số 02', time: '09:00–11:00', who: 'Phạm Thu Hà', purpose: 'In mô hình 1:200', check: 'Thiết bị đang bảo trì — đề xuất máy số 01', ok: false }
+    ];
+    const reqs = raw.map((r) => {
+      const d = dec[r.id];
+      return {
+        ...r, open: !d, closed: !!d,
+        checkS: r.ok ? 'color:#047857' : 'color:#B91C1C;font-weight:600',
+        resL: d === 'ok' ? 'Đã duyệt · đã gửi thông báo' : 'Đã từ chối · đã gửi lý do',
+        resS: d === 'ok' ? 'background:#DCFCE7;color:#14532D' : 'background:#F1F3F6;color:#334155',
+        ok: () => this.setState({ dec: { ...dec, [r.id]: 'ok' } }),
+        no: () => this.setState({ dec: { ...dec, [r.id]: 'no' } })
+      };
+    });
+    return { lanes, hours, reqs, pendingCount: raw.filter((r) => !dec[r.id]).length };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Web · Phiên điểm danh</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+.lbl{font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px;display:block}
+.fld{width:100%;box-sizing:border-box;height:44px;border:1px solid #CBD2DC;border-radius:12px;padding:0 12px;font:500 13.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#fff}
+.pill{font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="util" show-util="{{ true }}" role="gv" hint-size="100%,1000px"></dc-import></div>
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Phiên điểm danh" sub="Workshop thiết kế kiến trúc · P.302 · 23KT2" crumb="Tiện ích giảng dạy" crumb-href="WebLecturerHub.dc.html" hint-size="100%,88px"></dc-import>
+
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <section class="card" style="flex:1 1 380px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px">
+        <div role="img" aria-label="Mã QR điểm danh, tự làm mới mỗi 30 giây" style="width:280px;height:280px;display:grid;grid-template-columns:repeat(21,1fr);background:#fff;padding:12px;box-sizing:border-box;border:1px solid #E2E6EC;border-radius:12px">
+          <sc-for list="{{qr}}" as="q" hint-placeholder-count="441"><span style="background:{{q.bg}}"></span></sc-for>
+        </div>
+        <div style="font-size:13px;color:#556070">Mã 6 số: <b style="font-size:20px;color:#0E1726;letter-spacing:.12em">482 913</b> · làm mới sau 18 giây</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+          <button style="height:44px;padding:0 16px;border-radius:12px;border:0;background:#5B21B6;color:#fff;font:600 13.5px 'Be Vietnam Pro',sans-serif">Trình chiếu toàn màn hình</button>
+          <button style="height:44px;padding:0 16px;border-radius:12px;border:1px solid #FCA5A5;background:#fff;color:#B91C1C;font:600 13.5px 'Be Vietnam Pro',sans-serif">Kết thúc phiên</button>
+        </div>
+        <div style="width:100%;display:flex;align-items:center;gap:12px;border-top:1px solid #EEF1F4;padding-top:14px">
+          <div style="flex:1"><div style="font-weight:600;font-size:13.5px">Xác minh vị trí (GPS)</div><div style="font-size:12px;color:#556070">Chỉ chấp nhận trong bán kính 50 m</div></div>
+          <button role="switch" aria-checked="{{gpsOn}}" aria-label="Xác minh vị trí" onClick="{{toggleGps}}" style="width:52px;height:32px;border-radius:999px;border:0;cursor:pointer;position:relative;{{gpsTrack}}"><span style="position:absolute;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;{{gpsKnob}}"></span></button>
+        </div>
+      </section>
+      <section style="flex:1.4 1 460px;display:flex;flex-direction:column;gap:14px;min-width:0">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <div class="card" style="padding:14px"><div style="font-size:12.5px;color:#556070">Có mặt</div><div style="font-size:26px;font-weight:700;color:#047857">{{present}}</div></div>
+          <div class="card" style="padding:14px"><div style="font-size:12.5px;color:#556070">Đi muộn</div><div style="font-size:26px;font-weight:700;color:#B45309">3</div></div>
+          <div class="card" style="padding:14px"><div style="font-size:12.5px;color:#556070">Chưa có mặt</div><div style="font-size:26px;font-weight:700">{{absent}}</div></div>
+        </div>
+        <div class="card" style="padding:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px"><h2 style="margin:0;font-size:15px">Danh sách lớp</h2><button style="height:36px;padding:0 12px;border-radius:8px;border:1px solid #CBD2DC;background:#fff;font:600 12.5px 'Be Vietnam Pro',sans-serif;color:#0E1726">Xuất Excel</button></div>
+          <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%">
+            <thead><tr><th class="th">MSSV</th><th class="th">Họ tên</th><th class="th">Giờ quét</th><th class="th">Trạng thái</th><th class="th"><span class="sr">Thao tác</span></th></tr></thead>
+            <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr><td class="td" style="color:#556070">{{r.id}}</td><td class="td" style="font-weight:600">{{r.n}}</td><td class="td">{{r.t}}</td><td class="td"><span class="pill" style="{{r.sS}}">{{r.s}}</span></td><td class="td"><button onClick="{{r.mark}}" style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #CBD2DC;background:#fff;font:600 12px 'Be Vietnam Pro',sans-serif;color:#0E1726;cursor:pointer">{{r.act}}</button></td></tr></sc-for></tbody>
+          </table></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { gps: true, manual: {} }; }
+  renderVals() {
+    const n = 21, qr = []; let seed = 11;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const finder = (x, y) => [[0, 0], [14, 0], [0, 14]].some(([a, b]) => x >= a && x < a + 7 && y >= b && y < b + 7);
+    const ring = (x, y) => [[0, 0], [14, 0], [0, 14]].some(([a, b]) => { const dx = x - a, dy = y - b; if (dx < 0 || dy < 0 || dx > 6 || dy > 6) return false; return dx === 0 || dy === 0 || dx === 6 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4); });
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const on = finder(x, y) ? ring(x, y) : rnd() > 0.52; qr.push({ bg: on ? '#0E1726' : 'transparent' }); }
+    const g = this.state.gps, m = this.state.manual;
+    const ok = 'background:#DCFCE7;color:#14532D', late = 'background:#FEF3E2;color:#92400E', no = 'background:#F1F3F6;color:#334155';
+    const base = [['SV-DEMO-011', 'Nguyễn Minh Anh', '14:03', 'ok'], ['SV-DEMO-027', 'Lê Hoàng Phúc', '14:03', 'ok'], ['SV-DEMO-034', 'Phạm Thu Hà', '14:02', 'ok'], ['SV-DEMO-046', 'Võ Quốc Huy', '14:11', 'late'], ['SV-DEMO-052', 'Trần Bảo Ngọc', '—', 'no'], ['SV-DEMO-068', 'Đặng Gia Khang', '—', 'no']];
+    const rows = base.map(([id, nm, t, k], i) => {
+      const kk = m[i] ? 'man' : k;
+      return { id, n: nm, t: m[i] ? 'Thủ công' : t, s: { ok: 'Có mặt', late: 'Đi muộn', no: 'Chưa có mặt', man: 'Có mặt (thủ công)' }[kk], sS: { ok, late, no, man: ok }[kk], act: kk === 'no' ? 'Đánh dấu có mặt' : 'Chi tiết', mark: kk === 'no' ? () => this.setState({ manual: { ...m, [i]: true } }) : () => {} };
+    });
+    const extra = Object.keys(m).length;
+    return { qr, rows, present: 42 + extra, absent: 15 - extra, gpsOn: g ? 'true' : 'false', gpsTrack: g ? 'background:#5B21B6' : 'background:#C7CED8', gpsKnob: g ? 'left:24px' : 'left:4px', toggleGps: () => this.setState({ gps: !g }) };
+  }
+}
+</script>
+</body>
+</html>

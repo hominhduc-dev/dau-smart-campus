@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cơ sở vật chất và mã QR</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#F3F5F7}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+.tn{display:block;font-size:13px;padding:7px 10px;border-radius:8px;color:#334155}
+</style>
+</helmet>
+<div style="min-height:1060px;display:flex;flex-wrap:wrap;color:#0E1726;background:#F3F5F7">
+  <div style="flex:1 1 220px;max-width:100%;background:#0E1726"><dc-import name="AdminNav" active="facilities" hint-size="100%,1060px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;max-width:1240px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end">
+      <div><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em">Cơ sở vật chất & QR</h1><p style="margin:4px 0 0;font-size:13px;color:#556070">1 cơ sở · 5 toà nhà · 186 phòng · 1.240 thiết bị</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button style="height:42px;padding:0 16px;border-radius:10px;border:1px solid #D5DBE3;background:#fff;font:600 13px 'Be Vietnam Pro',sans-serif;color:#0E1726">In nhãn QR hàng loạt</button>
+        <button style="height:42px;padding:0 16px;border-radius:10px;border:0;background:#1E40AF;color:#fff;font:600 13px 'Be Vietnam Pro',sans-serif">Thêm thiết bị</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+      <nav aria-label="Cây vị trí" class="card" style="flex:1 1 200px;padding:12px">
+        <div class="tn" style="font-weight:600;color:#0E1726">Cơ sở chính</div>
+        <div style="padding-left:12px">
+          <div class="tn" style="font-weight:600;color:#0E1726">Toà nhà chính · 8 tầng</div>
+          <div style="padding-left:12px">
+            <div class="tn">Tầng 1 · 8 phòng</div><div class="tn">Tầng 2 · 10 phòng</div>
+            <div class="tn" style="font-weight:600;color:#0E1726">Tầng 3 · 6 phòng</div>
+            <div style="padding-left:12px">
+              <sc-for list="{{rooms}}" as="r" hint-placeholder-count="5">
+                <button onClick="{{r.pick}}" class="tn" style="width:100%;text-align:left;border:0;font-family:inherit;cursor:pointer;{{r.s}}">{{r.n}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div class="tn">Khu xưởng phía sau</div><div class="tn">Nhà xe sinh viên</div><div class="tn">Sân &amp; cổng chính</div>
+        </div>
+      </nav>
+
+      <section style="flex:4 1 560px;display:flex;flex-direction:column;gap:16px;min-width:0">
+        <div class="card" style="padding:20px;display:flex;flex-wrap:wrap;gap:20px;align-items:center">
+          <div style="flex:1 1 280px">
+            <div style="font-size:12.5px;color:#556070">Toà nhà chính · Tầng 3 · Khối nhà số 1</div>
+            <h2 style="margin:4px 0 0;font-size:24px">Phòng {{room}}</h2>
+            <div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;font-size:13px">
+              <div><div style="color:#556070;font-size:12px">Loại phòng</div><b>Phòng học lý thuyết</b></div>
+              <div><div style="color:#556070;font-size:12px">Sức chứa</div><b>60 chỗ</b></div>
+              <div><div style="color:#556070;font-size:12px">Sự cố 90 ngày</div><b style="color:#9A3412">{{inc}}</b></div>
+              <div><div style="color:#556070;font-size:12px">Sử dụng tuần này</div><b>72%</b></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:center;background:#F3F5F7;border-radius:14px;padding:12px">
+            <div style="display:grid;grid-template-columns:repeat(21,minmax(0,1fr));width:105px;height:105px;background:#fff;padding:6px">
+              <sc-for list="{{qr}}" as="q" hint-placeholder-count="441"><span style="background:{{q.bg}}"></span></sc-for>
+            </div>
+            <div style="font-size:12px;color:#556070;line-height:1.5">QR phòng · cố định<br><b style="color:#0E1726">dau.edu.vn/r/{{room}}</b><br><button style="margin-top:6px;height:32px;padding:0 10px;border-radius:8px;border:1px solid #D5DBE3;background:#fff;font:600 12px 'Be Vietnam Pro',sans-serif;color:#0E1726">Tải PNG</button></div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 12px 8px"><h2 style="margin:0;font-size:15px">Thiết bị trong phòng</h2><span style="font-size:12.5px;color:#556070">Mỗi thiết bị có QR riêng để báo hỏng</span></div>
+          <div style="overflow-x:auto">
+            <table style="border-collapse:collapse;width:100%">
+              <thead><tr><th class="th">Mã</th><th class="th">Thiết bị</th><th class="th">Trạng thái</th><th class="th">Bảo trì gần nhất</th><th class="th">Hỏng / 90 ngày</th><th class="th">Gợi ý AI</th></tr></thead>
+              <tbody>
+                <sc-for list="{{eq}}" as="e" hint-placeholder-count="5">
+                  <tr><td class="td" style="font-weight:600">{{e.id}}</td><td class="td">{{e.n}}</td><td class="td"><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;{{e.sS}}">{{e.s}}</span></td><td class="td" style="color:#556070">{{e.m}}</td><td class="td" style="{{e.fS}}">{{e.f}}</td><td class="td" style="{{e.aiS}}">{{e.ai}}</td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { room: 'P.302' }; }
+  renderVals() {
+    const names = ['P.302', 'P.304', 'P.306', 'P.308', 'P.310'];
+    const rooms = names.map((n) => ({ n, s: n === this.state.room ? 'background:#E6ECFA;color:#1E3A8A;font-weight:600' : 'background:transparent', pick: () => this.setState({ room: n }) }));
+    const n = 21, qr = [];
+    let seed = this.state.room.charCodeAt(4) * 7 + 3;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const inF = (a, b) => x >= a && x < a + 7 && y >= b && y < b + 7;
+      let on;
+      if (inF(0, 0) || inF(n - 7, 0) || inF(0, n - 7)) {
+        const lx = x < 7 ? x : x - (n - 7), ly = y < 7 ? y : y - (n - 7);
+        on = Math.max(Math.abs(lx - 3), Math.abs(ly - 3)) !== 2;
+      } else if ((x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)) { on = false; }
+      else { seed = (seed * 9301 + 49297) % 233280; on = seed / 233280 > 0.52; }
+      qr.push({ bg: on ? '#0E1726' : 'transparent' });
+    }
+    const ok = 'background:#DCFCE7;color:#14532D', fix = 'background:#FEF3E2;color:#9A3412';
+    const a302 = this.state.room === 'P.302';
+    const eq = [
+      { id: 'TB-' + this.state.room.replace('.', '') + '-01', n: 'Máy chiếu Epson EB-X51', s: a302 ? 'Đang sửa' : 'Hoạt động', sS: a302 ? fix : ok, m: '12/09/2026', f: a302 ? '5 lần' : '0', fS: a302 ? 'color:#B91C1C;font-weight:700' : '', ai: a302 ? 'Đề xuất thay thế' : '—', aiS: a302 ? 'color:#5B21B6;font-weight:600' : 'color:#556070' },
+      { id: 'TB-' + this.state.room.replace('.', '') + '-02', n: 'Điều hoà Daikin 2 HP', s: 'Hoạt động', sS: ok, m: '01/11/2026', f: '1 lần', fS: '', ai: 'Vệ sinh lưới lọc 09/12', aiS: 'color:#334155' },
+      { id: 'TB-' + this.state.room.replace('.', '') + '-03', n: 'Loa trợ giảng', s: 'Hoạt động', sS: ok, m: '20/10/2026', f: '0', fS: '', ai: '—', aiS: 'color:#556070' },
+      { id: 'TB-' + this.state.room.replace('.', '') + '-04', n: 'Bảng trắng 1,2 × 3,6 m', s: 'Hoạt động', sS: ok, m: '—', f: '0', fS: '', ai: '—', aiS: 'color:#556070' },
+      { id: 'TB-' + this.state.room.replace('.', '') + '-05', n: 'Bộ đèn LED trần (12)', s: 'Hoạt động', sS: ok, m: '15/08/2026', f: '2 lần', fS: '', ai: 'Kiểm tra chấn lưu', aiS: 'color:#334155' }
+    ];
+    return { rooms, qr, eq, room: this.state.room, inc: a302 ? '7 sự cố' : '1 sự cố' };
+  }
+}
+</script>
+</body>
+</html>

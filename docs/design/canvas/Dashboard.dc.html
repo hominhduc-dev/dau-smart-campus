@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Campus Operations Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#F3F5F7}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:20px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height:1060px;display:flex;flex-wrap:wrap;color:#0E1726;background:#F3F5F7">
+  <div style="flex:1 1 220px;max-width:100%;background:#0E1726"><dc-import name="AdminNav" active="dashboard" hint-size="100%,1060px"></dc-import></div>
+
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
+      <div>
+        <h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em">Campus Operations Dashboard</h1>
+        <p style="margin:4px 0 0;font-size:13px;color:#556070">Toàn bộ số liệu là dữ liệu giả lập.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div role="group" aria-label="Khoảng thời gian" style="display:flex;background:#fff;border:1px solid #D5DBE3;border-radius:10px;padding:3px">
+          <sc-for list="{{ranges}}" as="r" hint-placeholder-count="3">
+            <button onClick="{{r.pick}}" style="height:34px;padding:0 12px;border:0;border-radius:8px;font:500 13px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{r.style}}">{{r.label}}</button>
+          </sc-for>
+        </div>
+        <a href="AdminAlerts.dc.html" style="height:42px;padding:0 16px;border-radius:10px;background:#C2410C;color:#fff;font-weight:600;font-size:13px;display:flex;align-items:center">Phát thông báo khẩn</a>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+      <div class="card"><div style="font-size:13px;color:#556070">Tổng sự cố</div><div style="font-size:34px;font-weight:700;margin-top:6px">128</div><div style="font-size:12px;color:#9A3412;margin-top:4px">▲ 12% so với kỳ trước</div></div>
+      <div class="card"><div style="font-size:13px;color:#556070">Tỷ lệ xử lý</div><div style="font-size:34px;font-weight:700;margin-top:6px">92%</div><div style="font-size:12px;color:#047857;margin-top:4px">118 / 128 đã đóng</div></div>
+      <div class="card"><div style="font-size:13px;color:#556070">Thời gian xử lý TB</div><div style="font-size:34px;font-weight:700;margin-top:6px">3,2h</div><div style="font-size:12px;color:#047857;margin-top:4px">▼ 0,6h · SLA 4h</div></div>
+      <div class="card"><div style="font-size:13px;color:#556070">Đánh giá hài lòng</div><div style="font-size:34px;font-weight:700;margin-top:6px">4,6/5</div><div style="font-size:12px;color:#556070;margin-top:4px">96 lượt đánh giá</div></div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      <section class="card" style="flex:3 1 420px">
+        <h2 style="margin:0 0 18px;font-size:15px">Sự cố theo khu vực</h2>
+        <div style="display:flex;align-items:flex-end;gap:20px;height:200px;border-bottom:1px solid #D5DBE3;padding:0 8px">
+          <sc-for list="{{areas}}" as="a" hint-placeholder-count="5">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%">
+              <span style="font-size:12px;font-weight:600">{{a.n}}</span>
+              <div style="width:100%;max-width:56px;border-radius:8px 8px 0 0;{{a.bar}}"></div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:20px;padding:8px 8px 0">
+          <sc-for list="{{areas}}" as="a" hint-placeholder-count="5"><span style="flex:1;text-align:center;font-size:12px;color:#556070">{{a.label}}</span></sc-for>
+        </div>
+      </section>
+      <section class="card" style="flex:2 1 300px;display:flex;flex-direction:column;gap:14px">
+        <h2 style="margin:0;font-size:15px">Tỷ lệ sử dụng tài nguyên</h2>
+        <sc-for list="{{usage}}" as="u" hint-placeholder-count="4">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>{{u.label}}</span><b>{{u.pct}}</b></div>
+            <div style="height:8px;background:#EEF1F4;border-radius:999px"><div style="height:8px;border-radius:999px;{{u.fill}}"></div></div>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      <section class="card" style="flex:3 1 520px;padding:20px 8px 8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 12px 10px"><h2 style="margin:0;font-size:15px">Sự cố cần điều phối</h2><a href="AdminIncidents.dc.html" style="font-size:13px;color:{{accent}};font-weight:600">Xem tất cả</a></div>
+        <div style="overflow-x:auto">
+          <table style="border-collapse:collapse;width:100%">
+            <thead><tr><th class="th">Mã</th><th class="th">Sự cố</th><th class="th">Vị trí</th><th class="th">Ưu tiên</th><th class="th">AI đề xuất</th><th class="th">SLA còn</th></tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+                <tr><td class="td" style="font-weight:600">{{r.id}}</td><td class="td">{{r.t}}</td><td class="td" style="color:#556070">{{r.loc}}</td><td class="td"><span style="font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;{{r.pc}}">{{r.p}}</span></td><td class="td">{{r.ai}}</td><td class="td" style="font-variant-numeric:tabular-nums;{{r.slaC}}">{{r.sla}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card" style="flex:2 1 300px;background:#0E1726;border-color:#0E1726;color:#fff;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:15px;display:flex;align-items:center;gap:8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Đề xuất tối ưu từ AI</h2>
+        <div style="background:rgba(255,255,255,.08);border-radius:12px;padding:12px;font-size:13px;line-height:1.5">Khối nhà số 1 có số lượng sự cố cao nhất. Nên kiểm tra các thiết bị thường xuyên hư hỏng và bố trí lịch bảo trì phù hợp.</div>
+        <div style="background:rgba(255,255,255,.08);border-radius:12px;padding:12px;font-size:13px;line-height:1.5">Máy chiếu P.302 hỏng 5 lần trong 3 tháng — đề xuất thay thế thay vì sửa tiếp.</div>
+        <div style="background:rgba(255,255,255,.08);border-radius:12px;padding:12px;font-size:13px;line-height:1.5">Studio thiết kế dùng 87% công suất — cân nhắc mở thêm khung giờ tối.</div>
+        <div style="display:flex;gap:8px;margin-top:auto">
+          <a href="AdminMaintenance.dc.html" style="flex:1;height:40px;border-radius:10px;background:#fff;color:#0E1726;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center">Tạo lịch bảo trì</a>
+          <button style="flex:1;height:40px;border:1px solid rgba(255,255,255,.3);border-radius:10px;background:transparent;color:#fff;font:600 13px 'Be Vietnam Pro',sans-serif">Bỏ qua</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1E40AF","options":["#1E40AF","#0F766E","#B45309","#0E1726"]},"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { range: '30 ngày' }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#1E40AF';
+    const ranges = ['7 ngày', '30 ngày', 'Học kỳ'].map((l) => ({
+      label: l,
+      style: l === this.state.range ? 'background:#0E1726;color:#fff' : 'background:transparent;color:#334155',
+      pick: () => this.setState({ range: l })
+    }));
+    const raw = [['Khối 1', 42], ['Khối nối', 31], ['Khối 2', 24], ['Khu xưởng', 19], ['Khối 3', 12]];
+    const areas = raw.map(([label, n], i) => ({
+      label, n,
+      bar: 'height:' + Math.round(n / 42 * 160) + 'px;background:' + (i === 0 ? '#C2410C' : accent)
+    }));
+    const usage = [['Studio thiết kế', 87], ['Phòng máy tính', 76], ['Phòng tự học', 64], ['Phòng hội thảo', 42]].map(([label, v]) => ({
+      label, pct: v + '%', fill: 'width:' + v + '%;background:' + accent
+    }));
+    const high = 'background:#FDECE4;color:#9A3412', mid = 'background:#FEF3E2;color:#92400E', low = 'background:#F1F3F6;color:#334155';
+    const rows = [
+      { id: '#SC-0128', t: 'Máy chiếu không lên hình', loc: 'P.302 · Tầng 3', p: 'Cao', pc: high, ai: 'KTV âm thanh – hình ảnh', sla: '0:42', slaC: 'color:#9A3412;font-weight:600' },
+      { id: '#SC-0127', t: 'Rò nước trần hành lang', loc: 'P.203 · Tầng 2', p: 'Cao', pc: high, ai: 'Tổ điện nước', sla: '1:15', slaC: '' },
+      { id: '#SC-0125', t: 'Điều hoà kêu to', loc: 'P. Studio', p: 'Trung bình', pc: mid, ai: 'Tổ điện lạnh', sla: '3:30', slaC: '' },
+      { id: '#SC-0121', t: 'Máy in 3D kẹt sợi', loc: 'Xưởng điêu khắc 1', p: 'Thấp', pc: low, ai: 'KTV xưởng', sla: '6:05', slaC: '' }
+    ];
+    return { accent, ranges, areas, usage, rows };
+  }
+}
+</script>
+</body>
+</html>

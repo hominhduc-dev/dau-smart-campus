@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cảnh báo khẩn cấp</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.st{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45}
+.sn{width:26px;height:26px;border-radius:50%;background:#fff;color:#991B1B;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#991B1B;color:#fff;overflow:hidden;display:flex;flex-direction:column;padding:20px 20px 28px">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <a href="Notifications.dc.html" aria-label="Thu nhỏ" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></a>
+    <span style="font-size:12px;font-weight:600;background:rgba(0,0,0,.25);border-radius:999px;padding:5px 10px">Cập nhật 14:34</span>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:14px;margin-top:22px">
+    <div style="width:60px;height:60px;border-radius:18px;background:#fff;color:#991B1B;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/></svg></div>
+    <div style="font-size:13px;font-weight:800;letter-spacing:.08em">CẢNH BÁO KHẨN CẤP<div style="font-size:12px;font-weight:500;letter-spacing:0;color:#FECACA;margin-top:2px">Khu vực: Xưởng điêu khắc 2 · Tầng 1</div></div>
+  </div>
+  <h1 style="margin:16px 0 0;font-size:28px;line-height:1.2;font-weight:800">Phát hiện khói tại Xưởng điêu khắc 2. Sơ tán khu xưởng ngay.</h1>
+  <p style="margin:10px 0 0;font-size:12.5px;color:#FECACA">Đã xác nhận bởi Phòng Quản trị lúc 14:32 · Đội PCCC nội bộ đang xử lý</p>
+
+  <div style="margin-top:20px;background:rgba(0,0,0,.2);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div class="st"><span class="sn">1</span><span>Rời khỏi khu xưởng bằng lối ra gần nhất.</span></div>
+    <div class="st"><span class="sn">2</span><span>Không sử dụng thang máy, không quay lại lấy đồ.</span></div>
+    <div class="st"><span class="sn">3</span><span>Tập trung tại sân trước cổng chính và chờ hướng dẫn.</span></div>
+  </div>
+
+  <a href="Map.dc.html" style="margin-top:12px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;min-height:44px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Xem lối thoát trên bản đồ</a>
+
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+    <sc-if value="{{waiting}}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{safe}}" style="height:56px;border:0;border-radius:16px;background:#fff;color:#991B1B;font:800 16px 'Be Vietnam Pro',sans-serif;cursor:pointer">Tôi đã an toàn</button>
+    </sc-if>
+    <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+      <div style="height:56px;border-radius:16px;background:#DCFCE7;color:#14532D;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Đã báo an toàn · 14:35</div>
+    </sc-if>
+    <div style="display:flex;gap:10px">
+      <button style="flex:1;height:50px;border-radius:14px;border:1.5px solid rgba(255,255,255,.6);background:transparent;color:#fff;font:600 14px 'Be Vietnam Pro',sans-serif">Tôi cần hỗ trợ</button>
+      <a href="tel:114" style="flex:1;height:50px;box-sizing:border-box;border-radius:14px;border:1.5px solid rgba(255,255,255,.6);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Gọi 114</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { safe: false }; }
+  renderVals() {
+    return { waiting: !this.state.safe, done: this.state.safe, safe: () => this.setState({ safe: true }) };
+  }
+}
+</script>
+</body>
+</html>

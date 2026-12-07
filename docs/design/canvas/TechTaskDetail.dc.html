@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kỹ thuật viên – Chi tiết công việc</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:14px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column">
+  <div style="background:#fff;border-bottom:1px solid #E2E6EC;padding:14px 12px 12px">
+    <div style="display:flex;align-items:center;gap:6px">
+      <a href="TechTasks.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <div style="flex:1"><div style="font-size:12px;color:#556070">#SC-0128 · Ưu tiên Cao</div><h1 style="margin:0;font-size:16.5px;font-weight:700">Máy chiếu không lên hình</h1></div>
+      <a href="ChatThread.dc.html" aria-label="Mở chat sự cố" style="width:44px;height:44px;border-radius:12px;background:#E6ECFA;color:#1E40AF;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></a>
+    </div>
+  </div>
+
+  <div style="flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden">
+    <div style="background:#FFF7ED;border:1px solid #FED7AA;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px">
+      <div style="flex:1"><div style="font-size:12px;color:#9A3412">Hạn SLA · 15:06</div><div style="font-size:24px;font-weight:700;color:#9A3412;font-variant-numeric:tabular-nums">Còn 00:42:10</div></div>
+      <div style="font-size:11.5px;color:#9A3412;text-align:right;max-width:120px">Quá hạn sẽ tự chuyển cấp cho tổ trưởng</div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <a href="Room.dc.html" style="display:flex;gap:10px;align-items:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span style="flex:1;font-size:13.5px"><b>Phòng P.302</b> · Tầng 3, khối nhà số 1<span style="display:block;font-size:12px;color:#556070">Thiết bị TB-P302-01 · Epson EB-X51 · hỏng 5 lần/90 ngày</span></span></a>
+      <div style="display:flex;gap:8px"><div style="flex:1;height:70px;border-radius:10px;background:repeating-linear-gradient(45deg,#DDE2E9 0 6px,#E8ECF1 6px 12px)"></div><div style="flex:1;height:70px;border-radius:10px;background:repeating-linear-gradient(45deg,#DDE2E9 0 6px,#E8ECF1 6px 12px)"></div></div>
+      <div style="font-size:13px;line-height:1.5;color:#334155">“Máy chiếu không lên hình, đèn báo nhấp nháy đỏ. Lớp workshop đang diễn ra.” — Nguyễn Minh Anh, 14:06</div>
+      <div style="font-size:12.5px;background:#F5F3FF;color:#4C1D95;border-radius:10px;padding:8px 10px;line-height:1.45"><b>AI gợi ý:</b> đèn đỏ nhấp nháy thường do bóng đèn hết tuổi thọ. Mang theo bóng thay thế ELPLP97.</div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:12.5px;font-weight:700;margin-bottom:10px">Tiến trình</div>
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+        <div style="display:flex;gap:10px;align-items:flex-start;padding-bottom:10px">
+          <span style="width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;{{s.dot}}">{{s.n}}</span>
+          <div style="flex:1"><div style="font-size:13.5px;font-weight:600;{{s.tS}}">{{s.t}}</div><div style="font-size:11.5px;color:#556070">{{s.sub}}</div></div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="padding:12px 16px 24px;background:#fff;border-top:1px solid #E2E6EC;display:flex;gap:10px">
+    <sc-if value="{{canAct}}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{next}}" style="flex:1;height:52px;border:0;border-radius:14px;background:#047857;color:#fff;font:600 15px 'Be Vietnam Pro',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">{{actL}}</button>
+    </sc-if>
+    <sc-if value="{{toFinish}}" hint-placeholder-val="{{ false }}">
+      <a href="TechComplete.dc.html" style="flex:1;height:52px;border-radius:14px;background:#1E40AF;color:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center">Báo kết quả xử lý</a>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0 }; }
+  renderVals() {
+    const st = this.state.step;
+    const defs = [
+      ['Được phân công', 'Hệ thống chấm điểm 0,86 · 14:07'],
+      ['Nhận việc', st >= 1 ? 'Đã nhận lúc 14:09' : 'Xác nhận bạn sẽ xử lý việc này'],
+      ['Có mặt tại phòng', st >= 2 ? 'Đã quét QR P.302 lúc 14:18' : 'Quét QR tại cửa phòng để xác nhận'],
+      ['Báo kết quả', 'Ảnh sau xử lý, vật tư, ghi chú']
+    ];
+    const done = st + 1;
+    const steps = defs.map(([t, sub], i) => ({
+      n: i < done ? '✓' : String(i + 1), t, sub,
+      dot: i < done ? 'background:#047857;color:#fff' : i === done ? 'background:#fff;color:#047857;border:2px solid #047857;box-sizing:border-box' : 'background:#EEF1F4;color:#8A94A6',
+      tS: i <= done ? '' : 'color:#8A94A6'
+    }));
+    return {
+      steps,
+      canAct: st < 2, toFinish: st >= 2,
+      actL: st === 0 ? 'Nhận việc' : 'Quét QR xác nhận có mặt',
+      next: () => this.setState({ step: st + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

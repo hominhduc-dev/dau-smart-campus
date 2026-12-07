@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Phòng P.302 – sau khi quét QR</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;background:#fff;border:0;border-bottom:1px solid #EEF1F4;font:500 14px 'Be Vietnam Pro',sans-serif;color:#0E1726;width:100%;box-sizing:border-box;text-align:left;cursor:pointer}
+.ri{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column">
+  <div style="background:#0E1726;color:#fff;padding:16px 20px 72px;position:relative">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <a href="Scan.dc.html" aria-label="Quay lại" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600"><span style="width:28px;height:28px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center"><img src="/_blob/388071f0512e9f1bad7b126f336a478d" alt="" style="width:22px;height:22px;object-fit:contain"></span><span style="opacity:.9">DAU Smart Campus</span></span>
+      <span style="width:44px"></span>
+    </div>
+    <div style="margin-top:20px;font-size:13px;color:#B8C2D3">Cơ sở chính · Tầng 3</div>
+    <h1 style="margin:4px 0 0;font-size:34px;font-weight:700;letter-spacing:-0.02em">Phòng P.302</h1>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <span style="font-size:12px;background:rgba(255,255,255,.12);border-radius:999px;padding:5px 10px">Sức chứa: 60 sinh viên</span>
+      <span style="font-size:12px;background:#DCFCE7;color:#14532D;border-radius:999px;padding:5px 10px;font-weight:600">● Đang có lớp học</span>
+    </div>
+  </div>
+
+  <div style="margin:-52px 16px 0;background:#fff;border-radius:18px;border:1px solid #E2E6EC;padding:16px;position:relative;box-shadow:0 10px 24px rgba(14,23,38,.08)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div>
+        <div style="font-size:12px;color:#556070">Lớp đang diễn ra</div>
+        <div style="font-weight:600;font-size:15px;margin-top:2px">Workshop thiết kế kiến trúc</div>
+        <div style="font-size:12.5px;color:#556070;margin-top:2px">14:00 – 16:30 · GV phụ trách</div>
+      </div>
+      <div style="text-align:right;flex:none">
+        <div style="font-size:12px;color:#556070">Mã hết hạn</div>
+        <div style="font-weight:700;font-size:18px;color:{{accent}};font-variant-numeric:tabular-nums">00:{{seconds}}</div>
+      </div>
+    </div>
+    <button onClick="{{checkIn}}" style="margin-top:14px;width:100%;height:50px;border:0;border-radius:14px;background:{{btnBg}};color:#fff;font:600 15px 'Be Vietnam Pro',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg>{{btnLabel}}
+    </button>
+    <p style="margin:10px 0 0;font-size:11.5px;color:#556070;line-height:1.45">QR điểm danh động, làm mới mỗi 30 giây và gắn với tài khoản của bạn — ảnh chụp mã sẽ không dùng được.</p>
+  </div>
+
+  <div style="margin:16px 16px 0;border-radius:18px;overflow:hidden;border:1px solid #E2E6EC">
+    <a class="row" href="Report.dc.html"><span class="ri" style="background:#FDECE4;color:#C2410C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/></svg></span><span style="flex:1">Báo cáo sự cố</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></a>
+    <a class="row" href="Booking.dc.html"><span class="ri" style="background:#E6ECFA;color:#1E40AF"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span style="flex:1">Lịch sử dụng phòng</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></a>
+    <button class="row"><span class="ri" style="background:#E3F4EE;color:#047857"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span style="flex:1">Danh sách thiết bị</span><span style="font-size:12px;color:#B45309;font-weight:600">1 đang sửa</span></button>
+    <a class="row" href="Notifications.dc.html"><span class="ri" style="background:#EDE9FB;color:#5B21B6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></span><span style="flex:1">Thông báo phòng</span><span style="font-size:11px;font-weight:700;color:#fff;background:#C2410C;border-radius:999px;padding:2px 7px">2</span></a>
+    <a class="row" href="ChatList.dc.html" style="border-bottom:0"><span class="ri" style="background:#F1F3F6;color:#334155"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><span style="flex:1">Gửi phản hồi</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1E40AF","options":["#1E40AF","#0F766E","#B45309","#0E1726"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { done: false }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#1E40AF';
+    const done = this.state.done;
+    return {
+      accent,
+      seconds: '24',
+      btnBg: done ? '#047857' : accent,
+      btnLabel: done ? 'Đã điểm danh lúc 14:03' : 'Điểm danh buổi học',
+      checkIn: () => this.setState({ done: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đăng nhập DAU Smart Campus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.lb{display:block;font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px}
+.in{width:100%;box-sizing:border-box;height:48px;border:1px solid #D5DBE3;border-radius:12px;padding:0 14px;font:400 14.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#fff}
+.role{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #E2E6EC;border-radius:14px;background:#fff;min-height:44px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column;padding:28px 24px 24px">
+  <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">
+    <img src="/_blob/388071f0512e9f1bad7b126f336a478d" alt="Logo Trường Đại học Kiến trúc Đà Nẵng" style="width:72px;height:72px;object-fit:contain">
+    <h1 style="margin:6px 0 0;font-size:24px;font-weight:700;letter-spacing:-0.02em">DAU Smart Campus</h1>
+    <p style="margin:0;font-size:13.5px;color:#556070;max-width:280px;line-height:1.5">Báo cáo và theo dõi xử lý sự cố cơ sở vật chất – Trường Đại học Kiến trúc Đà Nẵng</p>
+  </div>
+
+  <div style="margin-top:28px;display:flex;flex-direction:column;gap:14px">
+    <div><label class="lb" for="em">Email trường</label><input id="em" class="in" value="sinhvien@st.dau.edu.vn"></div>
+    <div><label class="lb" for="pw">Mật khẩu</label><input id="pw" class="in" type="password" value="matkhau"></div>
+    <sc-if value="{{err}}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size:12.5px;color:#991B1B;background:#FDE2E2;border-radius:10px;padding:8px 12px">Email hoặc mật khẩu không đúng. Còn 4 lần thử trước khi tạm khoá 15 phút.</div></sc-if>
+    <a href="Main.dc.html" style="height:50px;border-radius:14px;background:#1E40AF;color:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center">Đăng nhập</a>
+    <button onClick="{{toggleErr}}" style="background:none;border:0;color:#556070;font:500 12.5px 'Be Vietnam Pro',sans-serif;min-height:36px;cursor:pointer">{{errLabel}}</button>
+  </div>
+
+  <div style="margin-top:auto">
+    <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:#556070;margin-bottom:10px"><span style="flex:1;height:1px;background:#D5DBE3"></span>Đăng nhập nhanh khi demo<span style="flex:1;height:1px;background:#D5DBE3"></span></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <a class="role" href="Main.dc.html"><span style="width:34px;height:34px;border-radius:10px;background:#E6ECFA;color:#1E40AF;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">SV</span><span style="flex:1;font-size:13.5px;font-weight:600">Sinh viên / Giảng viên<span style="display:block;font-size:11.5px;font-weight:400;color:#556070">Báo sự cố, theo dõi, nhận cảnh báo</span></span></a>
+      <a class="role" href="TechTasks.dc.html"><span style="width:34px;height:34px;border-radius:10px;background:#E3F4EE;color:#047857;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">KTV</span><span style="flex:1;font-size:13.5px;font-weight:600">Kỹ thuật viên<span style="display:block;font-size:11.5px;font-weight:400;color:#556070">Nhận việc, xác nhận có mặt, báo hoàn thành</span></span></a>
+      <a class="role" href="Dashboard.dc.html"><span style="width:34px;height:34px;border-radius:10px;background:#0E1726;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">QL</span><span style="flex:1;font-size:13.5px;font-weight:600">Quản lý / Điều phối<span style="display:block;font-size:11.5px;font-weight:400;color:#556070">Mở Web Admin</span></span></a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { err: false }; }
+  renderVals() {
+    return { err: this.state.err, errLabel: this.state.err ? 'Ẩn trạng thái lỗi' : 'Xem trạng thái lỗi đăng nhập', toggleErr: () => this.setState({ err: !this.state.err }) };
+  }
+}
+</script>
+</body>
+</html>

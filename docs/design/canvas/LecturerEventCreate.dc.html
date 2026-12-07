@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tạo sự kiện cho lớp</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:14px}
+.lbl{font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px;display:block}
+.fld{width:100%;box-sizing:border-box;height:44px;border:1px solid #CBD2DC;border-radius:12px;padding:0 12px;font:500 13.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#fff}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column;position:relative">
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 8px">
+    <a href="LecturerHub.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin:0;font-size:18px;font-weight:700;flex:1">Tạo sự kiện</h1>
+  </div>
+
+  <div style="padding:0 16px 110px;display:flex;flex-direction:column;gap:12px">
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div><label class="lbl" for="ev-name">Tên sự kiện</label><input id="ev-name" class="fld" value="Seminar: Vật liệu tái chế trong kiến trúc"></div>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><label class="lbl" for="ev-date">Ngày</label><input id="ev-date" class="fld" value="Thứ 5, 17/12"></div>
+        <div style="flex:1"><label class="lbl" for="ev-time">Giờ</label><input id="ev-time" class="fld" value="09:00 – 11:00"></div>
+      </div>
+      <div>
+        <label class="lbl" for="ev-room">Địa điểm</label><input id="ev-room" class="fld" value="Hội trường P.101 (120 chỗ)">
+        <div style="font-size:12px;color:#047857;margin-top:6px">Phòng trống, thiết bị âm thanh đang hoạt động tốt</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="lbl">Ai được tham gia</span>
+      <div role="radiogroup" aria-label="Đối tượng tham gia" style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{scopes}}" as="s" hint-placeholder-count="3">
+          <button role="radio" aria-checked="{{s.on}}" onClick="{{s.pick}}" style="height:40px;padding:0 14px;border-radius:999px;font:600 12.5px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{s.st}}">{{s.l}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:2px;padding:4px 14px">
+      <sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid #EEF1F4">
+          <div style="flex:1"><div style="font-weight:600;font-size:13.5px">{{o.t}}</div><div style="font-size:12px;color:#556070;margin-top:2px">{{o.d}}</div></div>
+          <button role="switch" aria-checked="{{o.on}}" aria-label="{{o.t}}" onClick="{{o.tg}}" style="width:52px;height:32px;border-radius:999px;border:0;cursor:pointer;position:relative;{{o.bg}}"><span style="position:absolute;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;{{o.knob}}"></span></button>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E2E6EC;padding:12px 16px 20px;display:flex;gap:10px">
+    <button style="flex:1;height:48px;border-radius:12px;border:1px solid #CBD2DC;background:#fff;font:600 14px 'Be Vietnam Pro',sans-serif;color:#0E1726">Lưu nháp</button>
+    <a href="Events.dc.html" style="flex:2;height:48px;border-radius:12px;background:#5B21B6;color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center">{{cta}}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { scope: 1, o: [true, true, false] }; }
+  renderVals() {
+    const labels = ['Lớp 23KT2', 'Khoa Kiến trúc', 'Toàn trường'];
+    const scopes = labels.map((l, i) => {
+      const on = i === this.state.scope;
+      return { l, on: on ? 'true' : 'false', st: on ? 'background:#5B21B6;color:#fff;border:0' : 'background:#fff;color:#334155;border:1px solid #CBD2DC', pick: () => this.setState({ scope: i }) };
+    });
+    const o = this.state.o;
+    const opts = [
+      ['Mở đăng ký', 'Giới hạn theo sức chứa phòng'],
+      ['Check-in bằng QR', 'Tính vào điểm rèn luyện'],
+      ['Gửi thông báo đẩy', 'Gửi cho người trong phạm vi đã chọn']
+    ].map(([t, d], i) => ({
+      t, d, on: o[i] ? 'true' : 'false',
+      bg: o[i] ? 'background:#5B21B6' : 'background:#CBD2DC',
+      knob: o[i] ? 'left:24px' : 'left:4px',
+      tg: () => { const n = o.slice(); n[i] = !n[i]; this.setState({ o: n }); }
+    }));
+    const needApprove = this.state.scope === 2;
+    return { scopes, opts, cta: needApprove ? 'Gửi admin duyệt' : 'Đăng sự kiện' };
+  }
+}
+</script>
+</body>
+</html>

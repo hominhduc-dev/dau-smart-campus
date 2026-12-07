@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Web · Tạo sự kiện</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+.lbl{font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px;display:block}
+.fld{width:100%;box-sizing:border-box;height:44px;border:1px solid #CBD2DC;border-radius:12px;padding:0 12px;font:500 13.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#fff}
+.pill{font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="util" show-util="{{ true }}" role="gv" hint-size="100%,1000px"></dc-import></div>
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Tạo sự kiện" sub="Seminar, workshop cho lớp hoặc khoa" crumb="Tiện ích giảng dạy" crumb-href="WebLecturerHub.dc.html" hint-size="100%,88px"></dc-import>
+
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <section class="card" style="flex:2 1 520px;padding:24px;display:flex;flex-direction:column;gap:16px">
+        <div><label class="lbl" for="ce-name">Tên sự kiện</label><input id="ce-name" class="fld" value="Seminar: Vật liệu tái chế trong kiến trúc"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+          <div><label class="lbl" for="ce-d">Ngày</label><input id="ce-d" class="fld" value="Thứ 5, 17/12/2026"></div>
+          <div><label class="lbl" for="ce-t">Giờ</label><input id="ce-t" class="fld" value="09:00 – 11:00"></div>
+          <div><label class="lbl" for="ce-r">Địa điểm</label><input id="ce-r" class="fld" value="Hội trường P.101 (120 chỗ)"></div>
+        </div>
+        <div style="font-size:12.5px;color:#047857;margin-top:-8px">Phòng trống, âm thanh và máy chiếu đang hoạt động tốt</div>
+        <div><label class="lbl" for="ce-desc">Mô tả</label><textarea id="ce-desc" style="width:100%;box-sizing:border-box;min-height:110px;border:1px solid #CBD2DC;border-radius:12px;padding:12px;font:500 13.5px/1.55 'Be Vietnam Pro',sans-serif;color:#0E1726;resize:vertical">Giới thiệu các vật liệu tái chế đang dùng trong công trình tại Việt Nam, kèm phần thảo luận nhóm.</textarea></div>
+        <div>
+          <span class="lbl">Ai được tham gia</span>
+          <div role="radiogroup" aria-label="Đối tượng tham gia" style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{scopes}}" as="s" hint-placeholder-count="3"><button role="radio" aria-checked="{{s.on}}" onClick="{{s.pick}}" style="height:40px;padding:0 16px;border-radius:999px;font:600 13px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{s.st}}">{{s.l}}</button></sc-for></div>
+        </div>
+        <div style="display:flex;flex-direction:column">
+          <sc-for list="{{opts}}" as="o" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid #EEF1F4">
+            <div style="flex:1"><div style="font-weight:600;font-size:13.5px">{{o.t}}</div><div style="font-size:12px;color:#556070">{{o.d}}</div></div>
+            <button role="switch" aria-checked="{{o.on}}" aria-label="{{o.t}}" onClick="{{o.tg}}" style="width:52px;height:32px;border-radius:999px;border:0;cursor:pointer;position:relative;{{o.bg}}"><span style="position:absolute;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;{{o.knob}}"></span></button>
+          </div></sc-for>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+          <button style="height:46px;padding:0 18px;border-radius:12px;border:1px solid #CBD2DC;background:#fff;font:600 14px 'Be Vietnam Pro',sans-serif;color:#0E1726">Lưu nháp</button>
+          <a href="WebEvents.dc.html" style="height:46px;padding:0 22px;border-radius:12px;background:#5B21B6;color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center">{{cta}}</a>
+        </div>
+      </section>
+      <aside style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:12.5px;font-weight:600;color:#556070">Xem trước thẻ sự kiện</div>
+        <div class="card" style="padding:14px;display:flex;gap:14px;align-items:center">
+          <div style="width:54px;height:58px;border-radius:12px;background:#5B21B6;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none"><span style="font-size:11px;font-weight:600">TH 12</span><span style="font-size:20px;font-weight:700;line-height:1.1">17</span></div>
+          <div style="min-width:0"><div style="font-size:11.5px;color:#5B21B6;font-weight:600">HỘI THẢO · {{scopeL}}</div><div style="font-weight:600;font-size:14px">Seminar: Vật liệu tái chế trong kiến trúc</div><div style="font-size:12.5px;color:#556070">09:00 · Hội trường P.101</div></div>
+        </div>
+        <div style="background:#EDE9FB;color:#3B0764;border-radius:12px;padding:12px;font-size:12.5px;line-height:1.5">{{note}}</div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { scope: 1, o: [true, true, false] }; }
+  renderVals() {
+    const labels = ['Lớp 23KT2', 'Khoa Kiến trúc', 'Toàn trường'];
+    const scopes = labels.map((l, i) => { const on = i === this.state.scope; return { l, on: on ? 'true' : 'false', st: on ? 'background:#5B21B6;color:#fff;border:0' : 'background:#fff;color:#334155;border:1px solid #CBD2DC', pick: () => this.setState({ scope: i }) }; });
+    const o = this.state.o;
+    const opts = [['Mở đăng ký', 'Giới hạn theo sức chứa phòng'], ['Check-in bằng QR', 'Tính vào điểm rèn luyện'], ['Gửi thông báo đẩy', 'Gửi cho người trong phạm vi đã chọn']].map(([t, d], i) => ({ t, d, on: o[i] ? 'true' : 'false', bg: o[i] ? 'background:#5B21B6' : 'background:#CBD2DC', knob: o[i] ? 'left:24px' : 'left:4px', tg: () => { const n = o.slice(); n[i] = !n[i]; this.setState({ o: n }); } }));
+    const all = this.state.scope === 2;
+    return { scopes, opts, scopeL: labels[this.state.scope].toUpperCase(), cta: all ? 'Gửi admin duyệt' : 'Đăng sự kiện', note: all ? 'Sự kiện toàn trường cần ban quản lý duyệt trước khi hiển thị.' : 'Sự kiện cấp lớp và khoa được đăng ngay, admin vẫn xem được trong mục Quản lý sự kiện.' };
+  }
+}
+</script>
+</body>
+</html>

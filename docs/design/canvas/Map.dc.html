@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Sơ đồ mặt bằng Trường Đại học Kiến trúc Đà Nẵng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.cell{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;font:600 9.5px/1.1 'Be Vietnam Pro',sans-serif;padding:1px 3px;overflow:hidden;border-radius:3px}
+.lg{display:inline-flex;align-items:center;gap:4px}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column;padding:10px 16px 0">
+  <div style="display:flex;align-items:center;gap:8px">
+    <a href="Main.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div style="flex:1"><h1 style="margin:0;font-size:17px;font-weight:700">Sơ đồ mặt bằng</h1><div style="font-size:11.5px;color:#556070">Toà nhà chính · 566 Núi Thành · 8 tầng</div></div>
+  </div>
+
+  <div role="tablist" aria-label="Chọn tầng" style="display:flex;gap:5px;margin-top:6px">
+    <sc-for list="{{floorTabs}}" as="f" hint-placeholder-count="8">
+      <button role="tab" onClick="{{f.pick}}" style="flex:1;height:38px;border-radius:10px;font:600 12.5px 'Be Vietnam Pro',sans-serif;cursor:pointer;position:relative;{{f.s}}">{{f.label}}<sc-if value="{{f.alert}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#DC2626"></span></sc-if></button>
+    </sc-for>
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:#334155;margin:8px 0 6px">
+    <span class="lg"><span class="sw" style="background:#fff;border:1px solid #CBD2DC"></span>Phòng học</span>
+    <span class="lg"><span class="sw" style="background:#E6ECFA;border:1px solid #93C5FD"></span>Đang có lớp</span>
+    <span class="lg"><span class="sw" style="background:#FDE2E2;border:1px solid #F87171"></span>Có sự cố</span>
+    <span class="lg"><span class="sw" style="background:#EEF1F4;border:1px solid #CBD2DC"></span>Khoa / phòng ban</span>
+    <span class="lg"><span class="sw" style="background:repeating-linear-gradient(0deg,#B6C4DE 0 2px,#E3E9F4 2px 4px)"></span>Cầu thang · TM</span>
+  </div>
+
+  <div style="display:flex;gap:4px;height:486px">
+    <div style="width:20px;position:relative;flex:none;background:#E2E8F0;border-radius:6px">
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font:600 10px 'Be Vietnam Pro',sans-serif;color:#334155">Cổng chính · Núi Thành</div>
+      <div style="position:absolute;left:12px;width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:12px solid #C2410C;{{arrowS}}"></div>
+    </div>
+    <div style="flex:1;position:relative;background:#fff;border:1.5px solid #94A3B8;border-radius:8px;overflow:hidden">
+      <div style="position:absolute;top:0;bottom:0;background:#F8FAFC;border-left:1px dashed #CBD2DC;border-right:1px dashed #CBD2DC;{{corr}}"></div>
+      <sc-for list="{{cells}}" as="c" hint-placeholder-count="30">
+        <button class="cell" onClick="{{c.pick}}" aria-label="{{c.aria}}" style="{{c.s}}">{{c.l}}</button>
+      </sc-for>
+    </div>
+    <div style="width:20px;position:relative;flex:none">
+      <sc-for list="{{blocks}}" as="b" hint-placeholder-count="4">
+        <div style="position:absolute;left:0;right:0;border-radius:4px;display:flex;align-items:center;justify-content:center;font:700 9.5px 'Be Vietnam Pro',sans-serif;writing-mode:vertical-rl;{{b.s}}">{{b.l}}</div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="margin:8px -16px 0;flex:1;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 20px rgba(14,23,38,.08);padding:12px 20px 22px;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div><div style="font-size:11.5px;color:#556070">{{sel.where}}</div><h2 style="margin:1px 0 0;font-size:18px">{{sel.n}}</h2></div>
+      <span style="font-size:11px;font-weight:600;border-radius:999px;padding:4px 9px;flex:none;{{sel.stS}}">{{sel.st}}</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="{{sel.href1}}" style="flex:1;height:44px;border-radius:12px;color:#fff;font-weight:600;font-size:13.5px;display:flex;align-items:center;justify-content:center;{{sel.b1S}}">{{sel.b1}}</a>
+      <a href="Room.dc.html" style="flex:1;height:44px;box-sizing:border-box;border-radius:12px;border:1px solid #D5DBE3;font-weight:600;font-size:13.5px;display:flex;align-items:center;justify-content:center">Thông tin phòng</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { floor: 3, sel: 'P.302' }; }
+  renderVals() {
+    const F = {
+      1: { top: [['#S',5],['Phòng CTSV',11],['P. TCNS',6],['P. HCTH',6],['P. Đào tạo',8.5],['Y tế',4.5],['#H:Lối vào',5],['Thiết bị',5],['Hội trường P.101',26],['P.105 TN Điện',23]],
+           bot: [['WC',6],['P. HTQT',6],['H. Phó',4.5],['H. Trưởng',5],['CT. HĐT',5.5],['Tài chính – Kế toán',10],['#L',2.5],['#S',8],['#L',2.5],['P.102 TN VLXD',10],['P.103 TN Lý',8],['P.104 Xưởng đồ hoạ',9],['WC',4.5],['Khách 1',6],['Khách 2',6],['Khách 3',6.5]],
+           extra: [['Xưởng điêu khắc 1',39],['#G',12],['Xưởng điêu khắc 2',49]] },
+      2: { top: [['#S',5],['P.202',13],['P.204',16],['#H:Sảnh · lối vào',13],['P.206',9],['P.208',9],['P.210',9],['#S',6],['Phòng họp',20]],
+           bot: [['WC',5],['P. Studio',10],['P.203',10],['Khoa Kiến trúc',10],['#L',2.5],['#S',8],['#L',2.5],['Tổ CNTT',10],['P.205',8],['P.207',9],['WC',5],['P. Thanh tra',10],['P. ĐBCL',10]] },
+      3: { top: [['#S',4],['P.302',4],['P.304',4],['P.306',4],['P.308',4],['P.310',4],['P.312',4],['#H:Sảnh',18],['P.314',4],['P.316',4],['P.318',4],['P.320',4],['P.322',4],['P.324',4],['#S',6],['P.326',24]],
+           bot: [['WC',5],['P.301',12],['P.303',12],['Khoa Ngoại ngữ',10],['#L',2.5],['#S',8],['#L',2.5],['Khoa Kinh tế',9],['P.305',9],['P.307',7],['WC',5],['P. GS – PGS',18]] },
+      4: { top: [['#S',5],['P.402',10],['P.404',9],['P.406',9],['#G',5],['Đoàn TN',12],['P.408',9],['P.410',9],['P.412',8],['#S',6],['P.414',18]],
+           bot: [['WC',5],['P.401',10],['P.403',10],['Khoa Cầu đường',10],['#L',2.5],['#S',8],['#L',2.5],['Khoa Học CN',10],['P.405',9],['P.407',9],['WC',6],['P.409',18]] },
+      5: { top: [['#G',3],['P.502',11],['P.504',9],['P.506',10],['BM LLCT',5],['BM TN',5],['BM TC & CĐ',5],['P.508',10],['P.510',9],['P.512',8],['#S',6],['P.514',19]],
+           bot: [['WC',5],['P.501',10],['P.503',10],['Khoa Xây dựng',10],['#L',2.5],['#S',8],['#L',2.5],['Khoa Du lịch',10],['P.507',9],['P.509',9],['WC',6],['P.511',18]] },
+      6: { top: [['#S',5],['P.602',9],['P.604',9],['P.606',10],['P.608',15],['P.610',9],['P.612',8],['P.614',9],['#S',6],['P.616',20]],
+           bot: [['WC',5],['P.601',10],['P.603',10],['Khoa Đ-ĐT · Khoa CNTT',10],['#L',2.5],['#S',8],['#L',2.5],['P.605',10],['P.607',8],['P.609',8],['WC',6],['P.611',20]] },
+      7: { top: [['#S',5],['P.702',14],['P.704',14],['P.706',12],['P.708',14],['P.710',14],['#S',6],['P.712',21]],
+           bot: [['WC',5],['P.701',13],['P.703',15],['#L',2.5],['#S',8],['#L',2.5],['P.705',13],['P.707',14],['WC',6],['P.709',21]] },
+      8: { top: [['#S',5],['Khu thực hành mỹ thuật',30],['Phòng Lab',12],['Thư viện',26],['#S',6],['TH Lễ tân',10],['TH Bar',11]],
+           bot: [['#C',35],['#L',2.5],['#S',8],['#L',2.5],['#C',25],['WC',6],['TH Buồng',10],['P.803',11]] }
+    };
+    const INC = { '3:P.302': 'Cao', '2:P.203': 'Trung bình', '1:P.104 Xưởng đồ hoạ': 'Trung bình', '8:Thư viện': 'Thấp' };
+    const CLS = { '3:P.304': 1, '3:P.306': 1, '3:P.305': 1, '2:P.204': 1, '4:P.402': 1, '6:P.608': 1, '5:P.508': 1, '7:P.704': 1 };
+    const fl = this.state.floor, d = F[fl];
+    const blockOf = (mid) => mid < 39 ? 'Khối nhà số 1' : mid < 51 ? 'Khối nhà nối' : mid < 86.5 ? 'Khối nhà số 2' : 'Khối nhà số 3';
+    const cols = d.extra ? [['top', 0, 34], ['bot', 42, 76], ['extra', 79, 100]] : [['top', 0, 44], ['bot', 56, 100]];
+    const corr = d.extra ? 'left:34%;width:8%' : 'left:44%;width:12%';
+    const cells = [];
+    let selInfo = null, entryY = 56.5;
+    cols.forEach(([key, x0, x1]) => {
+      let y = 0;
+      d[key].forEach(([name, h]) => {
+        const y0 = y; y += h;
+        if (name === '#G') return;
+        if (name.startsWith('#H:')) entryY = 100 - (y0 + h / 2);
+        const pos = 'left:calc(' + x0 + '% + 2px);width:calc(' + (x1 - x0) + '% - 4px);top:calc(' + (100 - y0 - h) + '% + 1px);height:calc(' + h + '% - 2px);';
+        const k = fl + ':' + name;
+        let label = name, s = '', click = true;
+        if (name === '#S') { label = ''; s = 'background:repeating-linear-gradient(0deg,#B6C4DE 0 2px,#E3E9F4 2px 4px);border:1px solid #9FB1D1;'; click = false; }
+        else if (name === '#L') { label = 'TM'; s = 'background:#CBD5E1;color:#334155;border:0;font-size:8px;'; click = false; }
+        else if (name === '#C') { label = ''; s = 'background:#EEF1F4;border:1px solid #CBD2DC;border-left:0;'; click = false; }
+        else if (name.startsWith('#H:')) { label = name.slice(3); s = 'background:#FEF9E7;color:#854D0E;border:1px dashed #E5C07B;'; }
+        const real = name.startsWith('#H:') ? name.slice(3) : name;
+        const isSel = click && real === this.state.sel;
+        if (click && !name.startsWith('#H:')) {
+          if (isSel) s = 'background:#1E40AF;color:#fff;border:1px solid #1E40AF;';
+          else if (INC[k]) s = 'background:#FDE2E2;color:#991B1B;border:1.5px solid #F87171;';
+          else if (CLS[k]) s = 'background:#E6ECFA;color:#1E3A8A;border:1px solid #93C5FD;';
+          else if (name === 'WC') s = 'background:#F1F3F6;color:#556070;border:1px solid #CBD2DC;';
+          else if (/^P\.\d/.test(name)) s = 'background:#fff;color:#0E1726;border:1px solid #CBD2DC;';
+          else s = 'background:#EEF1F4;color:#334155;border:1px solid #CBD2DC;';
+        }
+        if (isSel) {
+          const side = key === 'extra' ? 'Khu xưởng phía sau' : key === 'top' ? 'dãy phía cổng' : 'dãy phía sau';
+          selInfo = { n: real, where: 'Tầng ' + fl + ' · ' + blockOf(y0 + h / 2) + ' · ' + side, inc: INC[k], cls: CLS[k] };
+        }
+        cells.push({
+          l: label, aria: real === '#S' ? 'Cầu thang' : real,
+          s: pos + s + (click ? 'cursor:pointer;' : 'cursor:default;'),
+          pick: () => click && this.setState({ sel: real })
+        });
+      });
+    });
+    const arrowS = 'top:calc(' + entryY + '% - 8px)';
+    if (!selInfo) selInfo = { n: 'Chọn một phòng', where: 'Tầng ' + fl, inc: null, cls: null };
+    const sel = {
+      n: selInfo.n, where: selInfo.where,
+      st: selInfo.inc ? 'Sự cố · ưu tiên ' + selInfo.inc : selInfo.cls ? 'Đang có lớp' : 'Bình thường',
+      stS: selInfo.inc ? 'background:#FDE2E2;color:#991B1B' : selInfo.cls ? 'background:#E6ECFA;color:#1E3A8A' : 'background:#DCFCE7;color:#14532D',
+      b1: selInfo.inc ? 'Xem sự cố đang xử lý' : 'Báo sự cố tại đây',
+      href1: selInfo.inc ? 'ChatThread.dc.html' : 'Report.dc.html',
+      b1S: selInfo.inc ? 'background:#B91C1C' : 'background:#1E40AF'
+    };
+    const floorTabs = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+      label: 'T' + n,
+      alert: Object.keys(INC).some((k) => k.startsWith(n + ':')),
+      s: n === fl ? 'background:#0E1726;color:#fff;border:1px solid #0E1726' : 'background:#fff;color:#0E1726;border:1px solid #D5DBE3',
+      pick: () => this.setState({ floor: n, sel: '' })
+    }));
+    const blocks = [['Khối 1', 0, 39, '#E6ECFA', '#1E3A8A'], ['Nối', 39, 51, '#FEF3E2', '#92400E'], ['Khối 2', 51, 86.5, '#E3F4EE', '#065F46'], ['Khối 3', 86.5, 100, '#EDE9FB', '#5B21B6']].map(([l, a, b, bg, c]) => ({
+      l, s: 'top:calc(' + (100 - b) + '% + 1px);height:calc(' + (b - a) + '% - 2px);background:' + bg + ';color:' + c
+    }));
+    return { cells, corr, floorTabs, blocks, sel, arrowS };
+  }
+}
+</script>
+</body>
+</html>

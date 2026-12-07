@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Menu web – Sinh viên &amp; Giảng viên</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+.snav{width:100%;min-height:100%;box-sizing:border-box;background:#fff;border-right:1px solid #E2E6EC;padding:20px 14px;display:flex;flex-direction:column;gap:4px;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:#0E1726}
+.snav-items{display:flex;flex-direction:column;gap:2px}
+.snav-item{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;font-size:14px;white-space:nowrap;flex:none}
+.snav-item:hover{background:#F1F3F6}
+.snav-foot{margin-top:auto}
+@media (max-width: 860px){
+  .snav{min-height:0;border-right:0;border-bottom:1px solid #E2E6EC;padding:12px 12px 8px}
+  .snav-brand{padding-bottom:8px !important}
+  .snav-items{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:4px}
+  .snav-cta,.snav-foot{display:none}
+}
+</style>
+</helmet>
+<nav aria-label="Điều hướng chính" class="snav">
+  <div class="snav-brand" style="display:flex;align-items:center;gap:10px;padding:0 6px 20px">
+    <img src="/_blob/388071f0512e9f1bad7b126f336a478d" alt="Logo Trường Đại học Kiến trúc Đà Nẵng" style="width:38px;height:38px;object-fit:contain;flex:none">
+    <div style="font-weight:700;font-size:15px;letter-spacing:-0.01em;line-height:1.2">DAU Smart Campus<div style="font-size:11.5px;font-weight:500;color:#556070">ĐH Kiến trúc Đà Nẵng</div></div>
+  </div>
+
+  <a class="snav-cta" href="WebReport.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;background:#C2410C;color:#fff;font-weight:600;font-size:14px;margin:0 2px 14px">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/></svg>
+    Báo sự cố
+  </a>
+
+  <div class="snav-items">
+    <sc-for list="{{items}}" as="it" hint-placeholder-count="8">
+      <a class="snav-item" href="{{it.href}}" style="{{it.s}}">
+        <span style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex:none">
+          <sc-if value="{{it.isHome}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></sc-if>
+          <sc-if value="{{it.isScan}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4"/></svg></sc-if>
+          <sc-if value="{{it.isUtil}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></sc-if>
+          <sc-if value="{{it.isReq}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></sc-if>
+          <sc-if value="{{it.isChat}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></sc-if>
+          <sc-if value="{{it.isNotif}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></sc-if>
+          <sc-if value="{{it.isOffline}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></sc-if>
+          <sc-if value="{{it.isMe}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></sc-if>
+        </span>
+        {{it.label}}
+        <sc-if value="{{it.badge}}" hint-placeholder-val="{{ false }}"><span style="margin-left:auto;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:#C2410C;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">{{it.badge}}</span></sc-if>
+      </a>
+    </sc-for>
+  </div>
+
+  <div class="snav-foot" style="display:flex;flex-direction:column;gap:12px;padding-top:16px">
+    <div style="display:flex;gap:10px;align-items:flex-start;background:#F3F5F7;border-radius:12px;padding:12px">
+      <span style="width:8px;height:8px;border-radius:50%;background:#047857;margin-top:6px;flex:none"></span>
+      <div style="font-size:12px;color:#556070;line-height:1.45"><b style="color:#0E1726;font-weight:600">Đang trực tuyến</b><br>Báo cáo gửi khi mất mạng sẽ tự gửi lại.</div>
+    </div>
+    <a href="WebProfile.dc.html" style="display:flex;align-items:center;gap:10px;padding:10px 6px 0;border-top:1px solid #E2E6EC">
+      <span style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none;{{avS}}">{{ini}}</span>
+      <span style="font-size:13.5px;font-weight:600;line-height:1.3">{{uName}}<span style="display:block;font-size:12px;font-weight:400;color:#556070">{{uRole}}</span></span>
+    </a>
+  </div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","scan","util","requests","chat","notif","offline","me"],"default":"home"},"showUtil":{"editor":"boolean","default":false},"role":{"editor":"enum","options":["sv","gv"],"default":"sv"},"$preview":{"width":260,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'home';
+    const gv = (this.props.role ?? 'sv') === 'gv';
+    const util = (this.props.showUtil ?? false) ? [['util', gv ? 'Tiện ích giảng dạy' : 'Tiện ích', gv ? 'WebLecturerHub.dc.html' : 'WebUtilities.dc.html', '']] : [];
+    const list = [
+      ['home', 'Trang chủ', 'WebHome.dc.html', ''],
+      ['scan', 'Quét QR', 'WebScan.dc.html', ''],
+      ...util,
+      ['requests', 'Yêu cầu của tôi', 'WebRequests.dc.html', ''],
+      ['chat', 'Tin nhắn', 'WebMessages.dc.html', '3'],
+      ['notif', 'Thông báo', 'WebNotifications.dc.html', '2'],
+      ['offline', 'Hàng đợi offline', 'WebOffline.dc.html', ''],
+      ['me', 'Cá nhân', 'WebProfile.dc.html', '']
+    ];
+    return {
+      ini: gv ? 'NA' : 'MA',
+      uName: gv ? 'TS. Nguyễn An' : 'Nguyễn Minh Anh',
+      uRole: gv ? 'Giảng viên · Khoa Kiến trúc' : 'Sinh viên · 23KT2',
+      avS: gv ? 'background:#EDE9FB;color:#5B21B6' : 'background:#E6ECFA;color:#1E40AF',
+      items: list.map(([k, label, href, badge]) => ({
+        label, href, badge,
+        isHome: k === 'home', isUtil: k === 'util', isScan: k === 'scan', isReq: k === 'requests', isChat: k === 'chat',
+        isNotif: k === 'notif', isOffline: k === 'offline', isMe: k === 'me',
+        s: k === a ? 'background:#E6ECFA;color:#1E40AF;font-weight:600' : 'color:#334155'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

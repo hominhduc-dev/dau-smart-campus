@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Điểm danh của tôi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;padding:14px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F5F7;color:#0E1726;overflow:hidden;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 8px">
+    <a href="Main.dc.html" aria-label="Quay lại" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin:0;font-size:18px;font-weight:700;flex:1">Điểm danh</h1>
+    <a href="AttendanceSession.dc.html" style="font-size:12px;color:#5B21B6;font-weight:600;background:#EDE9FB;border-radius:999px;padding:6px 10px">Chế độ giảng viên</a>
+  </div>
+
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:14px">
+    <div style="background:#0E1726;color:#fff;border-radius:18px;padding:16px;display:flex;align-items:center;gap:16px">
+      <div style="width:76px;height:76px;border-radius:50%;background:conic-gradient(#60A5FA 0 94%,rgba(255,255,255,.12) 94% 100%);display:flex;align-items:center;justify-content:center;flex:none">
+        <div style="width:60px;height:60px;border-radius:50%;background:#0E1726;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">94%</div>
+      </div>
+      <div style="flex:1">
+        <div style="font-size:12.5px;color:#B8C2D3">Tỷ lệ chuyên cần</div>
+        <div style="font-size:15px;font-weight:600;margin-top:2px">32/34 buổi có mặt</div>
+        <div style="display:flex;gap:12px;margin-top:6px;font-size:12px;color:#D6DEEA"><span>Muộn: 1</span><span>Vắng: 2</span><span>Có phép: 1</span></div>
+      </div>
+    </div>
+
+    <div>
+      <h2 style="margin:0 0 8px;font-size:15px">Hôm nay · Thứ 7, 05/12</h2>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="card" style="display:flex;gap:12px;align-items:center">
+          <div style="width:4px;align-self:stretch;border-radius:2px;background:#047857"></div>
+          <div style="flex:1"><div style="font-weight:600;font-size:14px">Đồ án kiến trúc 3</div><div style="font-size:12px;color:#556070;margin-top:2px">07:30 – 11:00 · P.203</div></div>
+          <span style="font-size:11.5px;font-weight:600;background:#DCFCE7;color:#14532D;border-radius:999px;padding:4px 9px">Có mặt 07:28</span>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="width:4px;align-self:stretch;border-radius:2px;background:#1E40AF"></div>
+            <div style="flex:1"><div style="font-weight:600;font-size:14px">Workshop thiết kế kiến trúc</div><div style="font-size:12px;color:#556070;margin-top:2px">14:00 – 16:30 · P.302</div></div>
+            <span style="font-size:11.5px;font-weight:600;background:#E6ECFA;color:#1E3A8A;border-radius:999px;padding:4px 9px">Đang mở</span>
+          </div>
+          <a href="Scan.dc.html" style="height:46px;border-radius:12px;background:#1E40AF;color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4"/></svg>Quét QR điểm danh</a>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2 style="margin:0 0 8px;font-size:15px">Theo môn học</h2>
+      <div class="card" style="display:flex;flex-direction:column;gap:14px">
+        <sc-for list="{{subjects}}" as="s" hint-placeholder-count="4">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span style="font-weight:500">{{s.n}}</span><span style="color:#556070">{{s.c}}</span></div>
+            <div style="height:6px;border-radius:3px;background:#EEF1F4"><div style="height:6px;border-radius:3px;{{s.bar}}"></div></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <p style="margin:0;font-size:11.5px;color:#556070;line-height:1.45">Mã điểm danh làm mới mỗi 30 giây, gắn với tài khoản và vị trí phòng học để hạn chế điểm danh hộ.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [['Đồ án kiến trúc 3', 10, 10], ['Lịch sử kiến trúc', 8, 9], ['Cấu tạo kiến trúc', 8, 8], ['Vẽ ghi công trình', 6, 7]];
+    return {
+      subjects: rows.map(([n, a, t]) => {
+        const p = Math.round(a / t * 100);
+        return { n, c: a + '/' + t + ' buổi', bar: 'width:' + p + '%;background:' + (p < 90 ? '#B45309' : '#047857') };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

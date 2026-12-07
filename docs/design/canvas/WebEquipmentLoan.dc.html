@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Web · Mượn thiết bị</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.card{background:#fff;border:1px solid #E2E6EC;border-radius:16px;box-sizing:border-box;min-width:0}
+.th{text-align:left;font-size:12px;font-weight:600;color:#556070;padding:10px 12px;border-bottom:1px solid #E2E6EC;white-space:nowrap}
+.td{font-size:13px;padding:12px;border-bottom:1px solid #EEF1F4;white-space:nowrap}
+.lbl{font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px;display:block}
+.fld{width:100%;box-sizing:border-box;height:44px;border:1px solid #CBD2DC;border-radius:12px;padding:0 12px;font:500 13.5px 'Be Vietnam Pro',sans-serif;color:#0E1726;background:#fff}
+.pill{font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+</helmet>
+<div style="min-height:1000px;display:flex;flex-wrap:wrap;background:#F3F5F7;color:#0E1726">
+  <div style="flex:1 1 240px;display:flex"><dc-import name="WebSideNav" active="util" show-util="{{ true }}" role="gv" hint-size="100%,1000px"></dc-import></div>
+  <main style="flex:999 1 620px;min-width:0;box-sizing:border-box;padding:0 clamp(16px,3vw,40px) 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <dc-import name="WebTopBar" heading="Mượn thiết bị" sub="Nhận và trả tại Phòng Thiết bị, tầng 1 · giảng viên được duyệt ưu tiên" crumb="Tiện ích giảng dạy" crumb-href="WebLecturerHub.dc.html" hint-size="100%,88px"></dc-import>
+
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <section class="card" style="flex:2 1 520px;padding:8px">
+        <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%">
+          <thead><tr><th class="th">Thiết bị</th><th class="th">Sẵn có</th><th class="th">Tình trạng</th><th class="th">Số lượng mượn</th></tr></thead>
+          <tbody><sc-for list="{{items}}" as="e" hint-placeholder-count="5"><tr>
+            <td class="td" style="font-weight:600">{{e.n}}</td><td class="td"><span style="{{e.avS}}">{{e.av}}</span></td><td class="td" style="color:#556070">{{e.cond}}</td>
+            <td class="td"><div style="display:flex;align-items:center;gap:6px"><button onClick="{{e.dec}}" aria-label="{{e.decL}}" style="width:40px;height:40px;border-radius:10px;border:1px solid #CBD2DC;background:#fff;font-size:17px;cursor:pointer;color:#0E1726">−</button><span style="width:24px;text-align:center;font-weight:700">{{e.q}}</span><button onClick="{{e.inc}}" aria-label="{{e.incL}}" style="width:40px;height:40px;border-radius:10px;border:0;background:#EDE9FB;color:#5B21B6;font-size:17px;cursor:pointer">+</button></div></td>
+          </tr></sc-for></tbody>
+        </table></div>
+      </section>
+      <aside class="card" style="flex:1 1 320px;padding:20px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:15px">Thông tin mượn</h2>
+        <div><label class="lbl" for="lo-room">Dùng tại phòng</label><input id="lo-room" class="fld" value="P.302 – Workshop thiết kế"></div>
+        <div style="display:flex;gap:10px"><div style="flex:1"><label class="lbl" for="lo-a">Nhận lúc</label><input id="lo-a" class="fld" value="13:45 · 07/12"></div><div style="flex:1"><label class="lbl" for="lo-b">Trả lúc</label><input id="lo-b" class="fld" value="16:45 · 07/12"></div></div>
+        <div style="background:#F3F5F7;border-radius:12px;padding:12px;font-size:13px;line-height:1.6">{{summary}}</div>
+        <p style="margin:0;font-size:12px;color:#556070;line-height:1.45">Quét QR trên thiết bị khi nhận và khi trả để hệ thống ghi nhận tình trạng.</p>
+        <button onClick="{{send}}" style="height:46px;border-radius:12px;border:0;font:600 14px 'Be Vietnam Pro',sans-serif;cursor:pointer;{{sendS}}">{{sendL}}</button>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: [1, 1, 0, 0, 0], sent: false }; }
+  renderVals() {
+    const base = [['Máy chiếu di động Epson', 3, 'Tốt'], ['Loa kéo + micro không dây', 2, 'Tốt'], ['Bảng vẽ điện tử Wacom', 6, '1 chiếc thiếu bút'], ['Bộ chuyển HDMI / USB-C', 12, 'Tốt'], ['Máy ảnh DSLR', 1, 'Đang mượn tới 09/12']];
+    const q = this.state.q;
+    const set = (i, v) => { const n = q.slice(); n[i] = v; this.setState({ q: n, sent: false }); };
+    const items = base.map(([n, max, cond], i) => {
+      const cap = n === 'Máy ảnh DSLR' ? 0 : max;
+      return { n, q: q[i], cond, av: (cap - q[i]) + '/' + max, avS: cap - q[i] === 0 ? 'color:#9A3412;font-weight:600' : 'color:#047857;font-weight:600', dec: () => set(i, Math.max(0, q[i] - 1)), inc: () => set(i, Math.min(cap, q[i] + 1)), decL: 'Bớt ' + n, incL: 'Thêm ' + n };
+    });
+    const picked = base.map((b, i) => q[i] ? q[i] + ' × ' + b[0] : '').filter(Boolean);
+    const sent = this.state.sent;
+    return { items, summary: picked.length ? picked.join(', ') : 'Chưa chọn thiết bị', sendL: sent ? 'Đã gửi yêu cầu' : 'Gửi yêu cầu mượn', sendS: sent ? 'background:#DCFCE7;color:#14532D' : 'background:#5B21B6;color:#fff', send: () => this.setState({ sent: true }) };
+  }
+}
+</script>
+</body>
+</html>
