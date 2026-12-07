@@ -342,6 +342,24 @@ Nguồn: `apps/api/src/domain/sla.ts` (hàm thuần) và `apps/api/src/sla/sla.m
 - Chế độ "chỉ tính giờ làm việc" (FR-SLA-07, D30): `app_settings["sla.business_hours"]`, sửa qua `PUT /sla-settings`. Bật thì hạn = cộng phút làm việc 07:00–21:00 (UTC+7), bỏ Chủ nhật, lễ cố định 1/1, 30/4, 1/5, 2/9 và ngày khai trong `SLA_HOLIDAYS` (`domain/sla.ts#addWorkingMinutes`). EMERGENCY luôn 24/7. Áp dụng khi tạo sự cố, AI đổi mức, quản lý đổi mức; tạm hoãn vẫn cộng đúng khoảng đã dừng theo giờ đồng hồ; mốc nhắc 75% tính trên khoảng đồng hồ từ lúc tạo tới hạn.
 - **Đổi mức ưu tiên** (AI áp kết quả hoặc QL sửa tay – FR-AI-04, `reprioritize`): `deadline += phút(mức mới) − phút(mức cũ)`, giữ phần đã cộng khi tạm hoãn. Hạn lùi xa hơn và mốc 75% mới còn ở tương lai → xoá `sla_warned_at`. Hạn mới đã qua khi đồng hồ đang chạy → 409 `SLA_DEADLINE_PAST`, QL đồng ý thì lưu và SLA engine đặt `OVERDUE` ngay. Đang `OVERDUE` mà hạn mới còn ở tương lai → quay về trạng thái trước khi quá hạn (`overdueRevertTarget`), `escalation_level = 0`.
 
+### 7.1 Chỉ số hiệu quả vận hành (FR-ADM-07, D36)
+
+Nguồn: `apps/api/src/domain/kpi.ts` (hàm thuần) – `GET /stats/operations` chỉ nạp sự cố tạo trong kỳ và kỳ liền trước cùng `incident_status_events`, rồi gắn tên KTV, tên thiết bị.
+
+| Chỉ số | Cách tính |
+| --- | --- |
+| Thời gian theo giai đoạn | Cộng thời gian sự cố nằm ở từng trạng thái: `NEW` = chờ điều phối, `ASSIGNED` = chờ KTV nhận, `ACCEPTED` = di chuyển (tới lúc quét QR có mặt), `IN_PROGRESS` = sửa, `ON_HOLD` = tạm hoãn, `AWAITING_CONFIRMATION` = chờ người báo xác nhận. `OVERDUE` là lớp phủ: thời gian tính cho trạng thái ngay trước đó. Đi nhiều vòng (trả việc, trả lại) vẫn cộng dồn đúng. Báo trung vị, p90 (nội suy tuyến tính như `PERCENTILE.INC`), trung bình và tỷ trọng trên tổng thời gian trung bình |
+| Chỗ nghẽn | Giai đoạn có thời gian trung bình lớn nhất, không tính chờ người báo xác nhận |
+| Thời gian xử lý / chờ phân công | Từ lúc báo tới `RESOLVED` (giờ) / tới lần `ASSIGNED` đầu tiên (phút) |
+| Đạt SLA | Sự cố đã đóng chưa từng chuyển sang `OVERDUE` – tự đúng với `ON_HOLD` và chế độ giờ làm việc vì SLA engine đã xét khi đặt `OVERDUE` |
+| Sửa đạt ngay lần đầu | Không có chuyển `AWAITING_CONFIRMATION → IN_PROGRESS` |
+| Trả việc | Có chuyển `→ NEW` sau sự kiện tạo |
+| Độ lệch tải (CV) | Độ lệch chuẩn tổng thể / trung bình số sự cố mỗi KTV được giao trong kỳ (cùng thước đo `loadCv` của RQ3) |
+| Thời gian giữa hai lần hỏng | Khoảng cách trung bình giữa các lần báo cùng thiết bị (≥ 2 lần), ước lượng vì không có giờ chạy máy |
+| Tái phát | Lần sửa thiết bị đã đóng bị báo hỏng lại trong 30 ngày (kỳ trước xét cả sự cố của kỳ hiện tại) |
+
+Dữ liệu demo: `pnpm db:seed` nạp thêm 109 sự cố đã đóng trong 120 ngày (`db/seed-history.ts`, tất định, đủ vòng đời, không ghi outbox); test gọi `seed()` không có phần này.
+
 ## 8. Dữ liệu
 
 Nguồn chuẩn: `apps/api/src/db/schema.ts`. Migration ở `apps/api/drizzle/`:
@@ -618,6 +636,7 @@ erDiagram
 | GET | `/alerts/:id/stats` | QL | FR-ALERT-05 |
 | POST | `/alerts/:id/resolve` | QL | FR-ALERT-05 |
 | GET | `/stats?range=7d\|30d\|semester` | QL | FR-ADM-01 |
+| GET | `/stats/operations?range=7d\|30d\|semester` | QL | FR-ADM-07 – chỉ số hiệu quả vận hành, xem §7.1 |
 | GET | `/audit-logs?q=&limit=` | QL | FR-ADM-03 |
 | GET | `/audit-logs/events?aggregateId=` | QL | FR-ADM-04 |
 | GET/PUT | `/sla-policies` | QL | FR-SLA-06 |
@@ -703,7 +722,7 @@ flowchart TB
 | QR | `/r/[slug]` → `/rooms/[slug]`, `/e/[code]` → `/report/[code]` | công khai | chuyển hướng; nội dung QR `NEXT_PUBLIC_QR_BASE_URL` + đường dẫn (`lib/qr.ts`) |
 | SV/GV | `/incidents`, `/incidents/[id]`, `/messages` (luồng chat theo sự cố liên quan, tin chưa đọc lưu theo thiết bị – D26), `/notifications`, `/emergency`, `/profile`, `/map` (tô màu theo `/rooms/status`, tải lại khi có sự kiện và mỗi 30 giây; ô WC mang mã `WC <tầng>.<thứ tự>`) | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |
 | KTV | `/tech`, `/tech/[id]` (quét QR có mặt: `check-in.tsx` + `components/qr-scanner.tsx`), `/tech/[id]/complete` (báo kết quả / tạm hoãn / trả việc, luật ở `lib/work.ts`) | KTV | `/incidents`, `PATCH /status` kèm `presence` / `report` |
-| Admin | `/admin` (dashboard), `/admin/incidents`, `/admin/dispatch`, `/admin/alerts`, `/admin/sla`, `/admin/users`, `/admin/audit` | QL | `/stats`, `/incidents`, `/candidates`, `/alerts`, `/sla-policies`, `/users`, `/audit-logs` |
+| Admin | `/admin` (dashboard), `/admin/operations` (hiệu quả vận hành), `/admin/incidents`, `/admin/dispatch`, `/admin/alerts`, `/admin/sla`, `/admin/users`, `/admin/audit` | QL | `/stats`, `/stats/operations`, `/incidents`, `/candidates`, `/alerts`, `/sla-policies`, `/users`, `/audit-logs` |
 | Admin | `/admin/facilities`, `/admin/facilities/print` | QL | `/equipment` (phòng lấy từ sơ đồ cố định) |
 | Ngoài phạm vi | `/attendance`, `/attendance/session`, `/events`, `/events/[slug]`, `/booking`, `/assistant`, `/lost-found`, `/admin/maintenance`, `/admin/bookings`, `/admin/events` | — | trình diễn (D07) |
 

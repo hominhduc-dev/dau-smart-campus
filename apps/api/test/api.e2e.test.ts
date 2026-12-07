@@ -590,6 +590,24 @@ describe("Quản trị: dashboard, nhật ký, SLA, tài khoản", () => {
     await http().get("/stats?range=1y").set(as("manager")).expect(400);
   });
 
+  it("chỉ số vận hành (FR-ADM-07): giai đoạn, SLA, tải KTV từ lịch sử trạng thái thật", async () => {
+    await http().get("/stats/operations").set(as("student")).expect(403);
+    await http().get("/stats/operations?range=1y").set(as("manager")).expect(400);
+    const r = await http().get("/stats/operations?range=30d").set(as("manager")).expect(200);
+    expect(r.body.range).toBe("30d");
+    expect(r.body.resolved).toBeGreaterThanOrEqual(5);
+    expect(r.body.resolveHours.median).toBeGreaterThan(0);
+    expect(r.body.stages.map((s: { stage: string }) => s.stage)).toEqual(["DISPATCH", "ACCEPT", "TRAVEL", "REPAIR", "HOLD", "CONFIRM"]);
+    expect(r.body.sla.rate).toBeGreaterThanOrEqual(0);
+    expect(r.body.sla.byPriority).toHaveProperty("EMERGENCY");
+    // KTV có tên, sắp theo số sự cố giảm dần
+    const techs: { name: string; incidents: number }[] = r.body.load.technicians;
+    expect(techs.length).toBeGreaterThan(0);
+    expect(techs[0].name).not.toMatch(/^u-|^s-/);
+    expect(techs.map((t) => t.incidents)).toEqual([...techs.map((t) => t.incidents)].sort((a, b) => b - a));
+    expect(r.body.prev).toHaveProperty("slaRate");
+  });
+
   it("nhật ký tìm được theo mã; chuỗi domain event của một sự cố", async () => {
     const r = await http().get("/audit-logs?q=SC-0128").set(as("manager")).expect(200);
     expect(r.body.length).toBeGreaterThan(0);
@@ -1193,18 +1211,18 @@ describe("Giới hạn tần suất (NFR-11)", () => {
   const login = (email: string, password: string) => http().post("/auth/login").send({ email, password });
 
   it("đăng nhập sai liên tiếp → 429 kèm Retry-After, kể cả khi sau đó nhập đúng; email khác không bị ảnh hưởng", async () => {
-    const email = "c.nv@dau.edu.vn";
+    const email = "c_ktv04@dau.edu.vn";
     for (let k = 0; k < 3; k++) expect((await login(email, "sai")).status).toBe(401);
     const blocked = await login(email, "demo1234");
     expect(blocked.status).toBe(429);
     expect(blocked.body).toMatchObject({ code: "RATE_LIMITED", retryAfter: expect.any(Number) });
     expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
     expect(blocked.body.message).toMatch(/thử lại sau \d+ phút/);
-    expect((await login("e.pv@dau.edu.vn", "demo1234")).status).toBe(200);
+    expect((await login("e_ktv06@dau.edu.vn", "demo1234")).status).toBe(200);
   });
 
   it("đăng nhập đúng xoá bộ đếm sai", async () => {
-    const email = "d.lv@dau.edu.vn";
+    const email = "d_ktv03@dau.edu.vn";
     for (let k = 0; k < 2; k++) expect((await login(email, "sai")).status).toBe(401);
     expect((await login(email, "demo1234")).status).toBe(200);
     for (let k = 0; k < 2; k++) expect((await login(email, "sai")).status).toBe(401);
@@ -1212,7 +1230,7 @@ describe("Giới hạn tần suất (NFR-11)", () => {
   });
 
   it("tạo sự cố mới vượt giới hạn → 429; gửi lại cùng Idempotency-Key không bị tính", async () => {
-    const token = (await login("g.vv@dau.edu.vn", "demo1234").expect(200)).body.accessToken;
+    const token = (await login("g_ktv05@dau.edu.vn", "demo1234").expect(200)).body.accessToken;
     const send = (key: string, roomCode: string) =>
       http().post("/incidents").set({ authorization: `Bearer ${token}` }).set("Idempotency-Key", key).send(report({ roomCode, title: "Ổ cắm lỏng", description: "Ổ cắm cạnh bảng bị lỏng" }));
     const k1 = randomUUID();

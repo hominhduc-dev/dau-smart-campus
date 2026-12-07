@@ -116,6 +116,9 @@ export function DashboardView() {
               </button>
             ))}
           </div>
+          <Link href="/admin/operations" className="flex h-11 items-center rounded-[10px] border border-line-strong bg-white px-4 text-[13px] font-semibold text-brand">
+            Hiệu quả vận hành
+          </Link>
           <Link href="/admin/alerts" className="flex h-11 items-center rounded-[10px] bg-accent px-4 text-[13px] font-semibold text-white">
             Phát thông báo khẩn
           </Link>

@@ -1,13 +1,29 @@
 import { BadRequestException, Body, Controller, Get, Headers, Injectable, Module, NotFoundException, Param, Patch, Post, Put, Query, Res } from "@nestjs/common";
 import type { Response } from "express";
-import { and, desc, eq, gte, ilike, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
 import { IdempotencyKey } from "../incidents/incidents.schemas.js";
 import { CreateUserBody, UpdateUserBody, UserIdParam, UsersService } from "./users.js";
-import { appSettings, auditLogs, bookings, categories, categoryEnum, incidents, outboxEvents, priorityEnum, rooms, slaPolicies, staff, users } from "../db/schema.js";
+import {
+  appSettings,
+  auditLogs,
+  bookings,
+  categories,
+  categoryEnum,
+  equipment,
+  incidentStatusEvents,
+  incidents,
+  outboxEvents,
+  priorityEnum,
+  rooms,
+  slaPolicies,
+  staff,
+  users,
+} from "../db/schema.js";
 import { BUSINESS_HOURS_KEY, businessHoursOn, slaCalendar } from "../db/settings.js";
+import { type KpiIncident, operationsKpi } from "../domain/kpi.js";
 
 const RANGE_DAYS = { "7d": 7, "30d": 30, semester: 120 } as const;
 export const StatsQuery = z.object({ range: z.enum(["7d", "30d", "semester"]).default("30d") });
@@ -111,6 +127,72 @@ export class AdminService {
         pendingCount: bookingUsage[0]?.pendingCount ?? 0,
       },
       resourceUsage,
+    };
+  }
+
+  /**
+   * GET /stats/operations – chỉ số hiệu quả vận hành của sự cố tạo trong kỳ, kèm kỳ liền trước (FR-ADM-07).
+   * Tính trong `domain/kpi.ts` từ lịch sử trạng thái; ở đây chỉ nạp dữ liệu và gắn tên KTV, tên thiết bị.
+   */
+  async operations(range: keyof typeof RANGE_DAYS, now = new Date()) {
+    const days = RANGE_DAYS[range];
+    const from = new Date(now.getTime() - days * 86_400_000);
+    const prevFrom = new Date(from.getTime() - days * 86_400_000);
+    const rows = await this.db
+      .select({
+        id: incidents.id,
+        priority: incidents.priority,
+        equipmentCode: incidents.equipmentCode,
+        assigneeId: incidents.assigneeId,
+        createdAt: incidents.createdAt,
+        resolvedAt: incidents.resolvedAt,
+      })
+      .from(incidents)
+      .where(and(gte(incidents.createdAt, prevFrom), lt(incidents.createdAt, now)));
+    const events = rows.length
+      ? await this.db
+          .select({ incidentId: incidentStatusEvents.incidentId, to: incidentStatusEvents.to, at: incidentStatusEvents.at })
+          .from(incidentStatusEvents)
+          .where(
+            inArray(
+              incidentStatusEvents.incidentId,
+              rows.map((r) => r.id),
+            ),
+          )
+          .orderBy(asc(incidentStatusEvents.at), asc(incidentStatusEvents.id))
+      : [];
+    const byIncident = new Map<string, KpiIncident["events"]>();
+    for (const e of events) byIncident.set(e.incidentId, [...(byIncident.get(e.incidentId) ?? []), { to: e.to, at: e.at }]);
+    const all: KpiIncident[] = rows.map((r) => ({ ...r, events: byIncident.get(r.id) ?? [{ to: "NEW", at: r.createdAt }] }));
+    const cur = all.filter((i) => i.createdAt >= from);
+    const prev = all.filter((i) => i.createdAt < from);
+    const k = operationsKpi(cur, now);
+    const p = operationsKpi(prev, from, cur);
+
+    const techIds = k.load.technicians.map((t) => t.id);
+    const eqCodes = k.equipment.map((e) => e.code);
+    const [names, eqNames] = await Promise.all([
+      techIds.length ? this.db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, techIds)) : [],
+      eqCodes.length ? this.db.select({ code: equipment.code, name: equipment.name, roomCode: equipment.roomCode }).from(equipment).where(inArray(equipment.code, eqCodes)) : [],
+    ]);
+    return {
+      range,
+      ...k,
+      load: { ...k.load, technicians: k.load.technicians.map((t) => ({ ...t, name: names.find((n) => n.id === t.id)?.name ?? t.id })) },
+      equipment: k.equipment.map((e) => {
+        const info = eqNames.find((n) => n.code === e.code);
+        return { ...e, name: info?.name ?? e.code, roomCode: info?.roomCode ?? null };
+      }),
+      prev: {
+        created: p.created,
+        resolved: p.resolved,
+        resolveHoursMedian: p.resolveHours.median,
+        assignMinutesMedian: p.assignMinutes.median,
+        slaRate: p.sla.rate,
+        firstTimeFixRate: p.firstTimeFix.rate,
+        loadCv: p.load.cv,
+        repeatRate: p.repeat.rate,
+      },
     };
   }
 
@@ -258,6 +340,11 @@ export class AdminController {
   @Get("stats")
   stats(@Query({ schema: StatsQuery }) q: z.infer<typeof StatsQuery>) {
     return this.admin.stats(q.range);
+  }
+
+  @Get("stats/operations")
+  operations(@Query({ schema: StatsQuery }) q: z.infer<typeof StatsQuery>) {
+    return this.admin.operations(q.range);
   }
 
   @Get("audit-logs")

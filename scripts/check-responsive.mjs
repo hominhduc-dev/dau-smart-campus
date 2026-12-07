@@ -7,7 +7,7 @@ const W = "http://localhost:3000";
 const ROUTES = ["/", "/home", "/scan", "/rooms/p302", "/report/p302", "/offline", "/incidents", "/incidents/SC-0128", "/messages", "/notifications", "/emergency", "/profile", "/map",
   "/attendance", "/attendance/session", "/events", "/events/workshop-thiet-ke", "/booking", "/assistant", "/lost-found",
   "/tech", "/tech/SC-0128", "/tech/SC-0128/complete",
-  "/admin", "/admin/incidents", "/admin/dispatch", "/admin/facilities", "/admin/facilities/print", "/admin/alerts", "/admin/sla", "/admin/users", "/admin/audit", "/admin/maintenance", "/admin/bookings", "/admin/events"];
+  "/admin", "/admin/operations", "/admin/incidents", "/admin/dispatch", "/admin/facilities", "/admin/facilities/print", "/admin/alerts", "/admin/sla", "/admin/users", "/admin/audit", "/admin/maintenance", "/admin/bookings", "/admin/events"];
 const SIZES = (process.env.SIZES ?? "360,768,1024,1440").split(",").map(Number);
 const shots = process.env.SHOTS === "1";
 const b = await chromium.launch();

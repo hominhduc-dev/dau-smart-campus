@@ -6,6 +6,7 @@ import { AdminTopBar } from "./top-bar";
 
 export type AdminSection =
   | "dashboard"
+  | "operations"
   | "incidents"
   | "dispatch"
   | "facilities"
@@ -23,6 +24,7 @@ export type AdminSection =
 /** Số trên mục menu tính ở nav-links.tsx từ dữ liệu thật */
 export const NAV: { key: AdminSection; label: string; href: string }[] = [
   { key: "dashboard", label: "Tổng quan vận hành", href: "/admin" },
+  { key: "operations", label: "Hiệu quả vận hành", href: "/admin/operations" },
   { key: "incidents", label: "Quản lý sự cố", href: "/admin/incidents" },
   { key: "dispatch", label: "Điều phối nhân viên", href: "/admin/dispatch" },
   { key: "facilities", label: "Cơ sở vật chất & QR", href: "/admin/facilities" },
