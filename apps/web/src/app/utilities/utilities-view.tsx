@@ -1,23 +1,56 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronRight, DoorOpen, Map as MapIcon, PackageSearch, QrCode, Sparkles } from "lucide-react";
 import { MobileShell, PageHeader, TabBar } from "@/components/mobile/shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge, Card, SectionTitle } from "@/components/ui/primitives";
+import { apiMode, fetchAttendanceSummary, fetchBookings, fetchEvents, fetchLostFound } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { UTILITIES_UPCOMING } from "@/lib/future-data";
 
-const SERVICES = [
-  { href: "/attendance", label: "Điểm danh", sub: "94% chuyên cần học kỳ này", Icon: Check, cls: "bg-brand-soft text-brand" },
-  { href: "/events", label: "Sự kiện", sub: "3 sự kiện tuần này", Icon: CalendarDays, cls: "bg-violet-soft text-violet" },
-  { href: "/booking", label: "Đặt phòng", sub: "Phòng tự học, CLB, thiết bị", Icon: DoorOpen, cls: "bg-brand-soft text-brand" },
-  { href: "/lost-found", label: "Đồ thất lạc", sub: "2 món mới nhặt được", Icon: PackageSearch, cls: "bg-warn-soft text-accent-ink" },
-  { href: "/map", label: "Bản đồ", sub: "Sơ đồ tầng, tìm phòng", Icon: MapIcon, cls: "bg-success-soft text-success" },
-  { href: "/assistant", label: "Trợ lý AI", sub: "Hỏi đường, quy định, đặt phòng", Icon: Sparkles, cls: "bg-violet-soft text-violet" },
-] as const;
-
 export function UtilitiesView() {
+  const { data: att } = useQuery({ queryKey: ["attendance-summary"], queryFn: () => fetchAttendanceSummary(), enabled: apiMode });
+  const { data: events = [] } = useQuery({ queryKey: ["events"], queryFn: () => fetchEvents(), enabled: apiMode });
+  const { data: lostFound = [] } = useQuery({ queryKey: ["lost-found"], queryFn: () => fetchLostFound(), enabled: apiMode });
+  const { data: bookings = [] } = useQuery({ queryKey: ["my-bookings"], queryFn: () => fetchBookings({ mine: "1" }), enabled: apiMode });
+
+  const activeSession = att?.today.find((t) => t.active);
+  const foundOpen = lostFound.filter((x) => x.kind === "FOUND" && x.status !== "RETURNED").length;
+
+  const services = [
+    { href: "/attendance", label: "Điểm danh", sub: apiMode ? `${att?.pct ?? 0}% chuyên cần học kỳ này` : "94% chuyên cần học kỳ này", Icon: Check, cls: "bg-brand-soft text-brand" },
+    { href: "/events", label: "Sự kiện", sub: apiMode ? `${events.length} sự kiện hiện có` : "3 sự kiện tuần này", Icon: CalendarDays, cls: "bg-violet-soft text-violet" },
+    { href: "/booking", label: "Đặt phòng", sub: "Phòng tự học, CLB, thiết bị", Icon: DoorOpen, cls: "bg-brand-soft text-brand" },
+    { href: "/lost-found", label: "Đồ thất lạc", sub: apiMode ? `${foundOpen} món đang tìm chủ` : "2 món mới nhặt được", Icon: PackageSearch, cls: "bg-warn-soft text-accent-ink" },
+    { href: "/map", label: "Bản đồ", sub: "Sơ đồ tầng, tìm phòng", Icon: MapIcon, cls: "bg-success-soft text-success" },
+    { href: "/assistant", label: "Trợ lý AI", sub: "Hỏi đường, quy định, đặt phòng", Icon: Sparkles, cls: "bg-violet-soft text-violet" },
+  ] as const;
+
+  const upcoming = apiMode
+    ? [
+        ...events.slice(0, 3).map((e) => ({
+          dow: e.eventDate.slice(5, 7),
+          day: e.eventDate.slice(8, 10) || "SK",
+          title: e.title,
+          meta: `${e.timeLabel} · ${e.place}`,
+          badge: e.myStatus === "REGISTERED" || e.myStatus === "CHECKED_IN" ? "Đã đăng ký" : "Sự kiện",
+          tone: (e.myStatus === "REGISTERED" || e.myStatus === "CHECKED_IN" ? "success" : "violet") as "success" | "violet" | "brand",
+          href: `/events/${e.slug}`,
+        })),
+        ...bookings.slice(0, 2).map((b) => ({
+          dow: b.date.slice(5, 7),
+          day: b.date.slice(8, 10) || "ĐP",
+          title: b.resourceLabel,
+          meta: `${b.startTime}–${b.endTime} · ${b.purpose}`,
+          badge: b.status === "APPROVED" ? "Đã duyệt" : b.status === "PENDING" ? "Chờ duyệt" : "Đặt phòng",
+          tone: (b.status === "APPROVED" ? "success" : "brand") as "success" | "violet" | "brand",
+          href: "/booking",
+        })),
+      ]
+    : UTILITIES_UPCOMING;
+
   return (
     <MobileShell
       nav={<TabBar active="home" />}
@@ -38,8 +71,20 @@ export function UtilitiesView() {
             <QrCode className="h-6 w-6" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-xs text-[#b8c2d3]">Đang mở phiên điểm danh · đóng lúc 14:15</span>
-            <span className="mt-0.5 block truncate text-[15px] font-bold lg:text-base">Workshop thiết kế kiến trúc · P.302</span>
+            <span className="block text-xs text-[#b8c2d3]">
+              {apiMode
+                ? activeSession
+                  ? `Đang mở phiên điểm danh · ${activeSession.time}`
+                  : "Chuyên cần & điểm danh QR"
+                : "Đang mở phiên điểm danh · đóng lúc 14:15"}
+            </span>
+            <span className="mt-0.5 block truncate text-[15px] font-bold lg:text-base">
+              {apiMode
+                ? activeSession
+                  ? `${activeSession.subject} · ${activeSession.room}`
+                  : "Xem lịch sử chuyên cần học kỳ"
+                : "Workshop thiết kế kiến trúc · P.302"}
+            </span>
             <span className="mt-0.5 block text-xs text-[#9aa6b8] lg:hidden">Chạm để quét mã</span>
           </span>
           <span className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hidden border-white/20 bg-white text-ink hover:bg-canvas lg:inline-flex")}>
@@ -52,7 +97,7 @@ export function UtilitiesView() {
           <section>
             <SectionTitle>Dịch vụ trong khuôn viên</SectionTitle>
             <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
-              {SERVICES.map(({ href, label, sub, Icon, cls }) => (
+              {services.map(({ href, label, sub, Icon, cls }) => (
                 <Link
                   key={href}
                   href={href}
@@ -73,7 +118,8 @@ export function UtilitiesView() {
           <section>
             <SectionTitle>Sắp tới của bạn</SectionTitle>
             <Card className="divide-y divide-[#eef1f4] p-0">
-              {UTILITIES_UPCOMING.map((u) => (
+              {upcoming.length === 0 && <p className="px-4 py-4 text-xs text-muted">Chưa có sự kiện hoặc lịch đặt phòng sắp tới.</p>}
+              {upcoming.map((u) => (
                 <Link key={u.title} href={u.href} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60">
                   <span className="flex w-10 shrink-0 flex-col items-center rounded-control bg-canvas py-1.5 text-center">
                     <span className="text-[10.5px] font-semibold text-muted">{u.dow}</span>

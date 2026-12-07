@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check, QrCode } from "lucide-react";
 import { EnsureRole } from "@/components/ensure-role";
@@ -17,14 +17,19 @@ export function MaintenanceCheckView() {
   const [doneRooms, setDoneRooms] = useState(3);
   const [submitted, setSubmitted] = useState(false);
 
+  const qc = useQueryClient();
   const { data: remoteMaint } = useQuery({
     queryKey: ["maintenance-overview"],
     queryFn: () => fetchMaintenance(),
     enabled: apiMode,
   });
-  const activeTask = remoteMaint?.tasks.find((t) => t.status !== "DONE") ?? remoteMaint?.tasks[0];
+  const tasks = remoteMaint?.tasks ?? [];
+  const activeTask = tasks.find((t) => t.status !== "DONE" && t.status !== "SKIPPED") ?? tasks[0];
+  const activePlan = remoteMaint?.plans.find((p) => p.id === activeTask?.planId) ?? remoteMaint?.plans[0];
+  const nextTasks = tasks.filter((t) => t.id !== activeTask?.id && t.status !== "DONE" && t.status !== "SKIPPED").slice(0, 3);
   const patchMut = useMutation({
     mutationFn: (status: "IN_PROGRESS" | "DONE") => updateMaintenanceTask(activeTask?.id ?? "MT-0004", status),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["maintenance-overview"] }),
   });
   const activeSteps = steps;
 
@@ -35,18 +40,30 @@ export function MaintenanceCheckView() {
   };
 
   const remaining = activeSteps.filter((s) => !s.done).length;
-  const pct = Math.round((doneRooms / 14) * 100);
+  const totalCount = apiMode ? Math.max(1, tasks.length) : 14;
+  const doneCount = apiMode ? tasks.filter((t) => t.status === "DONE").length : doneRooms;
+  const pct = Math.round((doneCount / totalCount) * 100);
+  const pageTitle = apiMode ? (activePlan?.groupName ?? activeTask?.title ?? "Bảo trì định kỳ") : "Bảo trì máy chiếu tầng 3";
+  const pageSub = apiMode
+    ? activeTask
+      ? `${activeTask.id} · ${activeTask.scheduledDate} · ${activeTask.scheduledTime}`
+      : "Đang tải kế hoạch bảo trì…"
+    : "BT-1210 · Thứ 5, 10/12 · 13:30";
+  const cardTitle = apiMode ? (activeTask ? `${activeTask.roomCode ?? activeTask.assigneeTeam} · ${activeTask.title}` : "Không có công việc chờ") : "P.304 · Epson EB-X51";
+  const targetRoom = apiMode ? (activeTask?.roomCode ?? activeTask?.id ?? "công việc") : "P.304";
 
   return (
     <MobileShell>
       <EnsureRole role="TECHNICIAN" />
-      <PageHeader title="Bảo trì máy chiếu tầng 3" subtitle="BT-1210 · Thứ 5, 10/12 · 13:30" back="/tech" />
+      <PageHeader title={pageTitle} subtitle={pageSub} back="/tech" />
 
       <div className="flex flex-1 flex-col gap-3.5 p-4">
         <div className="flex items-center justify-between gap-4 rounded-[18px] bg-success-ink p-4 text-white">
           <div>
             <div className="text-xs text-[#bbf7d0]">Tiến độ đợt bảo trì</div>
-            <div className="mt-0.5 text-xl font-bold tabular-nums">{doneRooms}/14 phòng</div>
+            <div className="mt-0.5 text-xl font-bold tabular-nums">
+              {doneCount}/{totalCount} {apiMode ? "việc" : "phòng"}
+            </div>
           </div>
           <div className="h-2 w-[140px] rounded-full bg-white/15">
             <div className="h-2 rounded-full bg-[#86efac]" style={{ width: `${pct}%` }} />
@@ -55,8 +72,10 @@ export function MaintenanceCheckView() {
 
         <Card className="flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-[15px] font-bold">P.304 · Epson EB-X51</div>
-            <Badge tone={submitted ? "success" : "warn"}>{submitted ? "Đã xong" : "Đang làm"}</Badge>
+            <div className="text-[15px] font-bold">{cardTitle}</div>
+            <Badge tone={submitted || activeTask?.status === "DONE" ? "success" : "warn"}>
+              {submitted || activeTask?.status === "DONE" ? "Đã xong" : "Đang làm"}
+            </Badge>
           </div>
 
           <ul className="divide-y divide-[#eef1f4]">
@@ -92,16 +111,31 @@ export function MaintenanceCheckView() {
         </Card>
 
         <section>
-          <SectionTitle>Phòng tiếp theo</SectionTitle>
+          <SectionTitle>{apiMode ? "Công việc tiếp theo" : "Phòng tiếp theo"}</SectionTitle>
           <Card className="divide-y divide-[#eef1f4] p-0">
-            {KTV_MAINT_NEXT.map((n) => (
-              <div key={n.room} className="flex items-center justify-between px-4 py-3 text-[13.5px]">
-                <span className="font-semibold">{n.room}</span>
-                <span className={n.tone === "warn" ? "text-xs font-medium text-accent-ink" : "text-xs font-medium text-success"}>
-                  {n.note}
-                </span>
-              </div>
-            ))}
+            {apiMode ? (
+              nextTasks.length ? (
+                nextTasks.map((n) => (
+                  <div key={n.id} className="flex items-center justify-between gap-2 px-4 py-3 text-[13.5px]">
+                    <span className="font-semibold">{n.roomCode ? `${n.roomCode} · ${n.title}` : n.title}</span>
+                    <span className="shrink-0 text-xs font-medium text-accent-ink">
+                      {n.scheduledDate} · {n.scheduledTime}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="px-4 py-3 text-xs text-muted">Không còn công việc bảo trì kế tiếp.</div>
+              )
+            ) : (
+              KTV_MAINT_NEXT.map((n) => (
+                <div key={n.room} className="flex items-center justify-between px-4 py-3 text-[13.5px]">
+                  <span className="font-semibold">{n.room}</span>
+                  <span className={n.tone === "warn" ? "text-xs font-medium text-accent-ink" : "text-xs font-medium text-success"}>
+                    {n.note}
+                  </span>
+                </div>
+              ))
+            )}
           </Card>
         </section>
       </div>
@@ -110,19 +144,19 @@ export function MaintenanceCheckView() {
         <Button
           variant={remaining === 0 && !submitted ? "success" : "outline"}
           size="lg"
-          disabled={remaining > 0 || submitted}
+          disabled={remaining > 0 || submitted || (apiMode && (!activeTask || activeTask.status === "DONE"))}
           onClick={() => {
             setSubmitted(true);
             setDoneRooms((v) => Math.min(14, v + 1));
-            if (apiMode) patchMut.mutate("DONE");
+            if (apiMode && activeTask) patchMut.mutate("DONE");
           }}
           className="w-full"
         >
           <QrCode className="h-5 w-5" aria-hidden />
-          {submitted
-            ? "Đã xác nhận hoàn thành P.304"
+          {submitted || activeTask?.status === "DONE"
+            ? `Đã xác nhận hoàn thành ${targetRoom}`
             : remaining === 0
-              ? "Quét QR xác nhận xong P.304"
+              ? `Quét QR xác nhận xong ${targetRoom}`
               : `Còn ${remaining} bước chưa xong`}
         </Button>
       </div>

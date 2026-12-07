@@ -60,7 +60,7 @@ export class AdminService {
         .where(and(gte(incidents.createdAt, a), lt(incidents.createdAt, b)));
       return { ...r, avgHours: r.avgHours === null ? null : Number(r.avgHours), rating: r.rating === null ? null : Number(r.rating) };
     };
-    const [cur, prev, areas, high, bookingUsage] = await Promise.all([
+    const [cur, prev, areas, high, bookingUsage, topRooms] = await Promise.all([
       summary(from, now),
       summary(prevFrom, from),
       this.db
@@ -78,11 +78,26 @@ export class AdminService {
         })
         .from(bookings)
         .where(gte(bookings.createdAt, from)),
+      this.db
+        .select({
+          label: sql<string>`coalesce(${bookings.roomCode}, 'Thiết bị dùng chung')`,
+          minutes: sql<number>`coalesce(sum(${bookings.endMin} - ${bookings.startMin}), 0)::int`,
+        })
+        .from(bookings)
+        .where(and(gte(bookings.createdAt, from), eq(bookings.status, "APPROVED")))
+        .groupBy(bookings.roomCode)
+        .orderBy(desc(sql`sum(${bookings.endMin} - ${bookings.startMin})`))
+        .limit(4),
     ]);
     // 6 phòng/thiết bị đặt trọng điểm × 11 giờ/ngày (07:00–18:00) × số ngày
     const totalCapacityMin = 6 * 11 * 60 * days;
     const approvedMinutes = bookingUsage[0]?.approvedMinutes ?? 0;
     const utilizationPct = totalCapacityMin > 0 ? Math.min(100, Math.round((approvedMinutes / totalCapacityMin) * 100)) : 0;
+    const perRoomCapacity = 11 * 60 * days;
+    const resourceUsage = topRooms.map((r) => ({
+      label: r.label,
+      pct: perRoomCapacity > 0 ? Math.min(100, Math.round((r.minutes / perRoomCapacity) * 100)) : 0,
+    }));
     return {
       range,
       ...cur,
@@ -95,6 +110,7 @@ export class AdminService {
         approvedCount: bookingUsage[0]?.approvedCount ?? 0,
         pendingCount: bookingUsage[0]?.pendingCount ?? 0,
       },
+      resourceUsage,
     };
   }
 

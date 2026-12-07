@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { MobileShell, TechNav } from "@/components/mobile/shell";
 import { PriorityBadge, SlaCountdown } from "@/components/incident-bits";
 import { PushToggleButton } from "@/components/push-toggle";
 import { EmptyState, UnderlineTabs } from "@/components/ui/primitives";
+import { apiMode, fetchMaintenance } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { roomByCode, userById } from "@/lib/mock-data";
 import type { IncidentStatus } from "@/lib/types";
@@ -48,6 +50,20 @@ export function TechTasks() {
   const done = mine.filter((i) => i.status === "RESOLVED");
   const soon = open.filter((i) => i.status !== "AWAITING_CONFIRMATION" && i.slaRemainingMin < 60).length;
   const list = tab === "open" ? open : done;
+  const { data: maint } = useQuery({
+    queryKey: ["maintenance-overview"],
+    queryFn: () => fetchMaintenance(),
+    enabled: apiMode,
+  });
+  const maintPlan = maint?.plans[0];
+  const maintTasks = maint?.tasks ?? [];
+  const maintDone = maintTasks.filter((t) => t.status === "DONE").length;
+  const maintActive = maintTasks.find((t) => t.status !== "DONE" && t.status !== "SKIPPED");
+  const showMaint = !apiMode || !!maintPlan || maintTasks.length > 0;
+  const maintTitle = apiMode ? (maintPlan?.groupName ?? maintActive?.title ?? "Bảo trì định kỳ") : "Bảo trì máy chiếu tầng 3";
+  const maintMeta = apiMode
+    ? `${maintPlan?.id ?? maintActive?.id ?? "BT"} · Tiến độ ${maintDone}/${maintTasks.length || 1} việc · Checklist KTV`
+    : "BT-1210 · Tiến độ 3/14 phòng · Checklist KTV";
 
   return (
     <MobileShell nav={<TechNav active="tasks" />}>
@@ -106,18 +122,20 @@ export function TechTasks() {
         />
       </div>
       <div className="flex flex-col gap-2.5 p-4">
-        <Link
-          href="/tech/maintenance"
-          className="flex items-center gap-3 rounded-card border border-line bg-white p-3.5 hover:border-line-strong"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-success-soft text-success">
-            <ClipboardCheck className="h-5 w-5" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[13.5px] font-semibold">Bảo trì máy chiếu tầng 3</span>
-            <span className="block text-xs text-muted">BT-1210 · Tiến độ 3/14 phòng · Checklist KTV</span>
-          </span>
-        </Link>
+        {showMaint && (
+          <Link
+            href="/tech/maintenance"
+            className="flex items-center gap-3 rounded-card border border-line bg-white p-3.5 hover:border-line-strong"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-success-soft text-success">
+              <ClipboardCheck className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold">{maintTitle}</span>
+              <span className="block text-xs text-muted">{maintMeta}</span>
+            </span>
+          </Link>
+        )}
         {list.length === 0 && <EmptyState title={tab === "open" ? "Không còn việc nào" : "Chưa có việc đã xử lý"} hint="Việc mới được phân công sẽ hiện ở đây kèm thông báo realtime." />}
         {list.map((i) => (
           <Link

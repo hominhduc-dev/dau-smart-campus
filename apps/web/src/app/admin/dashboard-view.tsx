@@ -39,8 +39,8 @@ const PRIORITY_CLS: Record<Priority, string> = {
 const RANGE_CODE: Record<Range, ApiStats["range"]> = { "7 ngày": "7d", "30 ngày": "30d", "Học kỳ": "semester" };
 const dec = (n: number) => n.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
 
-/** Số liệu API → cùng dạng với bảng giả lập; tỷ lệ sử dụng tài nguyên (đặt phòng) ngoài phạm vi nên giữ giả lập */
-function fromApi(a: ApiStats, usage: number[]): (typeof STATS)[Range] {
+/** Số liệu API → cùng dạng với bảng giả lập */
+function fromApi(a: ApiStats): (typeof STATS)[Range] & { resourceUsage: { label: string; pct: number }[] } {
   const change = a.prev.total ? Math.round(((a.total - a.prev.total) / a.prev.total) * 100) : 0;
   const avg = a.avgHours ?? 0;
   const diff = a.prev.avgHours === null ? 0 : avg - a.prev.avgHours;
@@ -53,7 +53,8 @@ function fromApi(a: ApiStats, usage: number[]): (typeof STATS)[Range] {
     rating: a.rating === null ? "—" : `${dec(a.rating)}/5`,
     votes: a.votes,
     areas: AREA_LABELS.map((l) => a.areas[l] ?? 0),
-    usage: a.resourceUtilization ? [...usage.slice(0, 5), a.resourceUtilization.pct] : usage,
+    usage: [],
+    resourceUsage: a.resourceUsage ?? [],
   };
 }
 
@@ -74,7 +75,11 @@ export function DashboardView() {
     refetchInterval: 30_000,
   });
   // Chế độ API khi chưa tải xong: không hiện số giả lập
-  const st = !apiMode ? STATS[range] : live.data ? fromApi(live.data, STATS[range].usage) : { ...LOADING, usage: STATS[range].usage };
+  const st = !apiMode ? STATS[range] : live.data ? fromApi(live.data) : { ...LOADING, usage: [] };
+  const apiUsage: { label: string; pct: number }[] = live.data ? fromApi(live.data).resourceUsage : [];
+  const usageRows: { label: string; pct: number }[] = apiMode
+    ? apiUsage
+    : USAGE_LABELS.map((label, i) => ({ label, pct: STATS[range].usage[i] ?? 0 }));
   // Đề xuất tối ưu: sinh từ thống kê sự cố thật (thiết bị hỏng lặp lại, danh mục hay trễ SLA, khu vực nhiều sự cố)
   const insights = useQuery({
     queryKey: ["ai-insights"],
@@ -153,14 +158,15 @@ export function DashboardView() {
         </section>
         <section className={cn(cardCls, "flex min-w-0 flex-[2_1_300px] flex-col gap-3.5")}>
           <h2 className="text-[15px] font-bold">Tỷ lệ sử dụng tài nguyên</h2>
-          {USAGE_LABELS.map((l, i) => (
-            <div key={l}>
+          {usageRows.length === 0 && <p className="text-[13px] text-muted">{live.isPending ? "Đang tải…" : "Chưa có lượt đặt phòng được duyệt trong kỳ này."}</p>}
+          {usageRows.map((u) => (
+            <div key={u.label}>
               <div className="mb-1.5 flex justify-between text-[13px]">
-                <span>{l}</span>
-                <b>{st.usage[i]}%</b>
+                <span className="truncate">{u.label}</span>
+                <b>{u.pct}%</b>
               </div>
               <div className="h-2 rounded-full bg-[#eef1f4]">
-                <div className="h-2 rounded-full bg-brand" style={{ width: `${st.usage[i]}%` }} />
+                <div className="h-2 rounded-full bg-brand" style={{ width: `${u.pct}%` }} />
               </div>
             </div>
           ))}

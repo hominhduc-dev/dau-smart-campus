@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { Plus, Star } from "lucide-react";
@@ -8,6 +9,7 @@ import { IncidentCard, kindOf } from "@/components/incident-card";
 import { Badge, EmptyState, UnderlineTabs } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { WorkReports } from "@/components/work-reports";
+import { apiMode, fetchBookings, type ApiBooking } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { CLOSED_REQUESTS, OTHER_REQUESTS } from "@/lib/future-data";
 import { useApp } from "@/lib/store";
@@ -15,7 +17,19 @@ import type { Incident } from "@/lib/types";
 
 type Tab = "open" | "closed";
 /** Yêu cầu đã đóng cũ hơn, không nạp vào bản demo */
-const ARCHIVED_CLOSED = 8;
+const ARCHIVED_CLOSED = apiMode ? 0 : 8;
+const BOOKING_STATUS_TONE: Record<ApiBooking["status"], "brand" | "success" | "danger" | "neutral"> = {
+  PENDING: "brand",
+  APPROVED: "success",
+  REJECTED: "danger",
+  CANCELLED: "neutral",
+};
+const BOOKING_STATUS_LABEL: Record<ApiBooking["status"], string> = {
+  PENDING: "Chờ duyệt",
+  APPROVED: "Đã duyệt",
+  REJECTED: "Từ chối",
+  CANCELLED: "Đã huỷ",
+};
 
 /** "Xử lý trong 1,5 giờ" – từ lúc báo đến lúc hoàn thành, theo lịch sử có mốc ISO (chế độ API) */
 const resolvedIn = (i: Incident) => {
@@ -38,13 +52,20 @@ export function IncidentsView() {
   const [tab, setTab] = useState<Tab>("open");
 
   const isTech = role === "TECHNICIAN";
+  const { data: myBookings = [] } = useQuery({
+    queryKey: ["my-bookings"],
+    queryFn: () => fetchBookings({ mine: "1" }),
+    enabled: apiMode && !isTech,
+  });
+  const openBookings = apiMode ? myBookings.filter((b) => b.status === "PENDING") : [];
+  const closedBookings = apiMode ? myBookings.filter((b) => b.status !== "PENDING") : [];
   // Người báo trùng đã gộp (FR-REP-07) cũng theo dõi sự cố, nhưng chỉ người báo đầu xác nhận / đánh giá
   const mine = all.filter((i) => (isTech ? i.assigneeId === userId : i.reporterId === userId || i.followerIds?.includes(userId)));
   // Sự cố đã xong nhưng chưa đánh giá vẫn nằm ở "Đang theo dõi" để mời người báo chấm sao
   const tracking = mine.filter((i) => i.status !== "RESOLVED" || !i.rating);
   const closed = mine.filter((i) => i.status === "RESOLVED" && i.rating);
-  const openCount = tracking.length + (isTech ? 0 : OTHER_REQUESTS.length);
-  const closedCount = closed.length + (isTech ? 0 : CLOSED_REQUESTS.length + ARCHIVED_CLOSED);
+  const openCount = tracking.length + (isTech ? 0 : apiMode ? openBookings.length : OTHER_REQUESTS.length);
+  const closedCount = closed.length + (isTech ? 0 : apiMode ? closedBookings.length : CLOSED_REQUESTS.length + ARCHIVED_CLOSED);
 
   const incidentCard = (i: Incident) => (
     <IncidentCard key={i.id} incident={i} href={isTech ? `/tech/${i.id}` : `/incidents/${i.id}`}>
@@ -101,6 +122,7 @@ export function IncidentsView() {
           <>
             {tracking.filter((i) => i.status !== "RESOLVED").map(incidentCard)}
             {!isTech &&
+              !apiMode &&
               OTHER_REQUESTS.map((r) => {
                 const body = (
                   <>
@@ -124,6 +146,22 @@ export function IncidentsView() {
                   </div>
                 );
               })}
+            {!isTech &&
+              apiMode &&
+              openBookings.map((b) => (
+                <Link key={b.id} href="/booking" className="block rounded-card border border-line bg-white p-3.5">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-xs text-muted">
+                      #{b.id} · Đặt phòng / thiết bị
+                    </span>
+                    <Badge tone={BOOKING_STATUS_TONE[b.status]}>{BOOKING_STATUS_LABEL[b.status]}</Badge>
+                  </div>
+                  <div className="mt-1 text-[14.5px] font-semibold">{b.resourceLabel}</div>
+                  <div className="mt-1.5 text-xs text-muted">
+                    {b.date} · {b.startTime}–{b.endTime} · {b.purpose}
+                  </div>
+                </Link>
+              ))}
             {tracking.filter((i) => i.status === "RESOLVED").map(incidentCard)}
             {tracking.length === 0 && isTech && <EmptyState title="Chưa có việc nào" hint="Việc được giao sẽ hiện ở đây kèm luồng trao đổi." />}
           </>
@@ -143,6 +181,7 @@ export function IncidentsView() {
               </Link>
             ))}
             {!isTech &&
+              !apiMode &&
               CLOSED_REQUESTS.map((h) => (
                 <div key={h.id} className="flex items-center justify-between gap-2.5 rounded-card border border-line bg-white p-3.5">
                   <div>
@@ -151,6 +190,21 @@ export function IncidentsView() {
                   </div>
                   <span className="shrink-0 text-xs text-muted">{h.d}</span>
                 </div>
+              ))}
+            {!isTech &&
+              apiMode &&
+              closedBookings.map((b) => (
+                <Link key={b.id} href="/booking" className="flex items-center justify-between gap-2.5 rounded-card border border-line bg-white p-3.5">
+                  <div>
+                    <div className="text-xs text-muted">
+                      #{b.id} · {BOOKING_STATUS_LABEL[b.status]}
+                    </div>
+                    <div className="mt-0.5 text-sm font-semibold">
+                      {b.resourceLabel} – {b.purpose}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-xs text-muted">{b.date}</span>
+                </Link>
               ))}
           </>
         )}

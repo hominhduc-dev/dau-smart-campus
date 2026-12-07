@@ -1,15 +1,31 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { AdminShell, Kpi, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
+import { apiMode, fetchAttendanceSummary } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { ATTENDANCE_CLASSES, ATTENDANCE_WEEKLY } from "@/lib/future-data";
 
 export function AdminAttendanceView() {
   const [faculty, setFaculty] = useState("all");
-  const classes = ATTENDANCE_CLASSES;
+  const { data: live } = useQuery({
+    queryKey: ["attendance-summary"],
+    queryFn: () => fetchAttendanceSummary(),
+    enabled: apiMode,
+  });
+  const classes = apiMode
+    ? (live?.subjects ?? []).map((s) => {
+        const rate = s.total > 0 ? Math.round((s.attended / s.total) * 100) : 0;
+        return { cls: s.name, lecturer: `${s.attended}/${s.total} buổi`, rate, absent20: s.total - s.attended, suspect: 0 };
+      })
+    : ATTENDANCE_CLASSES;
+  const kpiRate = apiMode ? `${live?.pct ?? 0}%` : "90,4%";
+  const kpiSessions = apiMode ? String(live?.total ?? 0) : "1.286";
+  const kpiAbsent = apiMode ? String(live?.absent ?? 0) : "74";
+  const kpiLate = apiMode ? String(live?.late ?? 0) : "19";
 
   return (
     <AdminShell
@@ -34,10 +50,10 @@ export function AdminAttendanceView() {
       }
     >
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <Kpi label="Chuyên cần toàn trường" value="90,4%" hint="Tuần này" />
-        <Kpi label="Phiên điểm danh đã mở" value="1.286" hint="Học kỳ này" />
-        <Kpi label="SV vắng quá 20%" value="74" hint="Cần cảnh báo học vụ" hintClass="text-danger" />
-        <Kpi label="Lượt quét bị chặn" value="19" hint="Sai vị trí hoặc mã hết hạn" hintClass="text-danger" />
+        <Kpi label="Chuyên cần toàn trường" value={kpiRate} hint="Dữ liệu điểm danh QR" />
+        <Kpi label="Lượt điểm danh ghi nhận" value={kpiSessions} hint="Học kỳ này" />
+        <Kpi label={apiMode ? "Lượt vắng mặt" : "SV vắng quá 20%"} value={kpiAbsent} hint="Cần theo dõi học vụ" hintClass="text-danger" />
+        <Kpi label={apiMode ? "Lượt đi muộn" : "Lượt quét bị chặn"} value={kpiLate} hint={apiMode ? "Điểm danh sau giờ" : "Sai vị trí hoặc mã hết hạn"} hintClass="text-danger" />
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
