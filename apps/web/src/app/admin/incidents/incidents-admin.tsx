@@ -1,6 +1,6 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminShell } from "@/components/admin/shell";
@@ -102,6 +102,7 @@ export function IncidentsAdmin() {
   const incidents = useApp((s) => s.incidents);
   const loaded = useApp((s) => s.loaded);
   const [sel, setSel] = useState("SC-0128");
+  const [detailOpen, setDetailOpen] = useState(false);
   const [q, setQ] = useState("");
   const [fs, setFs] = useState(STATUS_FILTERS[0]);
   const [fp, setFp] = useState(PRIORITY_FILTERS[0]);
@@ -122,6 +123,50 @@ export function IncidentsAdmin() {
   const d = incidents.find((i) => i.id === sel) ?? list[0];
   const dLabel = d ? S_LABEL[d.status] : "";
   const idx = d ? (d.status === "OVERDUE" ? 2 : ORDER.indexOf(dLabel)) : 0;
+  const openDetail = (id: string) => {
+    setSel(id);
+    setDetailOpen(true);
+  };
+  const detailBody = d ? (
+    <>
+      <div className="flex justify-between gap-2">
+        <span className="text-[12.5px] text-muted">
+          #{d.id} · báo lúc {d.createdAt}
+        </span>
+        <span className={cn("rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[dLabel])}>{dLabel}</span>
+      </div>
+      <h2 className="text-[19px] font-bold leading-[1.3]">{d.title}</h2>
+      {d.photos > 0 ? (
+        <div className="flex gap-2" aria-label={`${d.photos} ảnh hiện trường`}>
+          {Array.from({ length: Math.min(d.photos, 2) }, (_, k) => (
+            <PhotoPlaceholder key={k} className="h-[86px] flex-1 rounded-[10px]" />
+          ))}
+          {d.photos > 2 && <div className="flex h-[86px] flex-1 items-center justify-center rounded-[10px] bg-[#f1f3f6] text-xs text-muted">+{d.photos - 2} ảnh</div>}
+        </div>
+      ) : (
+        <p className="rounded-[10px] bg-[#f1f3f6] px-3 py-2.5 text-xs text-muted">Người báo không kèm ảnh</p>
+      )}
+      <ClassificationBox key={d.id} incident={d} categoryLabel={catLabel(d)} />
+      <div>
+        <div className="mb-2 text-[12.5px] font-semibold text-muted">Vòng đời sự cố</div>
+        <div className="flex gap-1">
+          {ORDER.map((l, k) => (
+            <div key={l} className="flex-1">
+              <div className={cn("h-[5px] rounded-[3px]", k < idx ? "bg-success" : k === idx ? "bg-[#b45309]" : "bg-line")} />
+              <div className="mt-1 text-[10.5px] text-muted">{l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      {d.reports && d.reports.length > 0 && (
+        <div>
+          <div className="mb-2 text-[12.5px] font-semibold text-muted">Kết quả xử lý</div>
+          <WorkReports reports={d.reports} />
+        </div>
+      )}
+      <EscalationBox key={`esc-${d.id}`} incident={d} />
+    </>
+  ) : null;
 
   return (
     <AdminShell
@@ -238,7 +283,7 @@ export function IncidentsAdmin() {
                 <button
                   key={i.id}
                   type="button"
-                  onClick={() => setSel(i.id)}
+                  onClick={() => openDetail(i.id)}
                   className={cn("min-h-[44px] w-full rounded-lg px-3 py-3 text-left transition-colors", d?.id === i.id && "bg-[#f5f7ff]")}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -282,9 +327,9 @@ export function IncidentsAdmin() {
                   const label = S_LABEL[i.status];
                   const assignee = i.assigneeName ?? userById(i.assigneeId)?.name ?? "—";
                   return (
-                    <tr key={i.id} onClick={() => setSel(i.id)} className={cn("cursor-pointer text-[12.5px] hover:bg-canvas/60", d?.id === i.id && "bg-[#f5f7ff]")}>
+                    <tr key={i.id} onClick={() => openDetail(i.id)} className={cn("cursor-pointer text-[12.5px] hover:bg-canvas/60", d?.id === i.id && "bg-[#f5f7ff]")}>
                       <td className="whitespace-nowrap border-b border-[#eef1f4] px-2 py-2">
-                        <button type="button" onClick={() => setSel(i.id)} className="font-semibold text-brand">
+                        <button type="button" onClick={() => openDetail(i.id)} className="font-semibold text-brand">
                           #{i.id}
                         </button>
                       </td>
@@ -321,46 +366,39 @@ export function IncidentsAdmin() {
         </section>
 
         {d && (
-          <aside className="flex min-w-0 flex-[2_1_340px] flex-col gap-3.5 rounded-card border border-line bg-white p-5">
-            <div className="flex justify-between gap-2">
-              <span className="text-[12.5px] text-muted">
-                #{d.id} · báo lúc {d.createdAt}
-              </span>
-              <span className={cn("rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[dLabel])}>{dLabel}</span>
-            </div>
-            <h2 className="text-[19px] font-bold leading-[1.3]">{d.title}</h2>
-            {d.photos > 0 ? (
-              <div className="flex gap-2" aria-label={`${d.photos} ảnh hiện trường`}>
-                {Array.from({ length: Math.min(d.photos, 2) }, (_, k) => (
-                  <PhotoPlaceholder key={k} className="h-[86px] flex-1 rounded-[10px]" />
-                ))}
-                {d.photos > 2 && <div className="flex h-[86px] flex-1 items-center justify-center rounded-[10px] bg-[#f1f3f6] text-xs text-muted">+{d.photos - 2} ảnh</div>}
-              </div>
-            ) : (
-              <p className="rounded-[10px] bg-[#f1f3f6] px-3 py-2.5 text-xs text-muted">Người báo không kèm ảnh</p>
-            )}
-            <ClassificationBox key={d.id} incident={d} categoryLabel={catLabel(d)} />
-            <div>
-              <div className="mb-2 text-[12.5px] font-semibold text-muted">Vòng đời sự cố</div>
-              <div className="flex gap-1">
-                {ORDER.map((l, k) => (
-                  <div key={l} className="flex-1">
-                    <div className={cn("h-[5px] rounded-[3px]", k < idx ? "bg-success" : k === idx ? "bg-[#b45309]" : "bg-line")} />
-                    <div className="mt-1 text-[10.5px] text-muted">{l}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            {d.reports && d.reports.length > 0 && (
-              <div>
-                <div className="mb-2 text-[12.5px] font-semibold text-muted">Kết quả xử lý</div>
-                <WorkReports reports={d.reports} />
-              </div>
-            )}
-            <EscalationBox key={`esc-${d.id}`} incident={d} />
+          <aside className="hidden min-w-0 flex-[2_1_340px] flex-col gap-3.5 rounded-card border border-line bg-white p-5 xl:flex">
+            {detailBody}
           </aside>
         )}
       </div>
+
+      {detailOpen && d && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Chi tiết sự cố #${d.id}`}
+          onClick={() => setDetailOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 xl:hidden"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex max-h-[90vh] w-full max-w-[540px] flex-col gap-3.5 overflow-y-auto rounded-card border border-line bg-white p-5 shadow-xl"
+          >
+            <div className="flex items-center justify-between border-b border-line pb-2.5">
+              <span className="text-sm font-bold text-ink">Chi tiết sự cố</span>
+              <button
+                type="button"
+                aria-label="Đóng"
+                onClick={() => setDetailOpen(false)}
+                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"
+              >
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+            </div>
+            {detailBody}
+          </div>
+        </div>
+      )}
     </AdminShell>
   );
 }
