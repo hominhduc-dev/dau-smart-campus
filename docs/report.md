@@ -497,9 +497,9 @@ Do đề tài do một sinh viên thực hiện trong thời hạn dưới 3 th�
 
 ## 4. Các giải pháp phần mềm liên quan
 
-Để làm rõ khoảng trống cần giải quyết của bài toán, đề tài đối chiếu ba nền tảng quản lý dịch vụ và bảo trì cơ sở vật chất phổ biến dựa trên tài liệu kỹ thuật chính thức của từng nhà sản xuất (không thực hiện thử nghiệm triển khai ba hệ thống thương mại này): **GLPI** [[1]](#ref-001), **Jira Service Management (JSM)** [[2]](#ref-002) và **MaintainX** [[3]](#ref-003). Kết quả đối chiếu được tổng hợp trong Bảng 1.3.
+Để làm rõ khoảng trống cần giải quyết của bài toán, đề tài đối chiếu ba nền tảng quản lý dịch vụ và bảo trì cơ sở vật chất phổ biến dựa trên tài liệu kỹ thuật chính thức của từng nhà sản xuất (không thực hiện thử nghiệm triển khai ba hệ thống thương mại này): **GLPI** **[[1]](#ref-001)**, **Jira Service Management (JSM)** **[[2]](#ref-002)** và **MaintainX** **[[3]](#ref-003)**. Kết quả đối chiếu được tổng hợp trong Bảng 1.3.
 
-| Tiêu chí | GLPI [[1]](#ref-001) | Jira Service Management [[2]](#ref-002) | MaintainX [[3]](#ref-003) | DAU Smart Campus (Đề xuất) |
+| Tiêu chí | GLPI **[[1]](#ref-001)** | Jira Service Management **[[2]](#ref-002)** | MaintainX **[[3]](#ref-003)** | DAU Smart Campus (Đề xuất) |
 | --- | --- | --- | --- | --- |
 | **Định hướng cốt lõi** | Helpdesk và quản lý tài sản CNTT mã nguồn mở theo ITIL. | Quản lý dịch vụ CNTT trên đám mây theo hàng đợi và quy tắc tự động hóa. | Phần mềm quản lý bảo trì ưu tiên thiết bị di động cho kỹ thuật viên hiện trường. | Tiếp nhận và điều phối sự cố cơ sở vật chất cho trường đại học nhiều tầng. |
 | **Báo sự cố theo phòng bằng QR** | Tài liệu không mô tả sẵn tính năng này; có thể mở rộng bằng plugin. | Không phải trọng tâm thiết kế theo tài liệu công bố. | Có tạo và quét QR cho tài sản, vị trí. | Có sẵn, gắn với sơ đồ mặt bằng của trường. |
@@ -537,21 +537,21 @@ Bối cảnh tiếp nhận và xử lý sự cố cơ sở vật chất cùng c�
 
 ## 1. Kiến trúc hướng sự kiện và cơ chế bảo đảm độ tin cậy
 
-Trong hệ thống quản lý sự cố thời gian thực, một thao tác ghi vừa phải lưu dữ liệu bền vững, vừa cần phát thông báo. Nếu hai việc diễn ra riêng rẽ, tiến trình có thể dừng sau khi lưu nhưng trước khi phát, hoặc phát sự kiện cho giao dịch sau đó bị hủy. Đây là bài toán ghi kép (*dual-write*) mà kiến trúc cần giải quyết [[4]](#ref-004).
+Trong hệ thống quản lý sự cố thời gian thực, một thao tác ghi vừa phải lưu dữ liệu bền vững, vừa cần phát thông báo. Nếu hai việc diễn ra riêng rẽ, tiến trình có thể dừng sau khi lưu nhưng trước khi phát, hoặc phát sự kiện cho giao dịch sau đó bị hủy. Đây là bài toán ghi kép (*dual-write*) mà kiến trúc cần giải quyết **[[4]](#ref-004)**.
 
 ### 1.1. Mẫu thiết kế Transactional Outbox và cơ chế chuyển tiếp sự kiện
 
-Mẫu thiết kế **Transactional Outbox** giải quyết bài toán ghi kép (*dual-write*) bằng cách tận dụng tính nguyên tử ACID của chính cơ sở dữ liệu quan hệ [[4]](#ref-004). Thay vì gọi trực tiếp hệ thống nhắn tin hay WebSocket trong logic nghiệp vụ, dịch vụ chỉ chèn thêm một bản ghi mô tả sự kiện miền vào bảng `outbox_events` (và bản ghi kiểm toán vào `audit_logs`) trong **cùng một giao dịch CSDL** với thao tác thay đổi dữ liệu nghiệp vụ. Nhờ đó, toàn bộ trạng thái nghiệp vụ, sự kiện miền và nhật ký kiểm toán hoặc cùng được cam kết (`COMMIT`), hoặc cùng bị hủy bỏ (`ROLLBACK`).
+Mẫu thiết kế **Transactional Outbox** giải quyết bài toán ghi kép (*dual-write*) bằng cách tận dụng tính nguyên tử ACID của chính cơ sở dữ liệu quan hệ **[[4]](#ref-004)**. Thay vì gọi trực tiếp hệ thống nhắn tin hay WebSocket trong logic nghiệp vụ, dịch vụ chỉ chèn thêm một bản ghi mô tả sự kiện miền vào bảng `outbox_events` (và bản ghi kiểm toán vào `audit_logs`) trong **cùng một giao dịch CSDL** với thao tác thay đổi dữ liệu nghiệp vụ. Nhờ đó, toàn bộ trạng thái nghiệp vụ, sự kiện miền và nhật ký kiểm toán hoặc cùng được cam kết (`COMMIT`), hoặc cùng bị hủy bỏ (`ROLLBACK`).
 
 Một tiến trình nền (*Message Relay*) đọc các sự kiện đã cam kết, phát tới kênh đích rồi đánh dấu đã xử lý. Nếu tiến trình dừng trước khi đánh dấu, sự kiện có thể được phát lại; vì vậy mô hình có ngữ nghĩa chuyển phát **ít nhất một lần**, còn bên nhận phải xử lý được sự kiện lặp.
 
-Khi mở rộng hệ thống theo chiều ngang với nhiều bản sao (instance) `OutboxRelay` chạy đồng thời, nguy cơ hai relay cùng đọc và phát trùng một sự kiện được loại bỏ bằng mệnh đề khóa hàng `SELECT ... FOR UPDATE SKIP LOCKED` của PostgreSQL [[5]](#ref-005). Mệnh đề này cho phép mỗi giao dịch relay khóa độc quyền một lô bản ghi chưa phát và tự động bỏ qua những bản ghi đang bị relay khác khóa mà không cần chờ đợi, vừa ngăn trùng lặp vừa duy trì thông lượng cao.
+Khi mở rộng hệ thống theo chiều ngang với nhiều bản sao (instance) `OutboxRelay` chạy đồng thời, nguy cơ hai relay cùng đọc và phát trùng một sự kiện được loại bỏ bằng mệnh đề khóa hàng `SELECT ... FOR UPDATE SKIP LOCKED` của PostgreSQL **[[5]](#ref-005)**. Mệnh đề này cho phép mỗi giao dịch relay khóa độc quyền một lô bản ghi chưa phát và tự động bỏ qua những bản ghi đang bị relay khác khóa mà không cần chờ đợi, vừa ngăn trùng lặp vừa duy trì thông lượng cao.
 
 ### 1.2. Khóa lũy đẳng (`Idempotency-Key`) và kiểm soát đồng thời
 
 Khi phản hồi của yêu cầu tạo sự cố bị mất sau lúc máy chủ đã lưu dữ liệu, trình duyệt có thể gửi lại. Nếu không nhận diện được yêu cầu lặp, máy chủ sẽ tạo nhiều báo cáo cho cùng một thao tác.
 
-Chuẩn dự thảo IETF về trường tiêu đề **`Idempotency-Key`** (khóa lũy đẳng) định nghĩa cơ chế để client đính kèm một định danh duy nhất (thường là UUID v4) cho mỗi yêu cầu ghi không lũy đẳng [[6]](#ref-006). Ở phía máy chủ, khóa này được lưu trong bảng `idempotency_keys` với ràng buộc duy nhất (`PRIMARY KEY`) và được kiểm tra **bên trong cùng giao dịch tạo tài nguyên**:
+Chuẩn dự thảo IETF về trường tiêu đề **`Idempotency-Key`** (khóa lũy đẳng) định nghĩa cơ chế để client đính kèm một định danh duy nhất (thường là UUID v4) cho mỗi yêu cầu ghi không lũy đẳng **[[6]](#ref-006)**. Ở phía máy chủ, khóa này được lưu trong bảng `idempotency_keys` với ràng buộc duy nhất (`PRIMARY KEY`) và được kiểm tra **bên trong cùng giao dịch tạo tài nguyên**:
 - Nếu khóa chưa tồn tại: máy chủ chèn khóa, tạo tài nguyên mới, ghi outbox/audit và trả về mã `201 Created`.
 - Nếu khóa đã tồn tại cho cùng người dùng và cùng phạm vi thao tác (`scope`): máy chủ không tạo thêm bản ghi mà trả về chính tài nguyên đã tạo trước đó kèm mã `200 OK` và cờ `duplicate: true`.
 - Nếu cùng khóa bị tái sử dụng cho người dùng hoặc phạm vi khác: máy chủ từ chối bằng mã `409 Conflict`.
@@ -569,7 +569,7 @@ Tổng thể sự phối hợp giữa hàng đợi ngoại tuyến, `Idempotency
 
 Các mốc hạn xử lý cần được thực thi kể cả khi tiến trình ứng dụng khởi động lại; bộ hẹn giờ chỉ lưu trong bộ nhớ không đáp ứng được yêu cầu này.
 
-Hệ thống hàng đợi tác vụ trên nền Redis như **BullMQ** hỗ trợ **tác vụ trễ (delayed jobs)** bằng cấu trúc tập hợp có thứ tự (*sorted set*) lưu dấu thời gian kích hoạt, đi kèm cơ chế thử lại có giãn cách mũ (*exponential backoff*) và chống đặt trùng job qua `jobId` định danh [[7]](#ref-007). Tuy nhiên, Redis trong nhiều cấu hình vẫn có thể mất dữ liệu hàng đợi hoặc bị gián đoạn tạm thời. Do đó, kiến trúc chịu lỗi sử dụng **mô hình hai lớp**: lớp thứ nhất dùng BullMQ delayed job cho độ chính xác cao; lớp thứ hai là **vòng quét đối soát định kỳ (reconciliation sweep)** truy vấn trực tiếp bảng `incidents` trong PostgreSQL (nguồn chân lý duy nhất) để phát hiện mọi sự cố đã quá mốc nhưng chưa được xử lý. Để cả hai lớp cùng chạy mà không gây tác dụng phụ kép, hàm thực thi bước hạn xử lý phải đảm bảo tính **lũy đẳng theo trạng thái hiện tại**: khóa dòng sự cố và tính lại bước đến hạn trước khi ghi.
+Hệ thống hàng đợi tác vụ trên nền Redis như **BullMQ** hỗ trợ **tác vụ trễ (delayed jobs)** bằng cấu trúc tập hợp có thứ tự (*sorted set*) lưu dấu thời gian kích hoạt, đi kèm cơ chế thử lại có giãn cách mũ (*exponential backoff*) và chống đặt trùng job qua `jobId` định danh **[[7]](#ref-007)**. Tuy nhiên, Redis trong nhiều cấu hình vẫn có thể mất dữ liệu hàng đợi hoặc bị gián đoạn tạm thời. Do đó, kiến trúc chịu lỗi sử dụng **mô hình hai lớp**: lớp thứ nhất dùng BullMQ delayed job cho độ chính xác cao; lớp thứ hai là **vòng quét đối soát định kỳ (reconciliation sweep)** truy vấn trực tiếp bảng `incidents` trong PostgreSQL (nguồn chân lý duy nhất) để phát hiện mọi sự cố đã quá mốc nhưng chưa được xử lý. Để cả hai lớp cùng chạy mà không gây tác dụng phụ kép, hàm thực thi bước hạn xử lý phải đảm bảo tính **lũy đẳng theo trạng thái hiện tại**: khóa dòng sự cố và tính lại bước đến hạn trước khi ghi.
 
 ## 2. Truyền thông thời gian thực và ứng dụng web ngoại tuyến
 
@@ -577,18 +577,18 @@ Hệ thống hàng đợi tác vụ trên nền Redis như **BullMQ** hỗ trợ
 
 Cơ chế HTTP hỏi thăm định kỳ làm tăng độ trễ và số yêu cầu khi cần đẩy sự kiện tới nhiều người dùng. WebSocket duy trì kết nối hai chiều, phù hợp với thông báo và trao đổi theo sự cố.
 
-Trên nền WebSocket, thư viện **Socket.IO** cung cấp các trừu tượng thiết yếu cho ứng dụng nghiệp vụ [[8]](#ref-008):
+Trên nền WebSocket, thư viện **Socket.IO** cung cấp các trừu tượng thiết yếu cho ứng dụng nghiệp vụ **[[8]](#ref-008)**:
 - **Xác thực bắt tay (Handshake Auth):** Gửi JWT ngay khi khởi tạo kết nối để máy chủ kiểm tra danh tính và trạng thái hoạt động tài khoản trước khi cấp quyền nhận sự kiện.
-- **Định tuyến theo phòng (Rooms):** Mỗi kết nối tự động gia nhập phòng định danh cá nhân `user:<id>` và phòng theo vai trò `role:<role>`, cho phép máy chủ gửi chính xác sự kiện tới người báo, người theo dõi báo cáo trùng, kỹ thuật viên được giao hoặc phát quảng bá (`broadcast`) tới toàn trường khi có cảnh báo khẩn [[8]](#ref-008).
-- **Tự động kết nối lại và đồng bộ bù (`sync`):** Khi thiết bị di động đổi mạng Wi-Fi sang 4G hoặc tắt màn hình tạm thời, kết nối Socket.IO có thể bị gián đoạn và bỏ lỡ sự kiện trong khoảng mất mạng [[9]](#ref-009). Thay vì phụ thuộc hoàn toàn vào bộ nhớ đệm tạm thời của lớp truyền tải, hệ thống lưu khóa `id` tăng dần của sự kiện outbox cuối cùng đã nhận (`lastEventId`) tại client. Ngay khi kết nối lại, client gửi yêu cầu có xác nhận (`emitWithAck("sync", { afterId })`) để máy chủ đọc bù tối đa 500 sự kiện có `id > afterId` thuộc phạm vi người dùng được phép xem trực tiếp từ bảng `outbox_events`.
+- **Định tuyến theo phòng (Rooms):** Mỗi kết nối tự động gia nhập phòng định danh cá nhân `user:<id>` và phòng theo vai trò `role:<role>`, cho phép máy chủ gửi chính xác sự kiện tới người báo, người theo dõi báo cáo trùng, kỹ thuật viên được giao hoặc phát quảng bá (`broadcast`) tới toàn trường khi có cảnh báo khẩn **[[8]](#ref-008)**.
+- **Tự động kết nối lại và đồng bộ bù (`sync`):** Khi thiết bị di động đổi mạng Wi-Fi sang 4G hoặc tắt màn hình tạm thời, kết nối Socket.IO có thể bị gián đoạn và bỏ lỡ sự kiện trong khoảng mất mạng **[[9]](#ref-009)**. Thay vì phụ thuộc hoàn toàn vào bộ nhớ đệm tạm thời của lớp truyền tải, hệ thống lưu khóa `id` tăng dần của sự kiện outbox cuối cùng đã nhận (`lastEventId`) tại client. Ngay khi kết nối lại, client gửi yêu cầu có xác nhận (`emitWithAck("sync", { afterId })`) để máy chủ đọc bù tối đa 500 sự kiện có `id > afterId` thuộc phạm vi người dùng được phép xem trực tiếp từ bảng `outbox_events`.
 
 ### 2.2. PWA, Service Worker, IndexedDB và Background Sync
 
 Progressive Web App (PWA) cho phép truy cập ứng dụng từ trình duyệt qua mã QR và cài lên màn hình chính khi cần, giảm yêu cầu cài ứng dụng riêng cho nhiều nhóm người dùng.
 
-- **Service Worker API:** Là một tập lệnh chạy nền độc lập với luồng giao diện chính, đóng vai trò proxy mạng có thể lập trình giữa trang web và máy chủ [[10]](#ref-010). Trong DAU Smart Campus, Service Worker áp dụng chiến lược *cache-first* cho tài nguyên tĩnh (`_next/static`) và *network-first* có dự phòng cache cho điều hướng trang, giúp người dùng vẫn mở được giao diện và trang hàng đợi `/offline` ngay cả khi thiết bị mất mạng hoàn toàn.
-- **IndexedDB API:** Là cơ sở dữ liệu hướng đối tượng bất đồng bộ tích hợp sẵn trong trình duyệt, có dung lượng lớn hơn nhiều so với `localStorage` và truy cập được từ cả trang web lẫn Service Worker [[11]](#ref-011). Mọi báo cáo sự cố tạo lúc mất mạng đều được lưu bền vững vào kho đối tượng (`queue`, `sent`, `meta`) kèm `Idempotency-Key`, bảo toàn ngay cả khi người dùng tải lại hoặc đóng trình duyệt.
-- **Background Synchronization API:** Cho phép trang web đăng ký một thẻ đồng bộ (`report-queue`) với Service Worker để trình duyệt tự động kích hoạt quá trình đẩy các báo cáo tồn đọng trong IndexedDB lên máy chủ ngay khi phát hiện kết nối mạng khôi phục [[12]](#ref-012). Kết hợp với cơ chế đẩy lại khi người dùng mở lại trang (cho các trình duyệt như Safari iOS chưa hỗ trợ đầy đủ Background Sync), chuỗi *IndexedDB + Service Worker + Idempotency-Key* hình thành bảo đảm đầu-cuối cho câu hỏi nghiên cứu RQ1.
+- **Service Worker API:** Là một tập lệnh chạy nền độc lập với luồng giao diện chính, đóng vai trò proxy mạng có thể lập trình giữa trang web và máy chủ **[[10]](#ref-010)**. Trong DAU Smart Campus, Service Worker áp dụng chiến lược *cache-first* cho tài nguyên tĩnh (`_next/static`) và *network-first* có dự phòng cache cho điều hướng trang, giúp người dùng vẫn mở được giao diện và trang hàng đợi `/offline` ngay cả khi thiết bị mất mạng hoàn toàn.
+- **IndexedDB API:** Là cơ sở dữ liệu hướng đối tượng bất đồng bộ tích hợp sẵn trong trình duyệt, có dung lượng lớn hơn nhiều so với `localStorage` và truy cập được từ cả trang web lẫn Service Worker **[[11]](#ref-011)**. Mọi báo cáo sự cố tạo lúc mất mạng đều được lưu bền vững vào kho đối tượng (`queue`, `sent`, `meta`) kèm `Idempotency-Key`, bảo toàn ngay cả khi người dùng tải lại hoặc đóng trình duyệt.
+- **Background Synchronization API:** Cho phép trang web đăng ký một thẻ đồng bộ (`report-queue`) với Service Worker để trình duyệt tự động kích hoạt quá trình đẩy các báo cáo tồn đọng trong IndexedDB lên máy chủ ngay khi phát hiện kết nối mạng khôi phục **[[12]](#ref-012)**. Kết hợp với cơ chế đẩy lại khi người dùng mở lại trang (cho các trình duyệt như Safari iOS chưa hỗ trợ đầy đủ Background Sync), chuỗi *IndexedDB + Service Worker + Idempotency-Key* hình thành bảo đảm đầu-cuối cho câu hỏi nghiên cứu RQ1.
 
 ## 3. Điều phối đa tiêu chí, quản lý hạn xử lý và phân loại tự động có dự phòng
 
@@ -632,11 +632,11 @@ Việc lựa chọn công nghệ của DAU Smart Campus được quyết định
 
 ### 4.1. Tầng giao diện người dùng (Frontend)
 
-Ứng dụng web (`apps/web`) được xây dựng trên **Next.js 16** (App Router với `cacheComponents` và `partialPrefetching`) kết hợp **React 19** và React Compiler [[13]](#ref-013), cho phép gộp chung cả giao diện di động PWA cho sinh viên/giảng viên/kỹ thuật viên lẫn cổng quản trị desktop cho Phòng Quản trị trong một mã nguồn duy nhất. Trạng thái ứng dụng dùng chung giữa chế độ dữ liệu giả lập (demo) và chế độ API thật được quản lý tập trung bằng **Zustand 5**, kết hợp **TanStack Query 5** cho các truy vấn bảng quản trị và **React Hook Form + Zod 4** cho kiểm tra biểu mẫu nhất quán với backend. Tầng giao diện sử dụng **Tailwind CSS 4** theo hệ thống Design Tokens cố định, thư viện biểu tượng `lucide-react`, thư viện quét mã QR `html5-qrcode`, sinh mã QR `uqr` và lưu trữ ngoại tuyến qua `idb` kết hợp Service Worker viết tay (`public/sw.js`).
+Ứng dụng web (`apps/web`) được xây dựng trên **Next.js 16** (App Router với `cacheComponents` và `partialPrefetching`) kết hợp **React 19** và React Compiler **[[13]](#ref-013)**, cho phép gộp chung cả giao diện di động PWA cho sinh viên/giảng viên/kỹ thuật viên lẫn cổng quản trị desktop cho Phòng Quản trị trong một mã nguồn duy nhất. Trạng thái ứng dụng dùng chung giữa chế độ dữ liệu giả lập (demo) và chế độ API thật được quản lý tập trung bằng **Zustand 5**, kết hợp **TanStack Query 5** cho các truy vấn bảng quản trị và **React Hook Form + Zod 4** cho kiểm tra biểu mẫu nhất quán với backend. Tầng giao diện sử dụng **Tailwind CSS 4** theo hệ thống Design Tokens cố định, thư viện biểu tượng `lucide-react`, thư viện quét mã QR `html5-qrcode`, sinh mã QR `uqr` và lưu trữ ngoại tuyến qua `idb` kết hợp Service Worker viết tay (`public/sw.js`).
 
 ### 4.2. Tầng dịch vụ backend và dữ liệu
 
-Dịch vụ backend (`apps/api`) sử dụng **NestJS 12** (ESM, hỗ trợ Standard Schema validation trực tiếp với Zod 4) [[14]](#ref-014) nhờ kiến trúc mô-đun rõ ràng, cơ chế tiêm phụ thuộc (*Dependency Injection*) thuận tiện cho kiểm thử và tích hợp sẵn WebSocket Gateway với **Socket.IO 4**. Tầng truy cập dữ liệu sử dụng **Drizzle ORM** kết nối tới **PostgreSQL 16** [[15]](#ref-015): khác với các ORM sinh lớp trừu tượng nặng hoặc phụ thuộc nhị phân khó kiểm soát SQL, Drizzle giữ cú pháp gần SQL thuần, cho phép khai báo trực tiếp giao dịch phức tạp, `SELECT ... FOR UPDATE SKIP LOCKED`, khóa hàng theo phòng và quản lý tiến hóa lược đồ bằng các tệp migration SQL tường minh sinh bởi `drizzle-kit`. Hạ tầng hàng đợi tác vụ trễ và giới hạn tần suất sử dụng **Redis 7** kết hợp **BullMQ 6** và `ioredis`.
+Dịch vụ backend (`apps/api`) sử dụng **NestJS 12** (ESM, hỗ trợ Standard Schema validation trực tiếp với Zod 4) **[[14]](#ref-014)** nhờ kiến trúc mô-đun rõ ràng, cơ chế tiêm phụ thuộc (*Dependency Injection*) thuận tiện cho kiểm thử và tích hợp sẵn WebSocket Gateway với **Socket.IO 4**. Tầng truy cập dữ liệu sử dụng **Drizzle ORM** kết nối tới **PostgreSQL 16** **[[15]](#ref-015)**: khác với các ORM sinh lớp trừu tượng nặng hoặc phụ thuộc nhị phân khó kiểm soát SQL, Drizzle giữ cú pháp gần SQL thuần, cho phép khai báo trực tiếp giao dịch phức tạp, `SELECT ... FOR UPDATE SKIP LOCKED`, khóa hàng theo phòng và quản lý tiến hóa lược đồ bằng các tệp migration SQL tường minh sinh bởi `drizzle-kit`. Hạ tầng hàng đợi tác vụ trễ và giới hạn tần suất sử dụng **Redis 7** kết hợp **BullMQ 6** và `ioredis`.
 
 ### 4.3. Công cụ kiểm thử, mô hình hóa và tích hợp liên tục
 
@@ -644,13 +644,13 @@ Dự án dùng Vitest cho kiểm thử đơn vị và tích hợp, Playwright ch
 
 | Tầng / Nhóm | Công nghệ | Vai trò trong hệ thống | Lý do lựa chọn chính |
 | --- | --- | --- | --- |
-| **Web Framework** | Next.js 16, React 19, TypeScript 5 | Ứng dụng PWA cho SV/GV/KTV và cổng Web Admin | Một mã nguồn chung cho di động và desktop; App Router tối ưu tải trang; React Compiler giảm chi phí tối ưu hóa thủ công [[13]](#ref-013). |
+| **Web Framework** | Next.js 16, React 19, TypeScript 5 | Ứng dụng PWA cho SV/GV/KTV và cổng Web Admin | Một mã nguồn chung cho di động và desktop; App Router tối ưu tải trang; React Compiler giảm chi phí tối ưu hóa thủ công **[[13]](#ref-013)**. |
 | **Trạng thái & Form** | Zustand 5, TanStack Query 5, React Hook Form 7, Zod 4 | Bộ nhớ đệm trạng thái thống nhất hai chế độ; xác thực biểu mẫu | Tách bạch UI khỏi nguồn dữ liệu (demo/API); dùng chung lược đồ Zod giữa Web và API. |
 | **Giao diện & QR** | Tailwind CSS 4, `lucide-react`, `recharts`, `html5-qrcode`, `uqr` | Hệ thống token giao diện, biểu đồ thống kê, quét & sinh QR in nhãn | Dễ khóa hệ thống màu ngữ nghĩa; `html5-qrcode` hỗ trợ cả camera trực tiếp lẫn tải ảnh QR. |
-| **Offline PWA** | `idb` 8, Service Worker viết tay (`public/sw.js`) | Hàng đợi ngoại tuyến IndexedDB, lưu đệm tài nguyên, Background Sync | Kiểm soát chính xác quy trình gửi lại kèm `Idempotency-Key` và tương tác `postMessage` với giao diện [[10]](#ref-010), [[11]](#ref-011). |
-| **Backend API** | NestJS 12 (ESM), `@nestjs/jwt`, `bcryptjs`, Zod 4 | REST API, bảo mật RBAC/ABAC, mô-đun nghiệp vụ và WebSocket Gateway | Kiến trúc phân mô-đun rõ ràng; Standard Schema tích hợp trực tiếp Zod 4 [[14]](#ref-014). |
-| **CSDL & ORM** | PostgreSQL 16, Drizzle ORM, `drizzle-kit`, `pg` | Lưu trữ dữ liệu của phân hệ sự cố và phân hệ mở rộng, giao dịch ACID, `FOR UPDATE SKIP LOCKED`, JSONB | Kiểm soát SQL sát thực tế, không phụ thuộc engine nhị phân ngoài; migration SQL minh bạch [[5]](#ref-005), [[15]](#ref-015). |
-| **Realtime & Queue** | Socket.IO 4, Redis 7, BullMQ, `ioredis` | Đẩy sự kiện theo phòng, bù sự kiện `sync`, delayed job hạn xử lý, rate-limit | Độ trễ thấp, hỗ trợ phòng/ack tin cậy; BullMQ cung cấp delayed job bền vững trên Redis [[7]](#ref-007), [[8]](#ref-008). |
+| **Offline PWA** | `idb` 8, Service Worker viết tay (`public/sw.js`) | Hàng đợi ngoại tuyến IndexedDB, lưu đệm tài nguyên, Background Sync | Kiểm soát chính xác quy trình gửi lại kèm `Idempotency-Key` và tương tác `postMessage` với giao diện **[[10]](#ref-010)**, **[[11]](#ref-011)**. |
+| **Backend API** | NestJS 12 (ESM), `@nestjs/jwt`, `bcryptjs`, Zod 4 | REST API, bảo mật RBAC/ABAC, mô-đun nghiệp vụ và WebSocket Gateway | Kiến trúc phân mô-đun rõ ràng; Standard Schema tích hợp trực tiếp Zod 4 **[[14]](#ref-014)**. |
+| **CSDL & ORM** | PostgreSQL 16, Drizzle ORM, `drizzle-kit`, `pg` | Lưu trữ dữ liệu của phân hệ sự cố và phân hệ mở rộng, giao dịch ACID, `FOR UPDATE SKIP LOCKED`, JSONB | Kiểm soát SQL sát thực tế, không phụ thuộc engine nhị phân ngoài; migration SQL minh bạch **[[5]](#ref-005)**, **[[15]](#ref-015)**. |
+| **Realtime & Queue** | Socket.IO 4, Redis 7, BullMQ, `ioredis` | Đẩy sự kiện theo phòng, bù sự kiện `sync`, delayed job hạn xử lý, rate-limit | Độ trễ thấp, hỗ trợ phòng/ack tin cậy; BullMQ cung cấp delayed job bền vững trên Redis **[[7]](#ref-007)**, **[[8]](#ref-008)**. |
 | **AI phân loại & trợ lý** | Gemini API (gọi qua HTTP, timeout 3 s cho phân loại, 4 s cho trợ lý) + luật dự phòng nội bộ | Đề xuất danh mục, mức ưu tiên, ghi chú điều phối và gợi ý KTV; trả lời tra cứu khuôn viên kèm ngữ cảnh từ CSDL | Phản hồi có cấu trúc JSON, chi phí thấp, tách khỏi luồng ghi chính và rơi về luật an toàn khi lỗi. |
 | **Thông báo đẩy** | `web-push` (VAPID, RFC 8291/8292) | Gửi thông báo hệ điều hành khi PWA đã đóng (D34) | Chuẩn Web Push mở, không cần dịch vụ trả phí; tự tắt an toàn khi thiếu khóa VAPID. |
 | **Kiểm thử & CI/CD** | Vitest, Supertest, Playwright, GitHub Actions | Kiểm thử API, kịch bản E2E, kiểm tra hiển thị đa khổ màn hình, thực nghiệm RQ1–RQ3; workflow `deploy-api.yml` đóng gói ảnh Docker và triển khai lên VPS | Xác minh trực tiếp trên PostgreSQL/Redis thật và trình duyệt Chromium thật. |
@@ -2564,49 +2564,49 @@ Từ các hạn chế đã phân tích, hệ thống có lộ trình mở rộng
 # TÀI LIỆU THAM KHẢO
 
 <a id="ref-001"></a>
-[1] Teclib' & GLPI Community, "GLPI — Free IT Asset Management & Helpdesk Software," GLPI Project. [Trực tuyến]. Địa chỉ: https://www.glpi-project.org/ [Truy cập: 06/12/2026].
+[1] GLPI Project, "[GLPI — IT Asset Management & Helpdesk Software](https://www.glpi-project.org/)."
 
 <a id="ref-002"></a>
-[2] Atlassian, "Set up SLAs and use queues to manage incidents in Jira Service Management," Atlassian Support Documentation. [Trực tuyến]. Địa chỉ: https://support.atlassian.com/jira-service-management-cloud/docs/set-slas-in-incidents/ [Truy cập: 06/12/2026].
+[2] Atlassian, "[Set up SLAs in Jira Service Management](https://support.atlassian.com/jira-service-management-cloud/docs/set-slas-in-incidents/)."
 
 <a id="ref-003"></a>
-[3] MaintainX, "CMMS Work Orders, QR Codes & Mobile Offline Mode," MaintainX Help Center. [Trực tuyến]. Địa chỉ: https://www.getmaintainx.com/ [Truy cập: 06/12/2026].
+[3] MaintainX, "[CMMS Work Orders, QR Codes & Mobile Offline Mode](https://www.getmaintainx.com/)."
 
 <a id="ref-004"></a>
-[4] C. Richardson, "Pattern: Transactional outbox," Microservices.io. [Trực tuyến]. Địa chỉ: https://microservices.io/patterns/data/transactional-outbox.html [Truy cập: 06/12/2026].
+[4] C. Richardson, "[Pattern: Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html)," Microservices.io.
 
 <a id="ref-005"></a>
-[5] PostgreSQL Global Development Group, "PostgreSQL 16 Documentation — SELECT Locking Clauses (`FOR UPDATE SKIP LOCKED`) and Explicit Locking." [Trực tuyến]. Địa chỉ: https://www.postgresql.org/docs/16/sql-select.html#SQL-FOR-UPDATE-SHARE [Truy cập: 06/12/2026].
+[5] PostgreSQL, "[PostgreSQL 16 Documentation — The Locking Clause](https://www.postgresql.org/docs/16/sql-select.html#SQL-FOR-UPDATE-SHARE)."
 
 <a id="ref-006"></a>
-[6] S. Jayadevan, J. Snell, and M. Nottingham, "The Idempotency-Key HTTP Header Field," IETF Internet-Draft (`draft-ietf-httpapi-idempotency-key-header`). [Trực tuyến]. Địa chỉ: https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/ [Truy cập: 06/12/2026].
+[6] S. Jayadevan et al., "[The Idempotency-Key HTTP Header Field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)," IETF Draft.
 
 <a id="ref-007"></a>
-[7] Taskforce.sh, "BullMQ Documentation — Delayed Jobs." [Trực tuyến]. Địa chỉ: https://docs.bullmq.io/guide/jobs/delayed [Truy cập: 06/12/2026].
+[7] Taskforce.sh, "[BullMQ Documentation — Delayed Jobs](https://docs.bullmq.io/guide/jobs/delayed)."
 
 <a id="ref-008"></a>
-[8] Socket.IO, "Socket.IO v4 Documentation — Rooms." [Trực tuyến]. Địa chỉ: https://socket.io/docs/v4/rooms [Truy cập: 06/12/2026].
+[8] Socket.IO, "[Socket.IO v4 Documentation — Rooms](https://socket.io/docs/v4/rooms)."
 
 <a id="ref-009"></a>
-[9] Socket.IO, "Socket.IO v4 Documentation — Connection State Recovery." [Trực tuyến]. Địa chỉ: https://socket.io/docs/v4/connection-state-recovery [Truy cập: 06/12/2026].
+[9] Socket.IO, "[Socket.IO v4 Documentation — Connection State Recovery](https://socket.io/docs/v4/connection-state-recovery)."
 
 <a id="ref-010"></a>
-[10] MDN Web Docs, "Service Worker API," Mozilla Developer Network. [Trực tuyến]. Địa chỉ: https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API [Truy cập: 06/12/2026].
+[10] MDN Web Docs, "[Service Worker API](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)."
 
 <a id="ref-011"></a>
-[11] MDN Web Docs, "IndexedDB API," Mozilla Developer Network. [Trực tuyến]. Địa chỉ: https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API [Truy cập: 06/12/2026].
+[11] MDN Web Docs, "[IndexedDB API](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)."
 
 <a id="ref-012"></a>
-[12] MDN Web Docs, "Background Synchronization API," Mozilla Developer Network. [Trực tuyến]. Địa chỉ: https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API [Truy cập: 06/12/2026].
+[12] MDN Web Docs, "[Background Synchronization API](https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API)."
 
 <a id="ref-013"></a>
-[13] Vercel, "Next.js Documentation," Next.js. [Trực tuyến]. Địa chỉ: https://nextjs.org/docs [Truy cập: 06/12/2026].
+[13] Vercel, "[Next.js Documentation](https://nextjs.org/docs)."
 
 <a id="ref-014"></a>
-[14] K. Mysliwiec et al., "NestJS — A progressive Node.js framework Documentation." [Trực tuyến]. Địa chỉ: https://docs.nestjs.com [Truy cập: 06/12/2026].
+[14] K. Mysliwiec et al., "[NestJS Documentation](https://docs.nestjs.com)."
 
 <a id="ref-015"></a>
-[15] Drizzle Team, "Drizzle ORM — TypeScript ORM for PostgreSQL." [Trực tuyến]. Địa chỉ: https://orm.drizzle.team [Truy cập: 06/12/2026].
+[15] Drizzle Team, "[Drizzle ORM Documentation](https://orm.drizzle.team)."
 
 ---
 
