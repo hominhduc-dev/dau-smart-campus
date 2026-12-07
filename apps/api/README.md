@@ -7,7 +7,7 @@ NestJS 12 (ESM) · Drizzle ORM · PostgreSQL (Supabase) · Socket.IO · vitest.
 ```bash
 cp .env.example .env            # điền DATABASE_URL (Supabase: Session pooler, cổng 5432)
 pnpm db:migrate                 # áp dụng migration trong drizzle/
-pnpm db:seed                    # dữ liệu demo, mật khẩu chung demo1234
+pnpm db:seed                    # dữ liệu demo, mật khẩu chung demo1234 + lịch sử 120 ngày (SEED_HISTORY=0 để bỏ)
 pnpm dev                        # http://localhost:4000
 ```
 
@@ -17,7 +17,7 @@ Không có Supabase: `docker compose up -d` ở gốc repo (PostgreSQL 16 + Redi
 | --- | --- |
 | `pnpm db:generate` | Sinh migration SQL sau khi sửa `src/db/schema.ts` |
 | `pnpm db:studio` | Xem dữ liệu bằng Drizzle Studio |
-| `pnpm test` | 73 bài test: domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
+| `pnpm test` | 145 bài test: domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
 | `pnpm typecheck` / `pnpm build` | Kiểm tra kiểu / build ra `dist/` |
 
 ## Tài khoản demo
@@ -58,6 +58,7 @@ Mọi route cần `Authorization: Bearer <accessToken>` trừ các route ghi “
 | POST | `/alerts/:id/ack` | đã đăng nhập | `{ status: SEEN \| SAFE \| HELP }` – "đã xem" không ghi đè "an toàn"/"cần hỗ trợ" |
 | GET | `/alerts/:id/stats` · POST `/alerts/:id/resolve` | quản lý | Đã gửi / đã xem / an toàn / cần hỗ trợ · kết thúc cảnh báo |
 | GET | `/stats?range=7d\|30d\|semester` | quản lý | Số liệu Dashboard + kỳ liền trước |
+| GET | `/stats/operations?range=7d\|30d\|semester` | quản lý | Hiệu quả vận hành (FR-ADM-07): thời gian theo giai đoạn (trung vị, p90, tỷ trọng) + chỗ nghẽn, đạt SLA theo mức ưu tiên, sửa đạt lần đầu, trả việc, độ lệch tải KTV (CV), thiết bị hỏng lặp lại, tái phát 30 ngày + kỳ liền trước. Cách tính: `docs/system-design.md` §7.1 |
 | GET | `/audit-logs?q=&limit=` · `/audit-logs/events?aggregateId=` | quản lý | Nhật ký hệ thống · chuỗi domain event của một sự cố |
 | GET/PUT | `/sla-policies` | quản lý | Thời hạn theo mức ưu tiên (phút), áp dụng cho sự cố mới, ghi audit |
 | GET/PUT | `/sla-settings` | quản lý | `{businessHours}` – chỉ tính giờ làm việc 07:00–21:00, trừ Chủ nhật/ngày lễ (`SLA_HOLIDAYS`); khẩn cấp luôn 24/7 |
@@ -96,13 +97,13 @@ Sự kiện: `alert.sent`, `alert.emergency`, `alert.resolved` (cờ `broadcast`
 
 ```
 src/
-  db/          schema.ts (Drizzle) · db.module.ts · migrate.ts · seed.ts
-  domain/      lifecycle (máy trạng thái) · classify (luật dự phòng) · dispatch (chấm điểm) · sla (mốc SLA)
+  db/          schema.ts (Drizzle) · db.module.ts · migrate.ts · seed.ts · seed-history.ts (lịch sử 120 ngày, tất định)
+  domain/      lifecycle (máy trạng thái) · classify (luật dự phòng) · dispatch (chấm điểm) · sla (mốc SLA) · kpi (chỉ số vận hành)
   auth/        JWT + guard RBAC toàn cục (@Public, @Roles)
   incidents/   controller · service · schemas (zod, Standard Schema của Nest 12)
   realtime/    EventsGateway (Socket.IO) · OutboxRelay
   sla/         SlaService (bước SLA idempotent + vòng quét) · SlaScheduler (BullMQ)
   rooms/ health/
 drizzle/       migration SQL – commit cùng code
-test/          domain.test.ts · api.e2e.test.ts
+test/          domain.test.ts · kpi.test.ts · ai.test.ts · api.e2e.test.ts · out-of-scope.e2e.test.ts
 ```

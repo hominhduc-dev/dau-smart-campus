@@ -68,6 +68,7 @@
 | Cảnh báo khẩn | Banner, hướng dẫn sơ tán, báo an toàn / cần hỗ trợ | ✅ Giao diện |
 | Tin nhắn | Danh sách hội thoại theo sự cố, lớp, sự kiện | ✅ Giao diện |
 | Admin | Dashboard, quản lý sự cố, cơ sở vật chất & QR, thông báo khẩn, SLA, phân quyền, nhật ký | ✅ Giao diện |
+| Hiệu quả vận hành | Thời gian xử lý theo giai đoạn (trung vị, p90) và chỗ nghẽn, đạt SLA theo mức ưu tiên, sửa đạt ngay lần đầu, độ lệch tải KTV, thiết bị hỏng lặp lại – so với kỳ trước | ✅ Chạy thật (FR-ADM-07) |
 | Hướng phát triển | Điểm danh QR, sự kiện, đặt phòng, trợ lý AI, đồ thất lạc; Admin: bảo trì, duyệt đặt phòng, sự kiện | ✅ Giao diện trình diễn (ngoài phạm vi đồ án) |
 | Backend lõi | NestJS 12: đăng nhập JWT + RBAC, sự cố (idempotency, outbox cùng transaction, vòng đời, khoá lạc quan), điều phối, chat, Socket.IO + bù sự kiện lỡ | ✅ Chạy thật |
 | Web ↔ API | Đăng nhập thật, REST, realtime Socket.IO, hàng đợi offline gửi lên API | ✅ Chạy thật |
@@ -154,7 +155,7 @@ Giao diện có **hai chế độ**: không đặt `NEXT_PUBLIC_API_URL` thì ch
 | `pnpm lint` | ESLint toàn bộ workspace |
 | `pnpm dev:api` | Chạy API NestJS (tự build lại khi sửa) |
 | `pnpm test:api` | Kiểm thử API (cần DB `dau_campus_test`) |
-| `pnpm db:migrate` / `pnpm db:seed` | Tạo bảng / nạp dữ liệu demo (mật khẩu chung `demo1234`) |
+| `pnpm db:migrate` / `pnpm db:seed` | Tạo bảng / nạp dữ liệu demo (mật khẩu chung `demo1234`), kèm 109 sự cố đã đóng trong 120 ngày cho màn Hiệu quả vận hành (`SEED_HISTORY=0` để bỏ phần lịch sử). Seed xoá dữ liệu cũ rồi nạp lại |
 
 Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. Web Admin xem ở màn hình rộng tại `/admin`.
 
@@ -187,6 +188,7 @@ Các tài khoản được tạo sẵn khi chạy `pnpm db:seed` ([`apps/api/src
 5. **Xác nhận:** `/incidents` → Xác nhận đã sửa xong → chấm sao.
 6. **Cảnh báo khẩn:** banner đỏ ở trang chủ → `/emergency` → Tôi đã an toàn.
 7. **Sơ đồ toà nhà:** `/map` – chọn tầng, phòng có sự cố tô đỏ.
+8. **Hiệu quả vận hành:** `/admin/operations` → đổi 7 ngày / 30 ngày / Học kỳ → xem giai đoạn nào là chỗ nghẽn, tỷ lệ đạt SLA theo mức ưu tiên, tải từng KTV và thiết bị hỏng lặp lại. Chế độ API cần chạy `pnpm db:seed` (có lịch sử 120 ngày) để đủ số liệu.
 
 > Chế độ giả lập: dữ liệu nằm trong bộ nhớ trình duyệt (Zustand), tải lại trang sẽ về dữ liệu gốc. Chế độ API: dữ liệu ở PostgreSQL, chạy lại `pnpm db:seed` để về kịch bản ban đầu.
 
@@ -208,6 +210,7 @@ Các tài khoản được tạo sẵn khi chạy `pnpm db:seed` ([`apps/api/src
 | `/messages` | Tin nhắn (tab Chat) | SV / GV |
 | `/tech`, `/tech/[id]`, `/tech/[id]/complete` | Việc của tôi, chi tiết, báo kết quả | KTV |
 | `/admin` | Tổng quan vận hành | Quản lý |
+| `/admin/operations` | Hiệu quả vận hành (chỉ số tối ưu vận hành) | Quản lý |
 | `/admin/incidents` | Quản lý sự cố | Quản lý |
 | `/admin/dispatch` | Điều phối nhân viên | Quản lý |
 | `/admin/facilities` | Cơ sở vật chất & QR (mã QR thật, quét được) | Quản lý |
