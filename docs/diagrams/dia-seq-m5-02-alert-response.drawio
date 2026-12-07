@@ -32,28 +32,28 @@
         <mxCell id="act3" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="db">
           <mxGeometry x="45" y="290" width="10" height="200" as="geometry"/>
         </mxCell>
-        <mxCell id="m0" value="Mở cảnh báo khẩn" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1698;entryX=0;entryY=0.0;" edge="1" parent="1" source="u" target="act2">
+        <mxCell id="m0" value="Mở cảnh báo khẩn" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1698;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="u" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m1" value="POST /alerts/:id/ack { SEEN }" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.125;entryX=0;entryY=0.0;" edge="1" parent="1" source="act2" target="act0">
+        <mxCell id="m1" value="POST /alerts/:id/ack { SEEN }" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.125;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act0">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m2" value="Chọn Tôi đã an toàn / Cần hỗ trợ" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.3585;entryX=0;entryY=0.25;" edge="1" parent="1" source="u" target="act2">
+        <mxCell id="m2" value="Chọn Tôi đã an toàn / Cần hỗ trợ" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.3585;entryX=0;entryY=0.25;fontFamily=Times New Roman;" edge="1" parent="1" source="u" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m3" value="POST /alerts/:id/ack { SAFE | HELP }" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.375;entryX=0;entryY=0.5;" edge="1" parent="1" source="act2" target="act0">
+        <mxCell id="m3" value="POST /alerts/:id/ack { SAFE | HELP }" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.375;entryX=0;entryY=0.5;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act0">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m4" value="Upsert alert_acks; SEEN không ghi đè SAFE/HELP" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.75;entryX=0;entryY=0.0;" edge="1" parent="1" source="act0" target="act3">
+        <mxCell id="m4" value="Upsert alert_acks; SEEN không ghi đè SAFE/HELP" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.75;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act0" target="act3">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m5" value="200 OK" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.625;" edge="1" parent="1" source="act0" target="act2">
+        <mxCell id="m5" value="200 OK" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.625;fontFamily=Times New Roman;" edge="1" parent="1" source="act0" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m6" value="GET /alerts/:id/stats" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.7358;entryX=1;entryY=0.0;" edge="1" parent="1" source="ql" target="act1">
+        <mxCell id="m6" value="GET /alerts/:id/stats" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.7358;entryX=1;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="ql" target="act1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m7" value="Số người an toàn / cần hỗ trợ" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=1;exitY=1.0;entryX=0.5;entryY=0.8302;" edge="1" parent="1" source="act1" target="ql">
+        <mxCell id="m7" value="Số người an toàn / cần hỗ trợ" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=1;exitY=1.0;entryX=0.5;entryY=0.8302;fontFamily=Times New Roman;" edge="1" parent="1" source="act1" target="ql">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
       </root>

@@ -26,27 +26,27 @@
         <mxCell id="act2" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="web">
           <mxGeometry x="45" y="90" width="10" height="320" as="geometry"/>
         </mxCell>
-        <mxCell id="m0" value="Chọn sự cố chờ điều phối" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.18;entryX=0;entryY=0.0;" edge="1" parent="1" source="ql" target="act2">
+        <mxCell id="m0" value="Chọn sự cố chờ điều phối" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.18;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="ql" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m1" value="GET /incidents/:id/candidates" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1562;entryX=0;entryY=0.0;" edge="1" parent="1" source="act2" target="act1">
+        <mxCell id="m1" value="GET /incidents/:id/candidates" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1562;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m2" value="Đọc KTV trong ca, chuyên môn và tải việc" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.2273;entryX=0;entryY=0.0;" edge="1" parent="1" source="act1" target="act0">
+        <mxCell id="m2" value="Đọc KTV trong ca, chuyên môn và tải việc" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.2273;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act1" target="act0">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m3" value="Danh sách ứng viên" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.4545;" edge="1" parent="1" source="act0" target="act1">
+        <mxCell id="m3" value="Danh sách ứng viên" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.4545;fontFamily=Times New Roman;" edge="1" parent="1" source="act0" target="act1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m4" value="scoreCandidates: 4 tiêu chí có trọng số" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.6818;entryX=1;entryY=0.8182;" edge="1" parent="1" source="act1" target="act1">
+        <mxCell id="m4" value="scoreCandidates: 4 tiêu chí có trọng số" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.6818;entryX=1;entryY=0.8182;fontFamily=Times New Roman;" edge="1" parent="1" source="act1" target="act1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points"><mxPoint x="550" y="330"/><mxPoint x="550" y="360"/></Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="m5" value="200 OK: bảng điểm xếp giảm dần" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8438;" edge="1" parent="1" source="act1" target="act2">
+        <mxCell id="m5" value="200 OK: bảng điểm xếp giảm dần" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8438;fontFamily=Times New Roman;" edge="1" parent="1" source="act1" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m6" value="Hiển thị điểm và thứ hạng" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=0.5;entryY=0.82;" edge="1" parent="1" source="act2" target="ql">
+        <mxCell id="m6" value="Hiển thị điểm và thứ hạng" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=0.5;entryY=0.82;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="ql">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
       </root>

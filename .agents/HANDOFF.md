@@ -15,6 +15,19 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 11:40 · claude · T22
+
+**Đã làm:** (nhánh `antigravity/docs/report`, chưa commit) chỉnh định dạng bản Word theo chủ dự án duyệt:
+- `build_docx.py`: thân bài giãn dòng 1,5 (hằng `LINE`) và căn đều hai bên; chỉ đưa đoạn dẫn sang trang ngang khi đoạn dẫn + sơ đồ vừa một trang (`diagram_ahead` ước lượng chiều cao), nếu không thì giữ ở trang dọc; tiêu đề cuối trang được chuyển sang sau ngắt section; dòng dẫn ngắn, hàng tiêu đề bảng và nhãn in đậm (`**D.19…**`) dính với nội dung ngay sau.
+- 21 sơ đồ `dia-seq-*` thêm `fontFamily=Times New Roman` cho mọi nhãn (sửa cả `build_atomic_sequences.py`), xuất lại SVG/PNG; bỏ dòng cảnh báo "Text is not SVG" (Arial) khỏi 25 SVG và trong `restore_docx_svgs.py`.
+- Dựng lại Word + PDF: 209 trang, không còn trang ngang chỉ có chữ, không còn font Arial.
+
+**Dở dang:** `main` cục bộ đã có thêm 5 commit chưa gộp vào nhánh này (`df922ee` điểm danh GPS + migration 0013, timeline web, `804a799` sửa Web Push/đặt phòng) → báo cáo (13 migration, 129 test, hạn chế Web Push ở Chương VI) cần cập nhật sau khi gộp.
+
+**Tiếp theo:** `git merge main` → cập nhật `report.md` (migration 0013, cột GPS, số test, bỏ hạn chế Web Push/đặt phòng) → `python scripts/report/datadict.py` / `write_appendix_d.py` → dựng lại Word.
+
+---
+
 ## 2026-12-07 10:10 · claude · T22
 
 **Đã làm:** (nhánh `antigravity/docs/report`, đã gộp `main` ở `04c14a1`, phần sau chưa commit) cập nhật toàn bộ `docs/report.md` theo hệ thống trên `main`:

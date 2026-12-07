@@ -65,6 +65,8 @@ def main() -> None:
             if blips[0].xpath("./a:extLst/a:ext/asvg:svgBlip", namespaces=NS):
                 raise RuntimeError(f"SVG already attached to {caption}")
             svg = (DOCS / "diagrams/svg" / f"{stem}.svg").read_bytes()
+            # draw.io chèn dòng "Text is not SVG" (font mặc định Arial) cho trình xem không hỗ trợ foreignObject – bỏ đi
+            svg = re.sub(rb'<switch><g requiredFeatures="[^"]*"/><a [^>]*><text[^>]*>Text is not SVG[^<]*</text></a></switch>', b"", svg)
             etree.fromstring(svg)
             rid = f"rId{next_id}"
             next_id += 1

@@ -29,25 +29,25 @@
         <mxCell id="act3" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="db">
           <mxGeometry x="45" y="290" width="10" height="150" as="geometry"/>
         </mxCell>
-        <mxCell id="m0" value="Bấm Nhận việc" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1875;entryX=0;entryY=0.0;" edge="1" parent="1" source="ktv" target="act2">
+        <mxCell id="m0" value="Bấm Nhận việc" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1875;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="ktv" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m1" value="PATCH /incidents/:id/status { to: ACCEPTED, version }" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1667;entryX=0;entryY=0.0;" edge="1" parent="1" source="act2" target="act1">
+        <mxCell id="m1" value="PATCH /incidents/:id/status { to: ACCEPTED, version }" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1667;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m2" value="FOR UPDATE; kiểm tra checkTransition, version" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.25;entryX=0;entryY=0.0;" edge="1" parent="1" source="act1" target="act0">
+        <mxCell id="m2" value="FOR UPDATE; kiểm tra checkTransition, version" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.25;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act1" target="act0">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m3" value="Bản ghi / 409 nếu phiên bản cũ" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.5;" edge="1" parent="1" source="act0" target="act1">
+        <mxCell id="m3" value="Bản ghi / 409 nếu phiên bản cũ" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.5;fontFamily=Times New Roman;" edge="1" parent="1" source="act0" target="act1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m4" value="Ghi ACCEPTED, version+1, outbox; COMMIT" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.75;entryX=0;entryY=0.0;" edge="1" parent="1" source="act1" target="act3">
+        <mxCell id="m4" value="Ghi ACCEPTED, version+1, outbox; COMMIT" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.75;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act1" target="act3">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m5" value="200 OK / 409" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8333;" edge="1" parent="1" source="act1" target="act2">
+        <mxCell id="m5" value="200 OK / 409" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8333;fontFamily=Times New Roman;" edge="1" parent="1" source="act1" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m6" value="Hiển thị đã nhận việc" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=0.5;entryY=0.8125;" edge="1" parent="1" source="act2" target="ktv">
+        <mxCell id="m6" value="Hiển thị đã nhận việc" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=0.5;entryY=0.8125;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="ktv">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
       </root>

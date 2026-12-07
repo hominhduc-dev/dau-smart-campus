@@ -119,6 +119,9 @@ def main() -> None:
             elif p["kind"] == "entity":
                 style += "participant=umlEntity;"
             cell.set("style", style + "fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#111111;")
+        for c in graph.iter("mxCell"):  # thông điệp, ghi chú: cũng dùng Times New Roman như thân bài
+            if (c.get("value") or "").strip() and "fontFamily=" not in (c.get("style") or ""):
+                c.set("style", (c.get("style") or "") + "fontFamily=Times New Roman;")
         title_cell = etree.Element("mxCell", id="report-title", value=f"SƠ ĐỒ TUẦN TỰ — {title.upper()}\n{source}", style="text;html=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=13;fontStyle=1;whiteSpace=wrap;fontColor=#111111;", vertex="1", parent="1")
         etree.SubElement(title_cell, "mxGeometry", x="20", y="4", width=str(120 + 200 * (len(participants)-1)), height="36", **{"as":"geometry"})
         graph.insert(2, title_cell)

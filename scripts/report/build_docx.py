@@ -22,6 +22,7 @@ MONO = "Times New Roman"  # chủ dự án yêu cầu toàn bộ văn bản dùn
 
 PAGE_W, PAGE_H = Cm(21.0), Cm(29.7)
 M_TOP, M_BOT, M_IN, M_OUT = Cm(2.5), Cm(2.5), Cm(3.0), Cm(2.0)
+LINE = 1.5  # giãn dòng thân bài (chủ dự án chốt 1,5 + căn đều hai bên)
 TEXT_W_P = 16.0   # cm portrait text width
 TEXT_W_L = 24.7   # cm landscape text width
 TEXT_H_L = 11.3   # cm max figure height on landscape page (leave room for heading, intro and caption)
@@ -56,7 +57,7 @@ def set_font(style_or_run, name=FONT, size=None, bold=None, italic=None, color=N
         f.color.rgb = color
 
 
-def para_fmt(style, align=None, first=None, before=0, after=6, line=1.3, keep_next=None, page_break=None, left=None):
+def para_fmt(style, align=None, first=None, before=0, after=6, line=LINE, keep_next=None, page_break=None, left=None):
     pf = style.paragraph_format
     if align is not None:
         pf.alignment = align
@@ -76,7 +77,7 @@ def para_fmt(style, align=None, first=None, before=0, after=6, line=1.3, keep_ne
 st = doc.styles
 normal = st["Normal"]
 set_font(normal, size=13)
-para_fmt(normal, align=WD_ALIGN_PARAGRAPH.LEFT, first=Cm(1.0), after=6, line=1.3)
+para_fmt(normal, align=WD_ALIGN_PARAGRAPH.JUSTIFY, first=Cm(1.0), after=6, line=LINE)
 
 BLACK = RGBColor(0, 0, 0)
 for name, size, bold, italic, align, pb, before, after in [
@@ -87,13 +88,13 @@ for name, size, bold, italic, align, pb, before, after in [
 ]:
     s = st[name]
     set_font(s, size=size, bold=bold, italic=italic, color=BLACK)
-    para_fmt(s, align=align, first=Cm(0), before=before, after=after, line=1.3, keep_next=True, page_break=pb)
+    para_fmt(s, align=align, first=Cm(0), before=before, after=after, line=LINE, keep_next=True, page_break=pb)
     if name == "Heading 1":
         s.font.all_caps = True
 
 
 def add_style(name, base="Normal", size=13, bold=False, italic=False, align=WD_ALIGN_PARAGRAPH.LEFT, first=Cm(0),
-              before=0, after=6, line=1.3, font=FONT, keep_next=None, page_break=None, left=None):
+              before=0, after=6, line=LINE, font=FONT, keep_next=None, page_break=None, left=None):
     s = st.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
     s.base_style = st[base]
     set_font(s, name=font, size=size, bold=bold, italic=italic, color=BLACK)
@@ -278,9 +279,10 @@ sec0.different_first_page_header_footer = True
 apply_header_footer(sec0, landscape=False)
 
 state = {"landscape": False}
+HEADING_IDS = {st[n].style_id for n in ("Heading 2", "Heading 3", "Heading 4")}
 
 
-def new_section(landscape, restart=None):
+def new_section(landscape, restart=None, odd=False):
     """Close the current section on the last paragraph (no extra empty paragraph) and start a new one."""
     from copy import deepcopy
     from docx.section import Section
@@ -292,6 +294,17 @@ def new_section(landscape, restart=None):
             continue
         last = el
         break
+    tail = []
+    for el in reversed(list(body)):
+        if el.tag == qn("w:sectPr"):
+            continue
+        sty = el.find(qn("w:pPr") + "/" + qn("w:pStyle")) if el.tag == qn("w:p") else None
+        if sty is not None and sty.get(qn("w:val")) in HEADING_IDS and len(tail) < 3:
+            tail.insert(0, el)
+            continue
+        break
+    for el in tail:
+        body.remove(el)
     if True:
         p = doc.add_paragraph(style=st["Figure"])
         p.paragraph_format.space_before = Pt(0)
@@ -307,7 +320,7 @@ def new_section(landscape, restart=None):
         last.insert(0, pPr)
     pPr.append(closing)
     sec = Section(final, doc.part)
-    sec.start_type = WD_SECTION.NEW_PAGE
+    sec.start_type = WD_SECTION.ODD_PAGE if odd else WD_SECTION.NEW_PAGE
     setup_section(sec, landscape)
     el = final.find(qn("w:pgNumType"))
     if el is not None:
@@ -324,6 +337,8 @@ def new_section(landscape, restart=None):
         for ref in final.findall(qn(tag)):
             final.remove(ref)
     apply_header_footer(sec, landscape=landscape)
+    for el in tail:
+        final.addprevious(el)
     state["landscape"] = landscape
     return sec
 
@@ -509,6 +524,7 @@ def add_table(rows, cover=False):
             add_inline(p, txt, bold=is_head, size=fsize, code_size=fsize - 1)
             if is_head:
                 shade(cell, "E7E6E6")
+                p.paragraph_format.keep_with_next = True  # hàng tiêu đề không nằm một mình cuối trang
         if has_header and ri == 0 and not cover:
             set_repeat_header(t.rows[0])
     # deterministic column widths: proportional to text length, total = text width
@@ -559,8 +575,28 @@ def resolve_image(src):
     return path, kind
 
 
+def keep_lead_with_next():
+    """A short lead-in paragraph right before a figure/table stays on the same page as it."""
+    body = doc.element.body
+    for el in reversed(list(body)):
+        if el.tag == qn("w:sectPr"):
+            continue
+        if el.tag != qn("w:p"):
+            return
+        sty = el.find(qn("w:pPr") + "/" + qn("w:pStyle"))
+        if sty is not None and sty.get(qn("w:val")) not in (normal.style_id,):
+            return
+        text = "".join(t.text or "" for t in el.iter(qn("w:t")))
+        if 0 < len(text) < 250:
+            from docx.text.paragraph import Paragraph
+            Paragraph(el, doc._body).paragraph_format.keep_with_next = True
+        return
+
+
 def add_image(src, alt):
     path, kind = resolve_image(src)
+    if (kind == "diagram") == state["landscape"] and kind != "logo":
+        keep_lead_with_next()
     w_px, h_px = Image.open(path).size
     if kind == "diagram":
         if not state["landscape"]:
@@ -638,21 +674,40 @@ def add_page_background(par, path):
     inline.getparent().replace(inline, anchor)
 
 
+L_TEXT_H = 16.0 - 0.8  # cm usable height on a landscape page, with a safety margin
+L_CHARS = 100           # ~chars per landscape line, TNR 13
+LINE_CM = 13 * 1.15 * LINE / 72 * 2.54
+
+
+def _plain_len(s):
+    return len(re.sub(r"[*`]|\[[^\]]*\]\([^)]*\)", "", s))
+
+
 def diagram_ahead(i, window=7):
-    """True if a draw.io diagram appears soon, with only short prose/headings (H2-H4) before it."""
+    """True if a draw.io diagram comes soon after only short prose/headings, and all of it fits on one landscape page."""
     n = 0
+    need = 0.0
     for j in range(i, min(i + 40, len(lines))):
         s = lines[j].strip()
         if s == "" or s.startswith("<"):
             continue
         m = re.match(r"^!\[[^\]]*\]\(([^)]+)\)$", s)
         if m:
-            return m.group(1).startswith("diagrams/svg/dia-")
+            if not m.group(1).startswith("diagrams/svg/dia-"):
+                return False
+            w_px, h_px = Image.open(resolve_image(m.group(1))[0]).size
+            fig = min(TEXT_W_L * h_px / w_px, TEXT_H_L) + 0.2 + 1.0  # figure + caption
+            return need + fig <= L_TEXT_H
         if s.startswith("|") or s.startswith("```") or s.startswith("# ") or s == "---" or s.startswith("*Bảng"):
             return False
         n += 1
         if n > window:
             return False
+        if s.startswith("#"):
+            need += 1.4
+        else:
+            chars = L_CHARS - (8 if re.match(r"^(- |\d+\. )", s) else 0)
+            need += -(-_plain_len(s) // chars) * LINE_CM + 0.25
     return False
 
 
@@ -701,6 +756,8 @@ def flush_para():
     para_buf.clear()
     p = doc.add_paragraph(style=normal)
     add_inline(p, text)
+    if re.fullmatch(r"\*\*[^*]+\*\*", text.strip()):
+        p.paragraph_format.keep_with_next = True
     if pending_bm:
         bookmark(p, pending_bm, bm_id[0]); bm_id[0] += 1
         pending_bm = None
@@ -719,8 +776,11 @@ def heading_block(level, title):
         cover_fix(p)
         return
     if level == 1 and title.startswith("CHƯƠNG I:"):
-        new_section(False, restart=1)
+        new_section(False, restart=1, odd=True)
         chapter_started = True
+    elif level == 1 and chapter_started:
+        # mỗi chương / Tài liệu tham khảo / Phụ lục bắt đầu ở trang lẻ (in hai mặt, lề đối xứng)
+        new_section(False, odd=True)
     elif level == 1:
         ensure_portrait()
     elif state["landscape"] and not diagram_ahead(cur_i[0] + 1):
@@ -748,6 +808,8 @@ def heading_block(level, title):
         style = "Heading 2"
     p = doc.add_paragraph(style=st[style])
     add_inline(p, title)
+    if level == 1 and chapter_started:
+        p.paragraph_format.page_break_before = False  # ngắt section trang lẻ đã sang trang
     _ = plain
 
 
@@ -824,6 +886,8 @@ while i < len(lines):
             rows.append(lines[i])
             i += 1
         if not in_cover:
+            if not state["landscape"]:
+                keep_lead_with_next()
             ensure_portrait()
         add_table(rows, cover=in_cover)
         continue
@@ -857,7 +921,7 @@ while i < len(lines):
         marker = "•" if m.group(2) == "- " else m.group(2).strip()
         sty = ["List Text", "List Text 2", "List Text 3"][min(depth, 2)]
         p = doc.add_paragraph(style=st[sty])
-        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         if marker == "•":
             marker = ["•", "–", "◦"][min(depth, 2)]
         run(p, marker + "\t")

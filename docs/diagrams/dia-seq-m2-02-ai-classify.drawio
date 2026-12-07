@@ -26,24 +26,24 @@
         <mxCell id="act2" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="ai">
           <mxGeometry x="45" y="90" width="10" height="320" as="geometry"/>
         </mxCell>
-        <mxCell id="m0" value="incident.created → job ai-classify" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.2;entryX=0;entryY=0.0;" edge="1" parent="1" source="relay" target="act2">
+        <mxCell id="m0" value="incident.created → job ai-classify" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.2;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="relay" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m1" value="generateContent (timeout 3 giây)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1562;entryX=0;entryY=0.0;" edge="1" parent="1" source="act2" target="act0">
+        <mxCell id="m1" value="generateContent (timeout 3 giây)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1562;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act0">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m2" value="JSON đề xuất / lỗi, timeout" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.3125;" edge="1" parent="1" source="act0" target="act2">
+        <mxCell id="m2" value="JSON đề xuất / lỗi, timeout" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.3125;fontFamily=Times New Roman;" edge="1" parent="1" source="act0" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m3" value="Kiểm tra Zod; lỗi → RULE_FALLBACK" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.4688;entryX=1;entryY=0.5625;" edge="1" parent="1" source="act2" target="act2">
+        <mxCell id="m3" value="Kiểm tra Zod; lỗi → RULE_FALLBACK" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.4688;entryX=1;entryY=0.5625;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act2">
           <mxGeometry relative="1" as="geometry">
             <Array as="points"><mxPoint x="350" y="280"/><mxPoint x="350" y="310"/></Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="m4" value="Nếu chưa duyệt tay: ghi category, priority, outbox" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.6875;entryX=0;entryY=0.0;" edge="1" parent="1" source="act2" target="act1">
+        <mxCell id="m4" value="Nếu chưa duyệt tay: ghi category, priority, outbox" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.6875;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="m5" value="COMMIT / bỏ qua khi đã duyệt" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8438;" edge="1" parent="1" source="act1" target="act2">
+        <mxCell id="m5" value="COMMIT / bỏ qua khi đã duyệt" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8438;fontFamily=Times New Roman;" edge="1" parent="1" source="act1" target="act2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
       </root>
