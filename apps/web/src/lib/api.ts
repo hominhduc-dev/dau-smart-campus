@@ -787,3 +787,10 @@ export const subscribeWebPush = (sub: { endpoint: string; keys: { p256dh: string
   api<{ ok: boolean }>("/push/subscribe", { body: sub });
 export const unsubscribeWebPush = (endpoint: string) =>
   api<{ ok: boolean }>("/push/subscribe", { method: "DELETE", body: { endpoint } });
+
+/* ---------- Ẩn/hiện cuộc trò chuyện theo từng người dùng ---------- */
+export const fetchHiddenChats = () => api<{ incidentIds: string[] }>("/incidents/hidden-chats");
+export const hideChatRemote = (incidentId: string) =>
+  api<{ ok: boolean; hidden: boolean; incidentId: string }>(`/incidents/${encodeURIComponent(incidentId)}/hide-chat`, { method: "PUT" });
+export const unhideChatRemote = (incidentId: string) =>
+  api<{ ok: boolean; hidden: boolean; incidentId: string }>(`/incidents/${encodeURIComponent(incidentId)}/hide-chat`, { method: "DELETE" });

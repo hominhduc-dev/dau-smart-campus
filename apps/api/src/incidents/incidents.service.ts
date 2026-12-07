@@ -6,6 +6,7 @@ import {
   auditLogs,
   categories,
   equipment,
+  hiddenChats,
   idempotencyKeys,
   incidentStatusEvents,
   incidents,
@@ -672,6 +673,30 @@ export class IncidentsService {
       });
       return updated;
     });
+  }
+
+  /** GET /incidents/hidden-chats – danh sách mã sự cố người dùng đã ẩn khỏi màn Tin nhắn */
+  async listHiddenChats(user: AuthUser) {
+    const rows = await this.db
+      .select({ incidentId: hiddenChats.incidentId })
+      .from(hiddenChats)
+      .where(eq(hiddenChats.userId, user.id));
+    return { incidentIds: rows.map((r) => r.incidentId) };
+  }
+
+  /** PUT /incidents/:id/hide-chat – ẩn cuộc trò chuyện khỏi danh sách của riêng người dùng (lũy đẳng, giữ nguyên sự cố/nhật ký) */
+  async hideChat(user: AuthUser, id: string) {
+    return this.db.transaction(async (tx) => {
+      await this.getVisible(tx, user, id);
+      await tx.insert(hiddenChats).values({ userId: user.id, incidentId: id }).onConflictDoNothing();
+      return { ok: true, hidden: true, incidentId: id };
+    });
+  }
+
+  /** DELETE /incidents/:id/hide-chat – hoàn tác ẩn cuộc trò chuyện */
+  async unhideChat(user: AuthUser, id: string) {
+    await this.db.delete(hiddenChats).where(and(eq(hiddenChats.userId, user.id), eq(hiddenChats.incidentId, id)));
+    return { ok: true, hidden: false, incidentId: id };
   }
 
   /** Lấy sự cố nếu người dùng được xem; lock = SELECT … FOR UPDATE trong transaction */

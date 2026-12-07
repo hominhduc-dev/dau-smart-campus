@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Module, Param, Patch, Post, Query, Res, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Module, Param, Patch, Post, Put, Query, Res, UseInterceptors } from "@nestjs/common";
 import type { Response } from "express";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
@@ -47,6 +47,11 @@ export class IncidentsController {
   @Get()
   list(@CurrentUser() user: AuthUser, @Query({ schema: ListQuery }) q: z.infer<typeof ListQuery>) {
     return this.incidents.list(user, q.status);
+  }
+
+  @Get("hidden-chats")
+  listHiddenChats(@CurrentUser() user: AuthUser) {
+    return this.incidents.listHiddenChats(user);
   }
 
   @Get(":id")
@@ -121,6 +126,16 @@ export class IncidentsController {
     @Body({ schema: MessageBody }) body: z.infer<typeof MessageBody>,
   ) {
     return this.incidents.postMessage(user, id, body.text);
+  }
+
+  @Put(":id/hide-chat")
+  hideChat(@CurrentUser() user: AuthUser, @Param("id", { schema: IdParam }) id: string) {
+    return this.incidents.hideChat(user, id);
+  }
+
+  @Delete(":id/hide-chat")
+  unhideChat(@CurrentUser() user: AuthUser, @Param("id", { schema: IdParam }) id: string) {
+    return this.incidents.unhideChat(user, id);
   }
 
   @Post(":id/rating")

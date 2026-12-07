@@ -526,3 +526,18 @@ export const pushSubscriptions = pgTable(
   },
   (t) => [index("push_subs_user_idx").on(t.userId)],
 );
+
+/* ---------- Cuộc trò chuyện sự cố đã ẩn/xoá khỏi danh sách theo từng người dùng ---------- */
+export const hiddenChats = pgTable(
+  "hidden_chats",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => incidents.id, { onDelete: "cascade" }),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.incidentId] }), index("hidden_chats_user_idx").on(t.userId)],
+);

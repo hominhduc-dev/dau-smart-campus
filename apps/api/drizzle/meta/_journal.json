@@ -99,6 +99,13 @@
       "when": 1796611486813,
       "tag": "0013_attendance_gps",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796666275838,
+      "tag": "0014_hidden_chats",
+      "breakpoints": true
     }
   ]
 }

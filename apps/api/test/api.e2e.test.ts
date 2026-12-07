@@ -1303,3 +1303,30 @@ describe("Quản lý tài khoản (FR-AUTH-06)", () => {
     await http().patch("/users/khong-co").set(as("manager")).send({ active: false }).expect(404);
   });
 });
+
+describe("Ẩn/xoá cuộc trò chuyện theo từng người dùng (hidden_chats)", () => {
+  it("lưu bền theo tài khoản, lũy đẳng, không ảnh hưởng người khác và hoàn tác được", async () => {
+    const before = await http().get("/incidents/hidden-chats").set(as("student")).expect(200);
+    expect(before.body.incidentIds).toEqual([]);
+
+    // KTV không liên quan tới SC-0128 → 404
+    await http().put("/incidents/SC-0128/hide-chat").set(as("techWater")).expect(404);
+
+    // SV ẩn SC-0128 hai lần liên tiếp (lũy đẳng)
+    await http().put("/incidents/SC-0128/hide-chat").set(as("student")).expect(200);
+    await http().put("/incidents/SC-0128/hide-chat").set(as("student")).expect(200);
+
+    const afterHide = await http().get("/incidents/hidden-chats").set(as("student")).expect(200);
+    expect(afterHide.body.incidentIds).toEqual(["SC-0128"]);
+
+    // Người khác (KTV AV, QL) không bị ảnh hưởng và sự cố vẫn còn nguyên trên DB
+    const techHidden = await http().get("/incidents/hidden-chats").set(as("techAv")).expect(200);
+    expect(techHidden.body.incidentIds).toEqual([]);
+    await http().get("/incidents/SC-0128").set(as("techAv")).expect(200);
+
+    // Hoàn tác ẩn
+    await http().delete("/incidents/SC-0128/hide-chat").set(as("student")).expect(200);
+    const afterUnhide = await http().get("/incidents/hidden-chats").set(as("student")).expect(200);
+    expect(afterUnhide.body.incidentIds).toEqual([]);
+  });
+});

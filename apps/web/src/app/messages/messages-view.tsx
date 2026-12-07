@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { MessageCircle, MessagesSquare, PenSquare, RotateCcw, Search, Trash2 } from "lucide-react";
@@ -7,7 +8,7 @@ import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { IncidentThread } from "@/app/incidents/[id]/incident-thread";
-import { apiMode } from "@/lib/api";
+import { apiMode, fetchHiddenChats, hideChatRemote, unhideChatRemote } from "@/lib/api";
 import {
   chatHiddenServer,
   chatHiddenSnapshot,
@@ -209,12 +210,18 @@ export function MessagesView() {
   const [q, setQ] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
-  const [lastDeleted, setLastDeleted] = useState<{ key: string; title: string } | null>(null);
+  const [lastDeleted, setLastDeleted] = useState<{ key: string; incidentId?: string; title: string } | null>(null);
   const userId = useApp((s) => s.userId);
   const role = useApp((s) => s.role);
   const incidents = useApp((s) => s.incidents);
+  const qc = useQueryClient();
   const read = parseChatRead(useSyncExternalStore(subscribeChatRead, chatReadSnapshot(userId), chatReadServer));
-  const hidden = parseChatHidden(useSyncExternalStore(subscribeChatHidden, chatHiddenSnapshot(userId), chatHiddenServer));
+  const localHidden = parseChatHidden(useSyncExternalStore(subscribeChatHidden, chatHiddenSnapshot(userId), chatHiddenServer));
+  const { data: serverHiddenIds = [] } = useQuery({
+    queryKey: ["hidden-chats", userId],
+    queryFn: () => fetchHiddenChats().then((r) => r.incidentIds),
+    enabled: apiMode && !!userId,
+  });
   // FR-CHAT-04: luồng trao đổi của sự cố mình báo, theo dõi (báo trùng) hoặc được giao; mới hoạt động lên trước
   const mine = incidents.filter((i) => i.reporterId === userId || i.assigneeId === userId || i.followerIds?.includes(userId) || role === "MANAGER");
   const incidentChats = mine.map((i) => chatOf(i, userId, read)).sort((a, b) => b.unread - a.unread);
@@ -222,16 +229,42 @@ export function MessagesView() {
   const others: Chat[] = apiMode ? [] : CHATS.filter((c) => c.tag !== "Sự cố");
   const list = [...incidentChats, ...others].filter((c) => {
     const k = c.href ?? c.title;
-    if (hidden.includes(k)) return false;
+    if (apiMode && c.incidentId) {
+      if (serverHiddenIds.includes(c.incidentId)) return false;
+    } else if (localHidden.includes(k)) {
+      return false;
+    }
     return (tab === "Tất cả" || c.tag === tab) && (!q || `${c.title} ${c.last}`.toLowerCase().includes(q.toLowerCase()));
   });
 
   function handleDelete(c: Chat) {
     const k = c.href ?? c.title;
-    hideChat(userId, k);
+    if (apiMode && c.incidentId) {
+      const id = c.incidentId;
+      qc.setQueryData<string[]>(["hidden-chats", userId], (cur = []) => (cur.includes(id) ? cur : [...cur, id]));
+      void hideChatRemote(id).catch(() => {
+        void qc.invalidateQueries({ queryKey: ["hidden-chats", userId] });
+      });
+    } else {
+      hideChat(userId, k);
+    }
     if (c.incidentId && selectedId === c.incidentId) setSelectedId(null);
     setRevealedKey(null);
-    setLastDeleted({ key: k, title: c.title });
+    setLastDeleted({ key: k, incidentId: c.incidentId, title: c.title });
+  }
+
+  function handleUndo() {
+    if (!lastDeleted) return;
+    if (apiMode && lastDeleted.incidentId) {
+      const id = lastDeleted.incidentId;
+      qc.setQueryData<string[]>(["hidden-chats", userId], (cur = []) => cur.filter((x) => x !== id));
+      void unhideChatRemote(id).catch(() => {
+        void qc.invalidateQueries({ queryKey: ["hidden-chats", userId] });
+      });
+    } else {
+      unhideChat(userId, lastDeleted.key);
+    }
+    setLastDeleted(null);
   }
 
   return (
@@ -267,10 +300,7 @@ export function MessagesView() {
             <span className="truncate text-muted">Đã xoá {lastDeleted.title}</span>
             <button
               type="button"
-              onClick={() => {
-                unhideChat(userId, lastDeleted.key);
-                setLastDeleted(null);
-              }}
+              onClick={handleUndo}
               className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold text-brand hover:bg-brand-soft"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
