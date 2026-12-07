@@ -13,7 +13,7 @@ Bản sao canvas "DAU Smart Campus – UI Design" để agent (Claude Code, Code
 1. Đọc `AGENTS.md`, `ui-spec.md`, `docs/design-system.md` trước.
 2. Mỗi việc chỉ đọc file của màn cần làm + component nó dùng (`<dc-import name="WebSideNav">` → `canvas/WebSideNav.dc.html`).
 3. Dựng lại bằng component và token có sẵn trong `apps/web` (`MobileShell` với prop `web`, `WebSideNav`, `IncidentCard`…). **Không** chép mã hex hay inline style từ file canvas – dùng token Tailwind (`bg-brand`, `text-muted`…).
-4. Màn ở trang `future` (Hướng phát triển) nằm ngoài phạm vi đồ án (D07): chỉ dùng dữ liệu mẫu, không nối API.
+4. Màn ở trang `future` (Hướng phát triển) là các phân hệ mở rộng; theo D34 chúng đã có backend thật trong `apps/api`. Dựng màn mới thì gọi API qua `lib/api.ts` khi đặt `NEXT_PUBLIC_API_URL`, chỉ dùng dữ liệu mẫu ở chế độ giả lập (D14). Riêng màn dẫn đường KTV (`/tech/[id]/navigate`) vẫn đọc dữ liệu mẫu.
 5. Code đã chọn khác canvas ở vài chỗ (D20): dưới 1024 px dùng TabBar mobile thay cho menu ngang 860 px; lưới cố định 2 cột từ 1024 px. Giữ như code, không đổi theo canvas.
 
 ## Nguồn và cập nhật

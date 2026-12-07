@@ -12,7 +12,7 @@ Canvas có 6 trang, 69 artboard: 64 màn và 5 component dùng chung. Có 4 vai 
 | Web – Sinh viên & Giảng viên (`web`) | 11 | SV, GV | 1440 × 1000, co giãn |
 | Mobile – Kỹ thuật viên (`tech`) | 3 | KTV | 390 × 844 |
 | Web Admin (`admin`) | 8 | Ban quản lý, điều phối | 1440 × 1060, co giãn |
-| Hướng phát triển (`future`) | 30 | Cả 4 vai trò – **ngoài phạm vi (D07)** | mobile 390, web 1440 |
+| Hướng phát triển (`future`) | 30 | Cả 4 vai trò – phân hệ mở rộng, đã nối API (D34) | mobile 390, web 1440 |
 | Components (`components`) | 5 | Dùng chung | theo component |
 
 ## Ngôn ngữ thiết kế
@@ -101,9 +101,9 @@ Mọi màn dùng `AdminNav`.
 | Tài khoản & phân quyền | `AdminUsers` | Người dùng, vai trò |
 | Nhật ký hệ thống | `AdminAudit` | Audit log |
 
-## Hướng phát triển (ngoài phạm vi – D07)
+## Hướng phát triển (phân hệ mở rộng – D34)
 
-Chỉ làm giao diện trình diễn bằng dữ liệu mẫu, không nối API. Không tách app: mỗi vai trò thấy mục theo permission.
+Các màn này đã nối backend thật (`apps/api`) ở chế độ API; chế độ giả lập (D14) vẫn dùng dữ liệu mẫu. Riêng `/tech/[id]/navigate` còn đọc dữ liệu mẫu. Không tách app: mỗi vai trò thấy mục theo permission.
 
 | Vai trò | Màn mobile | Màn web | Permission thêm |
 | --- | --- | --- | --- |
