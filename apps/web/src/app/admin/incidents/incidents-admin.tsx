@@ -4,7 +4,6 @@ import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminShell } from "@/components/admin/shell";
-import { Table, Td } from "@/components/admin/table";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
 import { apiMode } from "@/lib/api";
@@ -264,42 +263,59 @@ export function IncidentsAdmin() {
             })}
           </div>
 
-          {/* Desktop table */}
+          {/* Desktop compact table (không scroll ngang) */}
           <div className="hidden md:block">
-            <Table head={["Mã", "Sự cố", "Vị trí", "Ưu tiên", "Trạng thái", "Phụ trách", "SLA"]}>
-              {list.map((i) => {
-                const label = S_LABEL[i.status];
-                return (
-                  <tr key={i.id} onClick={() => setSel(i.id)} className={cn("cursor-pointer", d?.id === i.id && "bg-[#f5f7ff]")}>
-                    <Td className="whitespace-nowrap">
-                      <button type="button" onClick={() => setSel(i.id)} className="text-[13px] font-semibold text-brand">
-                        #{i.id}
-                      </button>
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      {i.title}
-                      {i.duplicates > 0 && <span className="ml-1.5 rounded-[5px] bg-violet-soft px-1.5 py-px text-[10.5px] text-violet">+{i.duplicates} trùng</span>}
-                    </Td>
-                    <Td className="whitespace-nowrap text-muted">{locOf(i.roomCode)}</Td>
-                    <Td>
-                      <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", P_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
-                    </Td>
-                    <Td>
-                      <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[label])}>{label}</span>
-                    </Td>
-                    <Td className="whitespace-nowrap">{i.assigneeName ?? userById(i.assigneeId)?.name ?? "—"}</Td>
-                    <Td
-                      className={cn(
-                        "whitespace-nowrap tabular-nums",
-                        i.status === "OVERDUE" ? "font-bold text-danger" : i.slaRemainingMin < 60 && !["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status) && "font-semibold text-accent-ink",
-                      )}
-                    >
-                      {fmtSla(i)}
-                    </Td>
-                  </tr>
-                );
-              })}
-            </Table>
+            <table className="w-full border-separate border-spacing-0">
+              <thead>
+                <tr className="text-left text-[11.5px] text-muted">
+                  <th className="whitespace-nowrap border-b border-line px-2 py-2 font-semibold">Mã</th>
+                  <th className="border-b border-line px-2 py-2 font-semibold">Sự cố</th>
+                  <th className="hidden whitespace-nowrap border-b border-line px-2 py-2 font-semibold xl:table-cell">Vị trí</th>
+                  <th className="whitespace-nowrap border-b border-line px-2 py-2 font-semibold">Ưu tiên</th>
+                  <th className="whitespace-nowrap border-b border-line px-2 py-2 font-semibold">Trạng thái</th>
+                  <th className="whitespace-nowrap border-b border-line px-2 py-2 font-semibold">Phụ trách</th>
+                  <th className="whitespace-nowrap border-b border-line px-2 py-2 text-right font-semibold">SLA</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((i) => {
+                  const label = S_LABEL[i.status];
+                  const assignee = i.assigneeName ?? userById(i.assigneeId)?.name ?? "—";
+                  return (
+                    <tr key={i.id} onClick={() => setSel(i.id)} className={cn("cursor-pointer text-[12.5px] hover:bg-canvas/60", d?.id === i.id && "bg-[#f5f7ff]")}>
+                      <td className="whitespace-nowrap border-b border-[#eef1f4] px-2 py-2">
+                        <button type="button" onClick={() => setSel(i.id)} className="font-semibold text-brand">
+                          #{i.id}
+                        </button>
+                      </td>
+                      <td className="max-w-[200px] border-b border-[#eef1f4] px-2 py-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate font-medium text-ink">{i.title}</span>
+                          {i.duplicates > 0 && <span className="shrink-0 rounded-[5px] bg-violet-soft px-1.5 py-px text-[10px] text-violet">+{i.duplicates}</span>}
+                        </div>
+                        <div className="truncate text-[11px] text-muted xl:hidden">{locOf(i.roomCode)}</div>
+                      </td>
+                      <td className="hidden max-w-[130px] truncate border-b border-[#eef1f4] px-2 py-2 text-muted xl:table-cell">{locOf(i.roomCode)}</td>
+                      <td className="whitespace-nowrap border-b border-[#eef1f4] px-2 py-2">
+                        <span className={cn("rounded-md px-1.5 py-[2px] text-[11px] font-semibold", P_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
+                      </td>
+                      <td className="whitespace-nowrap border-b border-[#eef1f4] px-2 py-2">
+                        <span className={cn("rounded-md px-1.5 py-[2px] text-[11px] font-semibold", S_CLS[label])}>{label}</span>
+                      </td>
+                      <td className="max-w-[115px] truncate border-b border-[#eef1f4] px-2 py-2">{assignee}</td>
+                      <td
+                        className={cn(
+                          "whitespace-nowrap border-b border-[#eef1f4] px-2 py-2 text-right tabular-nums",
+                          i.status === "OVERDUE" ? "font-bold text-danger" : i.slaRemainingMin < 60 && !["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status) && "font-semibold text-accent-ink",
+                        )}
+                      >
+                        {fmtSla(i)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
           {list.length === 0 && <p className="px-3 py-8 text-center text-[13px] text-muted">Không có sự cố khớp bộ lọc.</p>}
         </section>
