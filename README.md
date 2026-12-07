@@ -158,6 +158,22 @@ Giao diện có **hai chế độ**: không đặt `NEXT_PUBLIC_API_URL` thì ch
 
 Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. Web Admin xem ở màn hình rộng tại `/admin`.
 
+### Tài khoản mẫu (database)
+
+Các tài khoản được tạo sẵn khi chạy `pnpm db:seed` ([`apps/api/src/db/seed.ts`](apps/api/src/db/seed.ts)), **mật khẩu chung mặc định là `demo1234`** (hoặc giá trị `DEMO_PASSWORD` trong `apps/api/.env`):
+
+| Vai trò | Họ tên | Email | Đơn vị |
+| --- | --- | --- | --- |
+| Sinh viên | Nguyễn Minh Anh | `minhanh@st.dau.edu.vn` | Lớp 23KT2 · Khoa Kiến trúc |
+| Giảng viên | TS. Đỗ Thanh Tùng | `tung.dt@dau.edu.vn` | Khoa Kiến trúc |
+| Kỹ thuật viên | Trần Văn B | `b.tv@dau.edu.vn` | KTV âm thanh – hình ảnh |
+| Kỹ thuật viên | Hoàng Văn F | `f.hv@dau.edu.vn` | Tổ điện nước |
+| Kỹ thuật viên | Lê Văn D | `d.lv@dau.edu.vn` | Tổ điện |
+| Kỹ thuật viên | Ngô Văn C | `c.nv@dau.edu.vn` | Tổ điện lạnh |
+| Kỹ thuật viên | Võ Văn G | `g.vv@dau.edu.vn` | Tổ CNTT |
+| Kỹ thuật viên | Phạm Văn E | `e.pv@dau.edu.vn` | KTV xưởng |
+| Quản trị viên | Phòng Quản trị | `quantri@dau.edu.vn` | Phòng Quản trị |
+
 ## Kịch bản demo
 
 Ở màn đăng nhập, mục **Đăng nhập nhanh khi demo** cho phép chọn vai trò. Chế độ giả lập: mở thẳng URL `/tech…` hoặc `/admin…` tự chuyển vai trò. Chế độ API: nút này đăng nhập bằng tài khoản demo do seed tạo (mật khẩu `demo1234`); mở trang sai vai trò sẽ về màn đăng nhập.
