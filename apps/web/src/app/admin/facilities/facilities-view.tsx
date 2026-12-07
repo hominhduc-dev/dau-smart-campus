@@ -101,6 +101,80 @@ export function FacilitiesView() {
     setFlash(message);
   };
 
+  const equipmentPanel = (
+    <Panel
+      title={`Thiết bị trong phòng · ${room}`}
+      action={
+        <Button variant="outline" size="sm" className="h-11" onClick={openCreate}>
+          <Plus size={14} aria-hidden />
+          Thêm vào {room}
+        </Button>
+      }
+      className="px-2 pb-2"
+    >
+      <div className="px-3">
+        {flash && (
+          <p role="status" className="mb-3 rounded-lg bg-success-soft px-3 py-2 text-[12.5px] text-success-ink">
+            {flash}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
+            Không tải được danh sách thiết bị: {error.message}
+          </p>
+        )}
+        {form?.mode === "create" && (
+          <EquipmentForm key={`new-${room}`} mode="create" roomCode={room} create={create} onDone={done} onCancel={() => setForm(null)} />
+        )}
+        {editing && <EquipmentForm key={editing.code} mode="edit" row={editing} update={update} onDone={done} onCancel={() => setForm(null)} />}
+      </div>
+      {eq.length === 0 ? (
+        <p className="px-3 pb-3 text-[13px] text-muted">{loading ? "Đang tải thiết bị…" : "Phòng này chưa có thiết bị gắn QR."}</p>
+      ) : (
+        <Table head={["Mã", "Thiết bị", "Trạng thái", "Sự cố gần nhất", "Hỏng / 90 ngày", <span key="a" className="sr-only">Thao tác</span>]}>
+          {eq.map((e) => {
+            const st = EQUIPMENT_STATUS[e.status];
+            const url = equipmentQrUrl(qrBase, e.code);
+            return (
+              <tr key={e.code}>
+                <Td className="whitespace-nowrap font-semibold">{e.code}</Td>
+                <Td className="min-w-[160px]">{e.name}</Td>
+                <Td>
+                  <Badge tone={st.tone} pill={false}>
+                    {st.label}
+                  </Badge>
+                  {e.openIncidents > 0 && <div className="mt-1 whitespace-nowrap text-[11.5px] text-muted">{e.openIncidents} sự cố đang mở</div>}
+                </Td>
+                <Td className="whitespace-nowrap text-muted">{e.lastIncidentAt ? dateFmt.format(new Date(e.lastIncidentAt)) : "—"}</Td>
+                <Td className="whitespace-nowrap tabular-nums">
+                  <span className={cn(e.replaceSuggested && "font-bold text-danger")}>{e.failures90d ? `${e.failures90d} lần` : "0"}</span>
+                  {/* Luật cố định (D20): hỏng từ 3 lần / 90 ngày → gợi ý thay thế */}
+                  {e.replaceSuggested && <div className="mt-1 text-[11.5px] font-semibold text-accent-ink">Cân nhắc thay thế</div>}
+                </Td>
+                <Td className="py-1.5">
+                  <div className="flex justify-end">
+                    <button type="button" aria-label={`Sửa ${e.code}`} title="Sửa" onClick={() => setForm({ mode: "edit", code: e.code })} className={iconBtn}>
+                      <Pencil size={16} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Tải QR PNG của ${e.code}`}
+                      title="Tải QR PNG"
+                      onClick={() => downloadQrPng(url, [e.code, e.name], pngName(e.code))}
+                      className={iconBtn}
+                    >
+                      <Download size={16} aria-hidden />
+                    </button>
+                  </div>
+                </Td>
+              </tr>
+            );
+          })}
+        </Table>
+      )}
+    </Panel>
+  );
+
   return (
     <AdminShell
       active="facilities"
@@ -166,79 +240,7 @@ export function FacilitiesView() {
           </ul>
         </nav>
 
-        <section className="flex min-w-0 flex-[4_1_560px] flex-col gap-4">
-          <Panel
-            title={`Thiết bị trong phòng · ${room}`}
-            action={
-              <Button variant="outline" size="sm" className="h-11" onClick={openCreate}>
-                <Plus size={14} aria-hidden />
-                Thêm vào {room}
-              </Button>
-            }
-            className="px-2 pb-2"
-          >
-            <div className="px-3">
-              {flash && (
-                <p role="status" className="mb-3 rounded-lg bg-success-soft px-3 py-2 text-[12.5px] text-success-ink">
-                  {flash}
-                </p>
-              )}
-              {error && (
-                <p role="alert" className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
-                  Không tải được danh sách thiết bị: {error.message}
-                </p>
-              )}
-              {form?.mode === "create" && (
-                <EquipmentForm key={`new-${room}`} mode="create" roomCode={room} create={create} onDone={done} onCancel={() => setForm(null)} />
-              )}
-              {editing && <EquipmentForm key={editing.code} mode="edit" row={editing} update={update} onDone={done} onCancel={() => setForm(null)} />}
-            </div>
-            {eq.length === 0 ? (
-              <p className="px-3 pb-3 text-[13px] text-muted">{loading ? "Đang tải thiết bị…" : "Phòng này chưa có thiết bị gắn QR."}</p>
-            ) : (
-              <Table head={["Mã", "Thiết bị", "Trạng thái", "Sự cố gần nhất", "Hỏng / 90 ngày", <span key="a" className="sr-only">Thao tác</span>]}>
-                {eq.map((e) => {
-                  const st = EQUIPMENT_STATUS[e.status];
-                  const url = equipmentQrUrl(qrBase, e.code);
-                  return (
-                    <tr key={e.code}>
-                      <Td className="whitespace-nowrap font-semibold">{e.code}</Td>
-                      <Td className="min-w-[160px]">{e.name}</Td>
-                      <Td>
-                        <Badge tone={st.tone} pill={false}>
-                          {st.label}
-                        </Badge>
-                        {e.openIncidents > 0 && <div className="mt-1 whitespace-nowrap text-[11.5px] text-muted">{e.openIncidents} sự cố đang mở</div>}
-                      </Td>
-                      <Td className="whitespace-nowrap text-muted">{e.lastIncidentAt ? dateFmt.format(new Date(e.lastIncidentAt)) : "—"}</Td>
-                      <Td className="whitespace-nowrap tabular-nums">
-                        <span className={cn(e.replaceSuggested && "font-bold text-danger")}>{e.failures90d ? `${e.failures90d} lần` : "0"}</span>
-                        {/* Luật cố định (D20): hỏng từ 3 lần / 90 ngày → gợi ý thay thế */}
-                        {e.replaceSuggested && <div className="mt-1 text-[11.5px] font-semibold text-accent-ink">Cân nhắc thay thế</div>}
-                      </Td>
-                      <Td className="py-1.5">
-                        <div className="flex justify-end">
-                          <button type="button" aria-label={`Sửa ${e.code}`} title="Sửa" onClick={() => setForm({ mode: "edit", code: e.code })} className={iconBtn}>
-                            <Pencil size={16} aria-hidden />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Tải QR PNG của ${e.code}`}
-                            title="Tải QR PNG"
-                            onClick={() => downloadQrPng(url, [e.code, e.name], pngName(e.code))}
-                            className={iconBtn}
-                          >
-                            <Download size={16} aria-hidden />
-                          </button>
-                        </div>
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </Table>
-            )}
-          </Panel>
-        </section>
+        <section className="flex min-w-0 flex-[4_1_560px] flex-col gap-4">{equipmentPanel}</section>
       </div>
 
       {roomPopup && (
@@ -251,17 +253,20 @@ export function FacilitiesView() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[640px] rounded-card border border-line bg-white p-5 shadow-xl"
+            className="relative flex max-h-[90vh] w-full max-w-[780px] flex-col gap-4 overflow-y-auto rounded-card border border-line bg-canvas p-4 shadow-xl sm:p-5"
           >
-            <button
-              type="button"
-              aria-label="Đóng"
-              onClick={() => setRoomPopup(false)}
-              className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"
-            >
-              <X className="h-5 w-5" aria-hidden />
-            </button>
-            <div className="pr-8">{roomSummaryContent}</div>
+            <Panel className="relative">
+              <button
+                type="button"
+                aria-label="Đóng"
+                onClick={() => setRoomPopup(false)}
+                className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"
+              >
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+              <div className="pr-8">{roomSummaryContent}</div>
+            </Panel>
+            {equipmentPanel}
           </div>
         </div>
       )}
