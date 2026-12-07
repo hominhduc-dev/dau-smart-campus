@@ -15,6 +15,23 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 09:20 · antigravity · T21 (Docker + VPS + CI/CD)
+
+**Đã làm:** (trên nhánh `main`, đã push `origin/main`)
+- Đóng gói Docker cho backend: `.dockerignore`, `Dockerfile.api` (Node 22-alpine multi-stage, tự chạy `dist/db/migrate.js` trước `dist/main.js`), `docker-compose.prod.yml` (`postgres:16-alpine`, `redis:7-alpine`, `api` bind `127.0.0.1:4100:4000` tránh đụng `yeahbuddy-backend:4000` và `supabase:5432`), `deploy/nginx-api.conf`, `docs/deploy.md`.
+- Thiết lập CI/CD `.github/workflows/deploy-api.yml`: push `main` (`apps/api/**`) → build & push `ghcr.io/hominhduc-dev/dau-smart-campus-api:latest` → SSH deploy tự động lên `duc@187.77.133.167:~/dau-smart-campus` (đã cấu hình GitHub Secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` và Variable `VPS_DEPLOY_ENABLED=true`).
+- Đã nạp seed demo lên DB production của VPS; cập nhật `TASKS.md` (T21 → `xong`) và `srs.md` (`NFR-16` → ✅).
+
+**Kiểm tra:** `docker build -f Dockerfile.api` cục bộ qua; GitHub Actions run `47734763014` (`build-and-push` 27s + `deploy` 14s) xanh; VPS `http://127.0.0.1:4100/health` trả `{"status":"ok","db":"ok","sla":"bullmq"}`.
+
+**Dở dang:** chưa trỏ domain + cấu hình Nginx/CloudPanel SSL trên VPS (cần tên miền thật của chủ dự án) và chưa nối `NEXT_PUBLIC_API_URL` trên Vercel.
+
+**Tiếp theo:** Chủ dự án trỏ domain về `187.77.133.167`, tạo Reverse Proxy Site trong CloudPanel trỏ `http://127.0.0.1:4100` (bật WebSocket `/socket.io/`), rồi cập nhật `WEB_ORIGIN` trong `~/dau-smart-campus/.env.prod` và `NEXT_PUBLIC_API_URL` trên Vercel. Còn lại: T10 (E2E Playwright trong CI), T22 (báo cáo & slide), đo lại RQ2 (`NFR-06`) trên VPS.
+
+**Câu hỏi cho chủ dự án:** tên miền API + domain Vercel để cập nhật `WEB_ORIGIN`.
+
+---
+
 ## 2026-12-06 22:10 · antigravity · FR-REP-08, FR-ALERT-07, FR-ADM-06, bỏ FR-AUTH-07
 
 **Đã làm:** (trên nhánh `main`, commit `a5c2b2d` sau commit `683099e`)
