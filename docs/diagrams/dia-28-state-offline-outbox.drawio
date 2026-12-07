@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="32.8.0">
+  <diagram name="DIA-28 State Offline Outbox">
+    <mxGraphModel dx="1180" dy="520" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="460" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="SƠ ĐỒ TRẠNG THÁI — HÀNG ĐỢI NGOẠI TUYẾN (INDEXEDDB) VÀ SỰ KIỆN OUTBOX" style="text;html=1;convertToSvg=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=13;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1080" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="A. Vòng đời bản ghi báo cáo ngoại tuyến (IndexedDB · lib/offline-queue.ts)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#FAFAFA;strokeColor=#222222;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="25" y="50" width="1070" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#111111;strokeColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="24" y="92" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Queued (queue)&#xa;Chờ có mạng&#xa;(kèm Idempotency-Key)" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="95" y="72" width="185" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Syncing&#xa;SW / App gửi POST /incidents&#xa;cùng Idempotency-Key" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="390" y="72" width="210" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="Sent (sent)&#xa;Đã khớp mã SC-xxxx&#xa;(201 hoặc 200 duplicate)" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="725" y="72" width="205" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.6;" vertex="1" parent="3">
+          <mxGeometry x="1005" y="91" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#111111;strokeColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="1011" y="97" width="10" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="3" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="Có mạng / SW sync" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="3" source="5" target="6">
+          <mxGeometry x="0" y="-14" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" value="Lỗi mạng / cắt phản hồi / 429 (giữ gửi lại)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="3" source="6" target="5">
+          <mxGeometry x="0" y="10" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="495" y="162" />
+              <mxPoint x="187" y="162" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" value="201 Created / 200 OK" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="3" source="6" target="7">
+          <mxGeometry x="0" y="-14" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="3" source="7" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="B. Vòng đời bản ghi sự kiện miền (PostgreSQL outbox_events · OutboxRelay)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#FAFAFA;strokeColor=#222222;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="25" y="255" width="1070" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#111111;strokeColor=#111111;" vertex="1" parent="15">
+          <mxGeometry x="24" y="92" width="20" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="Pending&#xa;published_at = NULL&#xa;(ghi cùng TX nghiệp vụ)" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="15">
+          <mxGeometry x="95" y="72" width="185" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="Locked by Relay&#xa;SELECT FOR UPDATE&#xa;SKIP LOCKED" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="15">
+          <mxGeometry x="390" y="72" width="210" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="Published&#xa;published_at = NOW()&#xa;(sẵn sàng cho sync)" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;" vertex="1" parent="15">
+          <mxGeometry x="725" y="72" width="205" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.6;" vertex="1" parent="15">
+          <mxGeometry x="1005" y="91" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#111111;strokeColor=#111111;" vertex="1" parent="15">
+          <mxGeometry x="1011" y="97" width="10" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="15" source="16" target="17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="Relay poll / notify" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="15" source="17" target="18">
+          <mxGeometry x="0" y="-14" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="24" value="Lỗi phát / API crash → attempts+1, last_error" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="15" source="18" target="17">
+          <mxGeometry x="0" y="10" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="495" y="162" />
+              <mxPoint x="187" y="162" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="25" value="Socket.IO emit + onPublished" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="15" source="18" target="19">
+          <mxGeometry x="0" y="-14" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="26" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.8;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="15" source="19" target="20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

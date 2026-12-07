@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="drawio" version="32.8.0">
+  <diagram name="DIA-29 Class Analysis">
+    <mxGraphModel dx="1280" dy="740" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1220" pageHeight="680" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="SƠ ĐỒ LỚP MỨC PHÂN TÍCH — CÁC THỰC THỂ NGHIỆP VỤ CỐT LÕI" style="text;html=1;convertToSvg=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=13;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="User (Tài khoản)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="200" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="id, email, name&#10;role (4 vai trò)&#10;unit, active" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="0" y="26" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Staff (Hồ sơ KTV)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="210" width="200" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="team, skills&#10;capacity, floor&#10;speed, on_shift" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="5">
+          <mxGeometry x="0" y="26" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="Room (Phòng · 135)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="385" width="200" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="code, slug, floor&#10;block, side, kind&#10;capacity" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="7">
+          <mxGeometry x="0" y="26" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="Equipment (Thiết bị)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="535" width="200" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="code (TB-…)&#10;name, status" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="9">
+          <mxGeometry x="0" y="26" width="200" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="Incident (Sự cố)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="430" y="170" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="id (SC-xxxx), title, description&#10;category, priority, status&#10;ai_source, ai_confidence, ai_note&#10;duplicates, follower_ids, photos&#10;sla_deadline, sla_paused_at&#10;escalation_level, rating, version" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="11">
+          <mxGeometry x="0" y="26" width="260" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="Category (Danh mục)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="56" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="code, name, team&#10;default_priority, keywords" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="13">
+          <mxGeometry x="0" y="26" width="220" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="SlaPolicy (Chính sách hạn xử lý)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="445" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="priority&#10;minutes" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="15">
+          <mxGeometry x="0" y="26" width="220" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="IncidentStatusEvent" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="890" y="56" width="280" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="from, to, actor_label&#10;note, meta (QR presence), at" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="17">
+          <mxGeometry x="0" y="26" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="WorkReport (Báo cáo KTV)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="890" y="182" width="280" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="outcome (FIXED/ON_HOLD/RETURNED)&#10;note, materials, photos, work_min" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="19">
+          <mxGeometry x="0" y="26" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="Message (Trao đổi)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="890" y="310" width="280" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="kind (USER/SYSTEM/SUGGESTION)&#10;text, at" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="21">
+          <mxGeometry x="0" y="26" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="Alert (Thông báo / Khẩn)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="890" y="435" width="280" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="24" value="id, kind, level, area, title&#10;audience_ids, confirmed_by, resolved_at" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="23">
+          <mxGeometry x="0" y="26" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="25" value="AlertAck (Phản hồi an toàn)" style="swimlane;startSize=26;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="890" y="565" width="280" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="26" value="status (SEEN / SAFE / HELP)&#10;at" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="25">
+          <mxGeometry x="0" y="26" width="280" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="27" value="1 — 0..1&#10;mở rộng KTV" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="3" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="28" value="1 — 0..*&#10;chứa" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="7" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="29" value="1 — 0..* báo / được giao" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.18;" edge="1" parent="1" source="3" target="11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="315" y="100" />
+              <mxPoint x="315" y="204" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="30" value="1 — 0..* xảy ra tại" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.72;" edge="1" parent="1" source="7" target="11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="315" y="435" />
+              <mxPoint x="315" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="31" value="0..1 — 0..* gắn thiết bị" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.9;" edge="1" parent="1" source="9" target="11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="345" y="575" />
+              <mxPoint x="345" y="344" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="32" value="1 — 0..* phân loại" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="13" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="33" value="1 — 0..* quy định hạn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="15" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="34" value="1 — 1..* lịch sử" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;startArrow=diamondThin;startFill=1;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.15;entryX=0;entryY=0.5;" edge="1" parent="1" source="11" target="17">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="198" />
+              <mxPoint x="780" y="96" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="35" value="1 — 0..* kết quả" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;startArrow=diamondThin;startFill=1;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.45;entryX=0;entryY=0.5;" edge="1" parent="1" source="11" target="19">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="256" />
+              <mxPoint x="780" y="224" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="36" value="1 — 0..* luồng chat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;startArrow=diamondThin;startFill=1;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.75;entryX=0;entryY=0.5;" edge="1" parent="1" source="11" target="21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="315" />
+              <mxPoint x="780" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="37" value="0..1 — 0..* nguồn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.92;entryX=0;entryY=0.5;" edge="1" parent="1" source="11" target="23">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="755" y="348" />
+              <mxPoint x="755" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="38" value="1 — 0..* phản hồi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;startArrow=diamondThin;startFill=1;endArrow=none;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="23" target="25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,260 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="drawio" version="32.8.0">
+  <diagram name="DIA-40 Wireframe Admin Dashboard">
+    <mxGraphModel dx="1240" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1180" pageHeight="700" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="WIREFRAME CỔNG QUẢN LÝ — TỔNG QUAN VẬN HÀNH (/admin)" style="text;html=1;convertToSvg=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=13;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1140" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=2;fillColor=#F4F4F4;strokeColor=#222222;strokeWidth=1.6;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="32" y="52" width="1116" height="626" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#FFFFFF;strokeColor=#BBBBBB;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="1100" height="610" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#4A4A4A;strokeColor=#4A4A4A;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="190" height="610" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Logo" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#DDDDDD;strokeColor=#DDDDDD;strokeWidth=1;dashed=0;fontSize=7.5;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="54" y="74" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="Smart Campus&#10;Web Admin" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="90" y="74" width="130" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="Tổng quan vận hành" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;rounded=1;arcSize=10;fillColor=#6A6A6A;strokeColor=#6A6A6A;strokeWidth=1;dashed=0;fontSize=9.5;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="50" y="122" width="170" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="Quản lý sự cố" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="58" y="160" width="160" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="Điều phối nhân viên" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="58" y="198" width="160" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="Cơ sở vật chất &amp; QR" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="58" y="236" width="160" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="Thông báo &amp; khẩn cấp" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="58" y="274" width="160" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="Cấu hình hạn xử lý &amp; danh mục" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="58" y="312" width="160" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="Tài khoản &amp; phân quyền" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="58" y="350" width="160" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="Nhật ký hệ thống" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="58" y="388" width="160" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="Màn trình diễn: Bảo trì, Đặt phòng, Sự kiện" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#DDDDDD;rounded=1;arcSize=8;fillColor=none;strokeColor=#AAAAAA;strokeWidth=1;dashed=1;fontSize=8.5;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="50" y="432" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="QL · Phòng Quản trị&#10;Quản lý" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="54" y="624" width="170" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="Tổng quan vận hành" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="250" y="76" width="400" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="KPI theo kỳ, so sánh kỳ trước" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="250" y="102" width="400" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="7 ngày" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;dashed=0;fontSize=9.5;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="770" y="80" width="70" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="30 ngày" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;rounded=1;arcSize=10;fillColor=#3A3A3A;strokeColor=#3A3A3A;strokeWidth=1;dashed=0;fontSize=9.5;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="840" y="80" width="70" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="Học kỳ" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;dashed=0;fontSize=9.5;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="910" y="80" width="70" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="Phát thông báo khẩn" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#FFFFFF;rounded=1;arcSize=12;fillColor=#3A3A3A;strokeColor=#3A3A3A;strokeWidth=1;dashed=0;fontSize=9.5;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="992" y="80" width="128" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="24" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="250" y="132" width="210" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="25" value="Tổng sự cố" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="140" width="180" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="26" value="Giá trị KPI" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="162" width="180" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="27" value="▲ so với kỳ trước" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=8.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="196" width="180" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="28" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="470" y="132" width="210" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="29" value="Tỷ lệ xử lý" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="484" y="140" width="180" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="30" value="Giá trị KPI" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="484" y="162" width="180" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="31" value="đã đóng / tổng" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=8.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="484" y="196" width="180" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="32" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="690" y="132" width="210" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="33" value="Thời gian xử lý TB" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="704" y="140" width="180" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="34" value="Giá trị KPI" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="704" y="162" width="180" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="35" value="so với hạn xử lý" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=8.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="704" y="196" width="180" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="36" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="910" y="132" width="210" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="37" value="Đánh giá hài lòng" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="924" y="140" width="180" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="38" value="Giá trị KPI" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="924" y="162" width="180" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="39" value="n lượt đánh giá" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=8.5;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="924" y="196" width="180" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="40" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="250" y="238" width="560" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="41" value="Sự cố theo khu vực (khối nhà)" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=10.5;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="244" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="42" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#CFCFCF;strokeColor=#9A9A9A;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="300" y="290" width="48" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="43" value="Khu vực 1" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=8.5;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="284" y="430" width="80" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="44" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#CFCFCF;strokeColor=#9A9A9A;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="400" y="320" width="48" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="45" value="Khu vực 2" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=8.5;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="384" y="430" width="80" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="46" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#CFCFCF;strokeColor=#9A9A9A;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="500" y="340" width="48" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="47" value="Khu vực 3" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=8.5;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="484" y="430" width="80" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="48" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#CFCFCF;strokeColor=#9A9A9A;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="600" y="360" width="48" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="49" value="Khu vực 4" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=8.5;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="584" y="430" width="80" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="50" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#CFCFCF;strokeColor=#9A9A9A;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="700" y="380" width="48" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="51" value="Khu vực 5" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=8.5;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="684" y="430" width="80" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="52" value="Gợi ý thống kê (GET /ai/insights)&#10;&#10;• Khu vực nhiều sự cố nhất&#10;• Thiết bị hỏng lặp lại → đề xuất thay thế&#10;• Phân tích báo cáo khẩn mới nhất" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#F2F2F2;strokeColor=#333333;strokeWidth=1;dashed=0;fontSize=9.5;fontStyle=0;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="824" y="238" width="296" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="53" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=10;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="250" y="462" width="870" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="54" value="Sự cố cần điều phối" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=10.5;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="468" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="55" value="Xem tất cả" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=right;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="468" width="100" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="56" value="Mã" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="496" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="57" value="Sự cố" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="496" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="58" value="Vị trí" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="630" y="496" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="59" value="Ưu tiên" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="810" y="496" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="60" value="AI đề xuất" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#555555;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="930" y="496" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="61" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#DDDDDD;strokeColor=none;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="258" y="552" width="854" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="62" value="#SC-xxxx" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="522" width="90" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="63" value="Tiêu đề sự cố" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="522" width="260" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="64" value="Phòng · Tầng" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="630" y="522" width="170" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="65" value="Mức ưu tiên" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=50;fillColor=#FFFFFF;strokeColor=#999999;strokeWidth=1;dashed=0;fontSize=9;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="810" y="525" width="74" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="66" value="Tổ / KTV gợi ý" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="930" y="522" width="180" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="67" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#DDDDDD;strokeColor=none;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="258" y="584" width="854" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="68" value="#SC-xxxx" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="554" width="90" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="69" value="Tiêu đề sự cố" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="554" width="260" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="70" value="Phòng · Tầng" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="630" y="554" width="170" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="71" value="Mức ưu tiên" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=50;fillColor=#FFFFFF;strokeColor=#999999;strokeWidth=1;dashed=0;fontSize=9;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="810" y="557" width="74" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="72" value="Tổ / KTV gợi ý" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="930" y="554" width="180" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="73" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#DDDDDD;strokeColor=none;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="258" y="616" width="854" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="74" value="#SC-xxxx" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="586" width="90" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="75" value="Tiêu đề sự cố" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="586" width="260" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="76" value="Phòng · Tầng" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="630" y="586" width="170" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="77" value="Mức ưu tiên" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=50;fillColor=#FFFFFF;strokeColor=#999999;strokeWidth=1;dashed=0;fontSize=9;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="810" y="589" width="74" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="78" value="Tổ / KTV gợi ý" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="930" y="586" width="180" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="79" value="" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=0;arcSize=12;fillColor=#DDDDDD;strokeColor=none;strokeWidth=1;dashed=0;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="258" y="648" width="854" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="80" value="#SC-xxxx" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="264" y="618" width="90" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="81" value="Tiêu đề sự cố" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="618" width="260" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="82" value="Phòng · Tầng" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="630" y="618" width="170" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="83" value="Mức ưu tiên" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;rounded=1;arcSize=50;fillColor=#FFFFFF;strokeColor=#999999;strokeWidth=1;dashed=0;fontSize=9;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="810" y="621" width="74" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="84" value="Tổ / KTV gợi ý" style="html=1;convertToSvg=1;whiteSpace=wrap;fontFamily=Times New Roman;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="930" y="618" width="180" height="28" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -7,6 +7,15 @@ out
 next-env.d.ts
 .DS_Store
 
+# Báo cáo: thông tin cá nhân trên bìa và bản Word đã điền (repo public – AGENTS.md §8)
+docs/report-cover.local.json
+docs/bao-cao-do-an-tot-nghiep.docx
+docs/bao-cao-do-an-tot-nghiep.pdf
+docs/~$*.docx
+# draw.io tự sinh bản sao lưu; script báo cáo sinh cache Python
+docs/diagrams/.$*.bkp
+__pycache__/
+
 # API
 apps/api/.env
 apps/api/dist

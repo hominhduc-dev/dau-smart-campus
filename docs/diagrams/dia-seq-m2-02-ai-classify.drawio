@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile>
+  <diagram id="seqlayout" name="m2-02-ai-classify">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="report-title" value="SƠ ĐỒ TUẦN TỰ — M2 · PHÂN LOẠI SỰ CỐ TỰ ĐỘNG&#10;UC-08 / FR-AI-01..03" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=13;fontStyle=1;whiteSpace=wrap;fontColor=#111111;" vertex="1" parent="1"><mxGeometry x="20" y="4" width="720" height="36" as="geometry"/></mxCell><mxCell id="relay" value="OutboxRelay" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;participant=umlControl;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="100" height="450" as="geometry"/>
+        </mxCell>
+        <mxCell id="ai" value="AiService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;participant=umlControl;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="240" y="40" width="100" height="450" as="geometry"/>
+        </mxCell>
+        <mxCell id="gemini" value="Gemini API" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;participant=umlControl;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="440" y="40" width="100" height="450" as="geometry"/>
+        </mxCell>
+        <mxCell id="db" value="PostgreSQL" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;participant=umlEntity;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="640" y="40" width="100" height="450" as="geometry"/>
+        </mxCell>
+        <mxCell id="act0" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="gemini">
+          <mxGeometry x="45" y="140" width="10" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="act1" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="db">
+          <mxGeometry x="45" y="310" width="10" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="act2" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="ai">
+          <mxGeometry x="45" y="90" width="10" height="320" as="geometry"/>
+        </mxCell>
+        <mxCell id="m0" value="incident.created → job ai-classify" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.2;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="relay" target="act2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="m1" value="generateContent (timeout 3 giây)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1562;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act0">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="m2" value="JSON đề xuất / lỗi, timeout" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.3125;fontFamily=Times New Roman;" edge="1" parent="1" source="act0" target="act2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="m3" value="Kiểm tra Zod; lỗi → RULE_FALLBACK" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.4688;entryX=1;entryY=0.5625;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="350" y="280"/><mxPoint x="350" y="310"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="Nếu chưa duyệt tay: ghi category, priority, outbox" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.6875;entryX=0;entryY=0.0;fontFamily=Times New Roman;" edge="1" parent="1" source="act2" target="act1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="m5" value="COMMIT / bỏ qua khi đã duyệt" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8438;fontFamily=Times New Roman;" edge="1" parent="1" source="act1" target="act2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

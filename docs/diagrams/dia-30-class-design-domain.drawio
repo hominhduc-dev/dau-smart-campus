@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="32.8.0">
+  <diagram name="DIA-30 Class Design Domain">
+    <mxGraphModel dx="1280" dy="680" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1220" pageHeight="620" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="SƠ ĐỒ LỚP MỨC THIẾT KẾ — GÓI DOMAIN THUẦN (apps/api/src/domain)" style="text;html=1;convertToSvg=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=13;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="package apps/api/src/domain (Hàm thuần — không phụ thuộc CSDL)" style="swimlane;startSize=28;container=1;pointerEvents=0;fillColor=#FAFAFA;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="48" width="1180" height="550" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="«module»&#xa;LifecycleDomain" style="swimlane;startSize=34;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="3">
+          <mxGeometry x="25" y="48" width="350" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="+ OPEN_STATUSES: IncidentStatus[]&#xa;+ ASSIGNABLE: IncidentStatus[]&#xa;+ TRANSITIONS: Record&lt;Status, Rule[]&gt;" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="4">
+          <mxGeometry x="0" y="34" width="350" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="+ checkTransition(from, to, role, isOwner): Result&#xa;+ checkReport(outcome, report): ReportError | null&#xa;+ overdueRevertTarget(history): IncidentStatus" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="4">
+          <mxGeometry x="0" y="86" width="350" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="«module»&#xa;DispatchDomain" style="swimlane;startSize=34;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="3">
+          <mxGeometry x="415" y="48" width="350" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="+ WEIGHTS = { skill:0.35, load:0.25, dist:0.20, speed:0.20 }" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="7">
+          <mxGeometry x="0" y="34" width="350" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="+ scoreCandidates(incident, staffList): ScoredCandidate[]&#xa;- normalizeLoad(openTasks, capacity): number&#xa;- normalizeDistance(staffFloor, roomFloor): number" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="7">
+          <mxGeometry x="0" y="58" width="350" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="«module»&#xa;SlaDomain" style="swimlane;startSize=34;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="3">
+          <mxGeometry x="805" y="48" width="350" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="+ SLA_RUNNING: IncidentStatus[]&#xa;+ WORK_START_H = 7; WORK_END_H = 21&#xa;+ FIXED_HOLIDAYS: string[]" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="10">
+          <mxGeometry x="0" y="34" width="350" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="+ addWorkingMinutes(from, mins, holidays): Date&#xa;+ dueStep(state, now): 'warn'|'breach'|'escalate'|null&#xa;+ resumeDeadline(deadline, pausedAt, now): Date&#xa;+ reprioritize(state, oldMin, newMin, bh): ReSla&#xa;+ nextEscalationLevel(curr, expected): Result" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="10">
+          <mxGeometry x="0" y="86" width="350" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="«module»&#xa;ClassifyDomain" style="swimlane;startSize=34;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="3">
+          <mxGeometry x="25" y="315" width="350" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="+ URGENCY_HINTS: RegExp ('đang học|lớp đang')" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="13">
+          <mxGeometry x="0" y="34" width="350" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="+ classifyByRules(desc, hint, categories): ClassifyOut&#xa;- matchKeywords(text, keywords): number" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="13">
+          <mxGeometry x="0" y="58" width="350" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="«module»&#xa;PresenceAndDedupe" style="swimlane;startSize=34;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="3">
+          <mxGeometry x="415" y="315" width="350" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="+ DEFAULT_DEDUPE_MIN = 120" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="16">
+          <mxGeometry x="0" y="34" width="350" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="+ verifyPresence(qr, room, roomEquip): PresenceOut&#xa;+ matchDuplicate(incoming, openInRoom, window): Id|null" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="16">
+          <mxGeometry x="0" y="58" width="350" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="«module»&#xa;AudienceDomain" style="swimlane;startSize=34;container=1;pointerEvents=0;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=10.5;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="3">
+          <mxGeometry x="805" y="315" width="350" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="+ ACTIVE_ZONE_HOURS = 12" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="19">
+          <mxGeometry x="0" y="34" width="350" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="+ resolveAudience(kind, target, ctx): string[]|null&#xa;+ audienceOfEvent(event, followers): TargetRooms" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;" vertex="1" parent="19">
+          <mxGeometry x="0" y="58" width="350" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;dashed=1;dashPattern=5 4;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="3" source="7" target="4">
+          <mxGeometry x="0" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="23" value="«use» overdueRevertTarget" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;dashed=1;dashPattern=5 4;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.8;entryY=1;" edge="1" parent="3" source="10" target="4">
+          <mxGeometry x="0" y="-10" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="275" />
+              <mxPoint x="305" y="275" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="24" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;dashed=1;dashPattern=5 4;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=9.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="3" source="16" target="13">
+          <mxGeometry x="0" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

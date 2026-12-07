@@ -1,0 +1,123 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="drawio" version="32.8.0">
+  <diagram name="DIA-01 Context">
+    <mxGraphModel dx="1240" dy="680" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1180" pageHeight="620" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="SƠ ĐỒ NGỮ CẢNH (MỨC 0) — HỆ THỐNG DAU SMART CAMPUS" style="text;html=1;convertToSvg=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=14;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="20" y="12" width="1140" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="0&#10;HỆ THỐNG&#10;DAU SMART CAMPUS&#10;(Quản lý &amp; Điều phối sự cố CSVC)" style="ellipse;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F8F8F8;strokeColor=#111111;strokeWidth=1.6;fontFamily=Times New Roman;fontSize=12;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="475" y="250" width="230" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="Sinh viên /&#10;Giảng viên" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="40" y="85" width="145" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Kỹ thuật viên&#10;(KTV)" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="40" y="281" width="145" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Quản lý /&#10;Điều phối viên" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="40" y="485" width="145" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="«hệ thống ngoài»&#10;Dịch vụ AI&#10;(Gemini API)" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="995" y="85" width="150" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="«tác nhân thời gian»&#10;Bộ giám sát hạn xử lý&#10;(BullMQ / Sweep)" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="995" y="278" width="150" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="«hạ tầng vật lý»&#10;Nhãn QR&#10;Phòng &amp; Thiết bị" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="995" y="482" width="150" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="Báo sự cố (QR/offline), tin chat,&#10;xác nhận hoàn thành, phản hồi an toàn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;entryX=0.25;entryY=0;" edge="1" parent="1" source="4" target="3">
+          <mxGeometry x="-0.22" y="-16" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="532" y="100" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" value="Mã SC-xxxx, tiến độ realtime,&#10;thông báo khu vực &amp; cảnh báo khẩn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.08;exitY=0.18;entryX=1;entryY=0.75;" edge="1" parent="1" source="3" target="4">
+          <mxGeometry x="0.0" y="24" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="315" y="272" />
+              <mxPoint x="315" y="128" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" value="Nhận việc, quét QR có mặt,&#10;báo kết quả / tạm hoãn / trả việc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;entryX=0;entryY=0.38;" edge="1" parent="1" source="5" target="3">
+          <mxGeometry x="0.0" y="-18" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" value="Phiếu việc được giao, gợi ý AI,&#10;nhắc hạn xử lý 75% &amp; tin nhắn sự cố" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.65;entryX=1;entryY=0.75;" edge="1" parent="1" source="3" target="5">
+          <mxGeometry x="0.0" y="22" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" value="Phân công KTV, duyệt phân loại AI,&#10;chuyển cấp, phát cảnh báo, cấu hình" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.75;entryX=0.25;entryY=1;" edge="1" parent="1" source="6" target="3">
+          <mxGeometry x="-0.22" y="18" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="532" y="528" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="15" value="Bảng điểm ứng viên, Dashboard,&#10;thống kê an toàn, nhật ký audit &amp; outbox" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.08;exitY=0.82;entryX=1;entryY=0.25;" edge="1" parent="1" source="3" target="6">
+          <mxGeometry x="0.0" y="-24" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="315" y="348" />
+              <mxPoint x="315" y="500" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" value="Mô tả sự cố, phòng, danh mục gợi ý" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.75;exitY=0;entryX=0;entryY=0.25;" edge="1" parent="1" source="3" target="7">
+          <mxGeometry x="0.18" y="-14" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="648" y="101" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="17" value="Đề xuất danh mục, ưu tiên,&#10;độ tin cậy, ghi chú &amp; gợi ý (JSON)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.75;entryX=0.92;entryY=0.18;" edge="1" parent="1" source="7" target="3">
+          <mxGeometry x="0.0" y="24" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="865" y="133" />
+              <mxPoint x="865" y="272" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="18" value="Đặt mốc 75%, hạn xử lý, +2h" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.38;entryX=0;entryY=0.25;" edge="1" parent="1" source="3" target="8">
+          <mxGeometry x="0.0" y="-14" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="19" value="Kích hoạt nhắc 75%, OVERDUE,&#10;chuyển cấp bậc 1 &amp; bậc 2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.75;entryX=1;entryY=0.65;" edge="1" parent="1" source="8" target="3">
+          <mxGeometry x="0.0" y="20" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" value="Đường dẫn /r/slug, /e/code&#10;(135 phòng &amp; thiết bị)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.3;entryX=0.92;entryY=0.82;" edge="1" parent="1" source="9" target="3">
+          <mxGeometry x="0.0" y="26" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="865" y="501" />
+              <mxPoint x="865" y="348" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="21" value="Xuất nhãn QR PNG &amp; bảng in A4 (3×5)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=classic;fontFamily=Times New Roman;fontSize=10;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.75;exitY=1;entryX=0;entryY=0.75;" edge="1" parent="1" source="3" target="9">
+          <mxGeometry x="0.2" y="16" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="648" y="530" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
