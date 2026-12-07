@@ -49,7 +49,7 @@
 
 Việc báo hỏng và xử lý sự cố cơ sở vật chất trong trường đại học có thể bị chậm và thiếu nhất quán khi thông tin đi qua nhiều kênh, kết nối mạng không ổn định và việc phân công kỹ thuật viên phụ thuộc vào kinh nghiệm của người trực. Đồ án **Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học** triển khai nền tảng **DAU Smart Campus** cho Trường Đại học Kiến trúc Đà Nẵng, lấy bài toán tiếp nhận, điều phối và theo dõi sự cố cơ sở vật chất theo thời gian thực làm trọng tâm.
 
-Người dùng có thể quét mã QR để báo sự cố theo phòng hoặc thiết bị, theo dõi tiến độ và trao đổi với bộ phận xử lý; kỹ thuật viên nhận việc và báo kết quả, còn quản lý giám sát hạn xử lý và phát cảnh báo khẩn theo phạm vi cần thiết. Hệ thống hỗ trợ lưu báo cáo khi ngoại tuyến, gửi lại mà không tạo bản ghi trùng và đồng bộ sự kiện theo thời gian thực. Ngoài phân hệ sự cố, hệ thống có thêm sáu phân hệ mở rộng cho khuôn viên số (đặt phòng, sự kiện, điểm danh QR, đồ thất lạc, bảo trì định kỳ, trợ lý AI) và đã được triển khai thử nghiệm: API trên máy chủ VPS bằng Docker, giao diện web trên Vercel. Phân loại tự động chỉ đưa ra đề xuất để quản lý kiểm duyệt; việc phân công kỹ thuật viên dựa trên điểm tổng hợp từ chuyên môn, tải việc, khoảng cách và tốc độ xử lý.
+Người dùng có thể quét mã QR để báo sự cố theo phòng hoặc thiết bị, theo dõi tiến độ và trao đổi với bộ phận xử lý; kỹ thuật viên nhận việc và báo kết quả, còn quản lý giám sát hạn xử lý và phát cảnh báo khẩn theo phạm vi cần thiết. Hệ thống hỗ trợ lưu báo cáo khi ngoại tuyến, gửi lại mà không tạo bản ghi trùng và đồng bộ sự kiện theo thời gian thực. Ngoài phân hệ sự cố, hệ thống có thêm sáu phân hệ mở rộng cho khuôn viên số (đặt phòng, sự kiện, điểm danh QR, đồ thất lạc, bảo trì định kỳ, trợ lý AI) và đã được triển khai thử nghiệm: API trên máy chủ VPS bằng Docker, cơ sở dữ liệu trên Supabase, giao diện web trên Vercel. Phân loại tự động chỉ đưa ra đề xuất để quản lý kiểm duyệt; việc phân công kỹ thuật viên dựa trên điểm tổng hợp từ chuyên môn, tải việc, khoảng cách và tốc độ xử lý.
 
 Kiểm thử tự động và ba bộ thực nghiệm trên môi trường phát triển cho thấy cơ chế ngoại tuyến và chống trùng đáp ứng các kịch bản đã đo; kênh cảnh báo thời gian thực có độ trễ thấp; thuật toán điều phối chấm điểm cải thiện thời gian xử lý so với các cách phân công đối chứng trong mô phỏng. Những kết quả này chưa thay thế đánh giá trên môi trường vận hành thực tế của nhà trường.
 
@@ -264,7 +264,7 @@ Mọi đoạn mã nguồn, lược đồ cơ sở dữ liệu, kết quả kiể
 - **Ảnh 4.31:** Wireframe phân hệ KTV — Việc của tôi, Chi tiết phiếu, Báo kết quả
 - **Ảnh 4.32:** Wireframe cổng Quản lý — Tổng quan vận hành
 - **Ảnh 4.33:** Wireframe cổng Quản lý — Điều phối nhân viên
-- **Ảnh 4.34:** Sơ đồ triển khai (Deployment Diagram) Vercel và VPS
+- **Ảnh 4.34:** Sơ đồ triển khai (Deployment Diagram) Vercel, VPS và Supabase
 - **Ảnh 5.1:** Màn hình Đăng nhập trên thiết bị di động
 - **Ảnh 5.2:** Màn hình Đăng ký tài khoản bằng Gmail trường @dau.edu.vn
 - **Ảnh 5.3:** Màn hình Xác thực mã OTP 6 chữ số qua Gmail trường
@@ -392,7 +392,7 @@ Mọi đoạn mã nguồn, lược đồ cơ sở dữ liệu, kết quả kiể
 | CSVC | Cơ sở vật chất. |
 | CV | Coefficient of Variation — hệ số biến thiên (độ lệch chuẩn chia cho trung bình), dùng để đo độ lệch tải giữa các kỹ thuật viên trong RQ3. |
 | DAU | Da Nang Architecture University — Trường Đại học Kiến trúc Đà Nẵng. |
-| Docker / Docker Compose | Công cụ đóng gói ứng dụng thành container và khai báo nhiều container chạy cùng nhau (API, PostgreSQL, Redis). |
+| Docker / Docker Compose | Công cụ đóng gói ứng dụng thành container và khai báo nhiều container chạy cùng nhau (API, Redis; PostgreSQL khi chạy cục bộ). |
 | E2E | End-to-End — kiểm thử đầu-cuối toàn bộ luồng nghiệp vụ. |
 | ERD | Entity Relationship Diagram — sơ đồ thực thể và quan hệ. |
 | FR | Functional Requirement — yêu cầu chức năng (đánh mã `FR-<NHÓM>-<SỐ>`). |
@@ -417,12 +417,13 @@ Mọi đoạn mã nguồn, lược đồ cơ sở dữ liệu, kết quả kiể
 | REST | Representational State Transfer — kiến trúc thiết kế dịch vụ web theo tài nguyên HTTP. |
 | RQ | Research Question — câu hỏi nghiên cứu định hướng thực nghiệm (RQ1, RQ2, RQ3). |
 | SSO | Single Sign-On — đăng nhập một lần dùng chung tài khoản tập trung của nhà trường. |
+| Supabase | Dịch vụ PostgreSQL được quản lý (managed), nơi đặt CSDL production; API kết nối qua bộ gộp kết nối Supavisor. |
 | SV | Sinh viên. |
 | TĐK-0 | Tiền điều kiện chung áp dụng cho các Use Case yêu cầu phiên đăng nhập hợp lệ. |
 | UC | Use Case — ca sử dụng. |
 | UML | Unified Modeling Language — ngôn ngữ mô hình hóa thống nhất. |
 | VAPID | Voluntary Application Server Identification — cặp khóa máy chủ dùng để ký và xác thực yêu cầu gửi Web Push. |
-| VPS | Virtual Private Server — máy chủ ảo nơi chạy API, PostgreSQL và Redis. |
+| VPS | Virtual Private Server — máy chủ ảo nơi chạy API và Redis. |
 | Web Push | Chuẩn thông báo đẩy của trình duyệt, cho phép máy chủ gửi thông báo tới thiết bị đã đăng ký ngay cả khi ứng dụng web đã đóng. |
 
 *Bảng 0.1: Danh mục từ viết tắt và thuật ngữ sử dụng trong báo cáo*
@@ -649,12 +650,12 @@ Dự án dùng Vitest cho kiểm thử đơn vị và tích hợp, Playwright ch
 | **Giao diện & QR** | Tailwind CSS 4, `lucide-react`, `recharts`, `html5-qrcode`, `uqr` | Hệ thống token giao diện, biểu đồ thống kê, quét & sinh QR in nhãn | Dễ khóa hệ thống màu ngữ nghĩa; `html5-qrcode` hỗ trợ cả camera trực tiếp lẫn tải ảnh QR. |
 | **Offline PWA** | `idb` 8, Service Worker viết tay (`public/sw.js`) | Hàng đợi ngoại tuyến IndexedDB, lưu đệm tài nguyên, Background Sync | Kiểm soát chính xác quy trình gửi lại kèm `Idempotency-Key` và tương tác `postMessage` với giao diện **[[10]](#ref-010)**, **[[11]](#ref-011)**. |
 | **Backend API** | NestJS 12 (ESM), `@nestjs/jwt`, `bcryptjs`, Zod 4 | REST API, bảo mật RBAC/ABAC, mô-đun nghiệp vụ và WebSocket Gateway | Kiến trúc phân mô-đun rõ ràng; Standard Schema tích hợp trực tiếp Zod 4 **[[14]](#ref-014)**. |
-| **CSDL & ORM** | PostgreSQL 16, Drizzle ORM, `drizzle-kit`, `pg` | Lưu trữ dữ liệu của phân hệ sự cố và phân hệ mở rộng, giao dịch ACID, `FOR UPDATE SKIP LOCKED`, JSONB | Kiểm soát SQL sát thực tế, không phụ thuộc engine nhị phân ngoài; migration SQL minh bạch **[[5]](#ref-005)**, **[[15]](#ref-015)**. |
+| **CSDL & ORM** | PostgreSQL (16 khi phát triển, 17 trên Supabase), Drizzle ORM, `drizzle-kit`, `pg` | Lưu trữ dữ liệu của phân hệ sự cố và phân hệ mở rộng, giao dịch ACID, `FOR UPDATE SKIP LOCKED`, JSONB | Kiểm soát SQL sát thực tế, không phụ thuộc engine nhị phân ngoài; migration SQL minh bạch **[[5]](#ref-005)**, **[[15]](#ref-015)**. |
 | **Realtime & Queue** | Socket.IO 4, Redis 7, BullMQ, `ioredis` | Đẩy sự kiện theo phòng, bù sự kiện `sync`, delayed job hạn xử lý, rate-limit | Độ trễ thấp, hỗ trợ phòng/ack tin cậy; BullMQ cung cấp delayed job bền vững trên Redis **[[7]](#ref-007)**, **[[8]](#ref-008)**. |
 | **AI phân loại & trợ lý** | Gemini API (gọi qua HTTP, timeout 3 s cho phân loại, 4 s cho trợ lý) + luật dự phòng nội bộ | Đề xuất danh mục, mức ưu tiên, ghi chú điều phối và gợi ý KTV; trả lời tra cứu khuôn viên kèm ngữ cảnh từ CSDL | Phản hồi có cấu trúc JSON, chi phí thấp, tách khỏi luồng ghi chính và rơi về luật an toàn khi lỗi. |
 | **Thông báo đẩy** | `web-push` (VAPID, RFC 8291/8292) | Gửi thông báo hệ điều hành khi PWA đã đóng (D34) | Chuẩn Web Push mở, không cần dịch vụ trả phí; tự tắt an toàn khi thiếu khóa VAPID. |
-| **Kiểm thử & CI/CD** | Vitest, Supertest, Playwright, GitHub Actions | Kiểm thử API, kịch bản E2E, kiểm tra hiển thị đa khổ màn hình, thực nghiệm RQ1–RQ3; workflow `deploy-api.yml` đóng gói ảnh Docker và triển khai lên VPS | Xác minh trực tiếp trên PostgreSQL/Redis thật và trình duyệt Chromium thật. |
-| **Triển khai** | Docker (`Dockerfile.api`, `docker-compose.prod.yml`), Nginx, Vercel | API + PostgreSQL + Redis chạy bằng Docker Compose trên VPS (cổng nội bộ 4100); thiết kế đặt sau Nginx (HTTPS, WebSocket) và ứng dụng web chạy trên Vercel | Tách giao diện tĩnh/edge khỏi máy chủ API có trạng thái; triển khai lại tự động khi đẩy mã lên nhánh chính. |
+| **Kiểm thử & CI/CD** | Vitest, Supertest, Playwright, GitHub Actions | Kiểm thử API, kịch bản E2E, kiểm tra hiển thị đa khổ màn hình, thực nghiệm RQ1–RQ3; workflow `deploy-api.yml` đóng gói ảnh Docker và triển khai lên VPS, `migrate-db.yml` kiểm thử rồi áp dụng migration lên CSDL production | Xác minh trực tiếp trên PostgreSQL/Redis thật và trình duyệt Chromium thật. |
+| **Triển khai** | Docker (`Dockerfile.api`, `docker-compose.prod.yml`), Nginx, Vercel, Supabase | API + Redis chạy bằng Docker Compose trên VPS (cổng nội bộ 4100), PostgreSQL trên Supabase; thiết kế đặt sau Nginx (HTTPS, WebSocket) và ứng dụng web chạy trên Vercel | Tách giao diện tĩnh/edge khỏi máy chủ API có trạng thái; triển khai lại tự động khi đẩy mã lên nhánh chính. |
 
 *Bảng 2.2: Tổng hợp ngăn xếp công nghệ và lý do lựa chọn*
 
@@ -882,7 +883,7 @@ Mười bảy yêu cầu phi chức năng (`NFR-01` → `NFR-17`) được lư�
 | `NFR-13` | Khả năng truy cập | Vùng chạm phần tử bấm được $\ge 44\text{ px}$; nút chỉ có icon bắt buộc có `aria-label`; màu phụ đạt tương phản $\ge 3:1$. | Đạt | Quy chuẩn thiết kế giao diện của đồ án |
 | `NFR-14` | Responsive | Không tràn ngang ở 4 khổ 360 / 768 / 1024 / 1440 px; Admin dùng ngăn kéo < 1024 px; SV/GV có giao diện web từ 1024 px. | Đạt | `scripts/check-responsive.mjs` |
 | `NFR-15` | Bảo trì | API (`typecheck`, `test`, `build`) và Web (`typegen`, `tsc`, `eslint`, `build` hai chế độ) đều xanh trên GitHub Actions CI. | Đạt | `.github/workflows/ci.yml` |
-| `NFR-16` | Triển khai | Đóng gói và triển khai production: API, PostgreSQL, Redis bằng Docker Compose sau Nginx (HTTPS, WebSocket); ứng dụng web trên Vercel; tự động triển khai qua CI/CD. | Đạt một phần *(API, CSDL, Redis và CI/CD đã chạy trên VPS; tên miền, HTTPS và việc nối web Vercel với API chưa xong – Chương V, mục 5.1)* | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `.github/workflows/deploy-api.yml`, `docs/deploy.md` |
+| `NFR-16` | Triển khai | Đóng gói và triển khai production: API, Redis bằng Docker Compose sau Nginx (HTTPS, WebSocket), PostgreSQL tự vận hành hoặc dịch vụ quản lý; ứng dụng web trên Vercel; tự động triển khai qua CI/CD. | Đạt một phần *(API, Redis và CI/CD đã chạy trên VPS, CSDL trên Supabase; tên miền, HTTPS và việc nối web Vercel với API chưa xong – Chương V, mục 5.1)* | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `.github/workflows/deploy-api.yml`, `.github/workflows/migrate-db.yml`, `docs/deploy.md` |
 | `NFR-17` | Ngôn ngữ | Toàn bộ giao diện tiếng Việt có dấu, số thập phân dùng dấu phẩy, múi giờ `Asia/Ho_Chi_Minh`. | Đạt | Rà soát giao diện và `lib/api.ts` |
 
 *Bảng 3.9: Bảng đặc tả 17 yêu cầu phi chức năng và hiện trạng kiểm chứng*
@@ -1314,7 +1315,7 @@ Chương III đã mô tả môi trường áp dụng gồm 135 phòng trên 8 t�
 
 ### 1.1. Kiến trúc tổng thể
 
-Hệ thống áp dụng kiến trúc khách – chủ (client–server) ba tầng kết hợp hướng sự kiện. **Tầng trình diễn** là một ứng dụng Next.js 16 duy nhất phục vụ cả giao diện di động (PWA) cho người báo, kỹ thuật viên và giao diện quản trị trên máy tính. **Tầng ứng dụng** là dịch vụ NestJS 12 cung cấp REST API, cổng Socket.IO, bộ chuyển tiếp outbox, Bộ giám sát hạn xử lý và mô-đun AI. **Tầng dữ liệu** gồm PostgreSQL 16 (nguồn sự thật duy nhất, kể cả hàng đợi sự kiện `outbox_events`) và Redis 7 (hàng đợi trễ BullMQ và bộ đếm giới hạn tần suất); Gemini API là dịch vụ ngoài, chỉ được gọi bất đồng bộ. Hai ứng dụng được quản lý chung trong một monorepo và giao tiếp qua REST JSON (kèm JWT, `Idempotency-Key`) và WebSocket. Chi tiết các thành phần và giao diện giữa chúng được trình bày ở mục 1.4.
+Hệ thống áp dụng kiến trúc khách – chủ (client–server) ba tầng kết hợp hướng sự kiện. **Tầng trình diễn** là một ứng dụng Next.js 16 duy nhất phục vụ cả giao diện di động (PWA) cho người báo, kỹ thuật viên và giao diện quản trị trên máy tính. **Tầng ứng dụng** là dịch vụ NestJS 12 cung cấp REST API, cổng Socket.IO, bộ chuyển tiếp outbox, Bộ giám sát hạn xử lý và mô-đun AI. **Tầng dữ liệu** gồm PostgreSQL (nguồn sự thật duy nhất, kể cả hàng đợi sự kiện `outbox_events`) và Redis 7 (hàng đợi trễ BullMQ và bộ đếm giới hạn tần suất); Gemini API là dịch vụ ngoài, chỉ được gọi bất đồng bộ. Hai ứng dụng được quản lý chung trong một monorepo và giao tiếp qua REST JSON (kèm JWT, `Idempotency-Key`) và WebSocket. Chi tiết các thành phần và giao diện giữa chúng được trình bày ở mục 1.4.
 
 Mọi mô-đun trong hệ thống tuân thủ nghiêm ngặt năm nguyên tắc kiến trúc tổng hợp trong Bảng 4.1 nhằm bảo đảm tính nguyên tử, khả năng kiểm thử độc lập và ngăn lỗi ghi kép (*dual-write*).
 
@@ -2004,11 +2005,11 @@ Màn Điều phối nhân viên (Ảnh 4.33) đặt hàng chờ sự cố ở tr
 
 ### 7.1. Sơ đồ triển khai (Deployment Diagram)
 
-Kiến trúc triển khai vật lý (Ảnh 4.34) tách hai nơi chạy. Ứng dụng web Next.js (PWA) được build và phục vụ trên Vercel. Phần có trạng thái chạy trên một VPS bằng `docker-compose.prod.yml`: container API NestJS (ảnh `Dockerfile.api` Node 22, tự chạy migration trước khi khởi động, cổng nội bộ `127.0.0.1:4100`), PostgreSQL 16 và Redis 7 có kiểm tra sức khỏe, cùng volume lưu ảnh tải lên. Nginx đứng trước API làm reverse proxy (TLS, nâng cấp WebSocket cho `/socket.io/`, giới hạn thân yêu cầu 10 MB). API gọi ra ngoài tới Gemini API (phân loại, trợ lý) và dịch vụ Web Push của trình duyệt. Workflow `.github/workflows/deploy-api.yml` build ảnh API, đẩy lên GitHub Container Registry rồi SSH vào VPS để kéo ảnh mới và khởi động lại container `api`. Mức độ hoàn thành của từng thành phần được trình bày tại Chương V, mục 5.1.
+Kiến trúc triển khai vật lý (Ảnh 4.34) tách hai nơi chạy. Ứng dụng web Next.js (PWA) được build và phục vụ trên Vercel. Phần có trạng thái chạy ở hai nơi. Trên một VPS, `docker-compose.prod.yml` chạy container API NestJS (ảnh `Dockerfile.api` Node 22, tự chạy migration trước khi khởi động, cổng nội bộ `127.0.0.1:4100`), Redis 7 có kiểm tra sức khỏe và volume lưu ảnh tải lên. Cơ sở dữ liệu là PostgreSQL 17 do Supabase quản lý (vùng Singapore, `ap-southeast-1`); API kết nối qua bộ gộp kết nối Supavisor ở chế độ session (cổng 5432, IPv4, bắt buộc SSL) với tối đa 5 kết nối (`DB_POOL_MAX`). Chế độ session được chọn vì địa chỉ kết nối trực tiếp của Supabase chỉ có IPv6, trong khi mạng Docker trên VPS chỉ có IPv4; mỗi kết nối session giữ nguyên giao dịch, `FOR UPDATE SKIP LOCKED` và `LISTEN/NOTIFY`, khác với chế độ transaction ở cổng 6543. Độ trễ đo từ container API tới Supabase khoảng 10,5 ms mỗi truy vấn (trung vị 5 lần `SELECT 1`). Dịch vụ `postgres` vẫn được giữ trong `docker-compose.prod.yml` dưới profile `local-db` để có thể chạy lại CSDL ngay trên VPS. Nginx đứng trước API làm reverse proxy (TLS, nâng cấp WebSocket cho `/socket.io/`, giới hạn thân yêu cầu 10 MB). API gọi ra ngoài tới Gemini API (phân loại, trợ lý) và dịch vụ Web Push của trình duyệt. Workflow `.github/workflows/deploy-api.yml` build ảnh API, đẩy lên GitHub Container Registry rồi SSH vào VPS để kéo ảnh mới và khởi động lại container `api`; workflow `.github/workflows/migrate-db.yml` chạy thử migration hai lần trên PostgreSQL sạch kèm dữ liệu mẫu, rồi áp dụng lên CSDL production qua container `api` trên VPS và kiểm tra `GET /health`. Mức độ hoàn thành của từng thành phần được trình bày tại Chương V, mục 5.1.
 
-![Ảnh 4.34: Sơ đồ triển khai (Deployment Diagram) Vercel và VPS](diagrams/svg/dia-36-deployment.svg)
+![Ảnh 4.34: Sơ đồ triển khai (Deployment Diagram) Vercel, VPS và Supabase](diagrams/svg/dia-36-deployment.svg)
 
-*Ảnh 4.34: Sơ đồ triển khai (Deployment Diagram) Vercel và VPS*
+*Ảnh 4.34: Sơ đồ triển khai (Deployment Diagram) Vercel, VPS và Supabase*
 
 ### 7.2. Yêu cầu môi trường triển khai
 
@@ -2017,7 +2018,7 @@ Bảng 4.15 tổng hợp yêu cầu phần mềm và dịch vụ cho môi trư�
 | Thành phần | Yêu cầu | Ghi chú |
 | --- | --- | --- |
 | Node.js / pnpm | Node.js ≥ 20, pnpm 10 | Môi trường phát triển và đo đạc dùng Node.js 22 |
-| PostgreSQL | Phiên bản 16 | Dev và VPS dùng ảnh `postgres:16-alpine` (VPS giới hạn 512 MB RAM); có thể dùng dịch vụ quản lý tương thích |
+| PostgreSQL | Phiên bản 16 trở lên | Phát triển và CI dùng ảnh `postgres:16-alpine`; production dùng Supabase PostgreSQL 17.12 qua Supavisor chế độ session (cổng 5432, `sslmode=require`); dịch vụ `postgres` trong Compose chỉ bật với profile `local-db` |
 | Redis | Phiên bản 7 | Dùng cho BullMQ và giới hạn tần suất; không cấu hình `REDIS_URL` thì hạn xử lý chỉ chạy vòng quét đối soát |
 | Reverse proxy | Nginx hỗ trợ TLS và nâng cấp WebSocket | Mẫu cấu hình `deploy/nginx-api.conf`; `docker-compose.prod.yml` đặt `TRUST_PROXY=1` để lấy IP thật cho giới hạn đăng nhập |
 | Container | Docker Engine + Docker Compose | Ảnh API dựng từ `Dockerfile.api` (Node 22-alpine, hai giai đoạn), lưu trên GitHub Container Registry |
@@ -2032,7 +2033,7 @@ Các biến môi trường chính của dịch vụ API và ứng dụng web đ�
 
 | Biến | Mặc định / ví dụ | Ý nghĩa |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgresql://…/dau_campus` | Chuỗi kết nối PostgreSQL |
+| `DATABASE_URL`, `DB_POOL_MAX` | `postgresql://…/dau_campus`, `10` | Chuỗi kết nối PostgreSQL (production: Supabase chế độ session, `sslmode=require`); số kết nối tối đa của pool (Compose production đặt `5`) |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | chuỗi ngẫu nhiên ≥ 32 ký tự, `8h` | Khóa ký JWT (production từ chối khóa yếu) và hạn token |
 | `PORT`, `WEB_ORIGIN` | `4000`, `http://localhost:3000` | Cổng API; nguồn web được phép (CORS và Socket.IO) |
 | `REDIS_URL`, `SLA_SWEEP_MS` | `redis://localhost:6379`, `60000` | Redis cho BullMQ; chu kỳ vòng quét hạn xử lý (0 = tắt) |
@@ -2044,14 +2045,14 @@ Các biến môi trường chính của dịch vụ API và ứng dụng web đ�
 | `TRUST_PROXY` | rỗng | Số tầng proxy tin cậy |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | rỗng, `gemini-flash-latest` | Trợ lý hỏi đáp; bỏ trống thì trợ lý chỉ trả lời theo luật `RULE_DB` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | rỗng | Cặp khóa ký Web Push; bỏ trống thì không gửi thông báo đẩy |
-| `POSTGRES_PASSWORD`, `API_HOST_PORT`, `API_IMAGE` (Compose) | `postgres`, `4100`, ảnh `ghcr.io/…/dau-smart-campus-api:latest` | Biến của `docker-compose.prod.yml` trên VPS, đọc kèm tệp `.env.prod` |
+| `POSTGRES_PASSWORD`, `API_HOST_PORT`, `API_IMAGE` (Compose) | `postgres`, `4100`, ảnh `ghcr.io/…/dau-smart-campus-api:latest` | Biến của `docker-compose.prod.yml` trên VPS, đọc kèm tệp `.env.prod`; `POSTGRES_PASSWORD` chỉ dùng với profile `local-db` |
 | `NEXT_PUBLIC_API_URL` (web) | rỗng hoặc URL API | Rỗng: chế độ trình diễn; có giá trị: chế độ API thật |
 
 *Bảng 4.16: Biến môi trường cấu hình hệ thống*
 
 ## 8. Tổng kết chương
 
-Chương IV đã thiết kế hệ thống theo kiến trúc ba tầng hướng sự kiện với năm nguyên tắc cốt lõi, trong đó tầng giao diện dùng một bộ nhớ trạng thái duy nhất cho hai chế độ vận hành và hàng đợi ngoại tuyến, tầng nghiệp vụ tách logic quyết định thành hàm thuần và bảo đảm độ tin cậy bằng gộp trùng dưới khóa dòng, *Transactional Outbox*, thuật toán điều phối có trọng số, Bộ giám sát hạn xử lý hai lớp và phân loại AI có dự phòng. Các sơ đồ tuần tự và sơ đồ lớp, thiết kế cơ sở dữ liệu (ERD, lược đồ quan hệ, chuẩn hóa, ràng buộc toàn vẹn, chỉ mục), đặc tả REST API và sự kiện Socket.IO, cơ chế xác thực RBAC/ABAC, sơ đồ điều hướng, wireframe và thiết kế triển khai Vercel – VPS là căn cứ cho việc hiện thực và kiểm thử ở Chương V.
+Chương IV đã thiết kế hệ thống theo kiến trúc ba tầng hướng sự kiện với năm nguyên tắc cốt lõi, trong đó tầng giao diện dùng một bộ nhớ trạng thái duy nhất cho hai chế độ vận hành và hàng đợi ngoại tuyến, tầng nghiệp vụ tách logic quyết định thành hàm thuần và bảo đảm độ tin cậy bằng gộp trùng dưới khóa dòng, *Transactional Outbox*, thuật toán điều phối có trọng số, Bộ giám sát hạn xử lý hai lớp và phân loại AI có dự phòng. Các sơ đồ tuần tự và sơ đồ lớp, thiết kế cơ sở dữ liệu (ERD, lược đồ quan hệ, chuẩn hóa, ràng buộc toàn vẹn, chỉ mục), đặc tả REST API và sự kiện Socket.IO, cơ chế xác thực RBAC/ABAC, sơ đồ điều hướng, wireframe và thiết kế triển khai Vercel – VPS – Supabase là căn cứ cho việc hiện thực và kiểm thử ở Chương V.
 
 ---
 
@@ -2070,7 +2071,7 @@ Môi trường phát triển và đo đạc được tổng hợp trong Bảng 5
 | Nền tảng chạy | Node.js 22, pnpm 10 |
 | Cơ sở dữ liệu và hàng đợi | PostgreSQL 16 và Redis 7 chạy bằng Docker Compose (`postgres:16-alpine`, `redis:7-alpine`) |
 | Kiểm thử | Vitest, Supertest, Playwright (Chromium) |
-| Tích hợp và triển khai liên tục | GitHub Actions (`.github/workflows/ci.yml` kiểm tra; `deploy-api.yml` build ảnh Docker và triển khai API lên VPS) |
+| Tích hợp và triển khai liên tục | GitHub Actions (`.github/workflows/ci.yml` kiểm tra; `deploy-api.yml` build ảnh Docker và triển khai API lên VPS; `migrate-db.yml` kiểm thử và áp dụng migration) |
 
 *Bảng 5.1: Môi trường phát triển và kiểm thử*
 
@@ -2094,7 +2095,7 @@ dau-smart-campus/
 ├── docs/                    # srs.md, system-design.md, design-system.md, screenshots/, diagrams/, report.md
 ├── deploy/nginx-api.conf    # mẫu reverse proxy Nginx cho API (WebSocket /socket.io/)
 ├── Dockerfile.api           # ảnh API Node 22-alpine hai giai đoạn, chạy migration khi khởi động
-├── docker-compose.prod.yml  # API + PostgreSQL 16 + Redis 7 trên VPS (127.0.0.1:4100)
+├── docker-compose.prod.yml  # API + Redis 7 trên VPS (127.0.0.1:4100), CSDL qua DATABASE_URL (Supabase)
 └── docker-compose.yml       # PostgreSQL 16 + Redis 7 cho môi trường phát triển & kiểm thử
 ```
 
@@ -2407,7 +2408,7 @@ Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng t
 
 ### 5.1. Hiện trạng triển khai
 
-Hệ thống chạy ở hai môi trường. Môi trường phát triển và kiểm thử dùng `docker-compose.yml` (PostgreSQL 16, Redis 7) kết hợp `pnpm dev:api` (`:4000`) và `pnpm dev:web` (`:3000`); mọi phép đo RQ1–RQ3 ở mục 5.2–5.4 được thực hiện tại đây. Môi trường production theo kiến trúc ở Chương IV, mục 7.1 (Ảnh 4.34) đã hoàn thành phần máy chủ: ảnh `Dockerfile.api` được workflow `deploy-api.yml` build, đẩy lên GitHub Container Registry và tự triển khai qua SSH lên VPS mỗi khi nhánh `main` có thay đổi ở `apps/api`; stack `docker-compose.prod.yml` (API, PostgreSQL 16, Redis 7) đang chạy, `GET /health` trả `{"status":"ok","db":"ok","sla":"bullmq"}`, và CSDL production đã nạp dữ liệu mẫu. Hai việc còn lại của `NFR-16` là trỏ tên miền kèm chứng chỉ HTTPS cho Nginx, và đặt `NEXT_PUBLIC_API_URL`, `WEB_ORIGIN` để ứng dụng web trên Vercel gọi API thật; trước khi xong hai việc này, bản web công khai chỉ chạy ở chế độ trình diễn.
+Hệ thống chạy ở hai môi trường. Môi trường phát triển và kiểm thử dùng `docker-compose.yml` (PostgreSQL 16, Redis 7) kết hợp `pnpm dev:api` (`:4000`) và `pnpm dev:web` (`:3000`); mọi phép đo RQ1–RQ3 ở mục 5.2–5.4 được thực hiện tại đây. Môi trường production theo kiến trúc ở Chương IV, mục 7.1 (Ảnh 4.34) đã hoàn thành phần máy chủ: ảnh `Dockerfile.api` được workflow `deploy-api.yml` build, đẩy lên GitHub Container Registry và tự triển khai qua SSH lên VPS mỗi khi nhánh `main` có thay đổi ở `apps/api`; stack `docker-compose.prod.yml` (API, Redis 7) đang chạy với CSDL production trên Supabase (PostgreSQL 17, Singapore; thay đổi lược đồ được `migrate-db.yml` kiểm thử rồi áp dụng), `GET /health` trả `{"status":"ok","db":"ok","sla":"bullmq"}`, và CSDL production đã nạp dữ liệu mẫu. Hai việc còn lại của `NFR-16` là trỏ tên miền kèm chứng chỉ HTTPS cho Nginx, và đặt `NEXT_PUBLIC_API_URL`, `WEB_ORIGIN` để ứng dụng web trên Vercel gọi API thật; trước khi xong hai việc này, bản web công khai chỉ chạy ở chế độ trình diễn.
 
 Các phép đo RQ1–RQ3 dưới đây được thực hiện trên phiên bản trước khi bổ sung ảnh hiện trường, Web Push, sáu phân hệ mở rộng và bản sửa hàng đợi ngoại tuyến (bản ghi bị máy chủ từ chối vĩnh viễn không còn chặn hàng đợi). Thuật toán điều phối và vòng lặp `OutboxRelay.tick` không đổi sau đó; hàng đợi ngoại tuyến và hàm tạo sự cố có thay đổi nhỏ nên kết quả RQ1 cần được chạy lại để xác nhận trên mã hiện hành.
 
@@ -2467,7 +2468,7 @@ Kết quả đo được trình bày trong Bảng 5.9 và biểu đồ phân v�
 
 **Phân tích kết quả RQ2:** Ở cả ba mức tải, mọi lượt nhận đều thành công (**0 mất, 0 trùng**) và mọi bản ghi outbox đều được đánh dấu đã phát. Độ trễ trung vị `p50` khoảng 90–100 ms, phân vị `p95` khoảng 115 ms, nằm dưới ngưỡng 1 giây của `NFR-06` trên môi trường đo; thành phần chi phối chính là chu kỳ chờ vòng quét outbox 200 ms. Ở mức 500 client, phần đuôi phân bố (Ảnh 5.20) tăng rõ hơn do các kết nối WebSocket cạnh tranh vòng lặp sự kiện với tiến trình API trên cùng một máy. Nếu cần hạ độ trễ trong vận hành, có thể giảm `OUTBOX_POLL_MS` hoặc bổ sung kênh đánh thức `PostgreSQL LISTEN/NOTIFY` cho `OutboxRelay`.
 
-**Giới hạn:** Phép đo được thực hiện trên máy phát triển qua kết nối loopback, nên chưa bao gồm độ trễ mạng thực tế (Wi-Fi/4G) và chưa phản ánh điều kiện tài nguyên giới hạn của máy chủ VPS 2 vCPU như phát biểu tại `NFR-06`, đồng thời mới đo trên một tiến trình API (chưa dùng Socket.IO Redis Adapter nhiều nút). Do đó `NFR-06` được đánh giá ở mức **đạt một phần** và cần chạy lại `bench/rq2` trên VPS đã triển khai (mục 5.1) khi có tên miền và HTTPS.
+**Giới hạn:** Phép đo được thực hiện trên máy phát triển qua kết nối loopback, nên chưa bao gồm độ trễ mạng thực tế (Wi-Fi/4G) và chưa phản ánh điều kiện tài nguyên giới hạn của máy chủ VPS 2 vCPU như phát biểu tại `NFR-06` cũng như độ trễ khoảng 10 ms mỗi truy vấn từ API tới CSDL Supabase ở production, đồng thời mới đo trên một tiến trình API (chưa dùng Socket.IO Redis Adapter nhiều nút). Do đó `NFR-06` được đánh giá ở mức **đạt một phần** và cần chạy lại `bench/rq2` trên VPS đã triển khai (mục 5.1) khi có tên miền và HTTPS.
 
 ### 5.4. Thực nghiệm đánh giá thuật toán điều phối — RQ3 (`bench/rq3`)
 
@@ -2509,7 +2510,7 @@ Ngoài thời gian và hàng đợi, thực nghiệm RQ3 còn cho thấy hai đi
 
 ## 6. Tổng kết chương
 
-Chương V đã hiện thực hệ thống trên monorepo gồm ứng dụng Next.js 16 và dịch vụ NestJS 12 với cơ sở dữ liệu PostgreSQL quản lý qua migration, minh họa các đoạn mã cốt lõi của outbox, thuật toán điều phối và hàng đợi ngoại tuyến, mô tả các mô-đun ảnh hiện trường, Web Push và phân hệ mở rộng, cùng giao diện thực tế cho cả ba nhóm vai trò. Bộ kiểm thử tự động đạt toàn bộ, được hệ thống hóa thành các kịch bản chức năng, API – độ tin cậy và phân quyền, bổ sung các kịch bản E2E và kiểm tra hiển thị trên trình duyệt thật. Ba thực nghiệm cho thấy: chuỗi IndexedDB – `Idempotency-Key` – outbox – `sync` đạt 0 mất, 0 trùng (RQ1); độ trễ phát cảnh báo khẩn p95 khoảng 115 ms với 50–500 kết nối trên môi trường loopback (RQ2, cần đo lại trên máy chủ mục tiêu); thuật toán chấm điểm cho thời gian hoàn thành thấp nhất và hàng đợi KTV ngắn nhất ở mọi cấu hình mô phỏng (RQ3). API, PostgreSQL và Redis đã chạy trên VPS với quy trình triển khai tự động; tên miền, HTTPS và việc nối ứng dụng web trên Vercel với API là phần còn lại của triển khai production.
+Chương V đã hiện thực hệ thống trên monorepo gồm ứng dụng Next.js 16 và dịch vụ NestJS 12 với cơ sở dữ liệu PostgreSQL quản lý qua migration, minh họa các đoạn mã cốt lõi của outbox, thuật toán điều phối và hàng đợi ngoại tuyến, mô tả các mô-đun ảnh hiện trường, Web Push và phân hệ mở rộng, cùng giao diện thực tế cho cả ba nhóm vai trò. Bộ kiểm thử tự động đạt toàn bộ, được hệ thống hóa thành các kịch bản chức năng, API – độ tin cậy và phân quyền, bổ sung các kịch bản E2E và kiểm tra hiển thị trên trình duyệt thật. Ba thực nghiệm cho thấy: chuỗi IndexedDB – `Idempotency-Key` – outbox – `sync` đạt 0 mất, 0 trùng (RQ1); độ trễ phát cảnh báo khẩn p95 khoảng 115 ms với 50–500 kết nối trên môi trường loopback (RQ2, cần đo lại trên máy chủ mục tiêu); thuật toán chấm điểm cho thời gian hoàn thành thấp nhất và hàng đợi KTV ngắn nhất ở mọi cấu hình mô phỏng (RQ3). API và Redis đã chạy trên VPS, CSDL trên Supabase, với quy trình triển khai và migration tự động; tên miền, HTTPS và việc nối ứng dụng web trên Vercel với API là phần còn lại của triển khai production.
 
 ---
 
@@ -2542,7 +2543,7 @@ Về mặt yêu cầu phần mềm, hệ thống đã hiện thực các yêu c�
 ## 3. Hạn chế tồn tại
 
 Phiên bản hiện tại còn các hạn chế sau:
-1. **Triển khai production và một số phép đo chưa hoàn tất (`NFR-16`):** API, PostgreSQL và Redis đã chạy trên VPS với CI/CD, nhưng chưa có tên miền, chứng chỉ HTTPS cho Nginx và ứng dụng web trên Vercel chưa được nối với API. Vì vậy chưa có phép đo RQ2 trên máy chủ thật (`NFR-06`), chưa đo hai `OutboxRelay` chạy song song (`NFR-04`). RQ1–RQ3 được đo trên phiên bản trước khi bổ sung ảnh, Web Push và phân hệ mở rộng nên RQ1 cần chạy lại trên mã hiện hành; phép đo offline chạy ở chế độ `next dev` nên chưa kiểm chứng tự động Background Sync trên bản build production.
+1. **Triển khai production và một số phép đo chưa hoàn tất (`NFR-16`):** API và Redis đã chạy trên VPS, CSDL trên Supabase, với CI/CD, nhưng chưa có tên miền, chứng chỉ HTTPS cho Nginx và ứng dụng web trên Vercel chưa được nối với API. Vì vậy chưa có phép đo RQ2 trên máy chủ thật (`NFR-06`), chưa đo hai `OutboxRelay` chạy song song (`NFR-04`). RQ1–RQ3 được đo trên phiên bản trước khi bổ sung ảnh, Web Push và phân hệ mở rộng nên RQ1 cần chạy lại trên mã hiện hành; phép đo offline chạy ở chế độ `next dev` nên chưa kiểm chứng tự động Background Sync trên bản build production.
 2. **`OutboxRelay` dùng vòng quét định kỳ:** Chưa có cơ chế đánh thức `LISTEN/NOTIFY`, nên chu kỳ quét 200 ms chiếm phần lớn độ trễ đầu-cuối đo được ở RQ2.
 3. **Bộ tham số mô phỏng RQ3 chưa hiệu chuẩn từ nhật ký thực tế:** Các tỷ lệ sự cố và thời gian sửa chuẩn là giả định hợp lý (đã kiểm tra độ nhạy) nhưng cần cập nhật lại khi có số liệu vận hành thật của Phòng Quản trị.
 4. **Một số phần của phân hệ mở rộng còn ở mức trình diễn:** Màn dẫn đường của KTV (`/tech/[id]/navigate`) vẫn đọc sự cố từ dữ liệu mẫu; bảng `device_loans` lưu phòng và người mượn dạng văn bản, chưa có luồng duyệt; gợi ý bảo trì dựa trên luật đếm sự cố, chưa phải mô hình học máy.
@@ -2552,7 +2553,7 @@ Phiên bản hiện tại còn các hạn chế sau:
 ## 4. Hướng phát triển tiếp theo
 
 Từ các hạn chế đã phân tích, hệ thống có lộ trình mở rộng rõ ràng theo bốn hướng ưu tiên:
-1. **Hoàn tất production và đo lại trên máy chủ thật:** Trỏ tên miền, cấp chứng chỉ HTTPS cho Nginx, đặt `WEB_ORIGIN` và `NEXT_PUBLIC_API_URL` để nối web Vercel với API; chạy lại `bench/rq1` trên mã hiện hành và `bench/rq2` trên VPS có độ trễ mạng thật; bổ sung PostgreSQL `LISTEN/NOTIFY` cho `OutboxRelay` và kiểm chứng hai relay song song cùng Redis Adapter.
+1. **Hoàn tất production và đo lại trên máy chủ thật:** Trỏ tên miền, cấp chứng chỉ HTTPS cho Nginx, đặt `WEB_ORIGIN` và `NEXT_PUBLIC_API_URL` để nối web Vercel với API; chạy lại `bench/rq1` trên mã hiện hành và `bench/rq2` trên VPS có độ trễ mạng thật; bổ sung PostgreSQL `LISTEN/NOTIFY` cho `OutboxRelay` (dùng được qua kết nối session tới Supabase) và kiểm chứng hai relay song song cùng Redis Adapter.
 2. **Hoàn thiện lưu trữ ảnh và thông báo đẩy:** Bổ sung kiểm thử tự động cho từng ngữ cảnh Web Push và hàng đợi thử lại khi gửi lỗi; chuyển ảnh hiện trường sang kho đối tượng S3/MinIO kèm nén ảnh phía client và URL có chữ ký.
 3. **Hoàn thiện phân hệ mở rộng:** Nối API cho màn dẫn đường của KTV, chuẩn hóa `device_loans` bằng khóa ngoại tới `rooms`/`users` và thêm luồng duyệt, và nâng gợi ý bảo trì từ luật đếm sang mô hình dự báo dựa trên lịch sử `work_reports`.
 4. **Tự động hiệu chuẩn điều phối:** Thu thập thời gian sửa thực tế từ bảng `work_reports` để tự động cập nhật `staff.speed`, hiệu chuẩn lại mô phỏng RQ3 trên dữ liệu lịch sử thật, và cân nhắc `FR-DIS-05` (tự động phân công khi độ tin cậy cao) sau khi có đủ số liệu.
@@ -2628,7 +2629,7 @@ Bảng A.1 tổng hợp liên kết truy vết hai chiều từ ba câu hỏi ng
 | **Bảo mật & UI** | `FR-AUTH-01..06`, `FR-ADM-01..05`, `NFR-10..17` | `UC-01`, `UC-10b` | `AuthGuard`, `rate-limit.ts`, `audit_logs`, `design-system.md` | `api.e2e.test.ts`, `scripts/check-responsive.mjs`, `.github/workflows/ci.yml` |
 | **Ảnh hiện trường & Web Push** | `FR-REP-08`, `FR-ALERT-07` | `UC-03`, `UC-06` | `POST /uploads`, `photo_urls`, `/push/*`, `push_subscriptions`, `OutboxRelay.onPublished`, `PushService` (Bảng 4.13), `lib/push.ts`, `push-toggle.tsx` | `out-of-scope.e2e.test.ts` |
 | **Phân hệ mở rộng** | `FR-OUT-01..06`, `FR-ADM-06` | `UC-E1`..`UC-E6`, `UC-10b` | `/bookings`, `/maintenance`, `/events`, `/attendance`, `/lost-found`, `/assistant/chat`, `/campus/loans` | `out-of-scope.e2e.test.ts` |
-| **Triển khai** | `NFR-16` | — | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `.github/workflows/deploy-api.yml` | Lần chạy workflow triển khai thành công, `GET /health` trên VPS |
+| **Triển khai** | `NFR-16` | — | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `.github/workflows/deploy-api.yml`, `.github/workflows/migrate-db.yml` | Lần chạy workflow triển khai thành công, `GET /health` trên VPS |
 
 *Bảng A.1: Ma trận truy vết câu hỏi nghiên cứu – yêu cầu – thiết kế – kiểm chứng*
 

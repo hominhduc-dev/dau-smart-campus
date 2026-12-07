@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D37 · 2026-12-07 · CSDL production chuyển sang Supabase (session pooler) · duc
+**Bối cảnh:** PostgreSQL chạy trong Docker trên VPS bị giới hạn 512 MB RAM; chủ dự án chuyển CSDL production sang Supabase (PostgreSQL 17.12, `ap-southeast-1`), API và Redis vẫn ở VPS.
+**Quyết định:** kết nối qua Supavisor **session pooler** cổng 5432 (`sslmode=require`, `DB_POOL_MAX=5`). Không dùng host trực tiếp (chỉ IPv6, Docker trên VPS chỉ IPv4) và không dùng cổng 6543 transaction mode (mất `LISTEN/NOTIFY`). Service `postgres` của `docker-compose.prod.yml` chuyển vào profile `local-db`; migration production do `.github/workflows/migrate-db.yml` chạy (thử trên PostgreSQL 16 sạch trước).
+**Hệ quả:** mỗi truy vấn production thêm khoảng 10 ms mạng – phải tính khi đo lại RQ1/RQ2. Dev/test/CI vẫn PostgreSQL 16; production 17 – tránh tính năng chỉ có ở 17. Báo cáo (mục 7.1–7.2 Chương IV, 5.1 Chương V, Ảnh 4.34), `srs.md` NFR-16, `system-design.md` §13, `docs/deploy.md` đã cập nhật.
+
 ## D36 · 2026-12-07 · Chỉ số hiệu quả vận hành tính từ lịch sử trạng thái; seed thêm lịch sử 120 ngày · claude
 **Bối cảnh:** tên đề tài là "quản lí và **tối ưu vận hành**" nhưng chưa có chỉ số nào đo được mức tối ưu ngoài RQ3. Seed cũ không dùng được để đo: sự cố đã đóng nhảy thẳng `NEW → RESOLVED`, hạn SLA đặt bằng lúc đóng (luôn đạt 100 %), tất cả giao cho một KTV.
 **Quyết định:** `domain/kpi.ts` (hàm thuần) tính thời gian theo giai đoạn = cộng thời gian ở từng trạng thái (OVERDUE là lớp phủ, tính cho trạng thái trước đó), trung vị + p90 thay vì chỉ trung bình. Đạt SLA = chưa từng chuyển sang OVERDUE (tự đúng với ON_HOLD và giờ làm việc). Sửa đạt lần đầu = không có `AWAITING_CONFIRMATION → IN_PROGRESS`. Độ lệch tải = CV số sự cố mỗi KTV (cùng thước đo RQ3). Thời gian giữa hai lần hỏng ước lượng bằng khoảng cách giữa các lần báo (không có giờ chạy máy). `db/seed-history.ts` sinh tất định 109 sự cố đã đóng (SC-0001…0109, đủ vòng đời, có quá hạn / tạm hoãn / trả lại), chỉ nạp khi chạy `pnpm db:seed` (tắt bằng `SEED_HISTORY=0`), không ghi outbox.

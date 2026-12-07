@@ -156,7 +156,7 @@ def build_erd() -> None:
 # ---------------------------------------------------------------- Triển khai
 def build_deploy() -> None:
     d = Doc("DIA-36 Deployment", 1360, 880)
-    d.add("SƠ ĐỒ TRIỂN KHAI (UML DEPLOYMENT DIAGRAM) — VERCEL VÀ VPS", TITLE, 20, 10, 1320, 26)
+    d.add("SƠ ĐỒ TRIỂN KHAI (UML DEPLOYMENT DIAGRAM) — VERCEL, VPS VÀ SUPABASE", TITLE, 20, 10, 1320, 26)
     node = f"shape=cube;whiteSpace=wrap;html=1;convertToSvg=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#F2F2F2;strokeColor=#111111;{FONT}fontSize=11;fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;"
     env = f"rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;{FONT}fontSize=10;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;"
     art = f"shape=note;size=12;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;{FONT}fontSize=10;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;"
@@ -171,25 +171,31 @@ def build_deploy() -> None:
     d.add("«cloud» Vercel", node, 400, 60, 300, 190)
     web = d.add("«artifact» Ứng dụng web Next.js 16\n• Build: pnpm build:web\n• Phục vụ HTML/JS qua HTTPS + CDN\n• NEXT_PUBLIC_API_URL → API", art, 420, 105, 260, 115)
 
-    d.add("«device» VPS Linux · Docker Compose (docker-compose.prod.yml)", node, 400, 300, 620, 560)
-    nginx = d.add("«execution environment» Nginx reverse proxy\n• TLS/HTTPS :443 (tên miền – đang chờ cấu hình)\n• Upgrade WebSocket /socket.io/\n• client_max_body_size 10m", env, 420, 345, 340, 95)
+    d.add("«cloud» Supabase · ap-southeast-1 (Singapore)", node, 790, 60, 545, 215)
+    pooler = d.add("«execution environment»\nSupavisor – Session pooler\n• Cổng 5432 · IPv4\n• sslmode=require\n• API giữ tối đa 5 kết nối", env, 810, 105, 240, 145)
+    pg = d.add("«artifact» PostgreSQL 17.12\n• 26 bảng · 14 migration\n• outbox_events, idempotency_keys\n• Giao dịch, FOR UPDATE\n  SKIP LOCKED, LISTEN/NOTIFY", art, 1075, 105, 240, 145)
+
+    d.add("«device» VPS Linux · Docker Compose", node, 400, 300, 620, 560)
+    nginx = d.add("«execution environment» Nginx reverse proxy\n• TLS/HTTPS :443 (tên miền – đang chờ cấu hình)\n• Upgrade WebSocket /socket.io/\n• client_max_body_size 10m", env, 420, 345, 290, 95)
     api = d.add("«artifact» Container api (Dockerfile.api)\nNode 22-alpine · NestJS 12\n• Chạy migrate.js rồi main.js\n• REST + Socket.IO + OutboxRelay\n• Bộ giám sát hạn xử lý (BullMQ)\nCổng 127.0.0.1:4100 → :4000", art, 420, 485, 340, 130)
-    pg = d.add("«artifact» Container postgres\nPostgreSQL 16-alpine\nVolume dau_pgdata", art, 420, 665, 185, 75)
-    rd = d.add("«artifact» Container redis\nRedis 7-alpine\nBullMQ + giới hạn tần suất", art, 620, 665, 185, 75)
-    vol = d.add("«artifact» Volume dau_uploads\nẢnh hiện trường\n/app/uploads", art, 820, 665, 185, 75)
-    note(d, "Hiện trạng (07/12/2026): container api, postgres, redis đang chạy, GET /health = ok; "
-            "chưa trỏ tên miền/HTTPS và web trên Vercel chưa đặt NEXT_PUBLIC_API_URL (đang ở chế độ trình diễn).",
+    rd = d.add("«artifact» Container redis\nRedis 7-alpine\nBullMQ + giới hạn tần suất", art, 420, 665, 185, 75)
+    vol = d.add("«artifact» Volume dau_uploads\nẢnh hiện trường\n/app/uploads", art, 620, 665, 185, 75)
+    d.add("«artifact» Container postgres\n(profile local-db – dự phòng,\nkhông chạy ở production)", art + "dashed=1;fontColor=#555555;", 820, 665, 185, 75)
+    note(d, "Hiện trạng (07/12/2026): container api, redis chạy trên VPS; CSDL production trên Supabase, "
+            "migration qua migrate-db.yml; chưa trỏ tên miền/HTTPS và web trên Vercel chưa đặt NEXT_PUBLIC_API_URL (đang ở chế độ trình diễn).",
          420, 765, 585, 70, 100)
 
-    gh = d.add("«cloud service»\nGitHub Actions → GHCR\ndeploy-api.yml: build ảnh,\nSSH vào VPS: pull + up -d api", cloud, 1090, 330, 245, 95)
+    gh = d.add("«cloud service»\nGitHub Actions → GHCR\ndeploy-api.yml: build ảnh, SSH: pull + up -d api\nmigrate-db.yml: thử migration rồi\nchạy migrate.js trên VPS", cloud, 1090, 320, 245, 110)
     gem = d.add("«cloud service»\nGoogle Gemini API\nHTTPS (phân loại 3 s, trợ lý 4 s)", cloud, 1090, 470, 245, 75)
     wp = d.add("«cloud service»\nDịch vụ Web Push của trình duyệt\n(ký VAPID)", cloud, 1090, 575, 245, 75)
 
     d.edge(dev, web, link + "exitX=1;exitY=0.25;entryX=0;entryY=0.5;", "HTTPS (tải giao diện)")
     d.edge(dev, nginx, link + "exitX=1;exitY=0.85;entryX=0;entryY=0.5;", "HTTPS REST\nWSS /socket.io")
     d.edge(nginx, api, link, "HTTP/WS :4100")
-    d.edge(api, pg, link + "exitX=0.25;exitY=1;entryX=0.5;entryY=0;", "TCP :5432")
-    d.edge(api, rd, link + "exitX=0.75;exitY=1;entryX=0.5;entryY=0;", "TCP :6379")
+    d.edge(api, pooler, link + "exitX=0.94;exitY=0;entryX=0;entryY=0.5;", "", points=[(740, 178)])
+    d.add("TLS :5432\n(~10 ms/truy vấn)", f"text;html=1;convertToSvg=1;align=left;verticalAlign=middle;{FONT}fontSize=9;", 748, 400, 120, 32)
+    d.edge(pooler, pg, link + "exitX=1;exitY=0.5;entryX=0;entryY=0.5;", "")
+    d.edge(api, rd, link + "exitX=0.25;exitY=1;entryX=0.5;entryY=0;", "TCP :6379")
     d.edge(api, vol, link + "exitX=1;exitY=0.85;entryX=0.5;entryY=0;", "ghi/đọc tệp")
     d.edge(gh, api, dashed_link + "exitX=0;exitY=0.5;entryX=1;entryY=0.1;", "triển khai")
     d.edge(api, gem, link + "exitX=1;exitY=0.4;entryX=0;entryY=0.5;", "HTTPS JSON")

@@ -1,9 +1,18 @@
-# Hướng dẫn triển khai Production (Backend VPS + Frontend Vercel)
+# Hướng dẫn triển khai Production (Backend VPS + CSDL Supabase + Frontend Vercel)
 
 ## 1. Kiến trúc triển khai
 
 - **Frontend (`apps/web`):** Deploy lên **Vercel** (HTTPS).
-- **Backend (`apps/api` + PostgreSQL 16 + Redis 7):** Đóng gói bằng `Dockerfile.api` và `docker-compose.prod.yml`, chạy trên VPS tại `127.0.0.1:4100`, đi qua Nginx Reverse Proxy (HTTPS + WebSocket `/socket.io/`).
+- **Backend (`apps/api` + Redis 7):** Đóng gói bằng `Dockerfile.api` và `docker-compose.prod.yml`, chạy trên VPS tại `127.0.0.1:4100`, đi qua Nginx Reverse Proxy (HTTPS + WebSocket `/socket.io/`).
+- **CSDL:** Supabase PostgreSQL 17 (vùng `ap-southeast-1`, Singapore), API kết nối qua `DATABASE_URL` trong `.env.prod`. Service `postgres` trong `docker-compose.prod.yml` nằm ở profile `local-db` – chỉ bật khi muốn chạy CSDL ngay trên VPS.
+
+### Kết nối Supabase
+
+- Dùng **Session pooler** (Supavisor), host `aws-1-ap-southeast-1.pooler.supabase.com`, **cổng 5432**, thêm `?uselibpqcompat=true&sslmode=require`.
+- Không dùng kết nối trực tiếp `db.<ref>.supabase.co`: host này chỉ có IPv6, mạng Docker bridge trên VPS chỉ có IPv4 (lỗi `ENETUNREACH`).
+- Không dùng cổng **6543** (Transaction pooler): chế độ đó không giữ phiên nên mất `LISTEN/NOTIFY` và session-level state. Cổng 5432 (session) giữ được giao dịch, `FOR UPDATE SKIP LOCKED`, prepared statements, `LISTEN/NOTIFY`.
+- Giới hạn pool phía API: `DB_POOL_MAX=5` (mặc định trong code là 10) để không vượt số kết nối của gói Supabase.
+- Độ trễ đo từ container API tới Supabase: khoảng 10 ms mỗi truy vấn (trung vị 5 lần `SELECT 1`).
 
 ## 2. Triển khai Backend trên VPS
 
@@ -11,7 +20,10 @@ Thư mục chạy trên VPS: `~/dau-smart-campus`.
 
 1. Tạo file `.env.prod` trên VPS:
    ```env
-   POSTGRES_PASSWORD=<mat-khau-postgres-manh>
+   DATABASE_URL=postgresql://postgres.<ref>:<mat-khau>@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres?uselibpqcompat=true&sslmode=require
+   DB_POOL_MAX=5
+   # Chỉ cần khi chạy CSDL tại chỗ: docker compose --profile local-db ...
+   # POSTGRES_PASSWORD=<mat-khau-postgres-manh>
    JWT_SECRET=<chuoi-ngau-nhien-it-nhat-32-ky-tu>
    WEB_ORIGIN=https://<domain-vercel-cua-ban>
    VAPID_PUBLIC_KEY=<vapid-public-key>
@@ -48,3 +60,9 @@ Khi push vào `main`:
      - `VPS_HOST` = `187.77.133.167`
      - `VPS_USER` = `duc`
      - `VPS_SSH_KEY` = nội dung private key SSH có quyền đăng nhập vào VPS.
+
+## 5. Migration CSDL (`.github/workflows/migrate-db.yml`)
+
+Chạy khi push vào `main` có thay đổi `apps/api/drizzle/**`, `schema.ts`, `migrate.ts`, `drizzle.config.ts` (hoặc chạy tay bằng `workflow_dispatch`):
+1. **verify-migrations:** dựng PostgreSQL 16 sạch, chạy `migrate.js` hai lần (kiểm tra idempotent) rồi seed không kèm lịch sử; đóng gói `dist/db` + `drizzle` thành artifact. Lưu ý production là PostgreSQL 17 trên Supabase.
+2. **migrate-prod** (cần `VPS_DEPLOY_ENABLED=true`): chép artifact lên VPS, chạy `node dist/db/migrate.js` trong container `api` (dùng `DATABASE_URL` của Supabase), rồi kiểm tra `GET /health` có `"db":"ok"`.

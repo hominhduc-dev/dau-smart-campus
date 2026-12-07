@@ -70,7 +70,7 @@ Hệ thống quản lí và tối ưu vận hành trường Đại học cho Tr�
 
 Hệ thống gồm hai ứng dụng trong một monorepo:
 - `apps/web`: Next.js 16 PWA, gồm giao diện mobile cho SV/GV/KTV và Web Admin cho quản lý.
-- `apps/api`: NestJS 12, PostgreSQL 16 (Drizzle ORM), Redis 7 (BullMQ), Socket.IO.
+- `apps/api`: NestJS 12, PostgreSQL 16 khi phát triển / Supabase PostgreSQL 17 ở production (Drizzle ORM), Redis 7 (BullMQ), Socket.IO.
 
 Kiến trúc chi tiết ở `system-design.md`.
 
@@ -252,7 +252,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | NFR-13 | Khả năng truy cập | Phần tử bấm được ≥ 44 px, nút chỉ có icon có `aria-label`, `text-subtle` chỉ dùng cho icon/placeholder (tương phản ≥ 3:1). | ✅ | rà soát + `design-system.md` |
 | NFR-14 | Responsive | Không màn nào tràn ngang ở 360 / 768 / 1024 / 1440 px; Admin dưới 1024 px dùng menu ngăn kéo; màn SV/GV từ 1024 px có bản web (menu bên, lưới nhiều cột – D31). | ✅ | `scripts/check-responsive.mjs` |
 | NFR-15 | Bảo trì | API: typecheck + test + build xanh; Web: typegen + tsc + eslint + build xanh ở cả chế độ demo và API; CI chạy trên mỗi push. | ✅ | `.github/workflows/ci.yml` |
-| NFR-16 | Triển khai | Chạy được bằng Docker Compose (api, web, PostgreSQL, Redis, Nginx có WebSocket) với HTTPS. | ✅ | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `docs/deploy.md`, CI/CD `.github/workflows/deploy-api.yml` |
+| NFR-16 | Triển khai | Chạy được bằng Docker Compose (api, Redis, Nginx có WebSocket) với HTTPS; PostgreSQL tự vận hành (Compose profile `local-db`) hoặc dịch vụ quản lý (production: Supabase). | ✅ | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `docs/deploy.md`, CI/CD `.github/workflows/deploy-api.yml`, `.github/workflows/migrate-db.yml` |
 | NFR-17 | Ngôn ngữ | Toàn bộ giao diện tiếng Việt có dấu; múi giờ hiển thị Asia/Ho_Chi_Minh. | ✅ | rà soát |
 
 ---

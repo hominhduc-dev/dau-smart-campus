@@ -49,7 +49,7 @@ flowchart LR
     SLA["SLA engine<br/>SlaScheduler + SlaService"]
   end
 
-  PG[("PostgreSQL 16<br/>26 bảng")]
+  PG[("PostgreSQL<br/>26 bảng")]
   RD[("Redis 7<br/>BullMQ queue 'sla'")]
 
   UI -- "REST + JWT<br/>Idempotency-Key" --> REST
@@ -781,19 +781,24 @@ Hiện tại (dev): `docker compose up -d` (PostgreSQL + Redis), `pnpm dev:api`,
 - Job API: Postgres + Redis service, typecheck, test, build.
 - Job web: typegen, tsc, eslint, build.
 
-Mục tiêu (T21, chưa làm):
+Production (chi tiết ở `docs/deploy.md`):
 
 ```mermaid
 flowchart LR
-  U["Người dùng<br/>HTTPS"] --> N["Nginx<br/>TLS · /socket.io upgrade"]
-  N -- "/" --> W["web<br/>Next standalone :3000"]
-  N -- "/api, /socket.io" --> A["api<br/>Node 22 :4000"]
-  A --> P[("PostgreSQL 16<br/>VPS hoặc Supabase")]
-  A --> R[("Redis 7")]
+  U["Người dùng<br/>HTTPS"] --> V["Vercel<br/>web Next.js"]
+  U --> N["Nginx trên VPS<br/>TLS · /socket.io upgrade"]
+  N -- "/api, /socket.io" --> A["api (Docker)<br/>127.0.0.1:4100 → :4000"]
+  A --> R[("Redis 7<br/>Docker trên VPS")]
+  A -- "TLS :5432 · session pooler" --> P[("Supabase<br/>PostgreSQL 17 · Singapore")]
 ```
 
+- CSDL production: Supabase PostgreSQL 17, kết nối qua Supavisor **chế độ session** (cổng 5432, IPv4, `sslmode=require`), `DB_POOL_MAX=5`. Không dùng kết nối trực tiếp vì host direct chỉ có IPv6 mà mạng Docker trên VPS chỉ có IPv4. Chế độ session giữ giao dịch, `FOR UPDATE SKIP LOCKED`, `LISTEN/NOTIFY`; **không** dùng cổng 6543 (transaction mode).
+- Độ trễ API → Supabase đo từ container: khoảng 10 ms mỗi truy vấn – tính vào khi đo RQ1/RQ2 trên production.
+- Service `postgres` trong `docker-compose.prod.yml` nằm ở profile `local-db` (chỉ chạy khi cần CSDL ngay trên VPS).
+- Migration: `.github/workflows/migrate-db.yml` chạy thử 2 lần trên PostgreSQL 16 sạch + seed, rồi chạy `migrate.js` qua container `api` trên VPS và kiểm tra `/health`.
+
 Biến môi trường production:
-- API: `DATABASE_URL`, `JWT_SECRET` mới, `JWT_EXPIRES_IN`, `WEB_ORIGIN` = domain thật, `REDIS_URL`, `SLA_SWEEP_MS`.
+- API: `DATABASE_URL`, `DB_POOL_MAX`, `JWT_SECRET` mới, `JWT_EXPIRES_IN`, `WEB_ORIGIN` = domain thật, `REDIS_URL`, `SLA_SWEEP_MS`.
 - Web: `NEXT_PUBLIC_API_URL`; `NEXT_PUBLIC_QR_BASE_URL` = địa chỉ web khi triển khai (nội dung QR in trên nhãn, không đặt thì lấy origin của web đang chạy – `useQrBase()`).
 
 ## 14. Hướng dẫn mở rộng cho agent

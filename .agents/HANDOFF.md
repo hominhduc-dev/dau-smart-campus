@@ -29,6 +29,7 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Tiếp theo:** chủ dự án xem lại trang 31 và 102 của PDF rồi gộp nhánh. (Đã gộp `main`.)
 
 **Bổ sung cùng phiên:** thêm trang trắng sau bìa (bìa và trang trắng là hai section riêng, không header/footer; phần đầu đánh số tiếp từ iii) và đặt Phụ lục bắt đầu trang lẻ như các chương. Word tự chèn trang trắng bù trước Chương I (trang 18). PDF 211 trang; Chương I–VI, Tài liệu tham khảo, Phụ lục đều mở ở trang lẻ (19, 27, 37, 95, 163, 195, 199, 201); số trang phần thân không đổi. Lưu ý: `scripts/report/build_docx.py` không còn giữ cấu trúc section này – bản Word là nguồn chuẩn, đừng dựng lại từ đầu.
+- Cập nhật báo cáo theo CSDL production trên Supabase (D37): 24 đoạn trong `report.md` + Word, thêm thuật ngữ "Supabase", vẽ lại Ảnh 4.34 (`build_extra_diagrams.py` → dia-36); sửa `srs.md` NFR-16, `system-design.md` §13, `docs/deploy.md` (kết nối Supabase, mục migrate-db.yml). **Chưa kiểm chứng:** câu "CSDL production đã nạp dữ liệu mẫu" ở Chương V mục 5.1 vốn nói về Postgres trên VPS – cần chủ dự án xác nhận Supabase đã seed.
 - In đậm 28 trích dẫn `[n]` trong bài (Word + `report.md` dạng `**[[n]](#ref-…)**`). Danh mục tài liệu tham khảo rút gọn mỗi mục một dòng, bỏ "[Trực tuyến]/Địa chỉ/[Truy cập: …]", link gắn vào tiêu đề (15 link ngoài trong PDF). TLTK còn 1 trang nên Word chèn trang trắng bù ở trang 200 trước Phụ lục.
 
 ## 2026-12-07 20:30 · claude · T37
