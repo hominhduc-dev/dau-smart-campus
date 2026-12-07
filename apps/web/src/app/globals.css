@@ -52,6 +52,7 @@ html,
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+  touch-action: manipulation;
 }
 
 body {
