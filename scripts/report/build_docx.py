@@ -485,6 +485,20 @@ def split_row(line):
     return [c.strip().replace("\u0000", "\\|") for c in line.split("|")]
 
 
+def cover_table_layout(body_rows):
+    """Bảng thông tin trang bìa (nhãn | giá trị): cột vừa nội dung, khối chữ nằm giữa trang.
+    Trả (độ rộng 2 cột, thụt lề bảng tính từ lề trái) theo cm; Times 13 pt ~0,225 cm/ký tự (đo trên PDF)."""
+    plain = lambda s: len(re.sub(r"[`*]", "", s).strip())
+    lab = max((plain(r[0]) for r in body_rows if r), default=0)
+    val = max((plain(r[1]) for r in body_rows if len(r) > 1), default=0)
+    pad, gap = 0.19, 0.8  # lề trong ô mặc định; khoảng cách nhãn – giá trị
+    llen, vlen = lab * 0.225, val * 0.225
+    c1 = pad + llen + gap
+    # khối chữ nhìn thấy: từ đầu nhãn tới cuối giá trị dài nhất, đặt tâm vào giữa khổ giấy
+    left = PAGE_W / 360000 / 2 - (llen + gap + vlen) / 2 - pad  # mép trái bảng tính từ mép giấy
+    return [c1, vlen + 0.8], left - M_IN / 360000
+
+
 def add_table(rows, cover=False):
     header = split_row(rows[0])
     aligns = []
@@ -500,7 +514,8 @@ def add_table(rows, cover=False):
     if cover:
         no_borders(t)
         t.alignment = WD_TABLE_ALIGNMENT.LEFT
-        ind = OxmlElement("w:tblInd"); ind.set(qn("w:w"), str(int(0.75 * 567))); ind.set(qn("w:type"), "dxa")
+        cover_w, ind_cm = cover_table_layout(body_rows)
+        ind = OxmlElement("w:tblInd"); ind.set(qn("w:w"), str(int(ind_cm * 567))); ind.set(qn("w:type"), "dxa")
         t._tbl.tblPr.append(ind)
     else:
         t.style = st["Table Grid"]
@@ -557,7 +572,8 @@ def add_table(rows, cover=False):
     scale = total / sum(widths)
     widths = [w_ * scale for w_ in widths]
     if cover and ncol == 2:
-        widths = [5.0, 8.5]
+        widths = cover_w
+        total = sum(widths)
     tblPr = t._tbl.tblPr
     for tag in ("w:tblW", "w:tblLayout"):
         old = tblPr.find(qn(tag))
@@ -685,8 +701,26 @@ def ensure_portrait():
 
 
 COVER_BG = os.path.join(ROOT, "docs", "assets", "cover-border.png")
-COVER_DATE_GAP = 3.2  # cm, pushes "Đà Nẵng, tháng ... năm" toward the bottom of the frame
+COVER_DATE_Y = 26.3  # cm từ mép trên giấy: dòng "Đà Nẵng, tháng ... năm" nằm sát viền dưới khung bìa
 cover_state = {"bg": False}
+
+
+def pin_cover_date(p):
+    """Neo đoạn ngày tháng vào vị trí cố định ở chân bìa (khung văn bản canh giữa trang),
+    không phụ thuộc độ dài tên đề tài phía trên."""
+    pf = p.paragraph_format
+    pf.left_indent = pf.right_indent = Cm(0)
+    pf.space_before = Cm(0)
+    pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    pPr = p._p.get_or_add_pPr()
+    fr = OxmlElement("w:framePr")
+    for k, v in {"w": str(int(14 * 567)), "hAnchor": "page", "vAnchor": "page", "xAlign": "center",
+                 "y": str(int(COVER_DATE_Y * 567)), "wrap": "around"}.items():
+        fr.set(qn(f"w:{k}"), v)
+    # framePr đứng sau pStyle/keepNext/keepLines/pageBreakBefore theo lược đồ OOXML
+    after = [qn(f"w:{x}") for x in ("pStyle", "keepNext", "keepLines", "pageBreakBefore")]
+    idx = sum(1 for c in pPr if c.tag in after)
+    pPr.insert(idx, fr)
 
 
 def cover_fix(p):
@@ -998,10 +1032,10 @@ while i < len(lines):
                 p.paragraph_format.left_indent = Cm(7)
                 p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
             add_inline(p, s)
-            if in_cover and s.startswith("**Đà Nẵng"):
-                p.paragraph_format.space_before = Cm(COVER_DATE_GAP)
         if in_cover:
             cover_fix(p)
+            if s.startswith("**Đà Nẵng"):
+                pin_cover_date(p)
         i += 1
         continue
     if not para_buf and not state["landscape"]:
