@@ -532,8 +532,6 @@ Bối cảnh tiếp nhận và xử lý sự cố cơ sở vật chất cùng c�
 
 # CHƯƠNG II: CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG
 
-Chương này trình bày các nền tảng lý thuyết và lựa chọn công nghệ được áp dụng trực tiếp vào thiết kế và hiện thực hệ thống DAU Smart Campus. Các nội dung được chọn lọc bám sát ba câu hỏi nghiên cứu RQ1–RQ3, không trình bày dàn trải các khái niệm không sử dụng trong mã nguồn.
-
 ## 1. Kiến trúc hướng sự kiện và cơ chế bảo đảm độ tin cậy
 
 Trong hệ thống quản lý sự cố thời gian thực, một thao tác ghi vừa phải lưu dữ liệu bền vững, vừa cần phát thông báo. Nếu hai việc diễn ra riêng rẽ, tiến trình có thể dừng sau khi lưu nhưng trước khi phát, hoặc phát sự kiện cho giao dịch sau đó bị hủy. Đây là bài toán ghi kép (*dual-write*) mà kiến trúc cần giải quyết [[4]](#ref-004).
@@ -662,8 +660,6 @@ Dự án dùng Vitest cho kiểm thử đơn vị và tích hợp, Playwright ch
 <div style="page-break-before: always;"></div>
 
 # CHƯƠNG III: KHẢO SÁT VÀ PHÂN TÍCH HỆ THỐNG
-
-Chương này mô tả môi trường áp dụng và mô hình hóa quy trình xử lý sự cố cơ sở vật chất làm cơ sở phân tích yêu cầu hệ thống (quy tắc nghiệp vụ, yêu cầu chức năng, yêu cầu phi chức năng và ràng buộc), xác định tác nhân và mô hình hóa ca sử dụng, phân tích chức năng theo sơ đồ phân rã (BFD) và mô hình IPO, xây dựng ma trận phân quyền và ma trận CRUD, sau cùng mô hình hóa quy trình nghiệp vụ bằng sơ đồ hoạt động và sơ đồ trạng thái. Mã yêu cầu được trình bày tại mục 2 của chương này; mức độ hiện thực và kết quả kiểm thử được đối chiếu ở Chương V.
 
 ## 1. Khảo sát hiện trạng
 
@@ -1304,8 +1300,6 @@ Chương III đã mô tả môi trường áp dụng gồm 135 phòng trên 8 t�
 <div style="page-break-before: always;"></div>
 
 # CHƯƠNG IV: THIẾT KẾ HỆ THỐNG
-
-Chương này trình bày thiết kế kiến trúc tổng thể và từng tầng của hệ thống, thiết kế tương tác bằng sơ đồ tuần tự, thiết kế mô hình lớp, thiết kế cơ sở dữ liệu (ERD, mô hình quan hệ, chuẩn hóa và ràng buộc toàn vẹn), thiết kế giao tiếp dịch vụ (REST API, Socket.IO) cùng cơ chế bảo mật, thiết kế giao diện người dùng (nguyên tắc, sơ đồ điều hướng, wireframe) và thiết kế triển khai. Toàn bộ thiết kế được đối chiếu trực tiếp với mã nguồn thực tế trong `apps/api` và `apps/web`.
 
 ## 1. Thiết kế kiến trúc hệ thống
 
@@ -2055,8 +2049,6 @@ Chương IV đã thiết kế hệ thống theo kiến trúc ba tầng hướng 
 <div style="page-break-before: always;"></div>
 
 # CHƯƠNG V: XÂY DỰNG VÀ KIỂM THỬ HỆ THỐNG
-
-Chương này trình bày môi trường phát triển và cấu trúc mã nguồn, quá trình hiện thực cơ sở dữ liệu, tầng nghiệp vụ và tầng giao diện, kết quả xây dựng các chức năng qua giao diện thực tế, kịch bản và kết quả kiểm thử, cuối cùng là hiện trạng triển khai và kết quả ba thực nghiệm đánh giá RQ1–RQ3. Số liệu trong chương được lấy từ các lần kiểm thử và thực nghiệm được mô tả ở các mục tương ứng.
 
 ## 1. Môi trường phát triển và cấu trúc mã nguồn dự án
 
