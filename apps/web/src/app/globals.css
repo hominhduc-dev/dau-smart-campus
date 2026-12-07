@@ -55,6 +55,15 @@ body {
   touch-action: manipulation;
 }
 
+/* Chặn iOS Safari tự zoom khi bấm vào ô nhập liệu có cỡ chữ < 16 px */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
