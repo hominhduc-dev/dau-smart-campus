@@ -126,7 +126,12 @@ export function AdminTopBar({ active }: { active: AdminSection }) {
                   </Link>
                 )}
 
-                {pendingDispatch.slice(0, 5).map((inc) => (
+                {pendingDispatch.length > 0 && (
+                  <div className="bg-canvas px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    Chờ điều phối ({pendingDispatch.length})
+                  </div>
+                )}
+                {pendingDispatch.map((inc) => (
                   <Link
                     key={inc.id}
                     href="/admin/dispatch"
@@ -147,7 +152,12 @@ export function AdminTopBar({ active }: { active: AdminSection }) {
                   </Link>
                 ))}
 
-                {overdueAssigned.slice(0, 3).map((inc) => (
+                {overdueAssigned.length > 0 && (
+                  <div className="bg-canvas px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    Quá hạn SLA ({overdueAssigned.length})
+                  </div>
+                )}
+                {overdueAssigned.map((inc) => (
                   <Link
                     key={inc.id}
                     href="/admin/incidents"
@@ -168,7 +178,12 @@ export function AdminTopBar({ active }: { active: AdminSection }) {
                   </Link>
                 ))}
 
-                {unreadNotifs.slice(0, 4).map((n) => (
+                {unreadNotifs.length > 0 && (
+                  <div className="bg-canvas px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    Thông báo chưa đọc ({unreadNotifs.length})
+                  </div>
+                )}
+                {unreadNotifs.map((n) => (
                   <Link
                     key={n.id}
                     href={n.href}
