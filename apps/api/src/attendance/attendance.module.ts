@@ -11,12 +11,14 @@ import {
   Param,
   Patch,
   Post,
+  UnprocessableEntityException,
 } from "@nestjs/common";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
 import { attendanceRecords, attendanceSessions, auditLogs, outboxEvents, rooms, users } from "../db/schema.js";
+import { DEFAULT_CAMPUS_LAT, DEFAULT_CAMPUS_LNG, DEFAULT_GPS_RADIUS_M, haversineMeters } from "../domain/geo.js";
 
 const SessionId = z.string().regex(/^AS-\d{4,}$/, "Mã phiên dạng AS-0001");
 
@@ -26,12 +28,24 @@ export const CreateSessionBody = z.object({
   timeLabel: z.string().trim().min(2).max(40).default("14:00 – 16:30"),
   totalStudents: z.coerce.number().int().min(1).max(500).default(60),
   requireGps: z.boolean().default(true),
+  anchorLat: z.coerce.number().min(-90).max(90).optional(),
+  anchorLng: z.coerce.number().min(-180).max(180).optional(),
+  radiusM: z.coerce.number().int().min(10).max(2000).default(DEFAULT_GPS_RADIUS_M),
+});
+
+export const GpsSettingsBody = z.object({
+  requireGps: z.boolean(),
+  anchorLat: z.coerce.number().min(-90).max(90).optional(),
+  anchorLng: z.coerce.number().min(-180).max(180).optional(),
+  radiusM: z.coerce.number().int().min(10).max(2000).optional(),
 });
 
 export const CheckInBody = z.object({
   token: z.string().trim().min(4).max(120).optional(),
   studentId: z.string().trim().min(1).max(40).optional(),
   status: z.enum(["PRESENT", "LATE", "EXCUSED"]).default("PRESENT"),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
 });
 
 export function signWindow(secret: string, windowIdx: number): string {
@@ -107,6 +121,7 @@ export class AttendanceService {
         unit: users.unit,
         status: attendanceRecords.status,
         via: attendanceRecords.via,
+        distanceM: attendanceRecords.distanceM,
         checkedInAt: attendanceRecords.checkedInAt,
       })
       .from(attendanceRecords)
@@ -127,6 +142,9 @@ export class AttendanceService {
       timeLabel: session.timeLabel,
       totalStudents: session.totalStudents,
       requireGps: session.requireGps,
+      anchorLat: session.anchorLat ?? DEFAULT_CAMPUS_LAT,
+      anchorLng: session.anchorLng ?? DEFAULT_CAMPUS_LNG,
+      radiusM: session.radiusM,
       active: session.active,
       qrToken,
       ttlSeconds: 30 - (Math.floor(Date.now() / 1000) % 30),
@@ -156,6 +174,9 @@ export class AttendanceService {
           timeLabel: body.timeLabel,
           totalStudents: body.totalStudents,
           requireGps: body.requireGps,
+          anchorLat: body.anchorLat ?? DEFAULT_CAMPUS_LAT,
+          anchorLng: body.anchorLng ?? DEFAULT_CAMPUS_LNG,
+          radiusM: body.radiusM,
           secret: randomBytes(16).toString("hex"),
           active: true,
         })
@@ -173,10 +194,15 @@ export class AttendanceService {
     });
   }
 
-  async toggleGps(id: string, requireGps: boolean) {
+  async toggleGps(id: string, body: z.infer<typeof GpsSettingsBody>) {
     const [updated] = await this.db
       .update(attendanceSessions)
-      .set({ requireGps })
+      .set({
+        requireGps: body.requireGps,
+        ...(body.anchorLat !== undefined ? { anchorLat: body.anchorLat } : {}),
+        ...(body.anchorLng !== undefined ? { anchorLng: body.anchorLng } : {}),
+        ...(body.radiusM !== undefined ? { radiusM: body.radiusM } : {}),
+      })
       .where(eq(attendanceSessions.id, id))
       .returning();
     if (!updated) throw new NotFoundException("Không có phiên điểm danh này");
@@ -219,6 +245,28 @@ export class AttendanceService {
         if (!valid) throw new BadRequestException("Mã QR đã hết hạn (quá 30 giây), vui lòng quét mã mới");
       }
 
+      let distanceM: number | null = null;
+      if (body.lat !== undefined && body.lng !== undefined) {
+        distanceM = haversineMeters(
+          body.lat,
+          body.lng,
+          session.anchorLat ?? DEFAULT_CAMPUS_LAT,
+          session.anchorLng ?? DEFAULT_CAMPUS_LNG,
+        );
+      }
+      if (!isManual && session.requireGps) {
+        if (distanceM === null) {
+          throw new UnprocessableEntityException({ statusCode: 422, code: "GPS_REQUIRED", message: "Phiên này yêu cầu bật định vị GPS để điểm danh" });
+        }
+        if (distanceM > session.radiusM) {
+          throw new UnprocessableEntityException({
+            statusCode: 422,
+            code: "GPS_OUT_OF_RANGE",
+            message: `Bạn đang cách phòng học ${distanceM} m (giới hạn ${session.radiusM} m)`,
+          });
+        }
+      }
+
       const [existing] = await tx
         .select()
         .from(attendanceRecords)
@@ -233,6 +281,9 @@ export class AttendanceService {
           studentId: targetStudentId,
           status: isManual ? body.status : "PRESENT",
           via: isManual ? "MANUAL" : "QR",
+          lat: body.lat ?? null,
+          lng: body.lng ?? null,
+          distanceM,
         })
         .returning();
 
@@ -268,8 +319,8 @@ export class AttendanceController {
 
   @Roles("LECTURER", "MANAGER")
   @Patch("sessions/:id/gps")
-  toggleGps(@Param("id", { schema: SessionId }) id: string, @Body({ schema: z.object({ requireGps: z.boolean() }) }) body: { requireGps: boolean }) {
-    return this.svc.toggleGps(id, body.requireGps);
+  toggleGps(@Param("id", { schema: SessionId }) id: string, @Body({ schema: GpsSettingsBody }) body: z.infer<typeof GpsSettingsBody>) {
+    return this.svc.toggleGps(id, body);
   }
 
   @Roles("LECTURER", "MANAGER")

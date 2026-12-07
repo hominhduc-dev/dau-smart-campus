@@ -643,22 +643,43 @@ export interface ApiAttendanceSession {
   timeLabel: string;
   totalStudents: number;
   requireGps: boolean;
+  anchorLat?: number;
+  anchorLng?: number;
+  radiusM?: number;
   active: boolean;
   qrToken: string;
   ttlSeconds: number;
   present: number;
   late: number;
   absent: number;
-  recent: { studentId: string; name: string; unit: string; status: string; via: string; checkedInAt: string }[];
+  recent: { studentId: string; name: string; unit: string; status: string; via: string; distanceM?: number | null; checkedInAt: string }[];
 }
 
 export const fetchAttendanceSummary = () => api<ApiAttendanceSummary>("/attendance/summary");
 export const fetchActiveAttendanceSession = () => api<ApiAttendanceSession | null>("/attendance/sessions/active");
-export const toggleAttendanceGps = (id: string, requireGps: boolean) =>
-  api(`/attendance/sessions/${encodeURIComponent(id)}/gps`, { method: "PATCH", body: { requireGps } });
+export const toggleAttendanceGps = (id: string, body: { requireGps: boolean; anchorLat?: number; anchorLng?: number; radiusM?: number }) =>
+  api(`/attendance/sessions/${encodeURIComponent(id)}/gps`, { method: "PATCH", body });
 export const endAttendanceSession = (id: string) => api(`/attendance/sessions/${encodeURIComponent(id)}/end`, { method: "POST" });
-export const checkInAttendance = (id: string, body: { token?: string; studentId?: string; status?: "PRESENT" | "LATE" | "EXCUSED" }) =>
+export const checkInAttendance = (id: string, body: { token?: string; studentId?: string; status?: "PRESENT" | "LATE" | "EXCUSED"; lat?: number; lng?: number }) =>
   api<{ duplicate: boolean }>(`/attendance/sessions/${encodeURIComponent(id)}/check-in`, { method: "POST", body });
+
+export function getCurrentGps(): Promise<{ lat: number; lng: number }> {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      reject(new Error("Trình duyệt không hỗ trợ định vị GPS"));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) reject(new Error("Bạn đã từ chối quyền truy cập vị trí GPS"));
+        else if (err.code === err.TIMEOUT) reject(new Error("Quá thời gian lấy tín hiệu GPS, hãy thử lại"));
+        else reject(new Error("Không lấy được vị trí GPS hiện tại"));
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 10_000 },
+    );
+  });
+}
 
 /* ---------- Đồ thất lạc ---------- */
 export interface ApiLostFoundItem {

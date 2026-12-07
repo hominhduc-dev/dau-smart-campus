@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { jwtSecret } from "../src/auth/auth.module.js";
+import { DEFAULT_CAMPUS_LAT, DEFAULT_CAMPUS_LNG, haversineMeters } from "../src/domain/geo.js";
 import { CATEGORIES } from "../src/db/seed.js";
 import { classifyByRules } from "../src/domain/classify.js";
 import { ZONES, selectAudience } from "../src/domain/audience.js";
@@ -292,5 +293,12 @@ describe("Khoá ký JWT (NFR-10)", () => {
   it("phát triển / test: không đặt thì dùng khoá dev", () => {
     expect(jwtSecret({})).toBe("dev-secret-chi-dung-khi-phat-trien");
     expect(jwtSecret({ JWT_SECRET: "abc" })).toBe("abc");
+  });
+});
+
+describe("GPS Haversine (điểm danh)", () => {
+  it("tính đúng khoảng cách 0 m cùng điểm và > 50 m khi lệch ~0.001 độ", () => {
+    expect(haversineMeters(DEFAULT_CAMPUS_LAT, DEFAULT_CAMPUS_LNG, DEFAULT_CAMPUS_LAT, DEFAULT_CAMPUS_LNG)).toBe(0);
+    expect(haversineMeters(DEFAULT_CAMPUS_LAT, DEFAULT_CAMPUS_LNG, DEFAULT_CAMPUS_LAT + 0.001, DEFAULT_CAMPUS_LNG)).toBeGreaterThan(100);
   });
 });

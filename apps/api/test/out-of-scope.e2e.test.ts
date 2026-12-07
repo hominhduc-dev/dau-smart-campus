@@ -139,22 +139,40 @@ describe("Sự kiện & vé QR", () => {
 });
 
 describe("Điểm danh QR", () => {
-  it("điểm danh bằng token HMAC 30 giây và từ chối token sai", async () => {
+  it("điểm danh bằng token HMAC 30 giây + kiểm tra GPS Haversine 50 m", async () => {
     const active = await http().get("/attendance/sessions/active").set(as("lecturer")).expect(200);
     expect(active.body.qrToken).toBeTruthy();
 
     await http()
       .post(`/attendance/sessions/${active.body.id}/check-in`)
       .set(as("student"))
-      .send({ token: "sai-roi" })
+      .send({ token: "sai-roi", lat: 16.032, lng: 108.2215 })
       .expect(400);
 
-    const ok = await http()
+    // Thiếu GPS khi requireGps = true → 422
+    const noGps = await http()
       .post(`/attendance/sessions/${active.body.id}/check-in`)
       .set(as("student"))
       .send({ token: active.body.qrToken })
+      .expect(422);
+    expect(noGps.body.code).toBe("GPS_REQUIRED");
+
+    // Ngoài bán kính 50 m (~550 m) → 422
+    const far = await http()
+      .post(`/attendance/sessions/${active.body.id}/check-in`)
+      .set(as("student"))
+      .send({ token: active.body.qrToken, lat: 16.037, lng: 108.2215 })
+      .expect(422);
+    expect(far.body.code).toBe("GPS_OUT_OF_RANGE");
+
+    // Trong bán kính 50 m → 201
+    const ok = await http()
+      .post(`/attendance/sessions/${active.body.id}/check-in`)
+      .set(as("student"))
+      .send({ token: active.body.qrToken, lat: 16.0321, lng: 108.2215 })
       .expect(201);
     expect(ok.body.record.status).toBe("PRESENT");
+    expect(ok.body.record.distanceM).toBeLessThanOrEqual(50);
   });
 });
 
