@@ -794,6 +794,7 @@ flowchart LR
 
 - CSDL production: Supabase PostgreSQL 17, kết nối qua Supavisor **chế độ session** (cổng 5432, IPv4, `sslmode=require`), `DB_POOL_MAX=5`. Không dùng kết nối trực tiếp vì host direct chỉ có IPv6 mà mạng Docker trên VPS chỉ có IPv4. Chế độ session giữ giao dịch, `FOR UPDATE SKIP LOCKED`, `LISTEN/NOTIFY`; **không** dùng cổng 6543 (transaction mode).
 - Độ trễ API → Supabase đo từ container: khoảng 10 ms mỗi truy vấn – tính vào khi đo RQ1/RQ2 trên production.
+- Địa chỉ công khai: API `https://dau-api.<IP VPS>.sslip.io` (Nginx, chứng chỉ Let's Encrypt; sslip.io ánh xạ tên miền về IP, chưa có tên miền riêng), web `https://dau-smart-campus.vercel.app` build với `NEXT_PUBLIC_API_URL` trỏ tới API, API đặt `WEB_ORIGIN` là địa chỉ web này.
 - Không chạy PostgreSQL trên VPS: `docker-compose.prod.yml` chỉ có `api` và `redis`. PostgreSQL Docker chỉ dùng ở `docker-compose.yml` cho dev/test và trong CI.
 - Migration: `.github/workflows/migrate-db.yml` chạy thử 2 lần trên PostgreSQL 16 sạch + seed, rồi chạy `migrate.js` qua container `api` trên VPS và kiểm tra `/health`.
 

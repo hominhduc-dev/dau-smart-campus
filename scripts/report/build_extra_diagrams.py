@@ -176,12 +176,12 @@ def build_deploy() -> None:
     pg = d.add("«artifact» PostgreSQL 17.12\n• 26 bảng · 14 migration\n• outbox_events, idempotency_keys\n• Giao dịch, FOR UPDATE\n  SKIP LOCKED, LISTEN/NOTIFY", art, 1075, 105, 240, 145)
 
     d.add("«device» VPS Linux · Docker Compose", node, 400, 300, 620, 560)
-    nginx = d.add("«execution environment» Nginx reverse proxy\n• TLS/HTTPS :443 (tên miền – đang chờ cấu hình)\n• Upgrade WebSocket /socket.io/\n• client_max_body_size 10m", env, 420, 345, 290, 95)
+    nginx = d.add("«execution environment» Nginx reverse proxy\n• HTTPS :443 · Let's Encrypt\n  dau-api.&lt;IP VPS&gt;.sslip.io\n• Upgrade WebSocket /socket.io/\n• client_max_body_size 10m", env, 420, 345, 290, 95)
     api = d.add("«artifact» Container api (Dockerfile.api)\nNode 22-alpine · NestJS 12\n• Chạy migrate.js rồi main.js\n• REST + Socket.IO + OutboxRelay\n• Bộ giám sát hạn xử lý (BullMQ)\nCổng 127.0.0.1:4100 → :4000", art, 420, 485, 340, 130)
     rd = d.add("«artifact» Container redis\nRedis 7-alpine\nBullMQ + giới hạn tần suất", art, 420, 665, 185, 75)
     vol = d.add("«artifact» Volume dau_uploads\nẢnh hiện trường\n/app/uploads", art, 620, 665, 185, 75)
     note(d, "Hiện trạng (07/12/2026): container api, redis chạy trên VPS; CSDL production trên Supabase, "
-            "migration qua migrate-db.yml; chưa trỏ tên miền/HTTPS và web trên Vercel chưa đặt NEXT_PUBLIC_API_URL (đang ở chế độ trình diễn).",
+            "migration qua migrate-db.yml; API công bố qua HTTPS (tên miền sslip.io, chưa có tên miền riêng), web trên Vercel gọi API thật.",
          420, 765, 585, 70, 100)
 
     gh = d.add("«cloud service»\nGitHub Actions → GHCR\ndeploy-api.yml: build ảnh, SSH: pull + up -d api\nmigrate-db.yml: thử migration rồi\nchạy migrate.js trên VPS", cloud, 1090, 320, 245, 110)

@@ -6,6 +6,11 @@
 - **Backend (`apps/api` + Redis 7):** Đóng gói bằng `Dockerfile.api` và `docker-compose.prod.yml`, chạy trên VPS tại `127.0.0.1:4100`, đi qua Nginx Reverse Proxy (HTTPS + WebSocket `/socket.io/`).
 - **CSDL:** Supabase PostgreSQL 17 (vùng `ap-southeast-1`, Singapore), API kết nối qua `DATABASE_URL` trong `.env.prod`. Không chạy PostgreSQL trên VPS: `docker-compose.prod.yml` chỉ có `api` và `redis`.
 
+### Địa chỉ đang chạy
+
+- API: `https://dau-api.<IP VPS>.sslip.io` – Nginx + chứng chỉ Let's Encrypt. sslip.io tự phân giải tên miền về IP nằm trong tên, nên không cần mua tên miền; đổi sang tên miền riêng thì cấp lại chứng chỉ và sửa `NEXT_PUBLIC_API_URL`.
+- Web: `https://dau-smart-campus.vercel.app` – `NEXT_PUBLIC_API_URL` trỏ tới API ở trên; `.env.prod` đặt `WEB_ORIGIN=https://dau-smart-campus.vercel.app`.
+
 ### Kết nối Supabase
 
 - Dùng **Session pooler** (Supavisor), host `aws-1-ap-southeast-1.pooler.supabase.com`, **cổng 5432**, thêm `?uselibpqcompat=true&sslmode=require`.
