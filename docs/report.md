@@ -2069,7 +2069,7 @@ Môi trường phát triển và đo đạc được tổng hợp trong Bảng 5
 | Hệ điều hành | Windows 11 (x64) |
 | Phần cứng | Máy tính cá nhân, CPU AMD Ryzen AI 7 (16 luồng) |
 | Nền tảng chạy | Node.js 22, pnpm 10 |
-| Cơ sở dữ liệu và hàng đợi | PostgreSQL 16 và Redis 7 chạy bằng Docker Compose (`postgres:16-alpine`, `redis:7-alpine`) |
+| Cơ sở dữ liệu, hàng đợi và lưu trữ ảnh | CSDL dùng Supabase PostgreSQL 17.12 (kiểm thử CI chạy trên `postgres:16-alpine` độc lập); `docker-compose.yml` cục bộ chỉ chạy `redis:7-alpine`; ảnh sự cố lưu trên Supabase Storage (`incident-photos`, fallback ổ đĩa cục bộ khi dev/test) |
 | Kiểm thử | Vitest, Supertest, Playwright (Chromium) |
 | Tích hợp và triển khai liên tục | GitHub Actions (`.github/workflows/ci.yml` kiểm tra; `deploy-api.yml` build ảnh Docker và triển khai API lên VPS; `migrate-db.yml` kiểm thử và áp dụng migration) |
 
@@ -2096,7 +2096,7 @@ dau-smart-campus/
 ├── deploy/nginx-api.conf    # mẫu reverse proxy Nginx cho API (WebSocket /socket.io/)
 ├── Dockerfile.api           # ảnh API Node 22-alpine hai giai đoạn, chạy migration khi khởi động
 ├── docker-compose.prod.yml  # API + Redis 7 trên VPS (127.0.0.1:4100), CSDL qua DATABASE_URL (Supabase)
-└── docker-compose.yml       # PostgreSQL 16 + Redis 7 cho môi trường phát triển & kiểm thử
+└── docker-compose.yml       # Redis 7 cho môi trường phát triển cục bộ (CSDL và ảnh dùng Supabase)
 ```
 
 Quy trình tích hợp liên tục (`.github/workflows/ci.yml`) chạy tự động trên mỗi lần đẩy mã với hai luồng kiểm tra bắt buộc (luồng triển khai `deploy-api.yml` được mô tả ở mục 5.1):
@@ -2380,18 +2380,18 @@ Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm th
 
 ### 4.3. Kết quả và đánh giá kiểm thử
 
-Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng tự động bằng Vitest (`vitest run`) trên PostgreSQL 16 và Redis 7 thật (không giả lập cơ sở dữ liệu), đạt **7/7 tệp với 157/157 ca kiểm thử** trong khoảng **15,8 giây**. Bảng 5.6 tổng hợp chi tiết các bộ kiểm thử backend và kết quả thực thi.
+Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng tự động bằng Vitest (`vitest run`) trên PostgreSQL 16 và Redis 7 thật (không giả lập cơ sở dữ liệu), đạt **7/7 tệp với 158/158 ca kiểm thử** trong khoảng **15,8 giây**. Bảng 5.6 tổng hợp chi tiết các bộ kiểm thử backend và kết quả thực thi.
 
 | Bộ kiểm thử | Tệp nguồn | Số ca | Phạm vi kiểm chứng chính | Kết quả |
 | --- | --- | :-: | --- | :-: |
-| **Tích hợp API E2E** | `apps/api/test/api.e2e.test.ts` | 76 | Endpoint của phân hệ sự cố trên PostgreSQL 16/Redis 7 thật: tự đăng ký `@dau.edu.vn` kèm OTP 6 số (`FR-AUTH-08`), request song song cùng `Idempotency-Key`, gộp trùng 120 phút, khóa lạc quan `409`, lỗi giữa transaction rollback sạch, KTV trả việc về điều phối, hạn xử lý BullMQ + Sweep, chuyển cấp thủ công, duyệt phân loại AI, quản lý thiết bị + khóa `expected`, thông báo theo đối tượng (`FR-ALERT-06`), cảnh báo khẩn + `ack`, dashboard, chỉ số vận hành (`FR-ADM-07`), nhật ký hệ thống (`audit_logs`, gồm `ai.classify`), rate-limit `429`, khóa tài khoản tức thời. | Đạt |
+| **Tích hợp API E2E** | `apps/api/test/api.e2e.test.ts` | 77 | Endpoint của phân hệ sự cố trên PostgreSQL 16/Redis 7 thật: tự đăng ký `@dau.edu.vn` kèm OTP 6 số (`FR-AUTH-08`), request song song cùng `Idempotency-Key`, gộp trùng 120 phút, khóa lạc quan `409`, lỗi giữa transaction rollback sạch, KTV trả việc về điều phối, ẩn/xóa cuộc trò chuyện theo từng tài khoản (`hidden_chats`), hạn xử lý BullMQ + Sweep, chuyển cấp thủ công, duyệt phân loại AI, quản lý thiết bị + khóa `expected`, thông báo theo đối tượng (`FR-ALERT-06`), cảnh báo khẩn + `ack`, dashboard, chỉ số vận hành (`FR-ADM-07`), nhật ký hệ thống (`audit_logs`, gồm `ai.classify`), rate-limit `429`, khóa tài khoản tức thời. | Đạt |
 | **Domain thuần** | `apps/api/test/domain.test.ts` | 34 | Máy trạng thái `checkTransition`, công thức `scoreCandidates` (tổng trọng số = 1), `classifyByRules` (ngữ cảnh đang học), `parseQr` / `requiresPresence` (QR đúng/sai phòng), `checkReport`, `findDuplicate`, `addWorkingMinutes` (giờ làm việc/ngày lễ), `nextEscalationLevel`, `selectAudience`, kiểm tra `jwtSecret` production và giới hạn tần suất. | Đạt |
 | **AI phân loại** | `apps/api/test/ai.test.ts` | 12 | Dùng client giả (`LlmClient`): gọi Gemini thành công, che dữ liệu cá nhân PII (email, số điện thoại, MSSV) trước khi gửi LLM, chặn prompt injection, quá thời gian (`AI_TIMEOUT_MS`), lỗi mạng hoặc JSON sai schema Zod rơi về luật từ khóa (`RULE_FALLBACK`). | Đạt |
 | **Chỉ số vận hành & lịch sử 120 ngày** | `apps/api/test/kpi.test.ts` | 11 | Chỉ số hiệu quả vận hành (`FR-ADM-07`: thời gian theo giai đoạn, tỷ lệ đạt hạn, sửa đạt lần đầu, độ lệch tải CV, thời gian giữa hai lần hỏng) và dữ liệu lịch sử seed 120 ngày. | Đạt |
 | **Lưu trữ ảnh (Supabase & cục bộ)** | `apps/api/test/uploads.test.ts` | 11 | Chế độ Supabase Storage (bucket `incident-photos`, header khóa `sb_secret_...` và JWT cũ, xử lý lỗi `503`, redirect `302`), fallback ổ đĩa cục bộ, kiểm tra magic bytes PNG/JPEG/WebP và chặn path traversal. | Đạt |
 | **Phân hệ mở rộng, ảnh và Web Push** | `apps/api/test/out-of-scope.e2e.test.ts` | 10 | Sáu phân hệ mở rộng trên CSDL thật: đặt phòng (lũy đẳng, chặn phòng có sự cố, chặn trùng lịch, realtime), bảo trì, sự kiện (vượt sức chứa → `WAITLIST` → hủy → tự đôn lên `REGISTERED` + outbox `event.waitlist_promoted`), điểm danh HMAC kèm GPS, đồ thất lạc, trợ lý AI (đặt phòng bằng ngôn ngữ tự nhiên), tải ảnh gắn vào `incidents.photo_urls`, Web Push và tỷ lệ khai thác tài nguyên. | Đạt |
 | **Đối chiếu 135 phòng** | `apps/api/test/rooms-data.test.ts` | 3 | Khớp 1–1 về mã phòng, `slug`, tầng, khối và dãy giữa `apps/api/src/db/rooms.data.ts` và `apps/web/src/lib/floorplan.ts`. | Đạt |
-| **Tổng cộng (7 tệp)** | `vitest run` (~15,8 giây) | **157** | Toàn bộ kiểm thử đơn vị và tích hợp backend chạy trên PostgreSQL 16 và Redis 7 thật. | **157/157 đạt** |
+| **Tổng cộng (7 tệp)** | `vitest run` (~15,8 giây) | **158** | Toàn bộ kiểm thử đơn vị và tích hợp backend chạy trên PostgreSQL 16 và Redis 7 thật. | **158/158 đạt** |
 
 *Bảng 5.6: Tổng hợp bộ kiểm thử đơn vị và tích hợp backend (Vitest)*
 
@@ -2408,13 +2408,13 @@ Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng t
 
 *Bảng 5.7: Kết quả kiểm thử E2E trên trình duyệt và hiển thị đa thiết bị*
 
-**Đánh giá:** Toàn bộ 7/7 tệp kiểm thử tự động backend (157/157 ca Vitest) đều đạt trên PostgreSQL 16 và Redis 7 thật, cùng 6/6 kịch bản E2E Playwright chạy đạt trên bản web đã build production (`next build && next start`, nơi Service Worker được đăng ký thực tế) nối API thật. Bộ kiểm thử bao phủ các nhóm yêu cầu bắt buộc (M) và các quy tắc nghiệp vụ `BR-01`..`BR-12`. Hạn chế còn lại: chưa có phép đo độ phủ mã (code coverage) định lượng, kịch bản hai `OutboxRelay` song song chưa được kiểm thử thực nghiệm, và chưa có kịch bản tự động kiểm tra Background Sync khi đóng hẳn tab trình duyệt.
+**Đánh giá:** Toàn bộ 7/7 tệp kiểm thử tự động backend (158/158 ca Vitest) đều đạt trên PostgreSQL 16 và Redis 7 thật, cùng 6/6 kịch bản E2E Playwright chạy đạt trên bản web đã build production (`next build && next start`, nơi Service Worker được đăng ký thực tế) nối API thật. Bộ kiểm thử bao phủ các nhóm yêu cầu bắt buộc (M) và các quy tắc nghiệp vụ `BR-01`..`BR-12`. Hạn chế còn lại: chưa có phép đo độ phủ mã (code coverage) định lượng, kịch bản hai `OutboxRelay` song song chưa được kiểm thử thực nghiệm, và chưa có kịch bản tự động kiểm tra Background Sync khi đóng hẳn tab trình duyệt.
 
 ## 5. Triển khai và đánh giá kết quả thực nghiệm
 
 ### 5.1. Hiện trạng triển khai
 
-Hệ thống chạy ở hai môi trường. Môi trường phát triển và kiểm thử dùng `docker-compose.yml` (PostgreSQL 16, Redis 7) kết hợp `pnpm dev:api` (`:4000`) và `pnpm dev:web` (`:3000`); mọi phép đo RQ1–RQ3 ở mục 5.2–5.4 được thực hiện tại đây. Môi trường production theo kiến trúc ở Chương IV, mục 7.1 (Ảnh 4.34) đã hoàn thành phần máy chủ: ảnh `Dockerfile.api` được workflow `deploy-api.yml` build, đẩy lên GitHub Container Registry và tự triển khai qua SSH lên VPS mỗi khi nhánh `main` có thay đổi ở `apps/api`; stack `docker-compose.prod.yml` (API, Redis 7) đang chạy với CSDL production trên Supabase (PostgreSQL 17, Singapore; thay đổi lược đồ được `migrate-db.yml` kiểm thử rồi áp dụng), và CSDL production đã nạp đủ 14 migration cùng dữ liệu mẫu (tài khoản demo, phòng, thiết bị, sự cố, lịch sử 120 ngày). API được công bố qua Nginx với chứng chỉ HTTPS Let's Encrypt tại tên miền `dau-api.<IP VPS>.sslip.io` (sslip.io là dịch vụ DNS ánh xạ tên miền về địa chỉ IP trong tên, nên chưa phải tên miền riêng); qua địa chỉ này `GET /health` trả `"status":"ok"`, `"db":"ok"`, `"sla":"bullmq"` và Socket.IO kết nối được. Ứng dụng web trên Vercel (`dau-smart-campus.vercel.app`) được build với `NEXT_PUBLIC_API_URL` trỏ tới API, còn API đặt `WEB_ORIGIN` cho đúng nguồn này, nên bản web công khai chạy ở chế độ API thật và đã đăng nhập được bằng tài khoản demo.
+Hệ thống chạy ở hai môi trường. Môi trường phát triển cục bộ dùng `docker-compose.yml` (chỉ chạy Redis 7; CSDL và ảnh dùng Supabase) kết hợp `pnpm dev:api` (`:4000`) và `pnpm dev:web` (`:3000`); các phép đo RQ1–RQ3 ở mục 5.2–5.4 được thực hiện trên PostgreSQL 16 Docker độc lập. Môi trường production theo kiến trúc ở Chương IV, mục 7.1 (Ảnh 4.34) đã hoàn thành phần máy chủ: ảnh `Dockerfile.api` được workflow `deploy-api.yml` build, đẩy lên GitHub Container Registry và tự triển khai qua SSH lên VPS mỗi khi nhánh `main` có thay đổi ở `apps/api`; stack `docker-compose.prod.yml` (API, Redis 7) đang chạy với CSDL production trên Supabase (PostgreSQL 17, Singapore; thay đổi lược đồ được `migrate-db.yml` kiểm thử rồi áp dụng), lưu trữ ảnh sự cố trên **Supabase Storage (`incident-photos`)** (không cần volume `dau_uploads` trên VPS), và CSDL production đã nạp đủ **15 migration (`0000`–`0014`)** cùng dữ liệu mẫu (tài khoản demo, phòng, thiết bị, sự cố, lịch sử 120 ngày). API được công bố qua Nginx với chứng chỉ HTTPS Let's Encrypt tại tên miền `dau-api.<IP VPS>.sslip.io` (sslip.io là dịch vụ DNS ánh xạ tên miền về địa chỉ IP trong tên, nên chưa phải tên miền riêng); qua địa chỉ này `GET /health` trả `"status":"ok"`, `"db":"ok"`, `"sla":"bullmq"` và Socket.IO kết nối được. Ứng dụng web trên Vercel (`dau-smart-campus.vercel.app`) được build với `NEXT_PUBLIC_API_URL` trỏ tới API, còn API đặt `WEB_ORIGIN` cho đúng nguồn này, nên bản web công khai chạy ở chế độ API thật và đã đăng nhập được bằng tài khoản demo.
 
 Các phép đo RQ1–RQ3 dưới đây được thực hiện trên phiên bản trước khi bổ sung ảnh hiện trường, Web Push, sáu phân hệ mở rộng và bản sửa hàng đợi ngoại tuyến (bản ghi bị máy chủ từ chối vĩnh viễn không còn chặn hàng đợi). Thuật toán điều phối và vòng lặp `OutboxRelay.tick` không đổi sau đó; hàng đợi ngoại tuyến và hàm tạo sự cố có thay đổi nhỏ nên kết quả RQ1 cần được chạy lại để xác nhận trên mã hiện hành.
 
@@ -2553,14 +2553,13 @@ Phiên bản hiện tại còn các hạn chế sau:
 2. **`OutboxRelay` dùng vòng quét định kỳ:** Chưa có cơ chế đánh thức `LISTEN/NOTIFY`, nên chu kỳ quét 200 ms chiếm phần lớn độ trễ đầu-cuối đo được ở RQ2.
 3. **Bộ tham số mô phỏng RQ3 chưa hiệu chuẩn từ nhật ký thực tế:** Các tỷ lệ sự cố và thời gian sửa chuẩn là giả định hợp lý (đã kiểm tra độ nhạy) nhưng cần cập nhật lại khi có số liệu vận hành thật của Phòng Quản trị.
 4. **Một số phần của phân hệ mở rộng còn ở mức trình diễn:** Màn dẫn đường của KTV (`/tech/[id]/navigate`) vẫn đọc sự cố từ dữ liệu mẫu; bảng `device_loans` lưu phòng và người mượn dạng văn bản, chưa có luồng duyệt; gợi ý bảo trì dựa trên luật đếm sự cố, chưa phải mô hình học máy.
-5. **Ảnh tải lên lưu trên đĩa của máy chủ API:** Ảnh được ghi vào volume Docker `dau_uploads`, chưa dùng kho đối tượng (S3/MinIO) nên chưa mở rộng ngang được nhiều bản API.
-6. **Các ngữ cảnh Web Push mở rộng chưa có kiểm thử tự động riêng:** Bộ kiểm thử mới kiểm chứng Web Push cho thông báo và cảnh báo khẩn; các nhánh cho KTV, chat, đặt phòng và quản lý trong Bảng 4.13 chưa có ca kiểm thử tương ứng. Hàm `onPublished` cũng chạy bất đồng bộ sau khi relay phát, nên một lần gửi lỗi chỉ được ghi log, không được thử lại.
+5. **Các ngữ cảnh Web Push mở rộng chưa có kiểm thử tự động riêng:** Bộ kiểm thử mới kiểm chứng Web Push cho thông báo và cảnh báo khẩn; các nhánh cho KTV, chat, đặt phòng và quản lý trong Bảng 4.13 chưa có ca kiểm thử tương ứng. Hàm `onPublished` cũng chạy bất đồng bộ sau khi relay phát, nên một lần gửi lỗi chỉ được ghi log, không được thử lại.
 
 ## 4. Hướng phát triển tiếp theo
 
 Từ các hạn chế đã phân tích, hệ thống có lộ trình mở rộng rõ ràng theo bốn hướng ưu tiên:
 1. **Tên miền riêng và đo lại trên máy chủ thật:** Chuyển API từ tên miền sslip.io sang tên miền riêng của trường; chạy lại `bench/rq1` trên mã hiện hành và `bench/rq2` trên VPS có độ trễ mạng thật; bổ sung PostgreSQL `LISTEN/NOTIFY` cho `OutboxRelay` (dùng được qua kết nối session tới Supabase) và kiểm chứng hai relay song song cùng Redis Adapter.
-2. **Hoàn thiện lưu trữ ảnh và thông báo đẩy:** Bổ sung kiểm thử tự động cho từng ngữ cảnh Web Push và hàng đợi thử lại khi gửi lỗi; chuyển ảnh hiện trường sang kho đối tượng S3/MinIO kèm nén ảnh phía client và URL có chữ ký.
+2. **Hoàn thiện lưu trữ ảnh và thông báo đẩy:** Bổ sung kiểm thử tự động cho từng ngữ cảnh Web Push và hàng đợi thử lại khi gửi lỗi; bổ sung nén ảnh phía client và URL có chữ ký trên Supabase Storage.
 3. **Hoàn thiện phân hệ mở rộng:** Nối API cho màn dẫn đường của KTV, chuẩn hóa `device_loans` bằng khóa ngoại tới `rooms`/`users` và thêm luồng duyệt, và nâng gợi ý bảo trì từ luật đếm sang mô hình dự báo dựa trên lịch sử `work_reports`.
 4. **Tự động hiệu chuẩn điều phối:** Thu thập thời gian sửa thực tế từ bảng `work_reports` để tự động cập nhật `staff.speed`, hiệu chuẩn lại mô phỏng RQ3 trên dữ liệu lịch sử thật, và cân nhắc `FR-DIS-05` (tự động phân công khi độ tin cậy cao) sau khi có đủ số liệu.
 

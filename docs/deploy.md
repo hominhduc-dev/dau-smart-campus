@@ -5,6 +5,7 @@
 - **Frontend (`apps/web`):** Deploy lên **Vercel** (HTTPS).
 - **Backend (`apps/api` + Redis 7):** Đóng gói bằng `Dockerfile.api` và `docker-compose.prod.yml`, chạy trên VPS tại `127.0.0.1:4100`, đi qua Nginx Reverse Proxy (HTTPS + WebSocket `/socket.io/`).
 - **CSDL:** Supabase PostgreSQL 17 (vùng `ap-southeast-1`, Singapore), API kết nối qua `DATABASE_URL` trong `.env.prod`. Không chạy PostgreSQL trên VPS: `docker-compose.prod.yml` chỉ có `api` và `redis`.
+- **Lưu trữ ảnh:** Supabase Storage (bucket công khai `incident-photos`), upload qua REST API bằng `fetch` với `SUPABASE_SECRET_KEY`; không cần volume `dau_uploads` trên VPS (bỏ trống cấu hình thì tự fallback ổ đĩa cục bộ khi chạy dev/test).
 
 ### Địa chỉ đang chạy
 
@@ -32,6 +33,10 @@ Thư mục chạy trên VPS: `~/dau-smart-campus`.
    VAPID_PUBLIC_KEY=<vapid-public-key>
    VAPID_PRIVATE_KEY=<vapid-private-key>
    VAPID_SUBJECT=mailto:quantri@dau.edu.vn
+   # Lưu ảnh sự cố trên Supabase Storage (không cần volume dau_uploads trên VPS)
+   SUPABASE_URL=https://<ref>.supabase.co
+   SUPABASE_SECRET_KEY=<supabase-secret-key>
+   SUPABASE_STORAGE_BUCKET="incident-photos"
    # Tuỳ chọn AI:
    # AI_PROVIDER=gemini
    # GEMINI_API_KEY=...

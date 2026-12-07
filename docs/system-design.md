@@ -49,7 +49,7 @@ flowchart LR
     SLA["SLA engine<br/>SlaScheduler + SlaService"]
   end
 
-  PG[("PostgreSQL<br/>26 bảng")]
+  PG[("PostgreSQL<br/>27 bảng")]
   RD[("Redis 7<br/>BullMQ queue 'sla'")]
 
   UI -- "REST + JWT<br/>Idempotency-Key" --> REST
@@ -84,7 +84,8 @@ flowchart LR
 | Offline | Service Worker viết tay + `idb` | Kiểm soát Background Sync và cache (D09) |
 | API | NestJS 12 (ESM), Standard Schema validation | Module rõ ràng, DI, WebSocket gateway sẵn (D12) |
 | ORM | Drizzle 0.45 + drizzle-kit | Prisma bị chặn tải engine; Drizzle là SQL thuần, migration là file SQL (D11) |
-| CSDL | PostgreSQL 16 | Transaction, `FOR UPDATE SKIP LOCKED`, JSONB |
+| CSDL | PostgreSQL 17 (Supabase) / 16 (CI) | Transaction, `FOR UPDATE SKIP LOCKED`, JSONB (D37) |
+| Lưu trữ tệp ảnh | Supabase Storage (`incident-photos`) | Upload qua REST API bằng `fetch` với `SUPABASE_SECRET_KEY`; fallback ổ đĩa cục bộ `uploads/` khi dev/test (D38) |
 | Hàng đợi | Redis 7 + BullMQ 6 + ioredis | Job trễ chính xác cho SLA (D15) |
 | Realtime | Socket.IO 4 | Phòng theo user/role, ack cho `sync`, tự kết nối lại |
 | Kiểm thử | Vitest + SWC (API), Playwright (E2E) | Test trên PostgreSQL và Redis thật |
@@ -375,6 +376,12 @@ Nguồn chuẩn: `apps/api/src/db/schema.ts`. Migration ở `apps/api/drizzle/`:
 | 0006_incident_followers | `incidents.follower_ids` (người báo trùng đã gộp) |
 | 0007_alert_audience | `alerts.audience_ids`, `alerts.target` (người nhận theo đối tượng) |
 | 0008_app_settings | bảng `app_settings(key, value jsonb)` – chế độ giờ làm việc của SLA |
+| 0009_bookings_maintenance | Bảng `bookings`, `maintenance_plans`, `maintenance_tasks` |
+| 0010_events_attendance_lostfound | Bảng `events`, `event_registrations`, `attendance_sessions`, `attendance_records`, `lost_found_items` |
+| 0011_uploads_and_push | Cột `photo_urls` (`incidents`, `work_reports`) và bảng `push_subscriptions` |
+| 0012_device_loans | Bảng `device_loans` (mượn thiết bị giảng dạy) |
+| 0013_attendance_gps | Cột tọa độ GPS neo (`anchor_lat`, `anchor_lng`, `radius_m`) cho phiên điểm danh |
+| 0014_hidden_chats | Bảng `hidden_chats(user_id, incident_id, hidden_at)` – ẩn/xóa cuộc trò chuyện theo từng user |
 
 **Phòng cố định (D20):** bảng `rooms` nạp từ `apps/api/src/db/rooms.data.ts` (135 phòng/khu chức năng theo sơ đồ mặt bằng thật, kể cả `WC <tầng>.<thứ tự>`). Danh sách này phải khớp `ROOM_CELLS` trong `apps/web/src/lib/floorplan.ts` (mã, slug, tầng, khối, dãy) – test `rooms-data.test.ts` kiểm tra. Không có API thêm/sửa/xoá phòng. Thiết bị do Phòng Quản trị quản lý qua API.
 
@@ -395,6 +402,8 @@ erDiagram
   users ||--o{ work_reports : "KTV báo"
   incidents ||--o{ messages : "luồng chat"
   users |o--o{ messages : "gửi"
+  users ||--o{ hidden_chats : "ẩn hội thoại"
+  incidents ||--o{ hidden_chats : "bị ẩn bởi"
   incidents |o--o{ alerts : "nguồn"
   users ||--o{ alerts : "tạo / xác nhận"
   alerts ||--o{ alert_acks : "phản hồi"
@@ -552,6 +561,11 @@ erDiagram
     jsonb diff
     timestamptz at
   }
+  hidden_chats {
+    text user_id PK,FK
+    text incident_id PK,FK
+    timestamptz hidden_at
+  }
 ```
 
 `outbox_events.aggregate_id` và `audit_logs.object_id` là liên kết logic, không có khoá ngoại, vì chúng trỏ tới nhiều loại đối tượng.
@@ -591,6 +605,7 @@ erDiagram
 | `equipment.code` | `TB-<SLUG PHÒNG IN HOA>-<số thứ tự>` (ví dụ `TB-P302-05`, `TB-WC-3-1-01`), server sinh khi thêm, có khoá dòng phòng. Không đổi khi chuyển phòng – QR thiết bị (`/e/<mã>`) vẫn dùng được |
 | `outbox_events.payload.broadcast` | `true` → phát cho mọi vai trò (thông báo, cảnh báo) |
 | `alert_acks` | Khoá (alert_id, user_id); `SEEN` không ghi đè `SAFE` / `HELP` |
+| `hidden_chats` | Khoá (`user_id`, `incident_id`), `hidden_at`; lưu trạng thái ẩn/xoá cuộc trò chuyện theo từng tài khoản (FR-CHAT-04), không ảnh hưởng sự cố hay nhật ký của người khác |
 | `audit_logs.diff` | JSON; cặp `[cũ, mới]` cho trường thay đổi |
 
 **Chỉ mục:** `incidents(assignee_id)`, `work_reports(incident_id, created_at)`, `incidents(sla_deadline)`, `messages(incident_id, at)`, `outbox(published_at, id)`, `audit(object_type, object_id)`, `audit(at)`, `alerts(created_at)`.
@@ -625,6 +640,9 @@ erDiagram
 | GET | `/incidents/:id/candidates` | QL | FR-DIS-01 |
 | POST | `/incidents/:id/assign` `{staffId}` | QL | FR-DIS-02 |
 | POST | `/incidents/:id/messages` `{text}` | người liên quan, QL | FR-CHAT-01 |
+| GET | `/incidents/hidden-chats` | đăng nhập | FR-CHAT-04 – danh sách `incidentId` người dùng hiện tại đã ẩn khỏi màn Tin nhắn |
+| PUT | `/incidents/:id/hide-chat` | người liên quan, QL | FR-CHAT-04 – ẩn/xoá cuộc trò chuyện theo tài khoản hiện tại (bảng `hidden_chats`; người không liên quan → `404`) |
+| DELETE | `/incidents/:id/hide-chat` | đăng nhập | FR-CHAT-04 – bỏ ẩn cuộc trò chuyện cho tài khoản hiện tại |
 | POST | `/incidents/:id/rating` `{stars}` | người báo | FR-LIFE-06 |
 | POST | `/incidents/:id/escalate` `{reason, expectedLevel}` | QL | FR-SLA-08 – 409 `ESCALATION_CHANGED` / `MAX_ESCALATION` |
 | POST | `/incidents/:id/classification/confirm` `{expected}` | QL | FR-AI-04 |
@@ -647,6 +665,8 @@ erDiagram
 | POST | `/users` `{name, email, role, unit, technician?: {skill, floor}}` + `Idempotency-Key` → `{user, tempPassword}` (mật khẩu tạm chỉ trả một lần) · 409 `EMAIL_TAKEN` | QL | FR-AUTH-06 |
 | PATCH | `/users/:id` `{active}` – khoá có hiệu lực ngay · 409 `SELF_LOCK`, `OPEN_TASKS` | QL | FR-AUTH-06 |
 | GET | `/ai/insights` | QL | FR-AI-05 |
+| POST | `/uploads` `{dataUrl}` | đăng nhập | FR-REP-08 – tải ảnh PNG/JPEG/WebP ≤ 5 MB lên Supabase Storage (`incident-photos`) hoặc ổ đĩa cục bộ khi dev/test |
+| GET | `/uploads/:name` | công khai | FR-REP-08 – trả tệp ảnh cục bộ (`nosniff`) hoặc `302` redirect sang URL công khai Supabase Storage |
 | GET | `/health` | công khai | NFR-05 |
 
 ### 9.3 Socket.IO
@@ -777,7 +797,7 @@ flowchart TB
 
 ## 13. Triển khai
 
-Hiện tại (dev): `docker compose up -d` (PostgreSQL + Redis), `pnpm dev:api`, `pnpm dev:web`. CI ở `.github/workflows/ci.yml`:
+Hiện tại (dev): `docker compose up -d` (chỉ chạy Redis 7; CSDL và ảnh dùng Supabase), `pnpm dev:api`, `pnpm dev:web`. CI ở `.github/workflows/ci.yml`:
 - Job API: Postgres + Redis service, typecheck, test, build.
 - Job web: typegen, tsc, eslint, build.
 
@@ -795,11 +815,12 @@ flowchart LR
 - CSDL production: Supabase PostgreSQL 17, kết nối qua Supavisor **chế độ session** (cổng 5432, IPv4, `sslmode=require`), `DB_POOL_MAX=5`. Không dùng kết nối trực tiếp vì host direct chỉ có IPv6 mà mạng Docker trên VPS chỉ có IPv4. Chế độ session giữ giao dịch, `FOR UPDATE SKIP LOCKED`, `LISTEN/NOTIFY`; **không** dùng cổng 6543 (transaction mode).
 - Độ trễ API → Supabase đo từ container: khoảng 10 ms mỗi truy vấn – tính vào khi đo RQ1/RQ2 trên production.
 - Địa chỉ công khai: API `https://dau-api.<IP VPS>.sslip.io` (Nginx, chứng chỉ Let's Encrypt; sslip.io ánh xạ tên miền về IP, chưa có tên miền riêng), web `https://dau-smart-campus.vercel.app` build với `NEXT_PUBLIC_API_URL` trỏ tới API, API đặt `WEB_ORIGIN` là địa chỉ web này.
-- Không chạy PostgreSQL trên VPS: `docker-compose.prod.yml` chỉ có `api` và `redis`. PostgreSQL Docker chỉ dùng ở `docker-compose.yml` cho dev/test và trong CI.
+- Không chạy PostgreSQL trên VPS: `docker-compose.prod.yml` chỉ có `api` và `redis`. PostgreSQL Docker (`postgres:16-alpine`) chỉ dùng độc lập khi kiểm thử CI hoặc chạy benchmark.
+- Lưu trữ ảnh production: Supabase Storage (`incident-photos`), upload qua REST API bằng `fetch` với `SUPABASE_SECRET_KEY` (không dùng volume `dau_uploads` trên VPS; fallback ổ đĩa cục bộ `uploads/` khi chưa cấu hình ở dev/test).
 - Migration: `.github/workflows/migrate-db.yml` chạy thử 2 lần trên PostgreSQL 16 sạch + seed, rồi chạy `migrate.js` qua container `api` trên VPS và kiểm tra `/health`.
 
 Biến môi trường production:
-- API: `DATABASE_URL`, `DB_POOL_MAX`, `JWT_SECRET` mới, `JWT_EXPIRES_IN`, `WEB_ORIGIN` = domain thật, `REDIS_URL`, `SLA_SWEEP_MS`.
+- API: `DATABASE_URL`, `DB_POOL_MAX`, `JWT_SECRET` mới, `JWT_EXPIRES_IN`, `WEB_ORIGIN` = domain thật, `REDIS_URL`, `SLA_SWEEP_MS`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET`.
 - Web: `NEXT_PUBLIC_API_URL`; `NEXT_PUBLIC_QR_BASE_URL` = địa chỉ web khi triển khai (nội dung QR in trên nhãn, không đặt thì lấy origin của web đang chạy – `useQrBase()`).
 
 ## 14. Hướng dẫn mở rộng cho agent

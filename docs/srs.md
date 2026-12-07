@@ -139,7 +139,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-REP-05 | Mã sự cố tăng dần dạng `SC-0128`, cấp trong transaction. | M | ✅ | `nextval(seq)` | e2e |
 | FR-REP-06 | Phòng không tồn tại hoặc thiết bị không thuộc phòng → 422. | M | ✅ | `create` | e2e |
 | FR-REP-07 | Gộp báo cáo trùng (cùng phòng, cùng thiết bị hoặc cùng danh mục, trong 2 giờ, sự cố còn đang xử lý) và hiện số báo cáo trùng; người báo sau theo dõi được sự cố. | S | ✅ | `domain/dedupe.ts`, `create` (khoá dòng phòng), cột `follower_ids`, `incident.duplicate_merged` (D24) | `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-realtime.mjs` |
-| FR-REP-08 | Tải ảnh thật lên lưu trữ. | C | ✅ | `UploadsModule` (`POST /uploads`, `GET /uploads/:name`, kiểm tra magic bytes PNG/JPEG/WebP), cột `photo_urls` trên `incidents` và `work_reports` | `out-of-scope.e2e.test.ts` |
+| FR-REP-08 | Tải ảnh thật lên lưu trữ. | C | ✅ | `UploadsModule` / `UploadsService` (`POST /uploads`, `GET /uploads/:name`, giới hạn JSON body 10 MB, kiểm tra magic bytes PNG/JPEG/WebP), lưu trên Supabase Storage (`incident-photos`) qua REST API `fetch` (fallback ổ đĩa cục bộ khi dev/test, D38), cột `photo_urls` trên `incidents` và `work_reports` | `uploads.test.ts`, `out-of-scope.e2e.test.ts` |
 
 ### 3.4 Phân loại bằng AI (AI)
 
@@ -194,7 +194,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-CHAT-01 | Mỗi sự cố có một luồng trao đổi giữa người báo, KTV, điều phối; có tin hệ thống cho mỗi thay đổi. Gửi tin không thành công thì báo lỗi và giữ lại nội dung đã gõ. | M | ✅ | `POST /incidents/:id/messages`, `app/incidents/[id]` | e2e |
 | FR-CHAT-02 | Người liên quan nhận tin mới và thay đổi trạng thái theo thời gian thực, không cần tải lại. | M | ✅ | Socket.IO, `lib/realtime.ts` | `scripts/e2e-realtime.mjs` |
 | FR-CHAT-03 | Thông báo cá nhân sinh từ sự kiện (đã tiếp nhận, đã phân công, được giao việc, quá hạn, tin nhắn mới); giữ qua lần tải lại trang. | S | ✅ | `lib/remote.ts#notificationOf` | e2e |
-| FR-CHAT-04 | Màn Tin nhắn liệt kê hội thoại theo sự cố. | S | ✅ | `app/messages` dựng luồng từ sự cố người dùng liên quan (báo, theo dõi, được giao; QL thấy tất cả), sắp theo tin chưa đọc; trạng thái đã đọc lưu theo thiết bị (`lib/chat-read.ts`, D26) | `scripts/e2e-realtime.mjs` (KTV gửi → SV thấy "Chưa đọc", mở luồng → hết) |
+| FR-CHAT-04 | Màn Tin nhắn liệt kê hội thoại theo sự cố; hỗ trợ ẩn/xoá cuộc trò chuyện theo từng tài khoản. | S | ✅ | `app/messages` dựng luồng từ sự cố người dùng liên quan (báo, theo dõi, được giao; QL thấy tất cả), sắp theo tin chưa đọc; trạng thái đã đọc lưu theo thiết bị (`lib/chat-read.ts`, D26); vuốt sang trái ẩn/xoá cuộc trò chuyện lưu bền vào bảng `hidden_chats` (`GET /incidents/hidden-chats`, `PUT/DELETE /incidents/:id/hide-chat`), không xoá sự cố/nhật ký của người khác | `api.e2e.test.ts`, `scripts/e2e-realtime.mjs` (KTV gửi → SV thấy "Chưa đọc", mở luồng → hết) |
 
 ### 3.9 Thông báo khu vực và cảnh báo khẩn (ALERT)
 
