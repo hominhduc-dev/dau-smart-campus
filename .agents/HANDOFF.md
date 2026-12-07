@@ -15,6 +15,39 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 10:10 · claude · T22
+
+**Đã làm:** (nhánh `antigravity/docs/report`, đã gộp `main` ở `04c14a1`, phần sau chưa commit) cập nhật toàn bộ `docs/report.md` theo hệ thống trên `main`:
+- Số liệu: 26 bảng (17 lõi kể cả `push_subscriptions` + 9 mở rộng), 20 enum, 33 khóa ngoại (bản cũ ghi 13, thực tế lõi có 16), 18 chỉ mục, 13 migration, 240 cột, 76 endpoint, 31 loại sự kiện outbox, 45 route, 129 test, 61/63 FR lõi + 6/6 FR-OUT.
+- Chương III (FR, UC-E1..E6 – Bảng 3.23 mới, CRUD 26 bảng), Chương IV (thực thể, ERD mở rộng – Ảnh 4.28 mới, enum, lược đồ, chuẩn hóa, chỉ mục, migration, API, sự kiện, triển khai Vercel + VPS), Chương V (cây mã, backend mới, TC-F13..F18, Bảng 5.6/5.7, hiện trạng triển khai, ghi chú RQ đo ở `c01b324`), Chương VI (hạn chế, hướng phát triển), Phụ lục A/B/D, thuật ngữ.
+- Sơ đồ: mới `dia-35b-erd-extensions`, vẽ lại `dia-36-deployment`, sửa nhãn `dia-37-navigation` (script `scripts/report/build_extra_diagrams.py`). Script mới `write_appendix_d.py` (sinh Phụ lục D), `datadict.py` hỗ trợ 26 bảng, `restore_docx_svgs.py` hết cố định 42 sơ đồ.
+- Dựng lại Word + PDF: 200 trang, 54 sơ đồ SVG.
+
+**Kiểm tra:** `apps/api` `vitest run` 5/5 tệp, 129/129 qua (07/12, sau `pnpm install --frozen-lockfile` vì thiếu `web-push`). Kiểm tra `report.md`: 165 chú thích hình/bảng khớp danh mục, đánh số liên tục, không thiếu ảnh. `word_post.ps1`: 200 trang, 93 bảng, 74 ảnh, 3 mục lục; PDF không còn lỗi tham chiếu.
+
+**Dở dang:** chưa có ảnh chụp màn hình cho 6 phân hệ mở rộng trong Chương V. 2 thẻ `[CẦN XÁC NHẬN THÔNG TIN]` (quy mô người dùng, phương pháp khảo sát) chờ chủ dự án. Sơ đồ tuần tự cũ không còn dùng vẫn nằm trong `docs/diagrams/`.
+
+**Tiếp theo:** sửa nội dung → sửa `report.md` → `python scripts/report/build_docx.py` → `python scripts/report/restore_docx_svgs.py` → `powershell scripts/report/word_post.ps1` (đóng Word trước). Sửa schema → `python scripts/report/write_appendix_d.py`.
+
+**Phát hiện trên `main` (chưa sửa, ngoài phạm vi nhánh báo cáo):**
+- `apps/api/src/push/push.module.ts:49` chờ `alert.created` nhưng `AlertsService` phát `alert.sent`/`alert.emergency` → thông báo/cảnh báo khẩn không có Web Push.
+- `booking.*` chỉ tới `role:MANAGER` (payload dùng `userId`, `audienceOf` không đọc) → người đặt không nhận realtime khi được duyệt.
+- `docs/srs.md` ghi `NFR-16` ✅ trong khi tên miền/HTTPS và nối web Vercel với API còn dở (báo cáo ghi “Đạt một phần”).
+
+**Câu hỏi cho chủ dự án:** commit `.agents/skills/` và `docs/diagrams/qa/` (≈21 MB PNG, `build_docx.py` cần chúng) không? Có cần chụp màn hình phân hệ mở rộng cho Chương V không?
+
+---
+
+## 2026-12-07 09:35 · claude · T22
+
+**Đã làm:** (nhánh `antigravity/docs/report`, chưa commit) hoàn tất việc tách sơ đồ tuần tự theo từng thao tác mà phiên trước bỏ dở: dựng lại 20 sơ đồ `docs/diagrams/dia-seq-*.drawio` (`scripts/report/build_atomic_sequences.py`), xuất SVG/PNG bằng draw.io CLI; chạy `write_atomic_sequence_section.py` cho `report.md` – Chương IV §2 nay là Ảnh 4.3–4.22, các hình sau dời +11 (tới Ảnh 4.33, tổng 72 hình), dòng truy vết UC ở Chương III trỏ sang dải hình mới (sửa script: trước đây UC vẫn trỏ Ảnh 4.3–4.11 cũ). Thêm `scripts/report/update_docx_atomic_sequences.py` làm điều tương tự trên file Word. `.gitignore` thêm PDF báo cáo (có tên GVHD/SV/MSSV/lớp), `~$*.docx`, `.$*.bkp`, `__pycache__/`.
+**Kiểm tra:** 72/72 liên kết ảnh trong `report.md` tồn tại; mỗi Ảnh 4.1–4.33 xuất hiện đủ ở danh mục/alt/chú thích. Chạy script Word trên bản sao: 72 chú thích, Ảnh 4.x liên tục, không thiếu ảnh, không trùng `docPr`. Không sửa code ứng dụng.
+**Dở dang:** file Word đã cập nhật (09:33, 20 sơ đồ SVG mới + PNG dự phòng) nhưng mục lục/danh mục hình chỉ làm mới khi mở bằng Word. Sơ đồ cũ `dia-17…25-seq-*` (trừ `dia-23-outbox-concept`) và `dia-seq-m2-03-review-classify.*` không còn được dùng, chưa xoá (chờ chủ dự án). PDF đã cũ (trước khi tách sơ đồ).
+**Tiếp theo:** mở `docs/bao-cao-do-an-tot-nghiep.docx` bằng Word, đồng ý cập nhật trường (mục lục, danh mục hình) → lưu và xuất lại PDF. Sửa sơ đồ sau này: sửa `SPECS` trong `build_atomic_sequences.py` → chạy lại → xuất SVG/PNG bằng draw.io CLI → thay ảnh trong Word.
+**Câu hỏi cho chủ dự án:** commit `.agents/skills/` (1,5 MB, skill bên thứ ba) và `docs/diagrams/qa/` (≈21 MB PNG) không? Xoá các sơ đồ tuần tự cũ không còn dùng?
+
+---
+
 ## 2026-12-07 09:20 · antigravity · T21 (Docker + VPS + CI/CD)
 
 **Đã làm:** (trên nhánh `main`, đã push `origin/main`)
@@ -64,6 +97,16 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Tiếp theo:** T10 (chuyển `scripts/e2e-*.mjs` sang `@playwright/test` trong CI), T21 (triển khai production sau khi chủ dự án chọn VPS/dịch vụ), T22 (báo cáo & slide).
 
 **Câu hỏi cho chủ dự án:** vẫn chờ chọn nơi triển khai T21 và quyết định 4 mục mức C (`FR-AUTH-07`, `FR-REP-08`, `FR-DIS-05`, `FR-ALERT-07`).
+
+---
+
+## 2026-12-06 16:15 · antigravity · T22
+
+**Đã làm:** (nhánh `antigravity/docs/report`, chưa commit) viết báo cáo đồ án trên một file `docs/report.md` (6 chương, ~53 000 từ, 61 hình, 81 bảng, 15 tài liệu tham khảo, Phụ lục A–D); Chương III–V sắp lại theo khung mục lục chủ dự án gửi (khảo sát, IPO, wireframe, kịch bản kiểm thử…). Sơ đồ draw.io ở `docs/diagrams/*.drawio` (41 sơ đồ, SVG ở `svg/`, PNG kiểm tra ở `qa/`). Chụp thêm 9 ảnh màn hình ở chế độ demo vào `docs/screenshots/`. Xuất Word `docs/bao-cao-do-an-tot-nghiep.docx` (A4, lề đối xứng, TNR 13, mục lục/danh mục hình/bảng là trường tự cập nhật, sơ đồ đặt trang ngang; bìa dùng khung viền `docs/assets/cover-border.png` do chủ dự án cung cấp, đặt sau chữ, phủ cả trang).
+**Kiểm tra:** API `vitest run` 122/122 qua (06/12). Không sửa code ứng dụng. Kiểm tra liên kết ảnh/trích dẫn trong `report.md`: 0 lỗi.
+**Dở dang:** 9 thẻ `[CẦN XÁC NHẬN THÔNG TIN]` (GVHD, SV, MSSV, lớp, ngày, quy mô người dùng, phương pháp khảo sát). Chưa quyết định có commit `.agents/skills/` và `docs/diagrams/qa/` hay không. Script sinh sơ đồ/Word nằm ở thư mục scratch của phiên agent, chưa đưa vào repo.
+**Tiếp theo:** chủ dự án rà `docs/report.md` / file Word, điền thông tin bìa; sửa nội dung thì sửa `report.md` rồi xuất lại Word.
+**Câu hỏi cho chủ dự án:** có muốn đưa script xuất Word (`build_docx.py`) và script sinh sơ đồ vào `scripts/report/` để tự xuất lại không?
 
 ---
 

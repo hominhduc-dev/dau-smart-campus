@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="drawio" version="32.8.0">
+  <diagram name="DIA-34 Web Two Modes">
+    <mxGraphModel dx="1040" dy="500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="980" pageHeight="440" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="KIẾN TRÚC PHÍA WEB HAI CHẾ ĐỘ VẬN HÀNH (DEMO VÀ API — D14)" style="text;html=1;convertToSvg=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=13;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="940" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Action trong Zustand Store&#10;(submitReport, transition, assign…)" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="40" y="145" width="220" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="apiMode?&#10;(NEXT_PUBLIC_API_URL)" style="rhombus;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F8F8F8;strokeColor=#111111;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="320" y="134" width="185" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Chế độ Demo (mock-data.ts)&#10;Cập nhật trực tiếp trong Store&#10;(áp cùng luật nghiệp vụ)" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="585" y="62" width="235" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Chế độ API (remote.ts)&#10;Gọi REST API + Idempotency-Key&#10;→ refresh(id): GET /incidents/:id" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="585" y="190" width="235" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="Kênh Realtime (realtime.ts)&#10;Socket.IO event / sync(afterId)&#10;→ applyEvents + thông báo" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="300" y="315" width="225" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="Chuẩn hóa toIncident() (api.ts)&#10;Giờ Việt Nam + hạn xử lý còn lại" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="585" y="315" width="235" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="34 màn hình Next.js App Router&#10;(Không phân biệt nguồn dữ liệu)" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="855" y="182" width="105" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="[không]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="4" target="5">
+          <mxGeometry x="-0.15" y="-14" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="412" y="96" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" value="[có]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="4" target="6">
+          <mxGeometry x="0" y="-14" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="7" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="5" target="9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="907" y="96" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;convertToSvg=1;strokeColor=#111111;endArrow=open;endFill=0;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0.5;entryY=1;" edge="1" parent="1" source="8" target="9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="907" y="351" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

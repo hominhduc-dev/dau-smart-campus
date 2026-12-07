@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="drawio" version="32.8.0">
+  <diagram name="dia-07-uc-m4-sla">
+    <mxGraphModel dx="1040" dy="620" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="980" pageHeight="560" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="SƠ ĐỒ USE CASE PHÂN HỆ M4 — GIÁM SÁT THỜI HẠN XỬ LÝ VÀ CHUYỂN CẤP" style="text;html=1;convertToSvg=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=13;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="20" y="12" width="940" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="M4 · Giám sát hạn xử lý &amp; Chuyển cấp" style="swimlane;startSize=28;container=1;pointerEvents=0;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=12;fontStyle=1;fontColor=#111111;html=1;convertToSvg=1;" vertex="1" parent="1">
+          <mxGeometry x="190" y="52" width="600" height="488" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="«hệ thống»&#10;Bộ giám sát hạn xử lý&#10;(BullMQ/Sweep)" style="rounded=0;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#F5F5F5;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="25" y="165" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Quản lý /&#10;Điều phối" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;convertToSvg=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="875" y="285" width="36" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="UC-11a&#10;Nhắc trước hạn ở mốc 75%" style="ellipse;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="35" y="50" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="UC-11b&#10;Đánh dấu OVERDUE &amp;&#10;chuyển cấp bậc 1 (Trưởng tổ)" style="ellipse;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="35" y="138" width="220" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="UC-11c&#10;Chuyển cấp bậc 2 (+2 giờ)&#10;Phòng Quản trị" style="ellipse;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="35" y="228" width="220" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="Khoá dòng &amp; kiểm tra lại&#10;bước đến hạn (Idempotent)" style="ellipse;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="350" y="138" width="225" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="UC-11d&#10;Chuyển cấp thủ công&#10;(bắt buộc lý do)" style="ellipse;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="35" y="325" width="220" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="UC-10d&#10;Cấu hình hạn xử lý, giờ làm việc&#10;&amp; danh mục sự cố" style="ellipse;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#FFFFFF;strokeColor=#111111;fontFamily=Times New Roman;fontSize=11;fontColor=#111111;" vertex="1" parent="3">
+          <mxGeometry x="35" y="415" width="220" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="" style="endArrow=none;html=1;convertToSvg=1;strokeColor=#111111;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" edge="1" parent="1" source="4" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="" style="endArrow=none;html=1;convertToSvg=1;strokeColor=#111111;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" edge="1" parent="1" source="4" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="" style="endArrow=none;html=1;convertToSvg=1;strokeColor=#111111;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" edge="1" parent="1" source="4" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="«include»" style="endArrow=open;endFill=0;dashed=1;dashPattern=5 4;html=1;convertToSvg=1;strokeColor=#111111;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;verticalAlign=bottom;" edge="1" parent="1" source="6" target="9">
+          <mxGeometry x="0" y="-10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" value="«include»" style="endArrow=open;endFill=0;dashed=1;dashPattern=5 4;html=1;convertToSvg=1;strokeColor=#111111;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;verticalAlign=bottom;" edge="1" parent="1" source="7" target="9">
+          <mxGeometry x="0" y="-10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="17" value="«include»" style="endArrow=open;endFill=0;dashed=1;dashPattern=5 4;html=1;convertToSvg=1;strokeColor=#111111;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;labelBackgroundColor=#FFFFFF;verticalAlign=bottom;" edge="1" parent="1" source="8" target="9">
+          <mxGeometry x="0" y="-10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="18" value="" style="endArrow=none;html=1;convertToSvg=1;strokeColor=#111111;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" edge="1" parent="1" source="5" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="" style="endArrow=none;html=1;convertToSvg=1;strokeColor=#111111;fontFamily=Times New Roman;fontSize=10.5;fontColor=#111111;" edge="1" parent="1" source="5" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

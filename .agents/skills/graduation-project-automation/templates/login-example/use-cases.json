@@ -1,0 +1,31 @@
+{
+  "baseline_version": 0,
+  "use_cases": [
+    {
+      "id": "UC-EX-001",
+      "name": "Đăng nhập (ví dụ minh họa)",
+      "status": "draft",
+      "assumptions": [
+        "A1: kho tài khoản tồn tại",
+        "A2: người dùng nhập định danh và mật khẩu",
+        "A3: thành công tạo phiên",
+        "A4: thất bại trả lỗi chung"
+      ],
+      "requirement_ids": [],
+      "actors": [
+        "Người dùng (giả định)"
+      ],
+      "trigger": "Người dùng yêu cầu đăng nhập (giả định)",
+      "preconditions": [
+        "Chưa xác nhận"
+      ],
+      "main_flow": [
+        "Người dùng gửi định danh và mật khẩu.",
+        "Hệ thống kiểm tra thông tin (giả định).",
+        "Nếu hợp lệ, hệ thống tạo phiên (giả định).",
+        "Hệ thống báo thành công."
+      ]
+    }
+  ],
+  "note": "Illustrative assumptions only; no requirement is approved."
+}
