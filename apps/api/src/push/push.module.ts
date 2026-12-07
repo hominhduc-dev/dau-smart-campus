@@ -1,10 +1,10 @@
 import { Body, Controller, Delete, Get, Headers, Injectable, Logger, Module, type OnModuleInit, Post } from "@nestjs/common";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import * as webpushNs from "web-push";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Public } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { pushSubscriptions } from "../db/schema.js";
+import { pushSubscriptions, users } from "../db/schema.js";
 import { OutboxRelay, RealtimeModule } from "../realtime/realtime.module.js";
 
 const webpush = (webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs;
@@ -56,6 +56,29 @@ export class PushService implements OnModuleInit {
           url: ev.payload.kind === "EMERGENCY" ? "/emergency" : "/notifications",
           tag: `alert-${ev.incidentId}`,
         });
+      } else if (ev.type === "incident.created" && ev.payload.priority === "EMERGENCY") {
+        const room = typeof ev.payload.roomCode === "string" ? ` tại ${ev.payload.roomCode}` : "";
+        await this.sendToManagers({
+          title: `Sự cố khẩn cấp #${ev.incidentId}`,
+          body: `Có sự cố mức Khẩn cấp${room}, cần điều phối ngay.`,
+          url: "/admin/dispatch",
+          tag: `emergency-${ev.incidentId}`,
+        });
+      } else if (ev.type === "incident.sla_warning") {
+        await this.sendToManagers({
+          title: `Sắp quá hạn SLA #${ev.incidentId}`,
+          body: "Sự cố đã dùng 75% thời hạn xử lý.",
+          url: "/admin/incidents",
+          tag: `sla-warn-${ev.incidentId}`,
+        });
+      } else if (ev.type === "incident.escalated") {
+        const level = typeof ev.payload.escalationLevel === "number" ? ev.payload.escalationLevel : 1;
+        await this.sendToManagers({
+          title: `Chuyển cấp bậc ${level} #${ev.incidentId}`,
+          body: "Sự cố cần quản trị viên can thiệp xử lý.",
+          url: "/admin/incidents",
+          tag: `escalate-${ev.incidentId}`,
+        });
       } else if (ev.type === "incident.assigned" && typeof ev.payload.assigneeId === "string") {
         await this.sendToUsers([ev.payload.assigneeId], {
           title: `Phân công xử lý #${ev.incidentId}`,
@@ -63,13 +86,23 @@ export class PushService implements OnModuleInit {
           url: `/tech/${ev.incidentId}`,
           tag: `inc-${ev.incidentId}`,
         });
-      } else if (ev.type === "incident.status_changed" && typeof ev.payload.reporterId === "string") {
-        await this.sendToUsers([ev.payload.reporterId], {
-          title: `Cập nhật sự cố #${ev.incidentId}`,
-          body: `Trạng thái mới: ${typeof ev.payload.to === "string" ? ev.payload.to : "đã cập nhật"}`,
-          url: `/incidents/${ev.incidentId}`,
-          tag: `inc-${ev.incidentId}`,
-        });
+      } else if (ev.type === "incident.status_changed") {
+        if (typeof ev.payload.reporterId === "string") {
+          await this.sendToUsers([ev.payload.reporterId], {
+            title: `Cập nhật sự cố #${ev.incidentId}`,
+            body: `Trạng thái mới: ${typeof ev.payload.to === "string" ? ev.payload.to : "đã cập nhật"}`,
+            url: `/incidents/${ev.incidentId}`,
+            tag: `inc-${ev.incidentId}`,
+          });
+        }
+        if (ev.payload.to === "OVERDUE") {
+          await this.sendToManagers({
+            title: `Quá hạn SLA #${ev.incidentId}`,
+            body: "Sự cố đã vượt quá thời hạn SLA và chuyển trạng thái Quá hạn.",
+            url: "/admin/incidents",
+            tag: `sla-breach-${ev.incidentId}`,
+          });
+        }
       }
     });
   }
@@ -88,6 +121,17 @@ export class PushService implements OnModuleInit {
   async unsubscribe(user: AuthUser, endpoint: string) {
     await this.db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint));
     return { ok: true, subscribed: false, userId: user.id };
+  }
+
+  private async sendToManagers(payload: PushPayload) {
+    const rows = await this.db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.role, "MANAGER"), eq(users.active, true)));
+    return this.sendToUsers(
+      rows.map((r) => r.id),
+      payload,
+    );
   }
 
   async sendToUsers(userIds: string[] | null, payload: PushPayload) {
