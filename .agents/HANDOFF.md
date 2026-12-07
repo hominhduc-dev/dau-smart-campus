@@ -15,6 +15,24 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 20:30 · claude · T37
+
+**Đã làm:** (nhánh `claude/feat/ops-kpi`, worktree `.claude/worktrees/ops-kpi`, commit `a0370cc`, chưa push / chưa gộp `main`)
+- `domain/kpi.ts` + `GET /stats/operations`: thời gian theo giai đoạn (trung vị, p90, tỷ trọng), chỗ nghẽn, đạt SLA theo mức ưu tiên, sửa đạt lần đầu, trả việc, độ lệch tải KTV (CV, cùng thước đo RQ3), thiết bị hỏng lặp lại, tái phát 30 ngày; so với kỳ liền trước (D36).
+- `db/seed-history.ts`: 109 sự cố đã đóng trong 120 ngày (SC-0001…0109), tất định, đủ vòng đời, có quá hạn / tạm hoãn / trả việc / người báo trả lại; `pnpm db:seed` nạp mặc định, `SEED_HISTORY=0` để tắt; test không nạp. Sự cố seed đã đóng cũ có đủ các bước và hạn SLA đúng.
+- Web: `/admin/operations` (demo dùng `demo-data.ts` sinh từ cùng lịch sử), mục menu "Hiệu quả vận hành", nút từ Dashboard. Cập nhật `srs.md` (FR-ADM-07), `system-design.md` (§7.1, API, route).
+- Sửa 4 email cũ trong test NFR-11 (`c.nv@`, `e.pv@`, `d.lv@`, `g.vv@`) theo `c968429` – trùng với thay đổi chưa commit đang có ở checkout chính.
+
+**Kiểm tra:** API typecheck + build sạch, `vitest run` 145/145 (thêm `kpi.test.ts` 11 ca, e2e FR-ADM-07). Web typegen → tsc → eslint (0 lỗi, 2 cảnh báo `<img>` có từ trước) → build sạch. Seed có lịch sử chạy trên PostgreSQL: 123 sự cố, 778 sự kiện trạng thái, 0 outbox; `AdminService.operations` trả đúng cả 3 kỳ. Xem giao diện ở 1440 px và 375 px (không tràn ngang).
+
+**Dở dang:** không.
+
+**Tiếp theo:** chủ dự án xem `/admin/operations` (`pnpm db:seed` rồi `pnpm dev:api` + `pnpm dev:web`), rồi gộp nhánh. Báo cáo T22 có thể dẫn biểu đồ thời gian theo giai đoạn ở Chương kết quả.
+
+**Câu hỏi cho chủ dự án:** checkout chính đang có thay đổi chưa commit của phiên khác (`AGENTS.md`, `srs.md`, `api.e2e.test.ts`…) nên phiên này làm trong worktree riêng; khi gộp `srs.md` có thể cần xử lý xung đột nhỏ.
+
+---
+
 ## 2026-12-07 17:17 · antigravity · FR-AUTH-08 & T22
 
 **Đã làm:** (nhánh `main`, đã commit cục bộ)
