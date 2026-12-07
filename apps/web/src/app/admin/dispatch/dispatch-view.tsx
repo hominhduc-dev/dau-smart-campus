@@ -6,7 +6,7 @@ import { AdminShell, Panel } from "@/components/admin/shell";
 import { EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { api, apiMode, type ApiCandidate } from "@/lib/api";
-import { STAFF, WEIGHTS, scoreCandidates, vn, type ScoreRow } from "@/lib/dispatch";
+import { STAFF, scoreCandidates, vn, type ScoreRow } from "@/lib/dispatch";
 import { PRIORITY } from "@/lib/labels";
 import { roomByCode } from "@/lib/mock-data";
 import type { CategoryCode, Priority } from "@/lib/types";
@@ -61,7 +61,6 @@ export function DispatchView() {
   const workload = apiMode
     ? (remote.data?.candidates ?? []).map((c) => ({ id: c.userId, name: c.name, team: c.team, load: c.load, onShift: true }))
     : STAFF;
-  const formula = `Điểm = ${vn(WEIGHTS.skill)}·Chuyên môn + ${vn(WEIGHTS.load)}·(1 − Tải việc) + ${vn(WEIGHTS.distance)}·Khoảng cách + ${vn(WEIGHTS.speed)}·Tốc độ xử lý`;
 
   const renderAssignButton = (r: ScoreRow, k: number, fullWidth = false) => {
     const mine = sel?.assigneeId === r.staff.id && sel?.status === "ASSIGNED";
@@ -122,8 +121,6 @@ export function DispatchView() {
       {sel && (
         <div className="flex flex-wrap items-start gap-4">
           <Panel className="min-w-0 flex-[3_1_720px] px-2" title={`Gợi ý phân công cho #${sel.id}`}>
-            <div className="mx-1 mb-3 whitespace-normal break-words rounded-lg bg-canvas px-2.5 py-2 font-mono text-xs leading-relaxed text-[#334155] sm:mx-3">{formula}</div>
-
             {/* Mobile card list (không scroll ngang) */}
             <div className="divide-y divide-[#eef1f4] px-1 md:hidden">
               {rows.map((r, k) => (
