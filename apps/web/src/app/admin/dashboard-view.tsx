@@ -122,49 +122,50 @@ export function DashboardView() {
         </>
       }
     >
-      <section className="flex flex-col gap-3 rounded-card bg-ink p-4 text-white sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold">
-            <Sparkles className="h-[18px] w-[18px]" aria-hidden />
-            Đề xuất tối ưu từ AI
-          </h2>
-          <div className="flex items-center gap-2">
-            <Link href="/admin/maintenance" className="flex h-11 items-center justify-center rounded-[10px] bg-white px-3 text-[12.5px] font-semibold text-ink">
-              Tạo lịch bảo trì
-            </Link>
-            <button
-              type="button"
-              disabled={!suggestions.length}
-              onClick={() => setDismissed((d) => [...d, ...suggestions])}
-              className="h-11 rounded-[10px] border border-white/30 px-3 text-[12.5px] font-semibold disabled:opacity-50"
-            >
-              Bỏ qua
-            </button>
-          </div>
+      {allSuggestions.length > 0 && !suggestions.length ? (
+        <div className="flex items-center justify-between rounded-card border border-line bg-white px-4 py-2 text-xs text-muted">
+          <span>Đã ẩn {dismissed.length} đề xuất tối ưu từ AI.</span>
+          <button type="button" onClick={() => setDismissed([])} className="min-h-11 px-2 font-semibold text-brand hover:underline">
+            Hiện lại
+          </button>
         </div>
-        {allSuggestions.length > 0 && !suggestions.length && (
-          <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
-            Đã ẩn {dismissed.length} đề xuất.{" "}
-            <button type="button" onClick={() => setDismissed([])} className="min-h-11 font-semibold underline">
-              Hiện lại
-            </button>
-          </p>
-        )}
-        {apiMode && !allSuggestions.length && (
-          <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
-            {insights.isPending ? "Đang phân tích số liệu…" : "Chưa đủ dữ liệu để đề xuất. Đề xuất xuất hiện khi có thiết bị hỏng lặp lại hoặc danh mục hay trễ SLA."}
-          </p>
-        )}
-        {suggestions.length > 0 && (
-          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-            {suggestions.map((t) => (
-              <div key={t} className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
-                {t}
-              </div>
-            ))}
+      ) : (
+        <section className="flex flex-col gap-3 rounded-card bg-ink p-4 text-white sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-[15px] font-bold">
+              <Sparkles className="h-[18px] w-[18px]" aria-hidden />
+              Đề xuất tối ưu từ AI
+            </h2>
+            <div className="flex items-center gap-2">
+              <Link href="/admin/maintenance" className="flex h-11 items-center justify-center rounded-[10px] bg-white px-3 text-[12.5px] font-semibold text-ink">
+                Tạo lịch bảo trì
+              </Link>
+              <button
+                type="button"
+                disabled={!suggestions.length}
+                onClick={() => setDismissed((d) => [...d, ...suggestions])}
+                className="h-11 rounded-[10px] border border-white/30 px-3 text-[12.5px] font-semibold disabled:opacity-50"
+              >
+                Bỏ qua
+              </button>
+            </div>
           </div>
-        )}
-      </section>
+          {apiMode && !allSuggestions.length && (
+            <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
+              {insights.isPending ? "Đang phân tích số liệu…" : "Chưa đủ dữ liệu để đề xuất. Đề xuất xuất hiện khi có thiết bị hỏng lặp lại hoặc danh mục hay trễ SLA."}
+            </p>
+          )}
+          {suggestions.length > 0 && (
+            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+              {suggestions.map((t) => (
+                <div key={t} className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
+                  {t}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-4">
         {[
