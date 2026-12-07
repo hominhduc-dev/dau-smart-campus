@@ -13,7 +13,7 @@ const login = async (label, url, mobile) => {
 };
 const step = (m) => console.log("•", m);
 const ql = await login("Quản lý", "/admin", false);
-await ql.getByText("Số liệu sự cố lấy trực tiếp").waitFor();
+await ql.getByText(/lấy trực tiếp từ hệ thống/).waitFor();
 await ql.waitForTimeout(800);
 await ql.screenshot({ path: "/tmp/a1-dashboard.png" });
 step("Dashboard: " + (await ql.locator("text=Tổng sự cố").locator("..").innerText()).replace(/\n/g, " "));

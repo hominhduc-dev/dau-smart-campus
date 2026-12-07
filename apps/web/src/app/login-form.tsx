@@ -8,7 +8,8 @@ import { Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/primitives";
-import { ApiError, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/api";
+import { ApiError, apiMode, DEMO_ACCOUNTS, DEMO_PASSWORD, homeOf } from "@/lib/api";
+import type { Role } from "@/lib/types";
 import { useApp } from "@/lib/store";
 
 const schema = z.object({
@@ -97,6 +98,34 @@ export function LoginForm() {
           Đăng nhập
         </Button>
       </form>
+      <div className="mt-5 border-t border-line pt-4">
+        <div className="mb-2.5 text-center text-xs font-medium text-muted">Đăng nhập nhanh khi demo</div>
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              ["STUDENT", "Sinh viên"],
+              ["LECTURER", "Giảng viên"],
+              ["TECHNICIAN", "Kỹ thuật viên"],
+              ["MANAGER", "Quản lý"],
+            ] as [Role, string][]
+          ).map(([r, label]) => (
+            <Button
+              key={r}
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isSubmitting}
+              onClick={() => {
+                if (apiMode) return void enter(() => signIn(DEMO_ACCOUNTS[r], DEMO_PASSWORD));
+                setRole(r);
+                router.push(homeOf(r));
+              }}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </div>
     </>
   );
 }
