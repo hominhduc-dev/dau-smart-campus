@@ -59,7 +59,7 @@ function fromApi(a: ApiStats, usage: number[]): (typeof STATS)[Range] {
 
 const LOADING: Omit<(typeof STATS)[Range], "usage"> = { total: 0, closed: 0, trend: "Đang tải…", avg: "—", avgTrend: "Đang tải…", rating: "—", votes: 0, areas: [0, 0, 0, 0, 0] };
 const fmtSla = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-const cardCls = "rounded-card border border-line bg-white p-5";
+const cardCls = "rounded-card border border-line bg-white p-4 sm:p-5";
 
 export function DashboardView() {
   const incidents = useApp((s) => s.incidents);
@@ -117,7 +117,7 @@ export function DashboardView() {
         </>
       }
     >
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {[
           ["Tổng sự cố", String(st.total), st.trend, "text-accent-ink"],
           ["Tỷ lệ xử lý", `${st.total ? Math.round((st.closed / st.total) * 100) : 0}%`, `${st.closed} / ${st.total} đã đóng`, "text-success"],
@@ -125,8 +125,8 @@ export function DashboardView() {
           ["Đánh giá hài lòng", st.rating, `${st.votes} lượt đánh giá`, "text-muted"],
         ].map(([l, v, h, c]) => (
           <div key={l} className={cardCls}>
-            <div className="text-[13px] text-muted">{l}</div>
-            <div className="mt-1.5 text-[34px] font-bold leading-tight">{v}</div>
+            <div className="text-[12.5px] text-muted sm:text-[13px]">{l}</div>
+            <div className="mt-1.5 text-[26px] font-bold leading-tight sm:text-[34px]">{v}</div>
             <div className={cn("mt-1 text-xs", c)}>{h}</div>
           </div>
         ))}
@@ -135,7 +135,7 @@ export function DashboardView() {
       <div className="flex flex-wrap gap-4">
         <section className={cn(cardCls, "min-w-0 flex-[3_1_420px]")}>
           <h2 className="mb-[18px] text-[15px] font-bold">Sự cố theo khu vực</h2>
-          <div className="flex h-[200px] items-end gap-5 border-b border-line-strong px-2" role="img" aria-label={`Sự cố theo khu vực: ${AREA_LABELS.map((l, i) => `${l} ${st.areas[i]}`).join(", ")}`}>
+          <div className="flex h-[200px] items-end gap-2.5 border-b border-line-strong px-1 sm:gap-5 sm:px-2" role="img" aria-label={`Sự cố theo khu vực: ${AREA_LABELS.map((l, i) => `${l} ${st.areas[i]}`).join(", ")}`}>
             {st.areas.map((n, i) => (
               <div key={AREA_LABELS[i]} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                 <span className="text-xs font-semibold">{n}</span>
@@ -143,7 +143,7 @@ export function DashboardView() {
               </div>
             ))}
           </div>
-          <div className="flex gap-5 px-2 pt-2">
+          <div className="flex gap-2.5 px-1 pt-2 sm:gap-5 sm:px-2">
             {AREA_LABELS.map((l) => (
               <span key={l} className="flex-1 text-center text-xs text-muted">
                 {l}

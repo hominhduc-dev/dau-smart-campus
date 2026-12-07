@@ -74,13 +74,13 @@ export function AdminShell({
         <div className="min-h-4 flex-1" />
         <AdminUser />
       </nav>
-      <main className="flex min-w-0 max-w-[1240px] flex-1 flex-col gap-[18px] px-4 py-5 sm:px-5 md:px-8 md:py-7">
+      <main className="flex min-w-0 max-w-[1240px] flex-1 flex-col gap-4 px-4 pb-24 pt-5 sm:gap-[18px] sm:px-5 md:px-8 md:py-7 lg:pb-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-[22px] font-bold tracking-tight md:text-[26px]">{title}</h1>
             {subtitle && <p className="mt-1 text-[13px] text-muted">{subtitle}</p>}
           </div>
-          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+          {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto">{actions}</div>}
         </div>
         {children}
       </main>
@@ -90,9 +90,9 @@ export function AdminShell({
 
 export function Panel({ title, action, className, children }: { title?: string; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <section className={cn("min-w-0 rounded-card border border-line bg-white p-5", className)}>
+    <section className={cn("min-w-0 rounded-card border border-line bg-white p-4 sm:p-5", className)}>
       {(title || action) && (
-        <div className="mb-3.5 flex items-center justify-between gap-2">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
           {title && <h2 className="text-[15px] font-bold">{title}</h2>}
           {action}
         </div>
@@ -104,9 +104,9 @@ export function Panel({ title, action, className, children }: { title?: string; 
 
 export function Kpi({ label, value, hint, hintClass }: { label: string; value: string; hint?: string; hintClass?: string }) {
   return (
-    <div className="rounded-card border border-line bg-white p-5">
-      <div className="text-[13px] text-muted">{label}</div>
-      <div className="mt-1.5 text-[32px] font-bold leading-none">{value}</div>
+    <div className="rounded-card border border-line bg-white p-4 sm:p-5">
+      <div className="text-[12.5px] text-muted sm:text-[13px]">{label}</div>
+      <div className="mt-1.5 text-[26px] font-bold leading-none sm:text-[32px]">{value}</div>
       {hint && <div className={cn("mt-2 text-xs text-muted", hintClass)}>{hint}</div>}
     </div>
   );
