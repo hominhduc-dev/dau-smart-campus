@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertTriangle, LayoutDashboard, Megaphone, Menu, Users, X } from "lucide-react";
+import { AlertTriangle, LayoutDashboard, Menu, Users, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { AdminNavLinks, AdminUser } from "./nav-links";
 import { NAV, type AdminSection } from "./shell";
@@ -11,7 +11,6 @@ const QUICK_TABS: { key: AdminSection; label: string; href: string; Icon: typeof
   { key: "dashboard", label: "Tổng quan", href: "/admin", Icon: LayoutDashboard },
   { key: "incidents", label: "Sự cố", href: "/admin/incidents", Icon: AlertTriangle },
   { key: "dispatch", label: "Điều phối", href: "/admin/dispatch", Icon: Users },
-  { key: "alerts", label: "Cảnh báo", href: "/admin/alerts", Icon: Megaphone },
 ];
 
 /** Thanh trên cùng + thanh điều hướng nhanh phía dưới của Web Admin khi màn hình < 1024 px */
