@@ -24,7 +24,7 @@ export function Pwa() {
       const saved = restoreSession();
       const path = window.location.pathname;
       if (saved) startSession(saved);
-      else if (path !== "/" && path !== "/offline") window.location.replace("/");
+      else if (path !== "/" && path !== "/offline" && path !== "/install") window.location.replace("/");
       slaTimer = setInterval(tickSla, 30_000);
     }
 

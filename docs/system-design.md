@@ -696,7 +696,7 @@ flowchart TB
 
 | Nhóm | Route | Vai trò | Dữ liệu (chế độ API) |
 | --- | --- | --- | --- |
-| Chung | `/` (đăng nhập), `/offline` | mọi người | `POST /auth/login` · IndexedDB |
+| Chung | `/` (đăng nhập), `/offline`, `/install` (hướng dẫn cài PWA theo iOS/Android + bật thông báo, mở được khi chưa đăng nhập) | mọi người | `POST /auth/login` · IndexedDB · `POST /push/subscribe` |
 | SV/GV | `/home`, `/scan`, `/rooms/[slug]`, `/report/[target]` | SV, GV | `/rooms/:slug`, `/equipment/:code`, `POST /incidents` |
 | QR | `/r/[slug]` → `/rooms/[slug]`, `/e/[code]` → `/report/[code]` | công khai | chuyển hướng; nội dung QR `NEXT_PUBLIC_QR_BASE_URL` + đường dẫn (`lib/qr.ts`) |
 | SV/GV | `/incidents`, `/incidents/[id]`, `/messages` (luồng chat theo sự cố liên quan, tin chưa đọc lưu theo thiết bị – D26), `/notifications`, `/emergency`, `/profile`, `/map` (tô màu theo `/rooms/status`, tải lại khi có sự kiện và mỗi 30 giây; ô WC mang mã `WC <tầng>.<thứ tự>`) | SV, GV (KTV dùng chung một số màn) | `/incidents`, `/alerts`, Socket.IO |

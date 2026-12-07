@@ -3,6 +3,8 @@
  * Sự kiện thường đến ngay khi tải trang, trước khi màn Hồ sơ mở, nên `Pwa` bắt nó từ đầu.
  * Safari iOS không có sự kiện này → giao diện hướng dẫn dùng "Thêm vào MH chính" của trình duyệt.
  */
+import { isStandalone } from "./platform";
+
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 export type InstallState = "installed" | "ready" | "manual";
@@ -14,7 +16,7 @@ const notify = () => listeners.forEach((f) => f());
 
 /** Gọi một lần trong `Pwa`; trả hàm gỡ */
 export function captureInstallPrompt() {
-  installed = window.matchMedia("(display-mode: standalone)").matches;
+  installed = isStandalone();
   const onPrompt = (e: Event) => {
     e.preventDefault(); // tự hiện qua nút trong Hồ sơ thay cho thanh gợi ý mặc định
     deferred = e as InstallEvent;

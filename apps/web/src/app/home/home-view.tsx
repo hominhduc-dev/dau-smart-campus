@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bell, CalendarDays, DoorOpen, FileText, ListChecks, Map as MapIcon, MessageCircle, QrCode, Search, Sparkles, TriangleAlert } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { IncidentCard } from "@/components/incident-card";
+import { NotifyPrompt } from "@/components/notify-prompt";
 import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { roomByCode, userById } from "@/lib/mock-data";
@@ -99,6 +100,8 @@ export function HomeView() {
             <span className="hidden shrink-0 text-[13px] font-semibold text-accent-ink lg:inline">Xem chi tiết</span>
           </Link>
         )}
+
+        <NotifyPrompt />
 
         {/* Từ 1024 px (WebHome): trái = Truy cập nhanh + Hoạt động sắp tới; phải = sự cố đang theo dõi + phòng gần đây */}
         <div className="contents lg:grid lg:grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] lg:items-start lg:gap-6">

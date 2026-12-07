@@ -8,7 +8,7 @@ import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, Switch } from "@/components/ui/primitives";
 import { apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { installState, installStateServer, promptInstall, subscribeInstall } from "@/lib/install-prompt";
+import { installState, installStateServer, subscribeInstall } from "@/lib/install-prompt";
 import { userById } from "@/lib/mock-data";
 import { sendTestPush, subscribeWebPush, unsubscribeWebPush } from "@/lib/push";
 import { useApp } from "@/lib/store";
@@ -68,7 +68,6 @@ export function ProfileView() {
   };
   const [sound, setSound] = useState(true);
   const install = useSyncExternalStore(subscribeInstall, installState, installStateServer);
-  const [installHint, setInstallHint] = useState(false);
   const reported = incidents.filter((i) => i.reporterId === userId);
   const open = reported.filter((i) => i.status !== "RESOLVED").length;
 
@@ -165,20 +164,16 @@ export function ProfileView() {
               Ngôn ngữ
               <span className="ml-auto text-[13px] text-muted">Tiếng Việt</span>
             </div>
-            <button
-              type="button"
-              disabled={install === "installed"}
-              aria-expanded={install === "manual" ? installHint : undefined}
-              onClick={() => (install === "ready" ? void promptInstall() : setInstallHint((v) => !v))}
-              className="flex min-h-[50px] w-full items-center border-b border-[#eef1f4] px-3.5 text-left text-sm font-semibold text-brand disabled:text-muted"
+            <Link
+              href="/install"
+              className="flex min-h-[50px] w-full items-center gap-3 border-b border-[#eef1f4] px-3.5 text-left text-sm font-semibold text-brand"
             >
-              {install === "installed" ? "Đã cài ứng dụng trên thiết bị này" : "Cài ứng dụng lên màn hình chính"}
-            </button>
-            {install === "manual" && installHint && (
-              <p className="border-b border-[#eef1f4] bg-canvas px-3.5 py-2.5 text-[12.5px] leading-normal text-muted">
-                Trình duyệt chưa cho cài trực tiếp. Trên iPhone: bấm nút Chia sẻ → &ldquo;Thêm vào MH chính&rdquo;. Trên Android/máy tính: mở menu trình duyệt → &ldquo;Cài đặt ứng dụng&rdquo;.
-              </p>
-            )}
+              <span className="flex-1">
+                {install === "installed" ? "Đã cài ứng dụng trên thiết bị này" : "Cài ứng dụng lên màn hình chính"}
+                <span className="block text-[12px] font-normal text-muted">Hướng dẫn cho iPhone và Android, kèm bật thông báo</span>
+              </span>
+              <ChevronRight className="h-4 w-4 text-subtle" aria-hidden />
+            </Link>
             <button type="button" onClick={() => {
                 signOut();
                 router.push("/");
