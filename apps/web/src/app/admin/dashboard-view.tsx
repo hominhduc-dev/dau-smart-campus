@@ -191,13 +191,13 @@ export function DashboardView() {
                       #{i.id}
                     </Link>
                   </Td>
-                  <Td className="whitespace-nowrap">{i.title}</Td>
-                  <Td className="whitespace-nowrap text-muted">{room && i.roomCode.startsWith("P.") ? `${i.roomCode} · Tầng ${room.floor}` : i.roomCode}</Td>
+                  <Td className="max-w-[180px] truncate">{i.title}</Td>
+                  <Td className="max-w-[115px] truncate text-muted">{room && i.roomCode.startsWith("P.") ? `${i.roomCode} · T${room.floor}` : i.roomCode}</Td>
                   <Td>
-                    <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", PRIORITY_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
+                    <span className={cn("whitespace-nowrap rounded-md px-1.5 py-[2px] text-[11px] font-semibold", PRIORITY_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
                   </Td>
-                  <Td className="whitespace-nowrap">{categoryByCode(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryByCode(i.category)?.team}</Td>
-                  <Td className={cn("tabular-nums", i.status === "OVERDUE" ? "font-semibold text-danger" : i.slaRemainingMin < 60 && "font-semibold text-accent-ink")}>
+                  <Td className="max-w-[120px] truncate">{categoryByCode(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryByCode(i.category)?.team}</Td>
+                  <Td className={cn("whitespace-nowrap tabular-nums", i.status === "OVERDUE" ? "font-semibold text-danger" : i.slaRemainingMin < 60 && "font-semibold text-accent-ink")}>
                     {i.status === "OVERDUE" ? "Quá hạn" : fmtSla(i.slaRemainingMin)}
                   </Td>
                 </tr>

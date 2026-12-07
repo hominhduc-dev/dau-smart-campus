@@ -163,38 +163,40 @@ export function DispatchView() {
               ))}
             </div>
 
-            {/* Desktop table */}
-            <div className="hidden overflow-x-auto md:block">
+            {/* Desktop compact table (không scroll ngang) */}
+            <div className="hidden md:block">
               <table className="w-full border-separate border-spacing-0">
                 <thead>
-                  <tr className="text-left text-xs text-muted">
-                    {["Nhân viên", "Chuyên môn", "Tải việc", "Khoảng cách", "Tốc độ", "Tổng điểm", ""].map((h) => (
-                      <th key={h} className="whitespace-nowrap border-b border-line px-3 py-2.5 font-semibold">
-                        {h}
-                      </th>
-                    ))}
+                  <tr className="text-left text-[11.5px] text-muted">
+                    <th className="border-b border-line px-2 py-2 font-semibold">Nhân viên</th>
+                    <th className="whitespace-nowrap border-b border-line px-1.5 py-2 text-center font-semibold">Chuyên môn</th>
+                    <th className="whitespace-nowrap border-b border-line px-1.5 py-2 text-center font-semibold">Tải</th>
+                    <th className="whitespace-nowrap border-b border-line px-1.5 py-2 text-center font-semibold">K.cách</th>
+                    <th className="whitespace-nowrap border-b border-line px-1.5 py-2 text-center font-semibold">Tốc độ</th>
+                    <th className="whitespace-nowrap border-b border-line px-2 py-2 font-semibold">Tổng điểm</th>
+                    <th className="border-b border-line px-2 py-2" />
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r, k) => (
-                    <tr key={r.staff.id} className="text-[13px] tabular-nums">
-                      <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3">
-                        <b>{r.staff.name}</b>
-                        <div className="text-[11.5px] text-muted">{r.staff.team}</div>
+                    <tr key={r.staff.id} className="text-[12.5px] tabular-nums">
+                      <td className="max-w-[140px] border-b border-[#eef1f4] px-2 py-2">
+                        <div className="truncate font-bold">{r.staff.name}</div>
+                        <div className="truncate text-[11px] text-muted">{r.staff.team}</div>
                       </td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.skill)}</td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{Math.round(r.load * 100)}%</td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.distance)}</td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.speed)}</td>
-                      <td className="min-w-[150px] border-b border-[#eef1f4] px-3 py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-14 shrink-0 rounded-full bg-[#eef1f4]">
+                      <td className="border-b border-[#eef1f4] px-1.5 py-2 text-center">{vn(r.skill)}</td>
+                      <td className="border-b border-[#eef1f4] px-1.5 py-2 text-center">{Math.round(r.load * 100)}%</td>
+                      <td className="border-b border-[#eef1f4] px-1.5 py-2 text-center">{vn(r.distance)}</td>
+                      <td className="border-b border-[#eef1f4] px-1.5 py-2 text-center">{vn(r.speed)}</td>
+                      <td className="whitespace-nowrap border-b border-[#eef1f4] px-2 py-2">
+                        <div className="flex items-center gap-1.5">
+                          <div className="hidden h-2 w-10 shrink-0 rounded-full bg-[#eef1f4] xl:block">
                             <div className={cn("h-2 rounded-full", k === 0 ? "bg-success" : "bg-brand")} style={{ width: `${r.score * 100}%` }} />
                           </div>
                           <b>{vn(r.score)}</b>
                         </div>
                       </td>
-                      <td className="border-b border-[#eef1f4] px-3 py-3">{renderAssignButton(r, k)}</td>
+                      <td className="border-b border-[#eef1f4] px-2 py-2 text-right">{renderAssignButton(r, k)}</td>
                     </tr>
                   ))}
                 </tbody>
