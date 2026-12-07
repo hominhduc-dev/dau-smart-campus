@@ -4,7 +4,7 @@
 
 # DAU Smart Campus
 
-**Hệ thống quản lý và điều phối sự cố cơ sở vật chất thời gian thực theo kiến trúc hướng sự kiện**
+**Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học**
 Áp dụng tại Trường Đại học Kiến trúc Đà Nẵng (DAU)
 
 Đồ án tốt nghiệp ngành Kỹ thuật phần mềm
@@ -164,15 +164,15 @@ Các tài khoản được tạo sẵn khi chạy `pnpm db:seed` ([`apps/api/src
 
 | Vai trò | Họ tên | Email | Đơn vị |
 | --- | --- | --- | --- |
-| Sinh viên | Nguyễn Minh Anh | `minhanh@st.dau.edu.vn` | Lớp 23KT2 · Khoa Kiến trúc |
-| Giảng viên | TS. Đỗ Thanh Tùng | `tung.dt@dau.edu.vn` | Khoa Kiến trúc |
-| Kỹ thuật viên | Trần Văn B | `b.tv@dau.edu.vn` | KTV âm thanh – hình ảnh |
-| Kỹ thuật viên | Hoàng Văn F | `f.hv@dau.edu.vn` | Tổ điện nước |
-| Kỹ thuật viên | Lê Văn D | `d.lv@dau.edu.vn` | Tổ điện |
-| Kỹ thuật viên | Ngô Văn C | `c.nv@dau.edu.vn` | Tổ điện lạnh |
-| Kỹ thuật viên | Võ Văn G | `g.vv@dau.edu.vn` | Tổ CNTT |
-| Kỹ thuật viên | Phạm Văn E | `e.pv@dau.edu.vn` | KTV xưởng |
-| Quản trị viên | Phòng Quản trị | `quantri@dau.edu.vn` | Phòng Quản trị |
+| Sinh viên | Nguyễn Minh Anh | `minhanh_230001@dau.edu.vn` | Lớp 23KT2 · Khoa Kiến trúc |
+| Giảng viên | TS. Đỗ Thanh Tùng | `tung_gv01@dau.edu.vn` | Khoa Kiến trúc |
+| Kỹ thuật viên | Trần Văn B | `b_ktv01@dau.edu.vn` | KTV âm thanh – hình ảnh |
+| Kỹ thuật viên | Hoàng Văn F | `f_ktv02@dau.edu.vn` | Tổ điện nước |
+| Kỹ thuật viên | Lê Văn D | `d_ktv03@dau.edu.vn` | Tổ điện |
+| Kỹ thuật viên | Ngô Văn C | `c_ktv04@dau.edu.vn` | Tổ điện lạnh |
+| Kỹ thuật viên | Võ Văn G | `g_ktv05@dau.edu.vn` | Tổ CNTT |
+| Kỹ thuật viên | Phạm Văn E | `e_ktv06@dau.edu.vn` | KTV xưởng |
+| Quản trị viên | Phòng Quản trị | `quantri_ql01@dau.edu.vn` | Phòng Quản trị |
 
 ## Kịch bản demo
 

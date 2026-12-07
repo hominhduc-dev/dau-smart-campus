@@ -126,7 +126,7 @@ step("Mở luồng → hết chưa đọc");
 
 // Sơ đồ (FR-ROOM-03): GV báo sự cố ở WC 2.1 qua API → SV (không liên quan) thấy ô WC tô đỏ nhờ /rooms/status
 const API = "http://localhost:4000";
-const gv = (await (await fetch(`${API}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "tung.dt@dau.edu.vn", password: "demo1234" }) })).json()).accessToken;
+const gv = (await (await fetch(`${API}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "tung_gv01@dau.edu.vn", password: "demo1234" }) })).json()).accessToken;
 const wc = await fetch(`${API}/incidents`, {
   method: "POST",
   headers: { "Content-Type": "application/json", Authorization: `Bearer ${gv}`, "Idempotency-Key": crypto.randomUUID() },

@@ -10,10 +10,10 @@ export const apiMode = API_URL !== "";
 
 /** Tài khoản demo do apps/api/src/db/seed.ts tạo – dùng cho các nút "Đăng nhập nhanh khi demo" */
 export const DEMO_ACCOUNTS: Record<Role, string> = {
-  STUDENT: "minhanh@st.dau.edu.vn",
-  LECTURER: "tung.dt@dau.edu.vn",
-  TECHNICIAN: "b.tv@dau.edu.vn",
-  MANAGER: "quantri@dau.edu.vn",
+  STUDENT: "minhanh_230001@dau.edu.vn",
+  LECTURER: "tung_gv01@dau.edu.vn",
+  TECHNICIAN: "b_ktv01@dau.edu.vn",
+  MANAGER: "quantri_ql01@dau.edu.vn",
 };
 export const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "demo1234";
 

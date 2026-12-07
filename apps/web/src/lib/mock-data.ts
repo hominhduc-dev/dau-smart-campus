@@ -18,14 +18,14 @@ import { ROOM_CELLS } from "./floorplan";
 export const DEMO_NOW = "14:24";
 
 export const USERS: User[] = [
-  { id: "u-sv1", name: "Nguyễn Minh Anh", email: "minhanh@st.dau.edu.vn", role: "STUDENT", unit: "Lớp 23KT2 · Khoa Kiến trúc", initials: "MA" },
-  { id: "u-gv1", name: "TS. Đỗ Thanh Tùng", email: "tung.dt@dau.edu.vn", role: "LECTURER", unit: "Khoa Kiến trúc", initials: "TT" },
-  { id: "u-ktv1", name: "Trần Văn B", email: "b.tv@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ kỹ thuật âm thanh – hình ảnh", initials: "TB" },
-  { id: "u-ktv2", name: "Hoàng Văn F", email: "f.hv@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện nước", initials: "HF" },
-  { id: "s-d", name: "Lê Văn D", email: "d.lv@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện", initials: "LD" },
-  { id: "s-c", name: "Ngô Văn C", email: "c.nv@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện lạnh", initials: "NC" },
-  { id: "s-e", name: "Phạm Văn E", email: "e.pv@dau.edu.vn", role: "TECHNICIAN", unit: "KTV xưởng", initials: "PE" },
-  { id: "u-ql1", name: "Phòng Quản trị", email: "quantri@dau.edu.vn", role: "MANAGER", unit: "Phòng Quản trị", initials: "QT" },
+  { id: "u-sv1", name: "Nguyễn Minh Anh", email: "minhanh_230001@dau.edu.vn", role: "STUDENT", unit: "Lớp 23KT2 · Khoa Kiến trúc", initials: "MA" },
+  { id: "u-gv1", name: "TS. Đỗ Thanh Tùng", email: "tung_gv01@dau.edu.vn", role: "LECTURER", unit: "Khoa Kiến trúc", initials: "TT" },
+  { id: "u-ktv1", name: "Trần Văn B", email: "b_ktv01@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ kỹ thuật âm thanh – hình ảnh", initials: "TB" },
+  { id: "u-ktv2", name: "Hoàng Văn F", email: "f_ktv02@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện nước", initials: "HF" },
+  { id: "s-d", name: "Lê Văn D", email: "d_ktv03@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện", initials: "LD" },
+  { id: "s-c", name: "Ngô Văn C", email: "c_ktv04@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện lạnh", initials: "NC" },
+  { id: "s-e", name: "Phạm Văn E", email: "e_ktv06@dau.edu.vn", role: "TECHNICIAN", unit: "KTV xưởng", initials: "PE" },
+  { id: "u-ql1", name: "Phòng Quản trị", email: "quantri_ql01@dau.edu.vn", role: "MANAGER", unit: "Phòng Quản trị", initials: "QT" },
 ];
 
 export const userById = (id?: string) => USERS.find((u) => u.id === id);

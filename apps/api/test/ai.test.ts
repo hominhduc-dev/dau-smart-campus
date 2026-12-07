@@ -85,7 +85,7 @@ describe("classify – LLM có timeout, rơi về luật dự phòng", () => {
 
 describe("Che dữ liệu cá nhân trước khi gửi LLM", () => {
   it("che email, số điện thoại, MSSV; giữ mã phòng và số đo", () => {
-    const t = redact("Liên hệ minhanh@st.dau.edu.vn, 0905 123 456 hoặc +84905123456, MSSV 2151010123. Phòng P.302, tầng 3, 220V.");
+    const t = redact("Liên hệ minhanh_230001@dau.edu.vn, 0905 123 456 hoặc +84905123456, MSSV 2151010123. Phòng P.302, tầng 3, 220V.");
     expect(t).not.toMatch(/minhanh|0905|905123456|2151010123/);
     expect(t).toContain("[email]");
     expect(t).toContain("[số điện thoại]");

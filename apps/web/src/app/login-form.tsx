@@ -27,9 +27,9 @@ type Form = z.infer<typeof schema>;
 
 function mockRoleOf(email: string): Role {
   const e = email.trim().toLowerCase();
-  if (e.startsWith("quantri@")) return "MANAGER";
-  if (e.startsWith("b.tv@") || e.startsWith("f.hv@") || e.startsWith("d.lv@")) return "TECHNICIAN";
-  if (e.startsWith("tung.dt@")) return "LECTURER";
+  if (e.startsWith("quantri_")) return "MANAGER";
+  if (e.includes("_ktv")) return "TECHNICIAN";
+  if (e.includes("_gv")) return "LECTURER";
   return "STUDENT";
 }
 

@@ -24,11 +24,11 @@ Không có Supabase: `docker compose up -d` ở gốc repo (PostgreSQL 16 + Redi
 
 | Email | Vai trò |
 | --- | --- |
-| `minhanh@st.dau.edu.vn` | Sinh viên |
-| `tung.dt@dau.edu.vn` | Giảng viên |
-| `b.tv@dau.edu.vn` | Kỹ thuật viên AV (được giao #SC-0128) |
-| `f.hv@dau.edu.vn` | Kỹ thuật viên điện nước |
-| `quantri@dau.edu.vn` | Quản lý (Phòng Quản trị) |
+| `minhanh_230001@dau.edu.vn` | Sinh viên |
+| `tung_gv01@dau.edu.vn` | Giảng viên |
+| `b_ktv01@dau.edu.vn` | Kỹ thuật viên AV (được giao #SC-0128) |
+| `f_ktv02@dau.edu.vn` | Kỹ thuật viên điện nước |
+| `quantri_ql01@dau.edu.vn` | Quản lý (Phòng Quản trị) |
 
 ## API
 

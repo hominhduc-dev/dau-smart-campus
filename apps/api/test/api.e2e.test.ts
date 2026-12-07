@@ -24,11 +24,11 @@ const pool = createPool();
 const tokens: Record<string, string> = {};
 
 const EMAILS = {
-  student: "minhanh@st.dau.edu.vn",
-  lecturer: "tung.dt@dau.edu.vn",
-  techAv: "b.tv@dau.edu.vn",
-  techWater: "f.hv@dau.edu.vn",
-  manager: "quantri@dau.edu.vn",
+  student: "minhanh_230001@dau.edu.vn",
+  lecturer: "tung_gv01@dau.edu.vn",
+  techAv: "b_ktv01@dau.edu.vn",
+  techWater: "f_ktv02@dau.edu.vn",
+  manager: "quantri_ql01@dau.edu.vn",
 } as const;
 type Who = keyof typeof EMAILS;
 

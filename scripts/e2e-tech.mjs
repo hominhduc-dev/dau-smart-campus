@@ -103,7 +103,7 @@ await card.getByRole("group", { name: "Đánh giá" }).waitFor();
 step("SV thấy kết quả xử lý (vật tư, ghi chú) rồi xác nhận hoàn thành");
 
 // Trả việc: QL giao SC-0127 cho KTV qua API, KTV nhận rồi trả
-const ql = await token("quantri@dau.edu.vn");
+const ql = await token("quantri_ql01@dau.edu.vn");
 const assigned = await fetch(`${API}/incidents/SC-0127/assign`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${ql}` }, body: JSON.stringify({ staffId: "u-ktv1" }) });
 if (!assigned.ok) throw new Error(`Phân công SC-0127 lỗi ${assigned.status}`);
 await ktv.goto(W + "/tech/SC-0127");

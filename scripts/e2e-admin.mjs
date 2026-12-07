@@ -112,7 +112,7 @@ await ql.reload();
 const med = await ql.getByRole("button", { name: "Giảm thời hạn Trung bình" }).locator("xpath=following-sibling::b[1]").innerText();
 step(`SLA Trung bình sau khi lưu và tải lại: ${med}`);
 await ql.waitForFunction(() => document.querySelector('[role="switch"]')?.getAttribute("aria-checked") === "true");
-const gv = (await (await fetch("http://localhost:4000/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "tung.dt@dau.edu.vn", password: "demo1234" }) })).json()).accessToken;
+const gv = (await (await fetch("http://localhost:4000/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "tung_gv01@dau.edu.vn", password: "demo1234" }) })).json()).accessToken;
 const low = await (await fetch("http://localhost:4000/incidents", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${gv}`, "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ title: "Ghế gãy", description: "Ghế cuối lớp bị gãy chân", roomCode: "P.509", photos: 1 }) })).json();
 const spanH = (Date.parse(low.incident.slaDeadline) - Date.parse(low.incident.createdAt)) / 3_600_000;
 if (low.incident.priority !== "LOW" || spanH <= 72) throw new Error(`Hạn theo giờ làm việc phải dài hơn 72 giờ đồng hồ, được ${spanH.toFixed(1)}`);
