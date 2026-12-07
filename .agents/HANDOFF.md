@@ -15,6 +15,19 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 14:30 · claude · T22
+
+**Đã làm:** (nhánh `main`, chưa commit) tinh giản `docs/report.md`, bớt số liệu dễ bị bắt bẻ:
+- Bỏ các số đếm dễ lệch (số bảng/cột, route, endpoint, migration, số ca test, ngày chạy, commit hash, marker, tên tệp kết quả có timestamp, cấu hình máy) và từ khẳng định mạnh ("triệt để", "chứng minh", "tuyệt đối", "vượt trội", "rất thấp").
+- Bỏ Bảng 3.1 và đặc tả đầy đủ UC-01/04/10a/10b (gộp thành bảng tóm tắt 3.18), bảng migration 4.10, rút danh sách API phân hệ mở rộng, RQ2 chỉ giữ p50/p95; chuyển bảng độ nhạy RQ3 và phân tích CV sang Phụ lục C (Bảng C.2); gộp hạn chế 1–4 ở Chương VI; Phụ lục B bỏ cột số lượng, thêm `/install`.
+- `write_appendix_d.py`: Phụ lục D chỉ còn 16 bảng phân hệ sự cố (bỏ `incidents` vì đã có Bảng 4.7). Đánh số lại bảng, sinh lại mục lục và danh mục. Dựng lại Word + PDF: 204 trang (trước 215).
+
+**Kiểm tra:** 151 chú thích (78 bảng, 73 ảnh), đánh số liên tục, không còn tham chiếu tới bảng đã xoá; PDF không có `Error!`.
+
+**Tiếp theo:** chủ dự án đọc lại rồi commit; điền GVHD/họ tên/MSSV/lớp ở trang bìa trực tiếp trong Word (không đưa vào repo).
+
+---
+
 ## 2026-12-07 12:50 · claude · T22
 
 **Đã làm:** (nhánh `main`, chưa commit) cập nhật báo cáo theo `a116a30` (`4035fbf`: các màn còn lại dùng dữ liệu thật): `/admin/attendance`, `/utilities`, `/teaching` chuyển khỏi nhóm "Trang trình diễn" ở Phụ lục B (45 route giữ nguyên), Bảng 1.2, hạn chế 6 và hướng phát triển 3 chỉ còn màn dẫn đường KTV; `GET /stats` thêm `resourceUsage` (4 phòng/thiết bị đặt nhiều nhất); Chương V thêm đơn đặt phòng trong "Yêu cầu của tôi" và lối tắt bảo trì của KTV. Dựng lại Word + PDF: 215 trang.

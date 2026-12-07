@@ -18,14 +18,24 @@ REPORT = pathlib.Path(__file__).resolve().parents[2] / "docs/report.md"
 HEADING = "## PHỤ LỤC D:"
 
 
+# Chỉ các bảng của phân hệ sự cố; `incidents` đã đặc tả ở Bảng 4.7, phân hệ mở rộng không đưa vào phụ lục
+INCIDENT_TABLES = [
+    "users", "staff", "rooms", "equipment", "categories", "sla_policies", "app_settings",
+    "incident_status_events", "work_reports", "messages", "idempotency_keys", "outbox_events",
+    "alerts", "alert_acks", "audit_logs", "push_subscriptions",
+]
+
+
 def build() -> str:
-    ts = d.parse()
-    ncols = sum(len(t["cols"]) for t in ts)
+    by_name = {t["name"]: t for t in d.parse()}
+    missing = [n for n in INCIDENT_TABLES if n not in by_name]
+    assert not missing, f"schema.ts không còn bảng: {missing}"
+    ts = [by_name[n] for n in INCIDENT_TABLES]
     out = [
-        f"## PHỤ LỤC D: TỪ ĐIỂN DỮ LIỆU {len(ts)} BẢNG",
+        "## PHỤ LỤC D: TỪ ĐIỂN DỮ LIỆU PHÂN HỆ SỰ CỐ",
         "",
-        f"Phụ lục này liệt kê đầy đủ {ncols} cột của {len(ts)} bảng, sinh trực tiếp từ tệp lược đồ Drizzle. "
-        "Ký hiệu: PK – khóa chính, FK – khóa ngoại, `→` – bảng.cột được tham chiếu.",
+        "Phụ lục này liệt kê các cột của những bảng thuộc phân hệ sự cố (trừ bảng `incidents` đã đặc tả tại Bảng 4.7), "
+        "sinh trực tiếp từ tệp lược đồ Drizzle. Ký hiệu: PK – khóa chính, FK – khóa ngoại, `→` – bảng.cột được tham chiếu.",
         "",
     ]
     for i, t in enumerate(ts, 1):
