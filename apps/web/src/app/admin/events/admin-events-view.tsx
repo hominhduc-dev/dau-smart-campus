@@ -134,7 +134,7 @@ export function AdminEventsView() {
         </Panel>
       )}
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Kpi label="Sự kiện" value={apiMode ? String(rows.length) : "12"} />
         <Kpi label="Lượt đăng ký" value={apiMode ? String(totalReg) : "1.486"} />
         <Kpi label="Tỷ lệ check-in QR" value={apiMode ? `${chkPct}%` : "88%"} />

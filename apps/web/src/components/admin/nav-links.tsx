@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { apiMode } from "@/lib/api";
+import { PushToggleButton } from "@/components/push-toggle";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
 import { NAV, type AdminSection } from "./shell";
@@ -50,6 +51,7 @@ export function AdminUser() {
         {name}
         <span className="block text-[11.5px] text-[#9aa6b8]">Quản lý</span>
       </span>
+      <PushToggleButton className="text-[#c9d1de] hover:bg-white/[.1] hover:text-white" />
       <button
         type="button"
         aria-label="Đăng xuất"

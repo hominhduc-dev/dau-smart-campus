@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminShell } from "@/components/admin/shell";
@@ -106,6 +107,8 @@ export function IncidentsAdmin() {
   const [fs, setFs] = useState(STATUS_FILTERS[0]);
   const [fp, setFp] = useState(PRIORITY_FILTERS[0]);
   const [fa, setFa] = useState(AREA_FILTERS[0]);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const activeFilterCount = (fs !== STATUS_FILTERS[0] ? 1 : 0) + (fp !== PRIORITY_FILTERS[0] ? 1 : 0) + (fa !== AREA_FILTERS[0] ? 1 : 0);
 
   const openCount = incidents.filter((i) => i.status !== "RESOLVED").length;
   const overdue = incidents.filter((i) => i.status === "OVERDUE").length;
@@ -137,70 +140,167 @@ export function IncidentsAdmin() {
         </>
       }
     >
-      <div className="flex flex-wrap gap-2">
-        <label htmlFor="q" className="sr-only">
-          Tìm sự cố
-        </label>
-        <input
-          id="q"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm theo mã, mô tả, phòng…"
-          className="h-11 flex-[1_1_240px] rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
-        />
-        <select aria-label="Trạng thái" value={fs} onChange={(e) => setFs(e.target.value)} className={selCls}>
-          {STATUS_FILTERS.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-        <select aria-label="Ưu tiên" value={fp} onChange={(e) => setFp(e.target.value)} className={selCls}>
-          {PRIORITY_FILTERS.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-        <select aria-label="Khu vực" value={fa} onChange={(e) => setFa(e.target.value)} className={selCls}>
-          {AREA_FILTERS.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <label htmlFor="q" className="sr-only">
+            Tìm sự cố
+          </label>
+          <input
+            id="q"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Tìm theo mã, mô tả, phòng…"
+            className="h-11 min-w-0 flex-1 rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
+          />
+          <button
+            type="button"
+            aria-label="Bộ lọc"
+            aria-expanded={filterOpen}
+            onClick={() => setFilterOpen((o) => !o)}
+            className={cn(
+              "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border bg-white md:hidden",
+              filterOpen || activeFilterCount > 0 ? "border-brand text-brand" : "border-line-strong text-ink",
+            )}
+          >
+            <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
+            {activeFilterCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+          <div className="hidden items-center gap-2 md:flex">
+            <select aria-label="Trạng thái" value={fs} onChange={(e) => setFs(e.target.value)} className={selCls}>
+              {STATUS_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            <select aria-label="Ưu tiên" value={fp} onChange={(e) => setFp(e.target.value)} className={selCls}>
+              {PRIORITY_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            <select aria-label="Khu vực" value={fa} onChange={(e) => setFa(e.target.value)} className={selCls}>
+              {AREA_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {filterOpen && (
+          <div className="grid grid-cols-1 gap-2 rounded-[12px] border border-line bg-white p-3 md:hidden">
+            <select aria-label="Trạng thái" value={fs} onChange={(e) => setFs(e.target.value)} className={cn(selCls, "w-full")}>
+              {STATUS_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            <select aria-label="Ưu tiên" value={fp} onChange={(e) => setFp(e.target.value)} className={cn(selCls, "w-full")}>
+              {PRIORITY_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            <select aria-label="Khu vực" value={fa} onChange={(e) => setFa(e.target.value)} className={cn(selCls, "w-full")}>
+              {AREA_FILTERS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFs(STATUS_FILTERS[0]);
+                  setFp(PRIORITY_FILTERS[0]);
+                  setFa(AREA_FILTERS[0]);
+                }}
+                className="min-h-[44px] rounded-[10px] border border-line-strong text-[13px] font-semibold text-muted"
+              >
+                Xoá bộ lọc
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
         <section className="min-w-0 flex-[3_1_560px] rounded-card border border-line bg-white p-2">
-          <Table head={["Mã", "Sự cố", "Vị trí", "Ưu tiên", "Trạng thái", "Phụ trách", "SLA"]}>
+          {/* Mobile card list (không scroll ngang) */}
+          <div className="divide-y divide-[#eef1f4] md:hidden">
             {list.map((i) => {
               const label = S_LABEL[i.status];
+              const assignee = i.assigneeName ?? userById(i.assigneeId)?.name;
+              const slaCls =
+                i.status === "OVERDUE"
+                  ? "font-bold text-danger"
+                  : i.slaRemainingMin < 60 && !["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status)
+                    ? "font-semibold text-accent-ink"
+                    : "text-muted";
               return (
-                <tr key={i.id} onClick={() => setSel(i.id)} className={cn("cursor-pointer", d?.id === i.id && "bg-[#f5f7ff]")}>
-                  <Td className="whitespace-nowrap">
-                    <button type="button" onClick={() => setSel(i.id)} className="text-[13px] font-semibold text-brand">
-                      #{i.id}
-                    </button>
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    {i.title}
-                    {i.duplicates > 0 && <span className="ml-1.5 rounded-[5px] bg-violet-soft px-1.5 py-px text-[10.5px] text-violet">+{i.duplicates} trùng</span>}
-                  </Td>
-                  <Td className="whitespace-nowrap text-muted">{locOf(i.roomCode)}</Td>
-                  <Td>
-                    <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", P_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
-                  </Td>
-                  <Td>
-                    <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[label])}>{label}</span>
-                  </Td>
-                  <Td className="whitespace-nowrap">{i.assigneeName ?? userById(i.assigneeId)?.name ?? "—"}</Td>
-                  <Td
-                    className={cn(
-                      "whitespace-nowrap tabular-nums",
-                      i.status === "OVERDUE" ? "font-bold text-danger" : i.slaRemainingMin < 60 && !["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status) && "font-semibold text-accent-ink",
-                    )}
-                  >
-                    {fmtSla(i)}
-                  </Td>
-                </tr>
+                <button
+                  key={i.id}
+                  type="button"
+                  onClick={() => setSel(i.id)}
+                  className={cn("min-h-[44px] w-full rounded-lg px-3 py-3 text-left transition-colors", d?.id === i.id && "bg-[#f5f7ff]")}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[13px] font-semibold text-brand">#{i.id}</span>
+                      {i.duplicates > 0 && <span className="rounded-[5px] bg-violet-soft px-1.5 py-px text-[10.5px] text-violet">+{i.duplicates} trùng</span>}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className={cn("whitespace-nowrap rounded-md px-2 py-[2px] text-[11px] font-semibold", P_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
+                      <span className={cn("whitespace-nowrap rounded-md px-2 py-[2px] text-[11px] font-semibold", S_CLS[label])}>{label}</span>
+                    </div>
+                  </div>
+                  <div className="mt-1.5 text-[14px] font-semibold leading-snug text-ink">{i.title}</div>
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted">
+                    <span>
+                      {locOf(i.roomCode)} · {assignee ?? "Chưa phân công"}
+                    </span>
+                    <span className={cn("tabular-nums", slaCls)}>SLA {fmtSla(i)}</span>
+                  </div>
+                </button>
               );
             })}
-          </Table>
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden md:block">
+            <Table head={["Mã", "Sự cố", "Vị trí", "Ưu tiên", "Trạng thái", "Phụ trách", "SLA"]}>
+              {list.map((i) => {
+                const label = S_LABEL[i.status];
+                return (
+                  <tr key={i.id} onClick={() => setSel(i.id)} className={cn("cursor-pointer", d?.id === i.id && "bg-[#f5f7ff]")}>
+                    <Td className="whitespace-nowrap">
+                      <button type="button" onClick={() => setSel(i.id)} className="text-[13px] font-semibold text-brand">
+                        #{i.id}
+                      </button>
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {i.title}
+                      {i.duplicates > 0 && <span className="ml-1.5 rounded-[5px] bg-violet-soft px-1.5 py-px text-[10.5px] text-violet">+{i.duplicates} trùng</span>}
+                    </Td>
+                    <Td className="whitespace-nowrap text-muted">{locOf(i.roomCode)}</Td>
+                    <Td>
+                      <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", P_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
+                    </Td>
+                    <Td>
+                      <span className={cn("whitespace-nowrap rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[label])}>{label}</span>
+                    </Td>
+                    <Td className="whitespace-nowrap">{i.assigneeName ?? userById(i.assigneeId)?.name ?? "—"}</Td>
+                    <Td
+                      className={cn(
+                        "whitespace-nowrap tabular-nums",
+                        i.status === "OVERDUE" ? "font-bold text-danger" : i.slaRemainingMin < 60 && !["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status) && "font-semibold text-accent-ink",
+                      )}
+                    >
+                      {fmtSla(i)}
+                    </Td>
+                  </tr>
+                );
+              })}
+            </Table>
+          </div>
           {list.length === 0 && <p className="px-3 py-8 text-center text-[13px] text-muted">Không có sự cố khớp bộ lọc.</p>}
         </section>
 

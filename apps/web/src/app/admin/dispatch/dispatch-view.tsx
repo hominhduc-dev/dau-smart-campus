@@ -63,6 +63,29 @@ export function DispatchView() {
     : STAFF;
   const formula = `Điểm = ${vn(WEIGHTS.skill)}·Chuyên môn + ${vn(WEIGHTS.load)}·(1 − Tải việc) + ${vn(WEIGHTS.distance)}·Khoảng cách + ${vn(WEIGHTS.speed)}·Tốc độ xử lý`;
 
+  const renderAssignButton = (r: ScoreRow, k: number, fullWidth = false) => {
+    const mine = sel?.assigneeId === r.staff.id && sel?.status === "ASSIGNED";
+    return (
+      <button
+        type="button"
+        disabled={mine}
+        aria-label={mine ? undefined : `Phân công ${r.staff.name}${k === 0 ? " (đề xuất)" : ""}`}
+        onClick={() => {
+          if (!sel) return;
+          setTouched((t) => [...t, sel.id]);
+          assign(sel.id, r.staff.id, r.staff.name, vn(r.score));
+        }}
+        className={cn(
+          "hit-44 relative whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold",
+          fullWidth ? "min-h-[44px] w-full py-2" : "h-[34px]",
+          mine ? "bg-success-soft text-success-ink" : k === 0 ? "bg-brand text-white" : "border border-line-strong bg-white",
+        )}
+      >
+        {mine ? "Đã phân công" : "Phân công"}
+      </button>
+    );
+  };
+
   return (
     <AdminShell
       active="dispatch"
@@ -98,9 +121,53 @@ export function DispatchView() {
 
       {sel && (
         <div className="flex flex-wrap items-start gap-4">
-          <Panel className="flex-[3_1_720px] px-2" title={`Gợi ý phân công cho #${sel.id}`}>
-            <div className="mx-3 mb-3 overflow-x-auto whitespace-nowrap rounded-lg bg-canvas px-2.5 py-2 font-mono text-xs text-[#334155]">{formula}</div>
-            <div className="overflow-x-auto">
+          <Panel className="min-w-0 flex-[3_1_720px] px-2" title={`Gợi ý phân công cho #${sel.id}`}>
+            <div className="mx-1 mb-3 whitespace-normal break-words rounded-lg bg-canvas px-2.5 py-2 font-mono text-xs leading-relaxed text-[#334155] sm:mx-3">{formula}</div>
+
+            {/* Mobile card list (không scroll ngang) */}
+            <div className="divide-y divide-[#eef1f4] px-1 md:hidden">
+              {rows.map((r, k) => (
+                <div key={r.staff.id} className="py-3 first:pt-1 last:pb-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <b className="text-[14px]">{r.staff.name}</b>
+                        {k === 0 && <span className="rounded bg-success-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-success-ink">Đề xuất</span>}
+                      </div>
+                      <div className="text-xs text-muted">{r.staff.team}</div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 pt-0.5 tabular-nums">
+                      <div className="h-2 w-14 rounded-full bg-[#eef1f4]">
+                        <div className={cn("h-2 rounded-full", k === 0 ? "bg-success" : "bg-brand")} style={{ width: `${r.score * 100}%` }} />
+                      </div>
+                      <b className="text-[14px]">{vn(r.score)}</b>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg bg-canvas px-2.5 py-2 text-xs tabular-nums">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted">Chuyên môn</span>
+                      <span className="font-semibold">{vn(r.skill)}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted">Tải việc</span>
+                      <span className="font-semibold">{Math.round(r.load * 100)}%</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted">Khoảng cách</span>
+                      <span className="font-semibold">{vn(r.distance)}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted">Tốc độ</span>
+                      <span className="font-semibold">{vn(r.speed)}</span>
+                    </div>
+                  </div>
+                  <div className="mt-2.5">{renderAssignButton(r, k, true)}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-separate border-spacing-0">
                 <thead>
                   <tr className="text-left text-xs text-muted">
@@ -112,46 +179,27 @@ export function DispatchView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r, k) => {
-                    const mine = sel.assigneeId === r.staff.id && sel.status === "ASSIGNED";
-                    return (
-                      <tr key={r.staff.id} className="text-[13px] tabular-nums">
-                        <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3">
-                          <b>{r.staff.name}</b>
-                          <div className="text-[11.5px] text-muted">{r.staff.team}</div>
-                        </td>
-                        <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.skill)}</td>
-                        <td className="border-b border-[#eef1f4] px-3 py-3">{Math.round(r.load * 100)}%</td>
-                        <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.distance)}</td>
-                        <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.speed)}</td>
-                        <td className="min-w-[150px] border-b border-[#eef1f4] px-3 py-3">
-                          <div className="flex items-center gap-2">
-                            <div className="h-2 w-14 shrink-0 rounded-full bg-[#eef1f4]">
-                              <div className={cn("h-2 rounded-full", k === 0 ? "bg-success" : "bg-brand")} style={{ width: `${r.score * 100}%` }} />
-                            </div>
-                            <b>{vn(r.score)}</b>
+                  {rows.map((r, k) => (
+                    <tr key={r.staff.id} className="text-[13px] tabular-nums">
+                      <td className="whitespace-nowrap border-b border-[#eef1f4] px-3 py-3">
+                        <b>{r.staff.name}</b>
+                        <div className="text-[11.5px] text-muted">{r.staff.team}</div>
+                      </td>
+                      <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.skill)}</td>
+                      <td className="border-b border-[#eef1f4] px-3 py-3">{Math.round(r.load * 100)}%</td>
+                      <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.distance)}</td>
+                      <td className="border-b border-[#eef1f4] px-3 py-3">{vn(r.speed)}</td>
+                      <td className="min-w-[150px] border-b border-[#eef1f4] px-3 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2 w-14 shrink-0 rounded-full bg-[#eef1f4]">
+                            <div className={cn("h-2 rounded-full", k === 0 ? "bg-success" : "bg-brand")} style={{ width: `${r.score * 100}%` }} />
                           </div>
-                        </td>
-                        <td className="border-b border-[#eef1f4] px-3 py-3">
-                          <button
-                            type="button"
-                            disabled={mine}
-                            aria-label={mine ? undefined : `Phân công ${r.staff.name}${k === 0 ? " (đề xuất)" : ""}`}
-                            onClick={() => {
-                              setTouched((t) => [...t, sel.id]);
-                              assign(sel.id, r.staff.id, r.staff.name, vn(r.score));
-                            }}
-                            className={cn(
-                              "hit-44 relative h-[34px] whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold",
-                              mine ? "bg-success-soft text-success-ink" : k === 0 ? "bg-brand text-white" : "border border-line-strong bg-white",
-                            )}
-                          >
-                            {mine ? "Đã phân công" : "Phân công"}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          <b>{vn(r.score)}</b>
+                        </div>
+                      </td>
+                      <td className="border-b border-[#eef1f4] px-3 py-3">{renderAssignButton(r, k)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
