@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Sparkles } from "lucide-react";
 import { AdminShell } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
@@ -13,6 +13,31 @@ import { categoryByCode, roomByCode } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 import type { Priority } from "@/lib/types";
 
+const DISMISS_KEY = "dau:dismissed-insights";
+const DISMISS_EV = "dau:dismissed-insights";
+const subscribeDismissed = (cb: () => void) => {
+  window.addEventListener(DISMISS_EV, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(DISMISS_EV, cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+const readDismissed = () => {
+  try {
+    return localStorage.getItem(DISMISS_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+};
+const parseDismissed = (raw: string): string[] => {
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
 const RANGES = ["7 ngày", "30 ngày", "Học kỳ"] as const;
 type Range = (typeof RANGES)[number];
 
@@ -65,8 +90,13 @@ const cardCls = "rounded-card border border-line bg-white p-4 sm:p-5";
 export function DashboardView() {
   const incidents = useApp((s) => s.incidents);
   const [range, setRange] = useState<Range>("30 ngày");
-  /** Đề xuất đã bấm "Bỏ qua" trong phiên này (đề xuất chỉ để tham khảo, không ghi server) */
-  const [dismissed, setDismissed] = useState<string[]>([]);
+  const dismissed = parseDismissed(useSyncExternalStore(subscribeDismissed, readDismissed, () => "[]"));
+  const saveDismissed = (next: string[]) => {
+    try {
+      localStorage.setItem(DISMISS_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event(DISMISS_EV));
+    } catch {}
+  };
   // Chế độ API: GET /stats?range=… (tự làm mới mỗi 30 giây)
   const live = useQuery({
     queryKey: ["stats", range],
@@ -125,41 +155,50 @@ export function DashboardView() {
       {allSuggestions.length > 0 && !suggestions.length ? (
         <div className="flex items-center justify-between rounded-card border border-line bg-white px-4 py-2 text-xs text-muted">
           <span>Đã ẩn {dismissed.length} đề xuất tối ưu từ AI.</span>
-          <button type="button" onClick={() => setDismissed([])} className="min-h-11 px-2 font-semibold text-brand hover:underline">
+          <button type="button" onClick={() => saveDismissed([])} className="hit-44 relative px-2 py-1 font-semibold text-violet hover:underline">
             Hiện lại
           </button>
         </div>
       ) : (
-        <section className="flex flex-col gap-3 rounded-card bg-ink p-4 text-white sm:p-5">
+        <section className="flex flex-col gap-2.5 rounded-card border border-violet/20 bg-violet-soft/60 p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold">
-              <Sparkles className="h-[18px] w-[18px]" aria-hidden />
+            <h2 className="flex items-center gap-2 text-sm font-bold text-violet">
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
               Đề xuất tối ưu từ AI
+              {suggestions.length > 0 && (
+                <span className="rounded-full bg-violet/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-violet">
+                  {suggestions.length}
+                </span>
+              )}
             </h2>
             <div className="flex items-center gap-2">
-              <Link href="/admin/maintenance" className="flex h-11 items-center justify-center rounded-[10px] bg-white px-3 text-[12.5px] font-semibold text-ink">
+              <Link
+                href="/admin/maintenance"
+                className="hit-44 relative flex h-9 items-center justify-center rounded-lg bg-violet px-3 text-xs font-semibold text-white hover:opacity-95"
+              >
                 Tạo lịch bảo trì
               </Link>
               <button
                 type="button"
                 disabled={!suggestions.length}
-                onClick={() => setDismissed((d) => [...d, ...suggestions])}
-                className="h-11 rounded-[10px] border border-white/30 px-3 text-[12.5px] font-semibold disabled:opacity-50"
+                onClick={() => saveDismissed([...new Set([...dismissed, ...suggestions])])}
+                className="hit-44 relative h-9 rounded-lg border border-violet/20 bg-white px-3 text-xs font-semibold text-muted hover:text-ink disabled:opacity-50"
               >
                 Bỏ qua
               </button>
             </div>
           </div>
           {apiMode && !allSuggestions.length && (
-            <p className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
+            <p className="rounded-xl border border-violet/15 bg-white px-3 py-2.5 text-[12.5px] leading-snug text-muted">
               {insights.isPending ? "Đang phân tích số liệu…" : "Chưa đủ dữ liệu để đề xuất. Đề xuất xuất hiện khi có thiết bị hỏng lặp lại hoặc danh mục hay trễ hạn."}
             </p>
           )}
           {suggestions.length > 0 && (
-            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
               {suggestions.map((t) => (
-                <div key={t} className="rounded-control bg-white/[.08] p-3 text-[13px] leading-normal">
-                  {t}
+                <div key={t} className="flex items-start gap-2 rounded-xl border border-violet/15 bg-white px-3 py-2.5 text-[12.5px] leading-snug text-ink">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet" aria-hidden />
+                  <span>{t}</span>
                 </div>
               ))}
             </div>
