@@ -55,19 +55,6 @@ export function AdminTopBar({ active }: { active: AdminSection }) {
     <>
       <div className="sticky top-0 z-40 lg:hidden">
         <header className="relative flex h-14 items-center gap-2.5 bg-ink px-3 text-white">
-          <button
-            type="button"
-            onClick={() => {
-              setBellOpen(false);
-              setOpen(true);
-            }}
-            aria-label="Mở menu quản trị"
-            aria-expanded={open}
-            aria-controls="admin-drawer"
-            className="flex h-11 w-11 items-center justify-center rounded-[10px] hover:bg-white/10"
-          >
-            <Menu className="h-5 w-5" aria-hidden />
-          </button>
           <Link href="/admin" className="flex min-w-0 items-center gap-2">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
