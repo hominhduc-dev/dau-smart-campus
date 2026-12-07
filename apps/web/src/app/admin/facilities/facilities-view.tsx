@@ -27,7 +27,7 @@ const iconBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-mute
 type FormState = { mode: "create" } | { mode: "edit"; code: string } | null;
 
 export function FacilitiesView() {
-  const [floor, setFloor] = useState(3);
+  const [floor, setFloor] = useState<number | null>(null);
   const [room, setRoom] = useState("P.302");
   const [form, setForm] = useState<FormState>(null);
   const [flash, setFlash] = useState<string | null>(null);
