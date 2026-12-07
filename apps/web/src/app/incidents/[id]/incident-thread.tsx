@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ImageIcon, MapPin, SendHorizontal, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronUp, ImageIcon, MapPin, SendHorizontal, Sparkles } from "lucide-react";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder, ProgressBar, StatusBadge } from "@/components/incident-bits";
+import { IncidentTimeline } from "@/components/incident-timeline";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 import { apiMode } from "@/lib/api";
@@ -25,6 +26,7 @@ export function IncidentThread({ id }: { id: string }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [showTimeline, setShowTimeline] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const count = incident?.messages.length ?? 0;
 
@@ -78,7 +80,8 @@ export function IncidentThread({ id }: { id: string }) {
       className="h-dvh"
       web={role === "TECHNICIAN" ? undefined : { active: "requests", title: `Sự cố #${incident.id}`, sub: incident.title, back: "/incidents", backLabel: "Yêu cầu của tôi" }}
     >
-      {/* Từ 1024 px: cả luồng chat nằm trong một thẻ, phần tin nhắn tự cuộn */}
+      {/* Từ 1024 px: luồng chat bên trái + Timeline tiến trình theo dõi bên phải */}
+      <div className="contents lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-4">
       <div className="contents lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-canvas">
       <header className="sticky top-0 z-20 border-b border-line bg-white px-3 pb-2.5 pt-3.5 lg:px-5">
         <div className="flex items-center gap-1.5">
@@ -93,9 +96,21 @@ export function IncidentThread({ id }: { id: string }) {
           </div>
           <StatusBadge s={incident.status} className="shrink-0" />
         </div>
-        <div className="mx-1 mt-2.5">
-          <ProgressBar s={incident.status} />
+        <div className="mx-1 mt-2.5 flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <ProgressBar s={incident.status} />
+          </div>
+          <button
+            type="button"
+            aria-expanded={showTimeline}
+            onClick={() => setShowTimeline((v) => !v)}
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[11.5px] font-semibold text-brand lg:hidden"
+          >
+            Tiến trình
+            {showTimeline ? <ChevronUp className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}
+          </button>
         </div>
+        {showTimeline && <IncidentTimeline incident={incident} className="mt-2.5 lg:hidden" />}
       </header>
 
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 py-3 lg:px-6 lg:py-5">
@@ -199,6 +214,16 @@ export function IncidentThread({ id }: { id: string }) {
           <SendHorizontal className="h-5 w-5" />
         </button>
       </form>
+      </div>
+      <aside className="hidden lg:flex lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-auto">
+        <div className="rounded-card border border-line bg-white p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-bold">Tiến trình xử lý</h2>
+            <span className="text-xs text-muted">SLA: {incident.slaDeadline}</span>
+          </div>
+          <IncidentTimeline incident={incident} className="border-0 p-0" />
+        </div>
+      </aside>
       </div>
     </MobileShell>
   );

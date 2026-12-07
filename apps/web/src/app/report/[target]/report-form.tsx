@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Camera, Check, CloudOff, QrCode, Sparkles } from "lucide-react";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { PhotoPlaceholder } from "@/components/incident-bits";
+import { IncidentTimeline } from "@/components/incident-timeline";
 import { buttonVariants } from "@/components/ui/button";
 import { API_URL, apiMode, uploadImage } from "@/lib/api";
 import { classifyByRules } from "@/lib/ai";
@@ -204,45 +205,6 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
 
 function SubmitResult({ result }: { result: { queued: boolean; id?: string; merged?: boolean } }) {
   const incident = useApp((s) => s.incidents.find((i) => i.id === result.id));
-  const rawSteps = incident
-    ? [
-        {
-          title: "Đã tiếp nhận",
-          sub: `AI phân loại: ${categoryByCode(incident.category)?.name} · ${PRIORITY[incident.priority].label}`,
-          time: incident.createdAt,
-          dateTime: incident.history[0]?.atIso,
-          done: true,
-        },
-        {
-          title: "Đã phân công",
-          sub: incident.assigneeId ? "Đã có kỹ thuật viên phụ trách" : "Hệ thống đang chọn kỹ thuật viên phù hợp",
-          time: incident.history.find((h) => h.status === "ASSIGNED")?.at,
-          dateTime: incident.history.find((h) => h.status === "ASSIGNED")?.atIso,
-          done: !!incident.assigneeId,
-        },
-        {
-          title: "Đang xử lý",
-          sub: "Chờ kỹ thuật viên quét QR xác nhận tại phòng",
-          time: incident.history.find((h) => h.status === "IN_PROGRESS")?.at,
-          dateTime: incident.history.find((h) => h.status === "IN_PROGRESS")?.atIso,
-          done: ["IN_PROGRESS", "ON_HOLD", "AWAITING_CONFIRMATION", "RESOLVED"].includes(incident.status),
-        },
-        {
-          title: "Hoàn thành & đánh giá",
-          sub: "Bạn sẽ nhận thông báo khi xong",
-          time: incident.history.find((h) => h.status === "RESOLVED")?.at,
-          dateTime: incident.history.find((h) => h.status === "RESOLVED")?.atIso,
-          done: incident.status === "RESOLVED",
-        },
-      ]
-    : [
-        { title: "Đã lưu trên máy", sub: "Kèm mã chống gửi trùng (Idempotency-Key)", time: "Vừa xong", dateTime: undefined, done: true },
-        { title: "Tự gửi khi có mạng", sub: "Service Worker gửi lại kể cả khi đã đóng ứng dụng", time: undefined, dateTime: undefined, done: false },
-        { title: "Đã tiếp nhận", sub: "Bạn sẽ nhận thông báo khi máy chủ nhận báo cáo", time: undefined, dateTime: undefined, done: false },
-      ];
-
-  const firstPending = rawSteps.findIndex((s) => !s.done);
-  const steps = rawSteps.map((s, idx) => ({ ...s, loading: idx === firstPending }));
 
   return (
     <MobileShell web={{ active: "requests", title: "Báo cáo sự cố", sub: "Theo dõi tiến độ ở mục Yêu cầu của tôi." }}>
@@ -263,41 +225,7 @@ function SubmitResult({ result }: { result: { queued: boolean; id?: string; merg
                 : "Hệ thống đã điều phối kỹ thuật viên và mở luồng chat cho sự cố này."}
           </p>
         </div>
-        <ol className="rounded-card border border-line bg-white p-4">
-          {steps.map((s, idx) => {
-            const last = idx === steps.length - 1;
-            return (
-              <li key={s.title} className="flex gap-3">
-                <div className="w-14 shrink-0 pt-0.5 text-right">
-                  <time dateTime={s.dateTime} className={cn("block text-[11.5px] font-medium tabular-nums", s.done ? "text-ink" : s.loading ? "text-brand" : "text-muted")}>
-                    {s.time ?? (s.loading ? "Đang chờ" : "—")}
-                  </time>
-                </div>
-                <div className="flex flex-col items-center">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
-                      s.done
-                        ? "bg-success text-white ring-4 ring-success-soft"
-                        : s.loading
-                          ? "border-2 border-brand bg-white ring-4 ring-brand-soft"
-                          : "border-2 border-line-strong bg-white",
-                    )}
-                  >
-                    {s.done && <Check className="h-3 w-3" strokeWidth={3} />}
-                    {s.loading && <span className="h-2 w-2 animate-pulse rounded-full bg-brand" />}
-                  </span>
-                  {!last && <span aria-hidden className={cn("my-1 w-0.5 flex-1 min-h-5", s.done ? "bg-success/40" : "bg-line")} />}
-                </div>
-                <div className={cn("min-w-0 flex-1", !last && "pb-4")}>
-                  <div className={cn("text-[13.5px] font-semibold", !s.done && !s.loading && "text-muted")}>{s.title}</div>
-                  <div className="mt-0.5 text-xs leading-relaxed text-muted">{s.sub}</div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        <IncidentTimeline incident={incident} queued={result.queued} />
         <div className="flex gap-2.5">
           <Link
             href={result.id ? `/incidents/${result.id}` : "/offline"}
