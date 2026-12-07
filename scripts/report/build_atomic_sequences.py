@@ -97,6 +97,50 @@ OLD_TO_NEW = {
 ADDED = len(SPECS) - len(OLD_TO_NEW)
 
 
+# Kích thước phần đầu lifeline theo tỉ lệ chuẩn của ký hiệu UML (rộng, cao). draw.io vẽ biểu tượng
+# lấp đầy ô rộng × size, nên để rộng 100 như seqlayout mặc định thì hình bị kéo bẹt ngang.
+PARTICIPANT_BOX = {"umlActor": (22, 40), "umlBoundary": (50, 40), "umlControl": (40, 40), "umlEntity": (40, 40)}
+
+
+def fix_participant_shapes(graph: etree._Element) -> int:
+    """Thu ô lifeline về tỉ lệ chuẩn, giữ nguyên trục giữa; tên đặt ngay dưới biểu tượng."""
+    n = 0
+    for cell in graph.findall("mxCell"):
+        style = cell.get("style") or ""
+        kind = next((k for k in PARTICIPANT_BOX if f"participant={k};" in style), None)
+        geo = cell.find("mxGeometry")
+        if "shape=umlLifeline" not in style or kind is None or geo is None:
+            continue
+        w, size = PARTICIPANT_BOX[kind]
+        old_w = float(geo.get("width"))
+        if old_w == w:
+            continue
+        center = float(geo.get("x")) + old_w / 2
+        geo.set("x", f"{center - w / 2:g}")
+        geo.set("width", str(w))
+        keep = [kv for kv in style.split(";") if kv and kv.split("=")[0] not in
+                ("size", "verticalAlign", "spacingTop", "spacingBottom", "whiteSpace", "labelBackgroundColor")]
+        keep += [f"size={size}", "verticalAlign=top", f"spacingTop={size - 2}", "whiteSpace=nowrap",
+                 "labelBackgroundColor=#ffffff"]
+        cell.set("style", ";".join(keep) + ";")
+        for child in graph.findall("mxCell"):  # thanh kích hoạt: con của lifeline, toạ độ tương đối
+            cg = child.find("mxGeometry")
+            if child.get("parent") == cell.get("id") and cg is not None and cg.get("width"):
+                cg.set("x", f"{w / 2 - float(cg.get('width')) / 2:g}")
+        n += 1
+    return n
+
+
+def fix_existing() -> None:
+    """Áp fix_participant_shapes lên các tệp dia-seq-*.drawio đã sinh (giữ các chỉnh tay khác)."""
+    for path in sorted(OUT.glob("dia-seq-*.drawio")):
+        root = etree.parse(str(path)).getroot()
+        graph = root.find("diagram/mxGraphModel/root")
+        if graph is not None and fix_participant_shapes(graph):
+            path.write_bytes(etree.tostring(root, encoding="utf-8", xml_declaration=True, pretty_print=True))
+            print("fixed", path.name)
+
+
 def main() -> None:
     for stem, title, source, participants, messages in SPECS:
         spec = {"title": title, "participants": participants, "messages": messages}
@@ -125,10 +169,12 @@ def main() -> None:
         title_cell = etree.Element("mxCell", id="report-title", value=f"SƠ ĐỒ TUẦN TỰ — {title.upper()}\n{source}", style="text;html=1;align=center;verticalAlign=middle;fontFamily=Times New Roman;fontSize=13;fontStyle=1;whiteSpace=wrap;fontColor=#111111;", vertex="1", parent="1")
         etree.SubElement(title_cell, "mxGeometry", x="20", y="4", width=str(120 + 200 * (len(participants)-1)), height="36", **{"as":"geometry"})
         graph.insert(2, title_cell)
+        fix_participant_shapes(graph)
         path = OUT / f"dia-seq-{stem}.drawio"
         path.write_bytes(etree.tostring(root, encoding="utf-8", xml_declaration=True, pretty_print=True))
         print(path.name, len(messages))
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    fix_existing() if "--fix-existing" in sys.argv else main()
