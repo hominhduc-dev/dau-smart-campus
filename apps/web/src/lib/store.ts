@@ -137,6 +137,8 @@ export interface AppState {
   escalate: (id: string, reason: string) => Promise<void>;
   /** Chế độ API: POST /alerts/:id/ack { SEEN } cho từng thông báo chưa xem → alert.ack */
   markAllRead: () => void;
+  /** POST /alerts/:id/ack { SEEN } → alert.ack – đánh dấu đã xem và ẩn banner thông báo */
+  dismissAlert: (alertId: string) => void;
   /** POST /alerts/:id/ack { SAFE | HELP } → alert.ack */
   ackEmergency: (v: "safe" | "help") => void;
   /** Mở màn cảnh báo khẩn → POST /alerts/:id/ack { SEEN } */
@@ -499,6 +501,13 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
   markAllRead: () => {
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, unread: false })) }));
     if (apiMode) void remote.markAlertsSeen(useApp);
+  },
+  dismissAlert: (alertId) => {
+    set((s) => ({
+      alerts: s.alerts.map((a) => (a.id === alertId ? { ...a, myAck: a.myAck ?? "SEEN" } : a)),
+      notifications: s.notifications.map((n) => (n.id === `alert-${alertId}` ? { ...n, unread: false } : n)),
+    }));
+    if (apiMode) void remote.ackAlert(useApp, alertId, "SEEN").catch(() => {});
   },
 
   ackEmergency: (v) => {

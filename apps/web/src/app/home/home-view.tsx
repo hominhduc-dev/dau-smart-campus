@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Bell, CalendarDays, DoorOpen, FileText, ListChecks, Map as MapIcon, MessageCircle, QrCode, Search, Sparkles, TriangleAlert } from "lucide-react";
+import { Bell, CalendarDays, DoorOpen, FileText, ListChecks, Map as MapIcon, MessageCircle, QrCode, Search, Sparkles, TriangleAlert, X } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { IncidentCard } from "@/components/incident-card";
 import { NotifyPrompt } from "@/components/notify-prompt";
@@ -59,9 +60,17 @@ export function HomeView() {
   const name = callName(session?.user.name ?? userById(userId)?.name ?? "");
   const greeting = name ? `Chào buổi sáng, ${name}!` : "Chào buổi sáng!";
   const alerts = useApp((s) => s.alerts);
-  // Chế độ API: thông báo khu vực/toàn trường mới nhất chưa xem (cảnh báo khẩn có màn riêng; "Đánh dấu đã đọc" ẩn banner); demo: tin mẫu theo thiết kế
+  const dismissAlert = useApp((s) => s.dismissAlert);
+  const [demoDismissed, setDemoDismissed] = useState(false);
+  // Chế độ API: thông báo khu vực/toàn trường mới nhất chưa xem (cảnh báo khẩn có màn riêng; bấm X hoặc xem chi tiết sẽ gửi SEEN để ẩn banner); demo: tin mẫu theo thiết kế
   const live = alerts.find((a) => a.kind !== "EMERGENCY" && !a.resolvedAt && a.myAck === null);
-  const notice = apiMode ? (live ? { title: live.title, body: live.body, href: live.incidentId ? `/incidents/${live.incidentId}` : "/notifications" } : null) : { title: "Tạm ngắt điện khối nhà số 1", body: "Tạm ngắt điện tầng 2–3, 13:00–15:00", href: "/notifications" };
+  const notice = apiMode
+    ? live
+      ? { id: live.id, title: live.title, body: live.body, href: live.incidentId ? `/incidents/${live.incidentId}` : "/notifications" }
+      : null
+    : demoDismissed
+      ? null
+      : { id: null as string | null, title: "Tạm ngắt điện khối nhà số 1", body: "Tạm ngắt điện tầng 2–3, 13:00–15:00", href: "/notifications" };
 
   return (
     <MobileShell nav={<TabBar active="home" />} web={{ active: "home", title: greeting, sub: "Hôm nay bạn có 2 buổi học." }}>
@@ -91,14 +100,28 @@ export function HomeView() {
         </div>
 
         {notice && (
-          <Link href={notice.href} className="flex items-center gap-3 rounded-[14px] border border-[#f8d9a8] bg-warn-soft px-3.5 py-3 lg:px-4 lg:py-3.5">
-            <TriangleAlert className="h-[22px] w-[22px] shrink-0 text-accent-ink" strokeWidth={1.8} aria-hidden />
-            <div className="min-w-0 flex-1">
-              <div className="text-[13.5px] font-semibold text-[#7c2d12] lg:text-sm">{notice.title}</div>
-              <div className="line-clamp-2 text-xs text-accent-ink lg:text-[13px]">{notice.body}</div>
-            </div>
-            <span className="hidden shrink-0 text-[13px] font-semibold text-accent-ink lg:inline">Xem chi tiết</span>
-          </Link>
+          <div className="flex items-center gap-1.5 rounded-[14px] border border-[#f8d9a8] bg-warn-soft py-2.5 pl-3.5 pr-1.5 lg:py-3 lg:pl-4 lg:pr-2.5">
+            <Link
+              href={notice.href}
+              onClick={() => (notice.id ? dismissAlert(notice.id) : setDemoDismissed(true))}
+              className="flex min-w-0 flex-1 items-center gap-3"
+            >
+              <TriangleAlert className="h-[22px] w-[22px] shrink-0 text-accent-ink" strokeWidth={1.8} aria-hidden />
+              <div className="min-w-0 flex-1">
+                <div className="text-[13.5px] font-semibold text-[#7c2d12] lg:text-sm">{notice.title}</div>
+                <div className="line-clamp-2 text-xs text-accent-ink lg:text-[13px]">{notice.body}</div>
+              </div>
+              <span className="hidden shrink-0 text-[13px] font-semibold text-accent-ink lg:inline">Xem chi tiết</span>
+            </Link>
+            <button
+              type="button"
+              aria-label="Đóng thông báo"
+              onClick={() => (notice.id ? dismissAlert(notice.id) : setDemoDismissed(true))}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-accent-ink hover:bg-[#f8d9a8]/60"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
         )}
 
         <NotifyPrompt />
