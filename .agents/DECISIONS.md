@@ -13,7 +13,7 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ## D37 · 2026-12-07 · CSDL production chuyển sang Supabase (session pooler) · duc
 **Bối cảnh:** PostgreSQL chạy trong Docker trên VPS bị giới hạn 512 MB RAM; chủ dự án chuyển CSDL production sang Supabase (PostgreSQL 17.12, `ap-southeast-1`), API và Redis vẫn ở VPS.
-**Quyết định:** kết nối qua Supavisor **session pooler** cổng 5432 (`sslmode=require`, `DB_POOL_MAX=5`). Không dùng host trực tiếp (chỉ IPv6, Docker trên VPS chỉ IPv4) và không dùng cổng 6543 transaction mode (mất `LISTEN/NOTIFY`). Service `postgres` của `docker-compose.prod.yml` chuyển vào profile `local-db`; migration production do `.github/workflows/migrate-db.yml` chạy (thử trên PostgreSQL 16 sạch trước).
+**Quyết định:** kết nối qua Supavisor **session pooler** cổng 5432 (`sslmode=require`, `DB_POOL_MAX=5`). Không dùng host trực tiếp (chỉ IPv6, Docker trên VPS chỉ IPv4) và không dùng cổng 6543 transaction mode (mất `LISTEN/NOTIFY`). Bỏ hẳn service `postgres` khỏi `docker-compose.prod.yml` (VPS chỉ còn `api`, `redis`; `DATABASE_URL` lấy từ `.env.prod`), PostgreSQL Docker chỉ còn ở `docker-compose.yml` cho dev/test và CI; migration production do `.github/workflows/migrate-db.yml` chạy (thử trên PostgreSQL 16 sạch trước).
 **Hệ quả:** mỗi truy vấn production thêm khoảng 10 ms mạng – phải tính khi đo lại RQ1/RQ2. Dev/test/CI vẫn PostgreSQL 16; production 17 – tránh tính năng chỉ có ở 17. Báo cáo (mục 7.1–7.2 Chương IV, 5.1 Chương V, Ảnh 4.34), `srs.md` NFR-16, `system-design.md` §13, `docs/deploy.md` đã cập nhật.
 
 ## D36 · 2026-12-07 · Chỉ số hiệu quả vận hành tính từ lịch sử trạng thái; seed thêm lịch sử 120 ngày · claude

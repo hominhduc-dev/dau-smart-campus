@@ -1,22 +1,7 @@
 # Production stack cho DAU Smart Campus API trên VPS
 # Chạy nội bộ tại 127.0.0.1:4100 để tránh xung đột port với dịch vụ khác trên VPS.
+# CSDL là Supabase (PostgreSQL 17): DATABASE_URL đặt trong .env.prod, không chạy PostgreSQL trên VPS.
 services:
-  postgres:
-    profiles: ["local-db"]
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: dau_campus
-    volumes:
-      - dau_pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      retries: 10
-    mem_limit: 512m
-
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -35,7 +20,7 @@ services:
     env_file:
       - .env.prod
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/dau_campus}
+      # DATABASE_URL lấy từ .env.prod (Supabase session pooler :5432, sslmode=require)
       DB_POOL_MAX: ${DB_POOL_MAX:-5}
       REDIS_URL: redis://redis:6379
       PORT: "4000"
@@ -51,5 +36,4 @@ services:
     mem_limit: 512m
 
 volumes:
-  dau_pgdata:
   dau_uploads:

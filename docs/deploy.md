@@ -4,7 +4,7 @@
 
 - **Frontend (`apps/web`):** Deploy lên **Vercel** (HTTPS).
 - **Backend (`apps/api` + Redis 7):** Đóng gói bằng `Dockerfile.api` và `docker-compose.prod.yml`, chạy trên VPS tại `127.0.0.1:4100`, đi qua Nginx Reverse Proxy (HTTPS + WebSocket `/socket.io/`).
-- **CSDL:** Supabase PostgreSQL 17 (vùng `ap-southeast-1`, Singapore), API kết nối qua `DATABASE_URL` trong `.env.prod`. Service `postgres` trong `docker-compose.prod.yml` nằm ở profile `local-db` – chỉ bật khi muốn chạy CSDL ngay trên VPS.
+- **CSDL:** Supabase PostgreSQL 17 (vùng `ap-southeast-1`, Singapore), API kết nối qua `DATABASE_URL` trong `.env.prod`. Không chạy PostgreSQL trên VPS: `docker-compose.prod.yml` chỉ có `api` và `redis`.
 
 ### Kết nối Supabase
 
@@ -22,8 +22,6 @@ Thư mục chạy trên VPS: `~/dau-smart-campus`.
    ```env
    DATABASE_URL=postgresql://postgres.<ref>:<mat-khau>@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres?uselibpqcompat=true&sslmode=require
    DB_POOL_MAX=5
-   # Chỉ cần khi chạy CSDL tại chỗ: docker compose --profile local-db ...
-   # POSTGRES_PASSWORD=<mat-khau-postgres-manh>
    JWT_SECRET=<chuoi-ngau-nhien-it-nhat-32-ky-tu>
    WEB_ORIGIN=https://<domain-vercel-cua-ban>
    VAPID_PUBLIC_KEY=<vapid-public-key>

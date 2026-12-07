@@ -180,7 +180,6 @@ def build_deploy() -> None:
     api = d.add("«artifact» Container api (Dockerfile.api)\nNode 22-alpine · NestJS 12\n• Chạy migrate.js rồi main.js\n• REST + Socket.IO + OutboxRelay\n• Bộ giám sát hạn xử lý (BullMQ)\nCổng 127.0.0.1:4100 → :4000", art, 420, 485, 340, 130)
     rd = d.add("«artifact» Container redis\nRedis 7-alpine\nBullMQ + giới hạn tần suất", art, 420, 665, 185, 75)
     vol = d.add("«artifact» Volume dau_uploads\nẢnh hiện trường\n/app/uploads", art, 620, 665, 185, 75)
-    d.add("«artifact» Container postgres\n(profile local-db – dự phòng,\nkhông chạy ở production)", art + "dashed=1;fontColor=#555555;", 820, 665, 185, 75)
     note(d, "Hiện trạng (07/12/2026): container api, redis chạy trên VPS; CSDL production trên Supabase, "
             "migration qua migrate-db.yml; chưa trỏ tên miền/HTTPS và web trên Vercel chưa đặt NEXT_PUBLIC_API_URL (đang ở chế độ trình diễn).",
          420, 765, 585, 70, 100)
