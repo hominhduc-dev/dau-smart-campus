@@ -40,3 +40,45 @@ export function markChatRead(userId: string, incidentId: string, count: number) 
 export function unreadOf(i: Incident, me: string, read: Record<string, number>) {
   return i.messages.slice(read[i.id] ?? 0).filter((m) => m.kind === "user" && m.authorId !== me).length;
 }
+
+/* ---------- Ẩn/xoá cuộc trò chuyện khỏi danh sách trên thiết bị ---------- */
+const HIDDEN_EVENT = "dau:chat-hidden";
+const hiddenKeyOf = (userId: string) => `dau.chatHidden.${userId}`;
+
+export function subscribeChatHidden(f: () => void) {
+  window.addEventListener("storage", f);
+  window.addEventListener(HIDDEN_EVENT, f);
+  return () => {
+    window.removeEventListener("storage", f);
+    window.removeEventListener(HIDDEN_EVENT, f);
+  };
+}
+
+export const chatHiddenSnapshot = (userId: string) => () => localStorage.getItem(hiddenKeyOf(userId)) ?? "[]";
+export const chatHiddenServer = () => "[]";
+
+export function parseChatHidden(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function hideChat(userId: string, chatKey: string) {
+  const cur = parseChatHidden(localStorage.getItem(hiddenKeyOf(userId)) ?? "[]");
+  if (cur.includes(chatKey)) return;
+  localStorage.setItem(hiddenKeyOf(userId), JSON.stringify([...cur, chatKey]));
+  window.dispatchEvent(new Event(HIDDEN_EVENT));
+}
+
+export function unhideChat(userId: string, chatKey: string) {
+  const cur = parseChatHidden(localStorage.getItem(hiddenKeyOf(userId)) ?? "[]");
+  if (!cur.includes(chatKey)) return;
+  localStorage.setItem(
+    hiddenKeyOf(userId),
+    JSON.stringify(cur.filter((k) => k !== chatKey)),
+  );
+  window.dispatchEvent(new Event(HIDDEN_EVENT));
+}

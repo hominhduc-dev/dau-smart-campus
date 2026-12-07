@@ -1,14 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
-import { MessageCircle, MessagesSquare, PenSquare, Search } from "lucide-react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { MessageCircle, MessagesSquare, PenSquare, RotateCcw, Search, Trash2 } from "lucide-react";
 import { MobileShell, TabBar } from "@/components/mobile/shell";
 import { Badge, ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { IncidentThread } from "@/app/incidents/[id]/incident-thread";
 import { apiMode } from "@/lib/api";
-import { chatReadServer, chatReadSnapshot, parseChatRead, subscribeChatRead, unreadOf } from "@/lib/chat-read";
+import {
+  chatHiddenServer,
+  chatHiddenSnapshot,
+  chatReadServer,
+  chatReadSnapshot,
+  hideChat,
+  parseChatHidden,
+  parseChatRead,
+  subscribeChatHidden,
+  subscribeChatRead,
+  unhideChat,
+  unreadOf,
+} from "@/lib/chat-read";
 import { CHATS, CHAT_TAG_TONE, type ChatTag } from "@/lib/future-data";
 import { STATUS } from "@/lib/labels";
 import { useApp } from "@/lib/store";
@@ -50,22 +62,177 @@ function chatOf(i: Incident, me: string, read: Record<string, number>): Chat {
   };
 }
 
+const ACTION_W = 84;
+const FULL_SWIPE_X = 160;
+
+/** Hàng cuộc trò chuyện hỗ trợ vuốt sang trái để hiện nút Xoá (hoặc vuốt sâu để xoá ngay) */
+function SwipeableChatRow({
+  chat,
+  revealed,
+  selected,
+  onReveal,
+  onSelect,
+  onDelete,
+  children,
+}: {
+  chat: Chat;
+  revealed: boolean;
+  selected: boolean;
+  onReveal: (open: boolean) => void;
+  onSelect: () => void;
+  onDelete: () => void;
+  children: React.ReactNode;
+}) {
+  const [dragX, setDragX] = useState<number | null>(null);
+  const startRef = useRef<{ id: number; x: number; y: number; base: number; axis: "none" | "x" | "y" } | null>(null);
+  const movedRef = useRef(false);
+
+  const offset = dragX ?? (revealed ? -ACTION_W : 0);
+  const dragging = dragX !== null;
+
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    movedRef.current = false;
+    startRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, base: revealed ? -ACTION_W : 0, axis: "none" };
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const st = startRef.current;
+    if (!st || st.id !== e.pointerId) return;
+    const dx = e.clientX - st.x;
+    const dy = e.clientY - st.y;
+    if (st.axis === "none") {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      st.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (st.axis === "x") {
+        movedRef.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
+    }
+    if (st.axis !== "x") return;
+    const next = Math.max(-FULL_SWIPE_X - 24, Math.min(0, st.base + dx));
+    setDragX(next);
+  }
+
+  function finish(e: React.PointerEvent<HTMLDivElement>) {
+    const st = startRef.current;
+    if (!st || st.id !== e.pointerId) return;
+    startRef.current = null;
+    if (st.axis !== "x") {
+      setDragX(null);
+      return;
+    }
+    const finalX = dragX ?? st.base;
+    setDragX(null);
+    if (finalX <= -FULL_SWIPE_X) {
+      onReveal(false);
+      onDelete();
+    } else if (finalX <= -ACTION_W / 2) {
+      onReveal(true);
+    } else {
+      onReveal(false);
+    }
+  }
+
+  const rowCls = cn(
+    "flex items-center gap-3 bg-white px-5 pt-[11px] hover:bg-canvas",
+    selected && "lg:bg-[#f5f7ff]",
+  );
+
+  return (
+    <li className="relative overflow-hidden select-none">
+      <div className="absolute inset-y-0 right-0 flex w-[84px] items-stretch justify-end bg-danger">
+        <button
+          type="button"
+          tabIndex={revealed ? 0 : -1}
+          aria-label={`Xoá cuộc trò chuyện ${chat.title}`}
+          onClick={() => {
+            onReveal(false);
+            onDelete();
+          }}
+          className="flex w-full flex-col items-center justify-center gap-1 bg-danger text-[12px] font-semibold text-white hover:bg-danger-strong"
+        >
+          <Trash2 className="h-[18px] w-[18px]" aria-hidden />
+          Xoá
+        </button>
+      </div>
+
+      <div
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+        style={{ transform: `translate3d(${offset}px, 0, 0)` }}
+        className={cn("relative z-10 touch-pan-y bg-white", !dragging && "transition-transform duration-150 ease-out")}
+      >
+        {chat.href ? (
+          <Link
+            href={chat.href}
+            draggable={false}
+            onClick={(e) => {
+              if (movedRef.current) {
+                e.preventDefault();
+                movedRef.current = false;
+                return;
+              }
+              if (revealed) {
+                e.preventDefault();
+                onReveal(false);
+                return;
+              }
+              if (chat.incidentId && window.matchMedia("(min-width: 1024px)").matches) {
+                e.preventDefault();
+                onSelect();
+              }
+            }}
+            className={rowCls}
+          >
+            {children}
+          </Link>
+        ) : (
+          <div
+            onClick={() => {
+              if (revealed) onReveal(false);
+            }}
+            className={rowCls}
+          >
+            {children}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
 export function MessagesView() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Tất cả");
   const [q, setQ] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const [lastDeleted, setLastDeleted] = useState<{ key: string; title: string } | null>(null);
   const userId = useApp((s) => s.userId);
   const role = useApp((s) => s.role);
   const incidents = useApp((s) => s.incidents);
   const read = parseChatRead(useSyncExternalStore(subscribeChatRead, chatReadSnapshot(userId), chatReadServer));
+  const hidden = parseChatHidden(useSyncExternalStore(subscribeChatHidden, chatHiddenSnapshot(userId), chatHiddenServer));
   // FR-CHAT-04: luồng trao đổi của sự cố mình báo, theo dõi (báo trùng) hoặc được giao; mới hoạt động lên trước
   const mine = incidents.filter((i) => i.reporterId === userId || i.assigneeId === userId || i.followerIds?.includes(userId) || role === "MANAGER");
   const incidentChats = mine.map((i) => chatOf(i, userId, read)).sort((a, b) => b.unread - a.unread);
   // Hội thoại lớp/khoa/sự kiện là màn trình diễn ngoài phạm vi (D07) – chỉ hiện ở chế độ demo
   const others: Chat[] = apiMode ? [] : CHATS.filter((c) => c.tag !== "Sự cố");
-  const list = [...incidentChats, ...others].filter(
-    (c) => (tab === "Tất cả" || c.tag === tab) && (!q || `${c.title} ${c.last}`.toLowerCase().includes(q.toLowerCase())),
-  );
+  const list = [...incidentChats, ...others].filter((c) => {
+    const k = c.href ?? c.title;
+    if (hidden.includes(k)) return false;
+    return (tab === "Tất cả" || c.tag === tab) && (!q || `${c.title} ${c.last}`.toLowerCase().includes(q.toLowerCase()));
+  });
+
+  function handleDelete(c: Chat) {
+    const k = c.href ?? c.title;
+    hideChat(userId, k);
+    if (c.incidentId && selectedId === c.incidentId) setSelectedId(null);
+    setRevealedKey(null);
+    setLastDeleted({ key: k, title: c.title });
+  }
 
   return (
     <MobileShell
@@ -95,14 +262,41 @@ export function MessagesView() {
           />
         </label>
         <ChipGroup options={TABS} value={tab} onChange={setTab} />
+        {lastDeleted && (
+          <div role="status" className="flex items-center justify-between gap-2 rounded-control border border-line bg-canvas px-3 py-2 text-[12.5px]">
+            <span className="truncate text-muted">Đã xoá {lastDeleted.title}</span>
+            <button
+              type="button"
+              onClick={() => {
+                unhideChat(userId, lastDeleted.key);
+                setLastDeleted(null);
+              }}
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold text-brand hover:bg-brand-soft"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+              Hoàn tác
+            </button>
+          </div>
+        )}
       </div>
       {list.length === 0 ? (
         <EmptyState icon={<MessageCircle size={28} />} title="Không có cuộc trò chuyện" hint="Thử bỏ bộ lọc hoặc đổi từ khoá tìm kiếm." />
       ) : (
         <ul>
           {list.map((c) => {
-            const body = (
-              <>
+            const k = c.href ?? c.title;
+            return (
+              <SwipeableChatRow
+                key={k}
+                chat={c}
+                revealed={revealedKey === k}
+                selected={Boolean(c.incidentId && selectedId === c.incidentId)}
+                onReveal={(open) => setRevealedKey(open ? k : null)}
+                onSelect={() => {
+                  if (c.incidentId) setSelectedId(c.incidentId);
+                }}
+                onDelete={() => handleDelete(c)}
+              >
                 <span className={cn("flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[14px] text-[13px] font-bold", AVATAR[c.tag])}>{c.av}</span>
                 <span className="min-w-0 flex-1 border-b border-[#eef1f4] pb-[11px]">
                   <span className="flex justify-between gap-2">
@@ -122,27 +316,7 @@ export function MessagesView() {
                     {c.tag}
                   </Badge>
                 </span>
-              </>
-            );
-            return (
-              <li key={c.href ?? c.title}>
-                {c.href ? (
-                  <Link
-                    href={c.href}
-                    onClick={(e) => {
-                      if (c.incidentId && window.matchMedia("(min-width: 1024px)").matches) {
-                        e.preventDefault();
-                        setSelectedId(c.incidentId);
-                      }
-                    }}
-                    className={cn("flex items-center gap-3 px-5 pt-[11px] hover:bg-canvas", c.incidentId && selectedId === c.incidentId && "lg:bg-[#f5f7ff]")}
-                  >
-                    {body}
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-3 px-5 pt-[11px]">{body}</div>
-                )}
-              </li>
+              </SwipeableChatRow>
             );
           })}
         </ul>
