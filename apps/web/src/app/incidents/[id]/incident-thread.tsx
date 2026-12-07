@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 import { equipmentByCode, roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
-export function IncidentThread({ id }: { id: string }) {
+export function IncidentThread({ id, embedded = false }: { id: string; embedded?: boolean }) {
   const incident = useApp((s) => s.incidents.find((i) => i.id === id));
   // Chế độ API: mở thẳng đường dẫn thì chờ tải danh sách xong mới kết luận "không tìm thấy"
   const loaded = useApp((s) => s.loaded);
@@ -37,6 +37,7 @@ export function IncidentThread({ id }: { id: string }) {
   }, [count, userId, id]);
 
   if (!incident && !loaded) {
+    if (embedded) return <EmptyState title="Đang tải…" />;
     return (
       <MobileShell>
         <PageHeader back="/incidents" title={`#${id}`} />
@@ -46,6 +47,7 @@ export function IncidentThread({ id }: { id: string }) {
   }
 
   if (!incident) {
+    if (embedded) return <EmptyState title={`Không có sự cố #${id}`} hint="Sự cố có thể đã bị gộp vào một báo cáo khác." />;
     return (
       <MobileShell>
         <PageHeader back="/incidents" title="Không tìm thấy sự cố" />
@@ -75,25 +77,26 @@ export function IncidentThread({ id }: { id: string }) {
     }
   }
 
-  return (
-    <MobileShell
-      className="h-dvh"
-      web={role === "TECHNICIAN" ? undefined : { active: "requests", title: `Sự cố #${incident.id}`, sub: incident.title, back: "/incidents", backLabel: "Yêu cầu của tôi" }}
-    >
-      {/* Từ 1024 px: luồng chat bên trái + Timeline tiến trình theo dõi bên phải */}
-      <div className="contents lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-4">
-      <div className="contents lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-canvas">
+  const threadPane = (
+    <div className={cn("contents lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:bg-canvas", !embedded && "lg:rounded-card lg:border lg:border-line")}>
       <header className="sticky top-0 z-20 border-b border-line bg-white px-3 pb-2.5 pt-3.5 lg:px-5">
         <div className="flex items-center gap-1.5">
-          <Link href={role === "TECHNICIAN" ? `/tech/${incident.id}` : "/messages"} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control hover:bg-canvas lg:hidden">
-            <ChevronLeft className="h-5 w-5" aria-hidden />
-          </Link>
+          {!embedded && (
+            <Link href={role === "TECHNICIAN" ? `/tech/${incident.id}` : "/messages"} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control hover:bg-canvas lg:hidden">
+              <ChevronLeft className="h-5 w-5" aria-hidden />
+            </Link>
+          )}
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[15.5px] font-bold">
               #{incident.id} · {equipment ? `${equipment.name.split(" ").slice(0, 2).join(" ")} ${incident.roomCode}` : incident.title}
             </h1>
             <div className="text-[11.5px] text-muted">{incident.assigneeId ? "3 thành viên · Người báo, KTV, Điều phối" : "2 thành viên · Người báo, Điều phối"}</div>
           </div>
+          {embedded && (
+            <Link href={`/incidents/${incident.id}`} className="flex h-9 shrink-0 items-center rounded-lg border border-line px-2.5 text-xs font-semibold text-brand hover:bg-canvas">
+              Mở toàn trang
+            </Link>
+          )}
           <StatusBadge s={incident.status} className="shrink-0" />
         </div>
         <div className="mx-1 mt-2.5 flex items-center gap-2">
@@ -104,13 +107,13 @@ export function IncidentThread({ id }: { id: string }) {
             type="button"
             aria-expanded={showTimeline}
             onClick={() => setShowTimeline((v) => !v)}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[11.5px] font-semibold text-brand lg:hidden"
+            className={cn("inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[11.5px] font-semibold text-brand", !embedded && "lg:hidden")}
           >
             Tiến trình
             {showTimeline ? <ChevronUp className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}
           </button>
         </div>
-        {showTimeline && <IncidentTimeline incident={incident} className="mt-2.5 lg:hidden" />}
+        {showTimeline && <IncidentTimeline incident={incident} className={cn("mt-2.5", !embedded && "lg:hidden")} />}
       </header>
 
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 py-3 lg:px-6 lg:py-5">
@@ -214,16 +217,30 @@ export function IncidentThread({ id }: { id: string }) {
           <SendHorizontal className="h-5 w-5" />
         </button>
       </form>
-      </div>
-      <aside className="hidden lg:flex lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-auto">
-        <div className="rounded-card border border-line bg-white p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold">Tiến trình xử lý</h2>
-            <span className="text-xs text-muted">SLA: {incident.slaDeadline}</span>
+    </div>
+  );
+
+  if (embedded) {
+    return <div className="flex h-[640px] w-full flex-col overflow-hidden rounded-card">{threadPane}</div>;
+  }
+
+  return (
+    <MobileShell
+      className="h-dvh"
+      web={role === "TECHNICIAN" ? undefined : { active: "requests", title: `Sự cố #${incident.id}`, sub: incident.title, back: "/incidents", backLabel: "Yêu cầu của tôi" }}
+    >
+      {/* Từ 1024 px: luồng chat bên trái + Timeline tiến trình theo dõi bên phải */}
+      <div className="contents lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-4">
+        {threadPane}
+        <aside className="hidden lg:flex lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-auto">
+          <div className="rounded-card border border-line bg-white p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-bold">Tiến trình xử lý</h2>
+              <span className="text-xs text-muted">SLA: {incident.slaDeadline}</span>
+            </div>
+            <IncidentTimeline incident={incident} className="border-0 p-0" />
           </div>
-          <IncidentTimeline incident={incident} className="border-0 p-0" />
-        </div>
-      </aside>
+        </aside>
       </div>
     </MobileShell>
   );
