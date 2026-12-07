@@ -15,6 +15,16 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-07 12:50 · claude · T22
+
+**Đã làm:** (nhánh `main`, chưa commit) cập nhật báo cáo theo `a116a30` (`4035fbf`: các màn còn lại dùng dữ liệu thật): `/admin/attendance`, `/utilities`, `/teaching` chuyển khỏi nhóm "Trang trình diễn" ở Phụ lục B (45 route giữ nguyên), Bảng 1.2, hạn chế 6 và hướng phát triển 3 chỉ còn màn dẫn đường KTV; `GET /stats` thêm `resourceUsage` (4 phòng/thiết bị đặt nhiều nhất); Chương V thêm đơn đặt phòng trong "Yêu cầu của tôi" và lối tắt bảo trì của KTV. Dựng lại Word + PDF: 215 trang.
+
+**Kiểm tra:** `apps/api` `vitest run` 132/132 trên `main` sau `a116a30`. 166 chú thích khớp danh mục; PDF không có `Error!`, các chương ở trang lẻ.
+
+**Tiếp theo:** commit.
+
+---
+
 ## 2026-12-07 12:40 · claude · T22
 
 **Đã làm:** (nhánh `main`, chưa commit) cập nhật báo cáo theo nhánh `antigravity/feat/ui-polish` đã gộp (`8f3a92f`, Web Push mở rộng):

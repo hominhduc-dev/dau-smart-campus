@@ -496,7 +496,7 @@ Do đề tài do một sinh viên thực hiện trong thời hạn dưới 3 th�
 | Nhóm phạm vi | Các chức năng / phân hệ | Trạng thái triển khai |
 | --- | --- | --- |
 | **Trong phạm vi lõi** | Xác thực JWT & phân quyền RBAC/ABAC; quét QR phòng/thiết bị và sơ đồ 8 tầng (135 phòng cố định); quản lý thiết bị và in nhãn QR A4; báo sự cố (hỗ trợ ngoại tuyến IndexedDB, `Idempotency-Key`, gộp trùng 120 phút, tải ảnh hiện trường); AI phân loại (Gemini) + luật dự phòng + duyệt/sửa phân loại; vòng đời sự cố 8 trạng thái + quét QR có mặt + báo kết quả kèm ảnh + chấm sao; điều phối chấm điểm có trọng số; Bộ giám sát hạn xử lý 2 lớp + chuyển cấp tự động/thủ công + giờ làm việc; chat theo sự cố và màn hình Tin nhắn; thông báo theo khu vực/khoa/lớp/cá nhân, cảnh báo khẩn xác nhận an toàn và thông báo đẩy Web Push; Dashboard thống kê (kèm tỷ lệ sử dụng tài nguyên), cấu hình hạn xử lý/danh mục, quản lý tài khoản và nhật ký hệ thống (`audit_logs` + chuỗi sự kiện outbox). | Đã hiện thực đầy đủ ở cả `apps/api` và `apps/web`, có kiểm thử tự động |
-| **Phân hệ mở rộng (D34)** | Đặt phòng/thiết bị có duyệt và chống trùng lịch (`/booking`, `/admin/bookings`); Sự kiện có danh sách chờ, check-in, xuất CSV (`/events`, `/admin/events`); Điểm danh bằng QR xoay vòng 30 giây (`/attendance`); Đồ thất lạc (`/lost-found`, `/admin/lost-found`); Bảo trì định kỳ có đề xuất từ thống kê sự cố (`/admin/maintenance`, `/tech/maintenance`); Trợ lý AI tra cứu dữ liệu khuôn viên (`/assistant`); Tiện ích giảng dạy và mượn thiết bị (`/teaching`). | Nối backend thật (`apps/api`), có kiểm thử tích hợp (`out-of-scope.e2e.test.ts`); không thuộc phạm vi đánh giá RQ1–RQ3 |
+| **Phân hệ mở rộng (D34)** | Đặt phòng/thiết bị có duyệt và chống trùng lịch (`/booking`, `/admin/bookings`); Sự kiện có danh sách chờ, check-in, xuất CSV (`/events`, `/admin/events`); Điểm danh bằng QR xoay vòng 30 giây kèm xác minh GPS (`/attendance`, `/admin/attendance`); Đồ thất lạc (`/lost-found`, `/admin/lost-found`); Bảo trì định kỳ có đề xuất từ thống kê sự cố (`/admin/maintenance`, `/tech/maintenance`); Trợ lý AI tra cứu dữ liệu khuôn viên (`/assistant`); Tiện ích giảng dạy và mượn thiết bị (`/teaching`); trang Tiện ích tổng hợp (`/utilities`). | Nối backend thật (`apps/api`), có kiểm thử tích hợp (`out-of-scope.e2e.test.ts`); không thuộc phạm vi đánh giá RQ1–RQ3 |
 | **Chưa hiện thực / loại bỏ** | Tự động phân công không cần quản lý duyệt (`FR-DIS-05`, chưa làm). Đăng nhập tập trung SSO của trường (`FR-AUTH-07`) bị loại bỏ theo quyết định chủ dự án, hệ thống dùng email + mật khẩu và JWT. | Ghi nhận là hướng phát triển / đã loại khỏi phạm vi |
 | **Hoàn toàn loại trừ** | Nghiệp vụ học vụ và tài chính sinh viên: học phí, đăng ký tín chỉ, bảng điểm, thời khóa biểu. | Không thực hiện |
 
@@ -1961,7 +1961,7 @@ Hệ thống cung cấp 76 endpoint REST: 40 endpoint của phân hệ sự cố
 | | `POST /incidents/:id/classification/confirm`, `PATCH /incidents/:id/classification` | `MANAGER` | Chấp nhận hoặc sửa tay phân loại AI, tính lại hạn xử lý. |
 | **Trao đổi & Cảnh báo** | `POST /incidents/:id/messages` | Người liên quan, `MANAGER` | Gửi tin nhắn trong luồng trao đổi của sự cố. |
 | | `GET /alerts/audience`, `POST /alerts`, `GET /alerts`, `POST /alerts/:id/ack`, `GET /alerts/:id/stats`, `POST /alerts/:id/resolve` | `MANAGER` / Đăng nhập | Xem trước người nhận; phát thông báo/cảnh báo khẩn (`confirm: true` + Idem); phản hồi `SEEN`/`SAFE`/`HELP`; thống kê và kết thúc cảnh báo. |
-| **Quản trị & Cấu hình** | `GET /stats`, `GET /ai/insights`, `GET /audit-logs`, `GET /audit-logs/events` | `MANAGER` | Dashboard 7d/30d/học kỳ kèm tỷ lệ khai thác tài nguyên đặt chỗ; gợi ý thống kê; tìm kiếm nhật ký và chuỗi sự kiện outbox. |
+| **Quản trị & Cấu hình** | `GET /stats`, `GET /ai/insights`, `GET /audit-logs`, `GET /audit-logs/events` | `MANAGER` | Dashboard 7d/30d/học kỳ kèm tỷ lệ khai thác tài nguyên đặt chỗ và 4 phòng/thiết bị được đặt nhiều nhất (`resourceUsage`); gợi ý thống kê; tìm kiếm nhật ký và chuỗi sự kiện outbox. |
 | | `GET/PUT /sla-policies`, `GET/PUT /sla-settings`, `GET /categories`, `PATCH /categories/:code` | `MANAGER` | Cấu hình thời hạn xử lý, bật/tắt giờ làm việc, chỉnh tổ/ưu tiên/từ khóa danh mục. |
 | **Vận hành** | `GET /health` | Công khai | Kiểm tra trạng thái API, PostgreSQL và chế độ hạn xử lý (`bullmq` / `sweep`). |
 | **Ảnh & Thông báo đẩy** | `POST /uploads`, `GET /uploads/:name` | Đăng nhập / Công khai | Tải ảnh hiện trường (tối đa 5 MB, chỉ PNG/JPEG/WebP, kiểm tra chữ ký tệp) và phục vụ ảnh theo tên đã chuẩn hóa. |
@@ -2340,7 +2340,7 @@ Trang chủ di động (Ảnh 5.3) cung cấp lối tắt quét mã QR, danh sá
 
 *Ảnh 5.5: Màn hình Báo sự cố gắn sẵn thông tin phòng/thiết bị từ mã QR*
 
-Sau khi gửi, người báo thấy dòng thời gian dọc gồm các mốc Đã tiếp nhận (kèm kết quả AI phân loại), Đã phân công, Đang xử lý và Hoàn thành & đánh giá; cùng dòng thời gian này được đặt ở đầu luồng chat của sự cố để người báo vừa theo dõi tiến độ vừa trao đổi trực tiếp với điều phối, kỹ thuật viên (Ảnh 5.6); khi quản lý phát cảnh báo khẩn, thiết bị của người nhận chuyển sang trang cảnh báo toàn màn hình với nút phản hồi an toàn (Ảnh 5.7).
+Sau khi gửi, người báo thấy dòng thời gian dọc gồm các mốc Đã tiếp nhận (kèm kết quả AI phân loại), Đã phân công, Đang xử lý và Hoàn thành & đánh giá; cùng dòng thời gian này được đặt ở đầu luồng chat của sự cố để người báo vừa theo dõi tiến độ vừa trao đổi trực tiếp với điều phối, kỹ thuật viên (Ảnh 5.6); khi quản lý phát cảnh báo khẩn, thiết bị của người nhận chuyển sang trang cảnh báo toàn màn hình với nút phản hồi an toàn (Ảnh 5.7). Danh sách Yêu cầu của tôi (`/incidents`) hiển thị cả đơn đặt phòng/mượn thiết bị của chính người dùng kèm trạng thái duyệt.
 
 ![Ảnh 5.6: Màn hình Theo dõi và trao đổi theo sự cố](screenshots/mobile-incident-detail.png)
 
@@ -2350,7 +2350,7 @@ Sau khi gửi, người báo thấy dòng thời gian dọc gồm các mốc Đ�
 
 *Ảnh 5.7: Màn hình Cảnh báo khẩn toàn màn và phản hồi an toàn*
 
-Với kỹ thuật viên, màn Việc của tôi (Ảnh 5.8) hiển thị số việc đang mở, sắp quá hạn, đã xong và danh sách phiếu kèm thời gian hạn xử lý còn lại; thanh tiêu đề có nút bật/tắt thông báo đẩy để KTV nhận việc mới cả khi đã đóng ứng dụng.
+Với kỹ thuật viên, màn Việc của tôi (Ảnh 5.8) hiển thị số việc đang mở, sắp quá hạn, đã xong và danh sách phiếu kèm thời gian hạn xử lý còn lại; thanh tiêu đề có nút bật/tắt thông báo đẩy để KTV nhận việc mới cả khi đã đóng ứng dụng, kèm lối tắt tới công việc bảo trì định kỳ được giao (`/tech/maintenance`, đọc từ `GET /maintenance`).
 
 ![Ảnh 5.8: Màn hình Việc của tôi của Kỹ thuật viên](screenshots/mobile-tech-list.png)
 
@@ -2659,7 +2659,7 @@ Báo cáo ghi nhận trung thực các hạn chế còn tồn tại ở phiên b
 3. **Giới hạn của phép đo offline ở chế độ `next dev`:** Kịch bản RQ1 kiểm chứng gửi lại qua `flushQueue()` khi mở lại trang, chưa đo tự động hóa Background Sync của Service Worker trên bản build production.
 4. **Chưa có cơ chế đánh thức `LISTEN/NOTIFY` cho `OutboxRelay`:** Chu kỳ quét 200 ms đóng góp ~100 ms trung bình vào độ trễ đầu-cuối của RQ2.
 5. **Bộ tham số mô phỏng RQ3 chưa hiệu chuẩn từ nhật ký thực tế:** Các tỷ lệ sự cố và thời gian sửa chuẩn là giả định hợp lý (đã kiểm tra độ nhạy) nhưng cần cập nhật lại khi có số liệu vận hành thật của Phòng Quản trị.
-6. **Một số màn hình và dữ liệu của phân hệ mở rộng còn ở mức trình diễn:** Màn thống kê điểm danh của quản lý (`/admin/attendance`), trang Tiện ích (`/utilities`), trang tổng hợp Giảng dạy (`/teaching`) và màn dẫn đường của KTV (`/tech/[id]/navigate`) vẫn đọc dữ liệu mẫu; bảng `device_loans` lưu phòng và người mượn dạng văn bản, chưa có luồng duyệt; gợi ý bảo trì dựa trên luật đếm sự cố, chưa phải mô hình học máy.
+6. **Một số phần của phân hệ mở rộng còn ở mức trình diễn:** Màn dẫn đường của KTV (`/tech/[id]/navigate`) vẫn đọc sự cố từ dữ liệu mẫu; bảng `device_loans` lưu phòng và người mượn dạng văn bản, chưa có luồng duyệt; gợi ý bảo trì dựa trên luật đếm sự cố, chưa phải mô hình học máy.
 7. **Ảnh tải lên lưu trên đĩa của máy chủ API:** Ảnh được ghi vào volume Docker `dau_uploads`, chưa dùng kho đối tượng (S3/MinIO) nên chưa mở rộng ngang được nhiều bản API.
 8. **Các ngữ cảnh Web Push mở rộng chưa có kiểm thử tự động riêng:** Bộ kiểm thử mới kiểm chứng Web Push cho thông báo và cảnh báo khẩn; các nhánh cho KTV, chat, đặt phòng và quản lý trong Bảng 4.14 chưa có ca kiểm thử tương ứng. Hàm `onPublished` cũng chạy bất đồng bộ sau khi relay phát, nên một lần gửi lỗi chỉ được ghi log, không được thử lại.
 
@@ -2668,7 +2668,7 @@ Báo cáo ghi nhận trung thực các hạn chế còn tồn tại ở phiên b
 Từ các hạn chế đã phân tích, hệ thống có lộ trình mở rộng rõ ràng theo bốn hướng ưu tiên:
 1. **Hoàn tất production và đo lại trên máy chủ thật:** Trỏ tên miền, cấp chứng chỉ HTTPS cho Nginx, đặt `WEB_ORIGIN` và `NEXT_PUBLIC_API_URL` để nối web Vercel với API; chạy lại `bench/rq1` trên mã hiện hành và `bench/rq2` trên VPS có độ trễ mạng thật; bổ sung PostgreSQL `LISTEN/NOTIFY` cho `OutboxRelay` và kiểm chứng hai relay song song cùng Redis Adapter.
 2. **Hoàn thiện lưu trữ ảnh và thông báo đẩy:** Bổ sung kiểm thử tự động cho từng ngữ cảnh Web Push và hàng đợi thử lại khi gửi lỗi; chuyển ảnh hiện trường sang kho đối tượng S3/MinIO kèm nén ảnh phía client và URL có chữ ký.
-3. **Hoàn thiện phân hệ mở rộng:** Nối API cho các màn còn dùng dữ liệu mẫu, chuẩn hóa `device_loans` bằng khóa ngoại tới `rooms`/`users` và thêm luồng duyệt, và nâng gợi ý bảo trì từ luật đếm sang mô hình dự báo dựa trên lịch sử `work_reports`.
+3. **Hoàn thiện phân hệ mở rộng:** Nối API cho màn dẫn đường của KTV, chuẩn hóa `device_loans` bằng khóa ngoại tới `rooms`/`users` và thêm luồng duyệt, và nâng gợi ý bảo trì từ luật đếm sang mô hình dự báo dựa trên lịch sử `work_reports`.
 4. **Tự động hiệu chuẩn điều phối:** Thu thập thời gian sửa thực tế từ bảng `work_reports` để tự động cập nhật `staff.speed`, hiệu chuẩn lại mô phỏng RQ3 trên dữ liệu lịch sử thật, và cân nhắc `FR-DIS-05` (tự động phân công khi độ tin cậy cao) sau khi có đủ số liệu.
 
 ---
@@ -2757,9 +2757,8 @@ Bảng B.1 liệt kê đầy đủ 45 đường dẫn (route) của ứng dụng
 | **Kỹ thuật viên** | `/tech`, `/tech/[id]`, `/tech/[id]/complete`, `/tech/maintenance` | 4 | Nối API & kiểm tra QR có mặt + `work_reports`; lịch bảo trì nối `/maintenance` |
 | **Kỹ thuật viên – dẫn đường** | `/tech/[id]/navigate` | 1 | Tính đường đi trên sơ đồ tầng; sự cố đọc từ dữ liệu mẫu |
 | **Quản trị & Điều phối** | `/admin`, `/admin/incidents`, `/admin/dispatch`, `/admin/alerts`, `/admin/sla`, `/admin/users`, `/admin/audit`, `/admin/facilities`, `/admin/facilities/print` | 9 | Nối API thật (có xuất CSV & in nhãn A4) |
-| **Phân hệ mở rộng – người dùng** | `/booking`, `/events`, `/events/[slug]`, `/attendance`, `/attendance/session`, `/lost-found`, `/assistant`, `/teaching/borrow`, `/teaching/events/new` | 9 | Nối API thật (chế độ API) |
-| **Phân hệ mở rộng – quản trị** | `/admin/bookings`, `/admin/events`, `/admin/maintenance`, `/admin/lost-found` | 4 | Nối API thật (chế độ API) |
-| **Trang trình diễn** | `/teaching`, `/utilities`, `/admin/attendance` | 3 | Dữ liệu mẫu, chưa nối API |
+| **Phân hệ mở rộng – người dùng** | `/booking`, `/events`, `/events/[slug]`, `/attendance`, `/attendance/session`, `/lost-found`, `/assistant`, `/teaching`, `/teaching/borrow`, `/teaching/events/new`, `/utilities` | 11 | Nối API thật (chế độ API) |
+| **Phân hệ mở rộng – quản trị** | `/admin/bookings`, `/admin/events`, `/admin/maintenance`, `/admin/lost-found`, `/admin/attendance` | 5 | Nối API thật (chế độ API) |
 
 *Bảng B.1: Tổng hợp các route của ứng dụng web Next.js 16 (`apps/web`)*
 
