@@ -301,19 +301,23 @@ describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {
       const post = (body: Record<string, unknown>) =>
         http().post("/alerts").set(as("manager")).set("Idempotency-Key", randomUUID()).send({ level: "INFO", body: "Nội dung thông báo thử", ...body });
 
+      // Listener onPublished chạy bất đồng bộ: push của sự kiện từ test trước (vd. booking.created → quản lý)
+      // có thể tới sau khi gắn spy, nên tìm đúng lần gửi theo tiêu đề thay vì đếm số lần gọi.
+      const callWith = (title: string) => spy.mock.calls.find(([, p]) => p.title === title);
+
       await post({ kind: "PERSONAL", area: "Cá nhân", title: "Nhắc lịch bảo vệ", target: { userId: "u-sv1" } }).expect(201);
       await relay.tick();
-      await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(callWith("Nhắc lịch bảo vệ")).toBeDefined());
       // Đúng danh sách người nhận của thông báo (người được nhắc + quản lý), không gửi cho người khác
-      const [ids, payload] = spy.mock.lastCall!;
+      const [ids, payload] = callWith("Nhắc lịch bảo vệ")!;
       expect(ids).toContain("u-sv1");
       expect(ids).not.toContain("u-gv1");
       expect(payload).toMatchObject({ title: "Nhắc lịch bảo vệ", body: "Nội dung thông báo thử", url: "/notifications" });
 
       await post({ kind: "EMERGENCY", level: "CRITICAL", area: "Toà nhà chính", title: "Sơ tán khẩn cấp", target: { zone: "MAIN" }, confirm: true }).expect(201);
       await relay.tick();
-      await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
-      expect(spy).toHaveBeenLastCalledWith(null, expect.objectContaining({ title: "Sơ tán khẩn cấp", url: "/emergency" }));
+      await vi.waitFor(() => expect(callWith("Sơ tán khẩn cấp")).toBeDefined());
+      expect(callWith("Sơ tán khẩn cấp")).toEqual([null, expect.objectContaining({ title: "Sơ tán khẩn cấp", url: "/emergency" })]);
     } finally {
       spy.mockRestore();
     }
