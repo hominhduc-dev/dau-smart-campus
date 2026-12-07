@@ -63,6 +63,12 @@ const fmtSla = (i: Incident) => {
   const m = Math.abs(i.slaRemainingMin);
   return `${i.slaRemainingMin < 0 ? "−" : ""}${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 };
+const fmtDeadline = (i: Incident) => {
+  if (i.status === "RESOLVED" || i.status === "AWAITING_CONFIRMATION") return "—";
+  const m = Math.abs(i.slaRemainingMin);
+  const clock = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+  return i.slaRemainingMin < 0 || i.status === "OVERDUE" ? `Quá hạn ${clock}` : `Còn ${clock}`;
+};
 /** Ô CSV: bọc ngoặc kép, nhân đôi ngoặc kép bên trong; chặn công thức khi mở bằng Excel */
 const csvCell = (v: string | number) => {
   const t = String(v);
@@ -301,7 +307,7 @@ export function IncidentsAdmin() {
                     <span>
                       {locOf(i.roomCode)} · {assignee ?? "Chưa phân công"}
                     </span>
-                    <span className={cn("tabular-nums", slaCls)}>SLA {fmtSla(i)}</span>
+                    <span className={cn("tabular-nums", slaCls)}>{fmtDeadline(i)}</span>
                   </div>
                 </button>
               );
@@ -319,7 +325,7 @@ export function IncidentsAdmin() {
                   <th className="whitespace-nowrap border-b border-line px-2 py-2 font-semibold">Ưu tiên</th>
                   <th className="whitespace-nowrap border-b border-line px-2 py-2 font-semibold">Trạng thái</th>
                   <th className="whitespace-nowrap border-b border-line px-2 py-2 font-semibold">Phụ trách</th>
-                  <th className="whitespace-nowrap border-b border-line px-2 py-2 text-right font-semibold">SLA</th>
+                  <th className="whitespace-nowrap border-b border-line px-2 py-2 text-right font-semibold">Hạn xử lý</th>
                 </tr>
               </thead>
               <tbody>
@@ -354,7 +360,7 @@ export function IncidentsAdmin() {
                           i.status === "OVERDUE" ? "font-bold text-danger" : i.slaRemainingMin < 60 && !["RESOLVED", "AWAITING_CONFIRMATION"].includes(i.status) && "font-semibold text-accent-ink",
                         )}
                       >
-                        {fmtSla(i)}
+                        {fmtDeadline(i)}
                       </td>
                     </tr>
                   );

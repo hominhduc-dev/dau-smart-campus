@@ -181,7 +181,7 @@ export function DashboardView() {
               Xem tất cả
             </Link>
           </div>
-          <Table head={["Mã", "Sự cố", "Vị trí", "Ưu tiên", "AI đề xuất", "SLA còn"]}>
+          <Table head={["Mã", "Sự cố", "Vị trí", "Ưu tiên", "AI đề xuất", "Hạn xử lý"]}>
             {queue.map((i) => {
               const room = roomByCode(i.roomCode);
               return (
