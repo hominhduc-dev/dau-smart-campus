@@ -1,20 +1,6 @@
-# Môi trường dev: PostgreSQL + Redis. Khi dùng Supabase thì chỉ cần Redis.
+# Môi trường dev cục bộ: chỉ chạy Redis (PostgreSQL và lưu trữ ảnh dùng Supabase).
 #   docker compose up -d
 services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: dau_campus
-    ports: ["5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql/data, ./apps/api/docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      retries: 10
   redis:
     image: redis:7-alpine
     ports: ["6379:6379"]
-volumes:
-  pgdata:
