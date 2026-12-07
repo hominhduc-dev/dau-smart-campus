@@ -26,7 +26,9 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 **Dở dang:** không.
 
-**Tiếp theo:** chủ dự án xem lại trang 31 và 102 của PDF rồi gộp nhánh.
+**Tiếp theo:** chủ dự án xem lại trang 31 và 102 của PDF rồi gộp nhánh. (Đã gộp `main`.)
+
+**Bổ sung cùng phiên:** thêm trang trắng sau bìa (bìa và trang trắng là hai section riêng, không header/footer; phần đầu đánh số tiếp từ iii) và đặt Phụ lục bắt đầu trang lẻ như các chương. Word tự chèn trang trắng bù trước Chương I (trang 18). PDF 211 trang; Chương I–VI, Tài liệu tham khảo, Phụ lục đều mở ở trang lẻ (19, 27, 37, 95, 163, 195, 199, 201); số trang phần thân không đổi. Lưu ý: `scripts/report/build_docx.py` không còn giữ cấu trúc section này – bản Word là nguồn chuẩn, đừng dựng lại từ đầu.
 
 ## 2026-12-07 20:30 · claude · T37
 
