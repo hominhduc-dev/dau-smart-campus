@@ -19,7 +19,6 @@
 
 | Tài liệu | Nội dung |
 | --- | --- |
-| [`docs/handover.md`](docs/handover.md) | **Bàn giao:** dịch vụ đang dùng, chuyển quyền, đổi secret, demo ngày bảo vệ, xử lý lỗi thường gặp |
 | [`docs/bao-cao-do-an-tot-nghiep.pdf`](docs/bao-cao-do-an-tot-nghiep.pdf) | Báo cáo đồ án bản in (220 trang); bản Word [`.docx`](docs/bao-cao-do-an-tot-nghiep.docx) là nguồn chuẩn, [`report.md`](docs/report.md) là bản chữ |
 | [`docs/srs.md`](docs/srs.md) | Đặc tả yêu cầu: FR/NFR có mã, use case, trạng thái hiện thực, truy vết RQ1–RQ3 |
 | [`docs/system-design.md`](docs/system-design.md) | Kiến trúc, sơ đồ tuần tự, máy trạng thái, ERD, API, sự kiện realtime, điều phối, SLA |
@@ -155,7 +154,7 @@ echo "NEXT_PUBLIC_API_URL=http://localhost:4000" > apps/web/.env.local
 pnpm dev:web                                  # http://localhost:3000
 ```
 
-Trên Windows, `pnpm db:migrate` / `pnpm db:seed` không chạy được: làm theo cách trong [`docs/handover.md`](docs/handover.md#6-xử-lý-lỗi-thường-gặp).
+Trên Windows, `pnpm db:migrate` / `pnpm db:seed` không chạy được: build API rồi gọi thẳng hàm migrate/seed như trong [`bench/rq1/README.md`](bench/rq1/README.md).
 
 ### Biến môi trường
 
@@ -187,7 +186,7 @@ Web đọc `apps/web/.env.local`: `NEXT_PUBLIC_API_URL` (địa chỉ API; bỏ 
 | `pnpm bench:rq3` / `pnpm test:rq3` | Chạy mô phỏng RQ3 (ghi `bench/rq3/results/`) / kiểm thử bộ mô phỏng |
 | `pnpm lint` | ESLint toàn bộ workspace |
 
-Kiểm thử giao diện E2E (6 kịch bản Playwright, chạy trên bản build production nối API thật): xem chú thích đầu mỗi file `scripts/e2e-*.mjs` và [`docs/handover.md`](docs/handover.md#5-kiểm-thử).
+Kiểm thử giao diện E2E (6 kịch bản Playwright, chạy trên bản build production nối API thật): xem chú thích đầu mỗi file `scripts/e2e-*.mjs`.
 
 ### Tài khoản mẫu
 
@@ -222,7 +221,7 @@ Dữ liệu seed là dữ liệu giả, không phải người thật.
 7. **Sơ đồ toà nhà:** `/map` – chọn tầng, phòng có sự cố tô đỏ.
 8. **Hiệu quả vận hành:** `/admin/operations` → đổi 7 ngày / 30 ngày / Học kỳ → chỗ nghẽn, tỷ lệ đạt SLA, tải từng KTV, thiết bị hỏng lặp lại.
 
-Chạy lại `pnpm db:seed` để đưa dữ liệu về kịch bản ban đầu. Checklist cho ngày bảo vệ: [`docs/handover.md`](docs/handover.md#4-demo-ngày-bảo-vệ).
+Chạy lại `pnpm db:seed` để đưa dữ liệu về kịch bản ban đầu.
 
 ## Bản đồ route
 
