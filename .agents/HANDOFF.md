@@ -23,7 +23,7 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 - Trình bày: giãn dòng 1,3; header/footer 1,6 cm cỡ 10, header căn giữa; phần đầu đánh số La Mã, trang 1 bắt đầu từ MỞ ĐẦU; phụ lục cỡ 12, footer "Phụ lục n"; TÓM TẮT có dòng thông tin đề tài/SV; "CAM ĐOAN"; gộp "DANH SÁCH CÁC BẢNG, HÌNH VẼ" (bảng trước); "DANH SÁCH CÁC KÝ HIỆU, CHỮ VIẾT TẮT" có phần KÝ HIỆU.
 - `docs/report.md` đồng bộ cùng cách đánh số; `docs/bao-cao-do-an-tot-nghiep.pdf` xuất lại bằng LibreOffice (220 trang).
 
-**Kiểm tra:** python-docx đọc được (1233 đoạn, 83 bảng, 49 section); LibreOffice cập nhật mục lục và xuất PDF 220 trang; MSSV trong bản repo đã che ("……………..").
+**Kiểm tra:** python-docx đọc được (1233 đoạn, 83 bảng, 49 section); LibreOffice cập nhật mục lục và xuất PDF 220 trang; MSSV ban đầu được che; theo yêu cầu chủ dự án, bản docx/pdf trong repo nay ghi đủ MSSV và là bản in cuối (D39).
 
 **Dở dang:** mục lục/danh sách bảng-hình trong file Word là kết quả LibreOffice, Word cần cập nhật lại trường.
 

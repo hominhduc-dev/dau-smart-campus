@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D39 · 2026-12-08 · Báo cáo trong repo ghi đủ MSSV · claude
+**Bối cảnh:** AGENTS.md mục 8 và SRS C-06 cấm commit MSSV vì repo public; bản docx/pdf trong repo trước đó che MSSV bằng "……………..".
+**Quyết định:** chủ dự án yêu cầu commit `docs/bao-cao-do-an-tot-nghiep.docx` và `.pdf` bản đầy đủ có MSSV (bản in cuối, 220 trang). Ngoại lệ chỉ áp dụng cho hai file báo cáo này.
+**Hệ quả:** agent sau không che lại MSSV trong hai file này; quy tắc không commit dữ liệu cá nhân vẫn giữ nguyên cho mã nguồn, seed và tài liệu khác.
+
 ## D38 · 2026-12-07 · Lưu ảnh sự cố trên Supabase Storage (fallback ổ đĩa cục bộ) · antigravity
 **Bối cảnh:** Trên VPS production, ảnh sự cố trước đây lưu trong Docker volume `dau_uploads` gắn chặt với máy chủ; cần chuyển sang Supabase Storage cùng hạ tầng CSDL production (D37) để dễ sao lưu và giảm tải ổ đĩa VPS.
 **Quyết định:** Upload ảnh sự cố lên Supabase Storage (bucket công khai `incident-photos`) qua REST API bằng `fetch` với `SUPABASE_SECRET_KEY` (không thêm SDK); khi bỏ trống cấu hình ở môi trường dev/test thì tự động fallback lưu ổ đĩa cục bộ `uploads/`.
