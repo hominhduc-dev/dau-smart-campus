@@ -1,11 +1,11 @@
 <!-- =========================================================================
      BÁO CÁO ĐỒ ÁN TỐT NGHIỆP — DAU SMART CAMPUS
      Quy chuẩn trình bày:
-       - Khổ A4, Mirror margins (Inside 3 cm, Outside 2 cm, Top/Bottom 2,5 cm)
+       - Khổ A4, lề trái 3 cm, phải 2 cm, trên/dưới 2,5 cm; header/footer 1,6 cm; in một mặt
        - Times New Roman 13 pt, giãn dòng 1,3, thụt đầu dòng 1 cm, After 6 pt
-       - Chương: CHƯƠNG I, CHƯƠNG II… (số La Mã, trang mới)
-       - Mục trong chương: bắt đầu lại từ 1., 1.1., 1.1.1.
-       - Caption Ảnh và Bảng: đặt BÊN DƯỚI, in nghiêng, số chương Ả Rập
+       - Phần: MỞ ĐẦU, Chương 1…4, KẾT LUẬN, PHỤ LỤC 1…4 (trang mới)
+       - Mục: 1.1., 1.1.1. (đánh số theo chương)
+       - Chú thích: Bảng n.k đặt TRÊN bảng, Hình n.k đặt DƯỚI hình, cỡ 13 đứng; công thức (n.k)
        - Trích dẫn: [1], [2]… liên kết nội bộ tới TÀI LIỆU THAM KHẢO cuối báo cáo
      ========================================================================= -->
 
@@ -47,7 +47,21 @@
 
 ---
 
-## TÓM TẮT ĐỀ TÀI
+## NHẬN XÉT CỦA NGƯỜI HƯỚNG DẪN
+
+*(Trang để dán bản nhận xét của người hướng dẫn.)*
+
+## NHẬN XÉT CỦA NGƯỜI PHẢN BIỆN
+
+*(Trang để dán bản nhận xét của người phản biện.)*
+
+---
+
+## TÓM TẮT
+
+Tên đề tài: Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học  
+Sinh viên thực hiện: `[Họ và tên sinh viên]`  
+Mã số SV: `[Mã số sinh viên]` · Lớp: `[Tên lớp]`
 
 Việc báo hỏng và xử lý sự cố cơ sở vật chất trong trường đại học có thể bị chậm và thiếu nhất quán khi thông tin đi qua nhiều kênh, kết nối mạng không ổn định và việc phân công kỹ thuật viên phụ thuộc vào kinh nghiệm của người trực. Đồ án **Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học** triển khai nền tảng **DAU Smart Campus** cho Trường Đại học Kiến trúc Đà Nẵng, lấy bài toán tiếp nhận, điều phối và theo dõi sự cố cơ sở vật chất theo thời gian thực làm trọng tâm.
 
@@ -69,7 +83,7 @@ Mặc dù em đã nỗ lực hoàn thiện hệ thống, kiểm thử tự độ
 
 ---
 
-## LỜI CAM ĐOAN
+## CAM ĐOAN
 
 Em xin cam đoan báo cáo đồ án tốt nghiệp *"Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học"* là công trình nghiên cứu và phát triển do chính em thực hiện dưới sự hướng dẫn của TS. Nguyễn Văn Hưng.
 
@@ -89,12 +103,11 @@ Mọi đoạn mã nguồn, lược đồ cơ sở dữ liệu, kết quả kiể
 
 *(Khi xuất sang định dạng Word `.docx`, mục lục này được sinh tự động bằng trường `Table of Contents` theo các cấp `Heading 1` – `Heading 4`.)*
 
-- **TÓM TẮT ĐỀ TÀI**
+- **TÓM TẮT**
 - **LỜI NÓI ĐẦU VÀ LỜI CẢM ƠN**
-- **LỜI CAM ĐOAN**
-- **DANH MỤC HÌNH ẢNH VÀ SƠ ĐỒ**
-- **DANH MỤC BẢNG BIỂU**
-- **DANH MỤC TỪ VIẾT TẮT VÀ THUẬT NGỮ**
+- **CAM ĐOAN**
+- **DANH SÁCH CÁC BẢNG, HÌNH VẼ**
+- **DANH SÁCH CÁC KÝ HIỆU, CHỮ VIẾT TẮT**
   - 2. Mục tiêu đề tài và các câu hỏi nghiên cứu
     - 2.1. Mục tiêu tổng quát và mục tiêu cụ thể
     - 2.2. Các câu hỏi nghiên cứu
@@ -104,281 +117,292 @@ Mọi đoạn mã nguồn, lược đồ cơ sở dữ liệu, kết quả kiể
     - 3.3. Ràng buộc và giả định thiết kế
   - 4. Các giải pháp phần mềm liên quan
   - 5. Phương pháp nghiên cứu và bố cục báo cáo
-- **CHƯƠNG II: CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG**
-  - 1. Kiến trúc hướng sự kiện và cơ chế bảo đảm độ tin cậy
-    - 1.1. Mẫu thiết kế Transactional Outbox và cơ chế chuyển tiếp sự kiện
-    - 1.2. Khóa lũy đẳng (`Idempotency-Key`) và kiểm soát đồng thời
-    - 1.3. Hàng đợi tác vụ trễ và cơ chế đối soát định kỳ
-  - 2. Truyền thông thời gian thực và ứng dụng web ngoại tuyến
-    - 2.1. WebSocket, Socket.IO và cơ chế đồng bộ bù sự kiện
-    - 2.2. PWA, Service Worker, IndexedDB và Background Sync
-  - 3. Điều phối đa tiêu chí, quản lý hạn xử lý và phân loại tự động có dự phòng
-    - 3.1. Điều phối chấm điểm có trọng số đa tiêu chí
-    - 3.2. Thời hạn xử lý sự cố, tạm dừng đồng hồ và chuyển cấp
-    - 3.3. Phân loại văn bản bằng LLM kết hợp luật dự phòng
-  - 4. Lựa chọn ngăn xếp công nghệ và công cụ phát triển
-    - 4.1. Tầng giao diện người dùng (Frontend)
-    - 4.2. Tầng dịch vụ backend và dữ liệu
-    - 4.3. Công cụ kiểm thử, mô hình hóa và tích hợp liên tục
-- **CHƯƠNG III: KHẢO SÁT VÀ PHÂN TÍCH HỆ THỐNG**
-  - 1. Khảo sát hiện trạng
-    - 1.1. Giới thiệu môi trường áp dụng hệ thống
-    - 1.2. Quy trình nghiệp vụ hiện tại và những vấn đề tồn tại
-    - 1.3. Đề xuất giải pháp và phạm vi hệ thống
-  - 2. Phân tích yêu cầu hệ thống
-    - 2.1. Quy tắc nghiệp vụ (Business Rules)
-    - 2.2. Đặc tả yêu cầu chức năng (Functional Requirements)
-    - 2.3. Đặc tả yêu cầu phi chức năng (Non-Functional Requirements)
-    - 2.4. Các ràng buộc của hệ thống
-  - 3. Xác định tác nhân và mô hình hóa Use Case
-    - 3.1. Xác định các tác nhân
-    - 3.2. Sơ đồ Use Case tổng quát
-    - 3.3. Sơ đồ Use Case phân rã theo phân hệ
-    - 3.4. Đặc tả chi tiết các Use Case
-  - 4. Phân tích chức năng và luồng dữ liệu
-    - 4.1. Danh sách chức năng và sơ đồ phân rã chức năng (BFD)
-    - 4.2. Đặc tả chức năng chi tiết theo mô hình IPO (Input – Process – Output)
-    - 4.3. Ma trận phân quyền và ma trận Đối tượng – Chức năng (CRUD)
-  - 5. Mô hình hóa quy trình nghiệp vụ
-    - 5.1. Sơ đồ hoạt động (Activity Diagram)
-    - 5.2. Sơ đồ trạng thái (State Diagram)
-  - 6. Tổng kết chương
-- **CHƯƠNG IV: THIẾT KẾ HỆ THỐNG**
-  - 1. Thiết kế kiến trúc hệ thống
-    - 1.1. Kiến trúc tổng thể
-    - 1.2. Kiến trúc tầng giao diện (Frontend / Client)
-    - 1.3. Kiến trúc tầng xử lý nghiệp vụ (Backend / Server)
-    - 1.4. Sơ đồ thành phần (Component Diagram)
-  - 2. Thiết kế tương tác giữa các thành phần (Sequence Diagram)
-    - 2.1. M1 — Xác thực, tài khoản và phiên thời gian thực
-    - 2.2. M2 — Báo sự cố và phân loại
-    - 2.3. M3 — Điều phối và xử lý sự cố
-    - 2.4. M4 — Theo dõi thời hạn xử lý và chuyển cấp
-    - 2.5. M5 — Cảnh báo khẩn
-    - 2.6. Chức năng dùng chung — Đồng bộ bù sự kiện
-  - 3. Thiết kế mô hình lớp
-    - 3.1. Xác định các lớp đối tượng và mối quan hệ giữa các lớp
-    - 3.2. Sơ đồ lớp mức phân tích và mức thiết kế (Class Diagram)
-  - 4. Thiết kế cơ sở dữ liệu
-    - 4.1. Xác định các thực thể và mô hình thực thể liên kết (ERD)
-    - 4.2. Mô hình dữ liệu quan hệ và chuẩn hóa cơ sở dữ liệu
-    - 4.3. Đặc tả chi tiết các bảng dữ liệu và các ràng buộc toàn vẹn
-  - 5. Thiết kế giao tiếp dịch vụ (API) và bảo mật
-    - 5.1. Quy chuẩn thiết kế API, danh sách API và cấu trúc Request/Response
-    - 5.2. Cơ chế xác thực và phân quyền theo vai trò (RBAC)
-  - 6. Thiết kế giao diện người dùng (UI/UX)
-    - 6.1. Nguyên tắc thiết kế và sơ đồ điều hướng màn hình
-    - 6.2. Wireframe giao diện phân hệ Người báo và Kỹ thuật viên
-    - 6.3. Wireframe giao diện phân hệ Quản lý / Điều phối
-  - 7. Thiết kế triển khai hệ thống
-    - 7.1. Sơ đồ triển khai (Deployment Diagram)
-    - 7.2. Yêu cầu môi trường triển khai
-  - 8. Tổng kết chương
-- **CHƯƠNG V: XÂY DỰNG VÀ KIỂM THỬ HỆ THỐNG**
-  - 1. Môi trường phát triển và cấu trúc mã nguồn dự án
-  - 2. Hiện thực hệ thống
-    - 2.1. Xây dựng cơ sở dữ liệu
-    - 2.2. Xây dựng tầng xử lý nghiệp vụ (Backend)
-    - 2.3. Xây dựng giao diện người dùng (Frontend)
-  - 3. Kết quả xây dựng các chức năng (Giao diện thực tế)
-    - 3.1. Giao diện đăng nhập và quản lý tài khoản
-    - 3.2. Giao diện chức năng dành cho Người báo và Kỹ thuật viên
-    - 3.3. Giao diện chức năng dành cho Quản lý / Điều phối
-  - 4. Kiểm thử hệ thống
-    - 4.1. Mục tiêu và phương pháp kiểm thử
-    - 4.2. Bảng kịch bản kiểm thử (Test Case)
-    - 4.3. Kết quả và đánh giá kiểm thử
-  - 5. Triển khai và đánh giá kết quả thực nghiệm
-    - 5.1. Hiện trạng triển khai
-    - 5.2. Thực nghiệm đánh giá độ tin cậy — RQ1 (`bench/rq1`)
-    - 5.3. Thực nghiệm đánh giá độ trễ thời gian thực — RQ2 (`bench/rq2`)
-    - 5.4. Thực nghiệm đánh giá thuật toán điều phối — RQ3 (`bench/rq3`)
-  - 6. Tổng kết chương
-- **CHƯƠNG VI: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN**
+- **Chương 1: CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG**
+  - 1.1. Kiến trúc hướng sự kiện và cơ chế bảo đảm độ tin cậy
+    - 1.1.1. Mẫu thiết kế Transactional Outbox và cơ chế chuyển tiếp sự kiện
+    - 1.1.2. Khóa lũy đẳng (`Idempotency-Key`) và kiểm soát đồng thời
+    - 1.1.3. Hàng đợi tác vụ trễ và cơ chế đối soát định kỳ
+  - 1.2. Truyền thông thời gian thực và ứng dụng web ngoại tuyến
+    - 1.2.1. WebSocket, Socket.IO và cơ chế đồng bộ bù sự kiện
+    - 1.2.2. PWA, Service Worker, IndexedDB và Background Sync
+  - 1.3. Điều phối đa tiêu chí, quản lý hạn xử lý và phân loại tự động có dự phòng
+    - 1.3.1. Điều phối chấm điểm có trọng số đa tiêu chí
+    - 1.3.2. Thời hạn xử lý sự cố, tạm dừng đồng hồ và chuyển cấp
+    - 1.3.3. Phân loại văn bản bằng LLM kết hợp luật dự phòng
+  - 1.4. Lựa chọn ngăn xếp công nghệ và công cụ phát triển
+    - 1.4.1. Tầng giao diện người dùng (Frontend)
+    - 1.4.2. Tầng dịch vụ backend và dữ liệu
+    - 1.4.3. Công cụ kiểm thử, mô hình hóa và tích hợp liên tục
+- **Chương 2: KHẢO SÁT VÀ PHÂN TÍCH HỆ THỐNG**
+  - 2.1. Khảo sát hiện trạng
+    - 2.1.1. Giới thiệu môi trường áp dụng hệ thống
+    - 2.1.2. Quy trình nghiệp vụ hiện tại và những vấn đề tồn tại
+    - 2.1.3. Đề xuất giải pháp và phạm vi hệ thống
+  - 2.2. Phân tích yêu cầu hệ thống
+    - 2.2.1. Quy tắc nghiệp vụ (Business Rules)
+    - 2.2.2. Đặc tả yêu cầu chức năng (Functional Requirements)
+    - 2.2.3. Đặc tả yêu cầu phi chức năng (Non-Functional Requirements)
+    - 2.2.4. Các ràng buộc của hệ thống
+  - 2.3. Xác định tác nhân và mô hình hóa Use Case
+    - 2.3.1. Xác định các tác nhân
+    - 2.3.2. Sơ đồ Use Case tổng quát
+    - 2.3.3. Sơ đồ Use Case phân rã theo phân hệ
+    - 2.3.4. Đặc tả chi tiết các Use Case
+  - 2.4. Phân tích chức năng và luồng dữ liệu
+    - 2.4.1. Danh sách chức năng và sơ đồ phân rã chức năng (BFD)
+    - 2.4.2. Đặc tả chức năng chi tiết theo mô hình IPO (Input – Process – Output)
+    - 2.4.3. Ma trận phân quyền và ma trận Đối tượng – Chức năng (CRUD)
+  - 2.5. Mô hình hóa quy trình nghiệp vụ
+    - 2.5.1. Sơ đồ hoạt động (Activity Diagram)
+    - 2.5.2. Sơ đồ trạng thái (State Diagram)
+  - 2.6. Tổng kết chương
+- **Chương 3: THIẾT KẾ HỆ THỐNG**
+  - 3.1. Thiết kế kiến trúc hệ thống
+    - 3.1.1. Kiến trúc tổng thể
+    - 3.1.2. Kiến trúc tầng giao diện (Frontend / Client)
+    - 3.1.3. Kiến trúc tầng xử lý nghiệp vụ (Backend / Server)
+    - 3.1.4. Sơ đồ thành phần (Component Diagram)
+  - 3.2. Thiết kế tương tác giữa các thành phần (Sequence Diagram)
+    - 3.2.1. M1 — Xác thực, tài khoản và phiên thời gian thực
+    - 3.2.2. M2 — Báo sự cố và phân loại
+    - 3.2.3. M3 — Điều phối và xử lý sự cố
+    - 3.2.4. M4 — Theo dõi thời hạn xử lý và chuyển cấp
+    - 3.2.5. M5 — Cảnh báo khẩn
+    - 3.2.6. Chức năng dùng chung — Đồng bộ bù sự kiện
+  - 3.3. Thiết kế mô hình lớp
+    - 3.3.1. Xác định các lớp đối tượng và mối quan hệ giữa các lớp
+    - 3.3.2. Sơ đồ lớp mức phân tích và mức thiết kế (Class Diagram)
+  - 3.4. Thiết kế cơ sở dữ liệu
+    - 3.4.1. Xác định các thực thể và mô hình thực thể liên kết (ERD)
+    - 3.4.2. Mô hình dữ liệu quan hệ và chuẩn hóa cơ sở dữ liệu
+    - 3.4.3. Đặc tả chi tiết các bảng dữ liệu và các ràng buộc toàn vẹn
+  - 3.5. Thiết kế giao tiếp dịch vụ (API) và bảo mật
+    - 3.5.1. Quy chuẩn thiết kế API, danh sách API và cấu trúc Request/Response
+    - 3.5.2. Cơ chế xác thực và phân quyền theo vai trò (RBAC)
+  - 3.6. Thiết kế giao diện người dùng (UI/UX)
+    - 3.6.1. Nguyên tắc thiết kế và sơ đồ điều hướng màn hình
+    - 3.6.2. Wireframe giao diện phân hệ Người báo và Kỹ thuật viên
+    - 3.6.3. Wireframe giao diện phân hệ Quản lý / Điều phối
+  - 3.7. Thiết kế triển khai hệ thống
+    - 3.7.1. Sơ đồ triển khai (Deployment Diagram)
+    - 3.7.2. Yêu cầu môi trường triển khai
+  - 3.8. Tổng kết chương
+- **Chương 4: XÂY DỰNG VÀ KIỂM THỬ HỆ THỐNG**
+  - 4.1. Môi trường phát triển và cấu trúc mã nguồn dự án
+  - 4.2. Hiện thực hệ thống
+    - 4.2.1. Xây dựng cơ sở dữ liệu
+    - 4.2.2. Xây dựng tầng xử lý nghiệp vụ (Backend)
+    - 4.2.3. Xây dựng giao diện người dùng (Frontend)
+  - 4.3. Kết quả xây dựng các chức năng (Giao diện thực tế)
+    - 4.3.1. Giao diện đăng nhập và quản lý tài khoản
+    - 4.3.2. Giao diện chức năng dành cho Người báo và Kỹ thuật viên
+    - 4.3.3. Giao diện chức năng dành cho Quản lý / Điều phối
+  - 4.4. Kiểm thử hệ thống
+    - 4.4.1. Mục tiêu và phương pháp kiểm thử
+    - 4.4.2. Bảng kịch bản kiểm thử (Test Case)
+    - 4.4.3. Kết quả và đánh giá kiểm thử
+  - 4.5. Triển khai và đánh giá kết quả thực nghiệm
+    - 4.5.1. Hiện trạng triển khai
+    - 4.5.2. Thực nghiệm đánh giá độ tin cậy — RQ1 (`bench/rq1`)
+    - 4.5.3. Thực nghiệm đánh giá độ trễ thời gian thực — RQ2 (`bench/rq2`)
+    - 4.5.4. Thực nghiệm đánh giá thuật toán điều phối — RQ3 (`bench/rq3`)
+  - 4.6. Tổng kết chương
+- **KẾT LUẬN**
   - 1. Tổng kết kết quả đạt được theo các câu hỏi nghiên cứu
   - 2. Ưu điểm và đóng góp chính của đồ án
   - 3. Hạn chế tồn tại
   - 4. Hướng phát triển tiếp theo
 - **TÀI LIỆU THAM KHẢO**
 - **PHỤ LỤC**
-  - PHỤ LỤC A: MA TRẬN TRUY VẾT TOÀN TRÌNH
-  - PHỤ LỤC B: DANH SÁCH ROUTE ỨNG DỤNG WEB (`apps/web`)
-  - PHỤ LỤC C: SỐ LIỆU CHI TIẾT THỰC NGHIỆM RQ3
-  - PHỤ LỤC D: TỪ ĐIỂN DỮ LIỆU PHÂN HỆ SỰ CỐ
+  - PHỤ LỤC 1: MA TRẬN TRUY VẾT TOÀN TRÌNH
+  - PHỤ LỤC 2: DANH SÁCH ROUTE ỨNG DỤNG WEB (`apps/web`)
+  - PHỤ LỤC 3: SỐ LIỆU CHI TIẾT THỰC NGHIỆM RQ3
+  - PHỤ LỤC 4: TỪ ĐIỂN DỮ LIỆU PHÂN HỆ SỰ CỐ
 
 ---
 
-## DANH MỤC HÌNH ẢNH VÀ SƠ ĐỒ
-
-*(Trong Word `.docx` sinh tự động qua `Insert Table of Figures` theo bộ đếm `Anh`.)*
-
-- **Ảnh 2.1:** Cơ chế Transactional Outbox, Idempotency-Key và đồng bộ bù sự kiện
-- **Ảnh 3.1:** Sơ đồ ngữ cảnh mức 0 của hệ thống DAU Smart Campus
-- **Ảnh 3.2:** Sơ đồ Use Case tổng quát hệ thống DAU Smart Campus
-- **Ảnh 3.3:** Sơ đồ Use Case phân hệ M1 — Xác thực, Tài khoản và Phân quyền
-- **Ảnh 3.4:** Sơ đồ Use Case đăng ký tài khoản Sinh viên và xác thực email OTP
-- **Ảnh 3.5:** Sơ đồ Use Case phân hệ M2 — QR, Báo sự cố và Phân loại AI
-- **Ảnh 3.6:** Sơ đồ Use Case phân hệ M3 — Điều phối và Xử lý vòng đời sự cố
-- **Ảnh 3.7:** Sơ đồ Use Case phân hệ M4 — Giám sát hạn xử lý và Chuyển cấp
-- **Ảnh 3.8:** Sơ đồ Use Case phân hệ M5 — Trao đổi, Cảnh báo khẩn và Quản trị
-- **Ảnh 3.9:** Sơ đồ phân rã chức năng tổng quan (BFD) theo 6 phân hệ
-- **Ảnh 3.10:** Sơ đồ hoạt động — Đăng nhập, giới hạn tần suất và phiên Socket.IO
-- **Ảnh 3.11:** Sơ đồ hoạt động — Báo sự cố qua QR, hàng đợi offline và gộp trùng
-- **Ảnh 3.12:** Sơ đồ hoạt động — Phân loại AI bất đồng bộ và duyệt phân loại
-- **Ảnh 3.13:** Sơ đồ hoạt động — Điều phối chấm điểm đa tiêu chí và phân công KTV
-- **Ảnh 3.14:** Sơ đồ hoạt động — KTV nhận việc, quét QR có mặt và báo kết quả
-- **Ảnh 3.15:** Sơ đồ hoạt động — Người báo nghiệm thu xác nhận, trả lại và chấm sao
-- **Ảnh 3.16:** Sơ đồ hoạt động — Giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp
-- **Ảnh 3.17:** Sơ đồ hoạt động — Phát cảnh báo khẩn và xác nhận an toàn
-- **Ảnh 3.18:** Sơ đồ trạng thái vòng đời sự cố (8 trạng thái)
-- **Ảnh 3.19:** Sơ đồ trạng thái phiên làm việc và kết nối Socket.IO phía Client
-- **Ảnh 3.20:** Sơ đồ trạng thái hàng đợi ngoại tuyến IndexedDB và sự kiện Outbox
-- **Ảnh 4.1:** Kiến trúc phía Web hai chế độ vận hành (Demo và API)
-- **Ảnh 4.2:** Sơ đồ thành phần (Component Diagram) của hệ thống
-- **Ảnh 4.3:** Sơ đồ tuần tự — Đăng nhập
-- **Ảnh 4.4:** Sơ đồ tuần tự — Thiết lập phiên thời gian thực
-- **Ảnh 4.5:** Sơ đồ tuần tự — Khóa tài khoản tức thời
-- **Ảnh 4.6:** Sơ đồ tuần tự — Báo sự cố từ mã QR
-- **Ảnh 4.7:** Sơ đồ tuần tự — Phân loại sự cố tự động
-- **Ảnh 4.8:** Sơ đồ tuần tự — Duyệt phân loại AI
-- **Ảnh 4.9:** Sơ đồ tuần tự — Sửa phân loại AI
-- **Ảnh 4.10:** Sơ đồ tuần tự — Chấm điểm ứng viên kỹ thuật viên
-- **Ảnh 4.11:** Sơ đồ tuần tự — Phân công kỹ thuật viên
-- **Ảnh 4.12:** Sơ đồ tuần tự — Kỹ thuật viên nhận việc
-- **Ảnh 4.13:** Sơ đồ tuần tự — Quét QR và bắt đầu xử lý
-- **Ảnh 4.14:** Sơ đồ tuần tự — Báo kết quả xử lý
-- **Ảnh 4.15:** Sơ đồ tuần tự — Xác nhận hoàn thành
-- **Ảnh 4.16:** Sơ đồ tuần tự — Trả lại để tiếp tục xử lý
-- **Ảnh 4.17:** Sơ đồ tuần tự — Chấm sao sau khi hoàn thành
-- **Ảnh 4.18:** Sơ đồ tuần tự — Giám sát hạn và chuyển cấp tự động
-- **Ảnh 4.19:** Sơ đồ tuần tự — Chuyển cấp thủ công
-- **Ảnh 4.20:** Sơ đồ tuần tự — Phát cảnh báo khẩn
-- **Ảnh 4.21:** Sơ đồ tuần tự — Phản hồi an toàn
-- **Ảnh 4.22:** Sơ đồ tuần tự — Đồng bộ bù sau mất kết nối
-- **Ảnh 4.23:** Sơ đồ lớp mức phân tích — Các thực thể nghiệp vụ cốt lõi
-- **Ảnh 4.24:** Sơ đồ lớp mức thiết kế — Gói Domain thuần
-- **Ảnh 4.25:** Sơ đồ lớp mức thiết kế — Gói Backend Services và Realtime
-- **Ảnh 4.26:** Sơ đồ lớp mức thiết kế — Gói Web Client
-- **Ảnh 4.27:** Sơ đồ quan hệ thực thể (ERD) phân hệ sự cố theo ký pháp Crow's Foot
-- **Ảnh 4.28:** Sơ đồ quan hệ thực thể (ERD) phân hệ mở rộng và thông báo đẩy
-- **Ảnh 4.29:** Sơ đồ điều hướng màn hình theo vai trò
-- **Ảnh 4.30:** Wireframe phân hệ Người báo — Trang chủ, Báo sự cố, Theo dõi
-- **Ảnh 4.31:** Wireframe phân hệ KTV — Việc của tôi, Chi tiết phiếu, Báo kết quả
-- **Ảnh 4.32:** Wireframe cổng Quản lý — Tổng quan vận hành
-- **Ảnh 4.33:** Wireframe cổng Quản lý — Điều phối nhân viên
-- **Ảnh 4.34:** Sơ đồ triển khai (Deployment Diagram) Vercel, VPS và Supabase
-- **Ảnh 5.1:** Màn hình Đăng nhập trên thiết bị di động
-- **Ảnh 5.2:** Màn hình Đăng ký tài khoản bằng Gmail trường @dau.edu.vn
-- **Ảnh 5.3:** Màn hình Xác thực mã OTP 6 chữ số qua Gmail trường
-- **Ảnh 5.4:** Màn hình Tài khoản và phân quyền của cổng Quản trị
-- **Ảnh 5.5:** Màn hình Trang chủ Sinh viên / Giảng viên trên thiết bị di động
-- **Ảnh 5.6:** Màn hình Sơ đồ mặt bằng 8 tầng tô màu theo trạng thái sự cố
-- **Ảnh 5.7:** Màn hình Báo sự cố gắn sẵn thông tin phòng/thiết bị từ mã QR
-- **Ảnh 5.8:** Màn hình Theo dõi và trao đổi theo sự cố
-- **Ảnh 5.9:** Màn hình Cảnh báo khẩn toàn màn và phản hồi an toàn
-- **Ảnh 5.10:** Màn hình Việc của tôi của Kỹ thuật viên
-- **Ảnh 5.11:** Màn hình chi tiết phiếu công việc của Kỹ thuật viên tại hiện trường
-- **Ảnh 5.12:** Màn hình Báo kết quả xử lý của Kỹ thuật viên
-- **Ảnh 5.13:** Màn hình Dashboard thống kê và giám sát tổng quan cổng Quản trị
-- **Ảnh 5.14:** Màn hình Điều phối sự cố kèm bảng điểm ứng viên kỹ thuật viên
-- **Ảnh 5.15:** Màn hình Phát thông báo theo khu vực và Cảnh báo khẩn có xác nhận
-- **Ảnh 5.16:** Màn hình Quản lý cơ sở vật chất, thiết bị và xuất mã QR
-- **Ảnh 5.17:** Màn hình Quản lý sự cố của cổng Quản trị
-- **Ảnh 5.18:** Màn hình Cấu hình hạn xử lý và danh mục sự cố
-- **Ảnh 5.19:** Màn hình Nhật ký hệ thống
-- **Ảnh 5.20:** Phân vị độ trễ đầu-cuối p50/p95/p99 theo số kết nối đồng thời (RQ2)
-- **Ảnh 5.21:** Thời gian hoàn thành trung bình của 4 chiến lược điều phối (RQ3)
-
----
-
-## DANH MỤC BẢNG BIỂU
+## DANH SÁCH CÁC BẢNG, HÌNH VẼ
 
 *(Trong Word `.docx` sinh tự động qua `Insert Table of Figures` theo bộ đếm `Bang`.)*
 
-- **Bảng 0.1:** Danh mục từ viết tắt và thuật ngữ sử dụng trong báo cáo
-- **Bảng 1.1:** Các câu hỏi nghiên cứu định hướng kiến trúc và thực nghiệm
-- **Bảng 1.2:** Phân định phạm vi chức năng trong đồ án và phạm vi loại trừ
-- **Bảng 1.3:** Đối chiếu ba giải pháp quản lý sự cố và cơ sở vật chất liên quan (theo tài liệu công bố)
-- **Bảng 2.1:** So sánh các chiến lược phân công sự cố với phương pháp chấm điểm
-- **Bảng 2.2:** Tổng hợp ngăn xếp công nghệ và lý do lựa chọn
-- **Bảng 3.1:** Bảy danh mục sự cố, tổ phụ trách và ưu tiên mặc định
-- **Bảng 3.2:** Kịch bản tham chiếu về quy trình tiếp nhận và xử lý sự cố theo phương thức thủ công
-- **Bảng 3.3:** Nguyên nhân, hệ quả của các vấn đề tồn tại và yêu cầu đặt ra
-- **Bảng 3.4:** Ánh xạ vấn đề – giải pháp – thành phần của hệ thống đề xuất
-- **Bảng 3.5:** Danh sách 12 quy tắc nghiệp vụ cốt lõi của hệ thống
-- **Bảng 3.6:** Yêu cầu chức năng nhóm Xác thực, Phòng/Thiết bị và Báo sự cố
-- **Bảng 3.7:** Yêu cầu chức năng nhóm Phân loại AI, Vòng đời, Điều phối và hạn xử lý
-- **Bảng 3.8:** Yêu cầu chức năng nhóm Trao đổi, Cảnh báo, Quản trị và Phân hệ mở rộng
-- **Bảng 3.9:** Bảng đặc tả 17 yêu cầu phi chức năng và hiện trạng kiểm chứng
-- **Bảng 3.10:** Các ràng buộc cốt lõi của đề tài
-- **Bảng 3.11:** Danh sách tác nhân, vai trò và trách nhiệm chính trong hệ thống
-- **Bảng 3.12:** Đặc tả Use Case UC-03 — Báo sự cố bằng mã QR
-- **Bảng 3.13:** Đặc tả Use Case UC-08 — Phân loại AI và duyệt phân loại
-- **Bảng 3.14:** Đặc tả Use Case UC-07 — Điều phối chấm điểm và phân công KTV
-- **Bảng 3.15:** Đặc tả Use Case UC-06 — KTV nhận việc, quét QR có mặt và báo kết quả
-- **Bảng 3.16:** Đặc tả Use Case UC-11 — Giám sát hạn xử lý hai lớp và chuyển cấp
-- **Bảng 3.17:** Đặc tả Use Case UC-09 & UC-05 — Cảnh báo khẩn và phản hồi an toàn
-- **Bảng 3.18:** Tóm tắt các ca sử dụng hỗ trợ
-- **Bảng 3.19:** Tóm tắt ca sử dụng của sáu phân hệ mở rộng
-- **Bảng 3.20:** Sáu phân hệ chức năng và ánh xạ sang ca sử dụng
-- **Bảng 3.21:** Danh sách 28 chức năng lá theo 6 phân hệ
-- **Bảng 3.22:** Đặc tả IPO các chức năng của người báo và kỹ thuật viên
-- **Bảng 3.23:** Đặc tả IPO các chức năng của quản lý và tác nhân tự động
-- **Bảng 3.24:** Ma trận phân quyền theo vai trò và quan hệ với sự cố
-- **Bảng 3.25:** Ma trận CRUD giữa các bảng cơ sở dữ liệu và các ca sử dụng
-- **Bảng 4.1:** Năm nguyên tắc kiến trúc cốt lõi của DAU Smart Campus
-- **Bảng 4.2:** Tổng hợp các rủi ro độ tin cậy và cơ chế xử lý trong kiến trúc
-- **Bảng 4.3:** Bốn thành phần của thuật toán điều phối chấm điểm có trọng số
-- **Bảng 4.4:** Ba mốc thời gian giám sát của Bộ giám sát hạn xử lý
-- **Bảng 4.5:** Danh sách thực thể nghiệp vụ và hạ tầng của hệ thống
-- **Bảng 4.6:** Danh mục kiểu liệt kê (enum) trong lược đồ cơ sở dữ liệu
-- **Bảng 4.7:** Đặc tả chi tiết bảng `incidents`
-- **Bảng 4.8:** Từ điển dữ liệu các cột trọng tâm của hệ thống
-- **Bảng 4.9:** Các chỉ mục phục vụ truy vấn tần suất cao
-- **Bảng 4.10:** Quy ước mã trạng thái HTTP và mã lỗi nghiệp vụ của REST API
-- **Bảng 4.11:** Các REST API endpoint tiêu biểu theo phân hệ
-- **Bảng 4.12:** Danh mục sự kiện miền phát qua Transactional Outbox và Socket.IO
-- **Bảng 4.13:** Ngữ cảnh gửi Web Push theo sự kiện và vai trò người nhận
-- **Bảng 4.14:** Tổng hợp kiến trúc bảo mật nhiều lớp của hệ thống
-- **Bảng 4.15:** Yêu cầu môi trường triển khai
-- **Bảng 4.16:** Biến môi trường cấu hình hệ thống
-- **Bảng 5.1:** Môi trường phát triển và kiểm thử
-- **Bảng 5.2:** Các mức kiểm thử, công cụ và phương pháp
-- **Bảng 5.3:** Kịch bản kiểm thử chức năng
-- **Bảng 5.4:** Kịch bản kiểm thử API và độ tin cậy
-- **Bảng 5.5:** Kịch bản kiểm thử phân quyền và bảo mật
-- **Bảng 5.6:** Tổng hợp bộ kiểm thử đơn vị và tích hợp backend (Vitest)
-- **Bảng 5.7:** Kết quả kiểm thử E2E trên trình duyệt và hiển thị đa thiết bị
-- **Bảng 5.8:** Kết quả thực nghiệm đánh giá độ tin cậy RQ1 (`bench/rq1`)
-- **Bảng 5.9:** Độ trễ đầu-cuối phát cảnh báo khẩn ở 3 mức tải (RQ2)
-- **Bảng 5.10:** Thời gian hoàn thành, tỷ lệ đúng hạn xử lý và hàng đợi tối đa (RQ3, mô hình chính)
-- **Bảng 6.1:** Tổng kết mức độ đáp ứng ba câu hỏi nghiên cứu RQ1–RQ3
-- **Bảng A.1:** Ma trận truy vết câu hỏi nghiên cứu – yêu cầu – thiết kế – kiểm chứng
-- **Bảng B.1:** Tổng hợp các route của ứng dụng web Next.js 16 (`apps/web`)
-- **Bảng C.1:** Các chỉ số phụ của mô phỏng điều phối RQ3 (mô hình chính)
-- **Bảng C.2:** Mức giảm thời gian hoàn thành theo cặp ở mô hình chính và độ nhạy (RQ3)
-- **Bảng D.1:** Từ điển dữ liệu bảng `users`
-- **Bảng D.2:** Từ điển dữ liệu bảng `staff`
-- **Bảng D.3:** Từ điển dữ liệu bảng `rooms`
-- **Bảng D.4:** Từ điển dữ liệu bảng `equipment`
-- **Bảng D.5:** Từ điển dữ liệu bảng `categories`
-- **Bảng D.6:** Từ điển dữ liệu bảng `sla_policies`
-- **Bảng D.7:** Từ điển dữ liệu bảng `app_settings`
-- **Bảng D.8:** Từ điển dữ liệu bảng `incident_status_events`
-- **Bảng D.9:** Từ điển dữ liệu bảng `work_reports`
-- **Bảng D.10:** Từ điển dữ liệu bảng `messages`
-- **Bảng D.11:** Từ điển dữ liệu bảng `idempotency_keys`
-- **Bảng D.12:** Từ điển dữ liệu bảng `outbox_events`
-- **Bảng D.13:** Từ điển dữ liệu bảng `alerts`
-- **Bảng D.14:** Từ điển dữ liệu bảng `alert_acks`
-- **Bảng D.15:** Từ điển dữ liệu bảng `audit_logs`
-- **Bảng D.16:** Từ điển dữ liệu bảng `push_subscriptions`
+- **Bảng 0.1** Các câu hỏi nghiên cứu định hướng kiến trúc và thực nghiệm
+- **Bảng 0.2** Phân định phạm vi chức năng trong đồ án và phạm vi loại trừ
+- **Bảng 0.3** Đối chiếu ba giải pháp quản lý sự cố và cơ sở vật chất liên quan (theo tài liệu công bố)
+- **Bảng 1.1** So sánh các chiến lược phân công sự cố với phương pháp chấm điểm
+- **Bảng 1.2** Tổng hợp ngăn xếp công nghệ và lý do lựa chọn
+- **Bảng 2.1** Bảy danh mục sự cố, tổ phụ trách và ưu tiên mặc định
+- **Bảng 2.2** Kịch bản tham chiếu về quy trình tiếp nhận và xử lý sự cố theo phương thức thủ công
+- **Bảng 2.3** Nguyên nhân, hệ quả của các vấn đề tồn tại và yêu cầu đặt ra
+- **Bảng 2.4** Ánh xạ vấn đề – giải pháp – thành phần của hệ thống đề xuất
+- **Bảng 2.5** Danh sách 12 quy tắc nghiệp vụ cốt lõi của hệ thống
+- **Bảng 2.6** Yêu cầu chức năng nhóm Xác thực, Phòng/Thiết bị và Báo sự cố
+- **Bảng 2.7** Yêu cầu chức năng nhóm Phân loại AI, Vòng đời, Điều phối và hạn xử lý
+- **Bảng 2.8** Yêu cầu chức năng nhóm Trao đổi, Cảnh báo, Quản trị và Phân hệ mở rộng
+- **Bảng 2.9** Bảng đặc tả 17 yêu cầu phi chức năng và hiện trạng kiểm chứng
+- **Bảng 2.10** Các ràng buộc cốt lõi của đề tài
+- **Bảng 2.11** Danh sách tác nhân, vai trò và trách nhiệm chính trong hệ thống
+- **Bảng 2.12** Đặc tả Use Case UC-03 — Báo sự cố bằng mã QR
+- **Bảng 2.13** Đặc tả Use Case UC-08 — Phân loại AI và duyệt phân loại
+- **Bảng 2.14** Đặc tả Use Case UC-07 — Điều phối chấm điểm và phân công KTV
+- **Bảng 2.15** Đặc tả Use Case UC-06 — KTV nhận việc, quét QR có mặt và báo kết quả
+- **Bảng 2.16** Đặc tả Use Case UC-11 — Giám sát hạn xử lý hai lớp và chuyển cấp
+- **Bảng 2.17** Đặc tả Use Case UC-09 & UC-05 — Cảnh báo khẩn và phản hồi an toàn
+- **Bảng 2.18** Tóm tắt các ca sử dụng hỗ trợ
+- **Bảng 2.19** Tóm tắt ca sử dụng của sáu phân hệ mở rộng
+- **Bảng 2.20** Sáu phân hệ chức năng và ánh xạ sang ca sử dụng
+- **Bảng 2.21** Danh sách 28 chức năng lá theo 6 phân hệ
+- **Bảng 2.22** Đặc tả IPO các chức năng của người báo và kỹ thuật viên
+- **Bảng 2.23** Đặc tả IPO các chức năng của quản lý và tác nhân tự động
+- **Bảng 2.24** Ma trận phân quyền theo vai trò và quan hệ với sự cố
+- **Bảng 2.25** Ma trận CRUD giữa các bảng cơ sở dữ liệu và các ca sử dụng
+- **Bảng 3.1** Năm nguyên tắc kiến trúc cốt lõi của DAU Smart Campus
+- **Bảng 3.2** Tổng hợp các rủi ro độ tin cậy và cơ chế xử lý trong kiến trúc
+- **Bảng 3.3** Bốn thành phần của thuật toán điều phối chấm điểm có trọng số
+- **Bảng 3.4** Ba mốc thời gian giám sát của Bộ giám sát hạn xử lý
+- **Bảng 3.5** Danh sách thực thể nghiệp vụ và hạ tầng của hệ thống
+- **Bảng 3.6** Danh mục kiểu liệt kê (enum) trong lược đồ cơ sở dữ liệu
+- **Bảng 3.7** Đặc tả chi tiết bảng `incidents`
+- **Bảng 3.8** Từ điển dữ liệu các cột trọng tâm của hệ thống
+- **Bảng 3.9** Các chỉ mục phục vụ truy vấn tần suất cao
+- **Bảng 3.10** Quy ước mã trạng thái HTTP và mã lỗi nghiệp vụ của REST API
+- **Bảng 3.11** Các REST API endpoint tiêu biểu theo phân hệ
+- **Bảng 3.12** Danh mục sự kiện miền phát qua Transactional Outbox và Socket.IO
+- **Bảng 3.13** Ngữ cảnh gửi Web Push theo sự kiện và vai trò người nhận
+- **Bảng 3.14** Tổng hợp kiến trúc bảo mật nhiều lớp của hệ thống
+- **Bảng 3.15** Yêu cầu môi trường triển khai
+- **Bảng 3.16** Biến môi trường cấu hình hệ thống
+- **Bảng 4.1** Môi trường phát triển và kiểm thử
+- **Bảng 4.2** Các mức kiểm thử, công cụ và phương pháp
+- **Bảng 4.3** Kịch bản kiểm thử chức năng
+- **Bảng 4.4** Kịch bản kiểm thử API và độ tin cậy
+- **Bảng 4.5** Kịch bản kiểm thử phân quyền và bảo mật
+- **Bảng 4.6** Tổng hợp bộ kiểm thử đơn vị và tích hợp backend (Vitest)
+- **Bảng 4.7** Kết quả kiểm thử E2E trên trình duyệt và hiển thị đa thiết bị
+- **Bảng 4.8** Kết quả thực nghiệm đánh giá độ tin cậy RQ1 (`bench/rq1`)
+- **Bảng 4.9** Độ trễ đầu-cuối phát cảnh báo khẩn ở 3 mức tải (RQ2)
+- **Bảng 4.10** Thời gian hoàn thành, tỷ lệ đúng hạn xử lý và hàng đợi tối đa (RQ3, mô hình chính)
+- **Bảng 4.11** Tổng kết mức độ đáp ứng ba câu hỏi nghiên cứu RQ1–RQ3
+- **Bảng PL1.1** Ma trận truy vết câu hỏi nghiên cứu – yêu cầu – thiết kế – kiểm chứng
+- **Bảng PL2.1** Tổng hợp các route của ứng dụng web Next.js 16 (`apps/web`)
+- **Bảng PL3.1** Các chỉ số phụ của mô phỏng điều phối RQ3 (mô hình chính)
+- **Bảng PL3.2** Mức giảm thời gian hoàn thành theo cặp ở mô hình chính và độ nhạy (RQ3)
+- **Bảng PL4.1** Từ điển dữ liệu bảng `users`
+- **Bảng PL4.2** Từ điển dữ liệu bảng `staff`
+- **Bảng PL4.3** Từ điển dữ liệu bảng `rooms`
+- **Bảng PL4.4** Từ điển dữ liệu bảng `equipment`
+- **Bảng PL4.5** Từ điển dữ liệu bảng `categories`
+- **Bảng PL4.6** Từ điển dữ liệu bảng `sla_policies`
+- **Bảng PL4.7** Từ điển dữ liệu bảng `app_settings`
+- **Bảng PL4.8** Từ điển dữ liệu bảng `incident_status_events`
+- **Bảng PL4.9** Từ điển dữ liệu bảng `work_reports`
+- **Bảng PL4.10** Từ điển dữ liệu bảng `messages`
+- **Bảng PL4.11** Từ điển dữ liệu bảng `idempotency_keys`
+- **Bảng PL4.12** Từ điển dữ liệu bảng `outbox_events`
+- **Bảng PL4.13** Từ điển dữ liệu bảng `alerts`
+- **Bảng PL4.14** Từ điển dữ liệu bảng `alert_acks`
+- **Bảng PL4.15** Từ điển dữ liệu bảng `audit_logs`
+- **Bảng PL4.16** Từ điển dữ liệu bảng `push_subscriptions`
+
+
+
+- **Hình 1.1** Cơ chế Transactional Outbox, Idempotency-Key và đồng bộ bù sự kiện
+- **Hình 2.1** Sơ đồ ngữ cảnh mức 0 của hệ thống DAU Smart Campus
+- **Hình 2.2** Sơ đồ Use Case tổng quát hệ thống DAU Smart Campus
+- **Hình 2.3** Sơ đồ Use Case phân hệ M1 — Xác thực, Tài khoản và Phân quyền
+- **Hình 2.4** Sơ đồ Use Case đăng ký tài khoản Sinh viên và xác thực email OTP
+- **Hình 2.5** Sơ đồ Use Case phân hệ M2 — QR, Báo sự cố và Phân loại AI
+- **Hình 2.6** Sơ đồ Use Case phân hệ M3 — Điều phối và Xử lý vòng đời sự cố
+- **Hình 2.7** Sơ đồ Use Case phân hệ M4 — Giám sát hạn xử lý và Chuyển cấp
+- **Hình 2.8** Sơ đồ Use Case phân hệ M5 — Trao đổi, Cảnh báo khẩn và Quản trị
+- **Hình 2.9** Sơ đồ phân rã chức năng tổng quan (BFD) theo 6 phân hệ
+- **Hình 2.10** Sơ đồ hoạt động — Đăng nhập, giới hạn tần suất và phiên Socket.IO
+- **Hình 2.11** Sơ đồ hoạt động — Báo sự cố qua QR, hàng đợi offline và gộp trùng
+- **Hình 2.12** Sơ đồ hoạt động — Phân loại AI bất đồng bộ và duyệt phân loại
+- **Hình 2.13** Sơ đồ hoạt động — Điều phối chấm điểm đa tiêu chí và phân công KTV
+- **Hình 2.14** Sơ đồ hoạt động — KTV nhận việc, quét QR có mặt và báo kết quả
+- **Hình 2.15** Sơ đồ hoạt động — Người báo nghiệm thu xác nhận, trả lại và chấm sao
+- **Hình 2.16** Sơ đồ hoạt động — Giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp
+- **Hình 2.17** Sơ đồ hoạt động — Phát cảnh báo khẩn và xác nhận an toàn
+- **Hình 2.18** Sơ đồ trạng thái vòng đời sự cố (8 trạng thái)
+- **Hình 2.19** Sơ đồ trạng thái phiên làm việc và kết nối Socket.IO phía Client
+- **Hình 2.20** Sơ đồ trạng thái hàng đợi ngoại tuyến IndexedDB và sự kiện Outbox
+- **Hình 3.1** Kiến trúc phía Web hai chế độ vận hành (Demo và API)
+- **Hình 3.2** Sơ đồ thành phần (Component Diagram) của hệ thống
+- **Hình 3.3** Sơ đồ tuần tự — Đăng nhập
+- **Hình 3.4** Sơ đồ tuần tự — Thiết lập phiên thời gian thực
+- **Hình 3.5** Sơ đồ tuần tự — Khóa tài khoản tức thời
+- **Hình 3.6** Sơ đồ tuần tự — Báo sự cố từ mã QR
+- **Hình 3.7** Sơ đồ tuần tự — Phân loại sự cố tự động
+- **Hình 3.8** Sơ đồ tuần tự — Duyệt phân loại AI
+- **Hình 3.9** Sơ đồ tuần tự — Sửa phân loại AI
+- **Hình 3.10** Sơ đồ tuần tự — Chấm điểm ứng viên kỹ thuật viên
+- **Hình 3.11** Sơ đồ tuần tự — Phân công kỹ thuật viên
+- **Hình 3.12** Sơ đồ tuần tự — Kỹ thuật viên nhận việc
+- **Hình 3.13** Sơ đồ tuần tự — Quét QR và bắt đầu xử lý
+- **Hình 3.14** Sơ đồ tuần tự — Báo kết quả xử lý
+- **Hình 3.15** Sơ đồ tuần tự — Xác nhận hoàn thành
+- **Hình 3.16** Sơ đồ tuần tự — Trả lại để tiếp tục xử lý
+- **Hình 3.17** Sơ đồ tuần tự — Chấm sao sau khi hoàn thành
+- **Hình 3.18** Sơ đồ tuần tự — Giám sát hạn và chuyển cấp tự động
+- **Hình 3.19** Sơ đồ tuần tự — Chuyển cấp thủ công
+- **Hình 3.20** Sơ đồ tuần tự — Phát cảnh báo khẩn
+- **Hình 3.21** Sơ đồ tuần tự — Phản hồi an toàn
+- **Hình 3.22** Sơ đồ tuần tự — Đồng bộ bù sau mất kết nối
+- **Hình 3.23** Sơ đồ lớp mức phân tích — Các thực thể nghiệp vụ cốt lõi
+- **Hình 3.24** Sơ đồ lớp mức thiết kế — Gói Domain thuần
+- **Hình 3.25** Sơ đồ lớp mức thiết kế — Gói Backend Services và Realtime
+- **Hình 3.26** Sơ đồ lớp mức thiết kế — Gói Web Client
+- **Hình 3.27** Sơ đồ quan hệ thực thể (ERD) phân hệ sự cố theo ký pháp Crow's Foot
+- **Hình 3.28** Sơ đồ quan hệ thực thể (ERD) phân hệ mở rộng và thông báo đẩy
+- **Hình 3.29** Sơ đồ điều hướng màn hình theo vai trò
+- **Hình 3.30** Wireframe phân hệ Người báo — Trang chủ, Báo sự cố, Theo dõi
+- **Hình 3.31** Wireframe phân hệ KTV — Việc của tôi, Chi tiết phiếu, Báo kết quả
+- **Hình 3.32** Wireframe cổng Quản lý — Tổng quan vận hành
+- **Hình 3.33** Wireframe cổng Quản lý — Điều phối nhân viên
+- **Hình 3.34** Sơ đồ triển khai (Deployment Diagram) Vercel, VPS và Supabase
+- **Hình 4.1** Màn hình Đăng nhập trên thiết bị di động
+- **Hình 4.2** Màn hình Đăng ký tài khoản bằng Gmail trường @dau.edu.vn
+- **Hình 4.3** Màn hình Xác thực mã OTP 6 chữ số qua Gmail trường
+- **Hình 4.4** Màn hình Tài khoản và phân quyền của cổng Quản trị
+- **Hình 4.5** Màn hình Trang chủ Sinh viên / Giảng viên trên thiết bị di động
+- **Hình 4.6** Màn hình Sơ đồ mặt bằng 8 tầng tô màu theo trạng thái sự cố
+- **Hình 4.7** Màn hình Báo sự cố gắn sẵn thông tin phòng/thiết bị từ mã QR
+- **Hình 4.8** Màn hình Theo dõi và trao đổi theo sự cố
+- **Hình 4.9** Màn hình Cảnh báo khẩn toàn màn và phản hồi an toàn
+- **Hình 4.10** Màn hình Việc của tôi của Kỹ thuật viên
+- **Hình 4.11** Màn hình chi tiết phiếu công việc của Kỹ thuật viên tại hiện trường
+- **Hình 4.12** Màn hình Báo kết quả xử lý của Kỹ thuật viên
+- **Hình 4.13** Màn hình Dashboard thống kê và giám sát tổng quan cổng Quản trị
+- **Hình 4.14** Màn hình Điều phối sự cố kèm bảng điểm ứng viên kỹ thuật viên
+- **Hình 4.15** Màn hình Phát thông báo theo khu vực và Cảnh báo khẩn có xác nhận
+- **Hình 4.16** Màn hình Quản lý cơ sở vật chất, thiết bị và xuất mã QR
+- **Hình 4.17** Màn hình Quản lý sự cố của cổng Quản trị
+- **Hình 4.18** Màn hình Cấu hình hạn xử lý và danh mục sự cố
+- **Hình 4.19** Màn hình Nhật ký hệ thống
+- **Hình 4.20** Phân vị độ trễ đầu-cuối p50/p95/p99 theo số kết nối đồng thời (RQ2)
+- **Hình 4.21** Thời gian hoàn thành trung bình của 4 chiến lược điều phối (RQ3)
 
 ---
 
-## DANH MỤC TỪ VIẾT TẮT VÀ THUẬT NGỮ
+<div style="page-break-before: always;"></div>
 
-| Từ viết tắt / Thuật ngữ | Diễn giải |
+## DANH SÁCH CÁC KÝ HIỆU, CHỮ VIẾT TẮT
+
+**KÝ HIỆU:**
+
+| Ký hiệu | Diễn giải |
+| --- | --- |
+| S(k, e) | Điểm tổng hợp của kỹ thuật viên k đối với sự cố e trong thuật toán điều phối, công thức (1.1) |
+| k | Ứng viên kỹ thuật viên đang trong ca trực |
+| e | Sự cố cần điều phối |
+| w<sub>i</sub> | Trọng số của thành phần thứ i (w<sub>1</sub> = 0,35; w<sub>2</sub> = 0,25; w<sub>3</sub> = 0,20; w<sub>4</sub> = 0,20), tổng bằng 1 |
+| f<sub>i</sub>(k, e) | Hàm thành phần thứ i, chuẩn hoá trong đoạn [0, 1]: chuyên môn, dư địa tải (1 − Tải), độ gần theo tầng, tốc độ xử lý |
+| ρ | Hệ số tải (cường độ phát sinh sự cố so với năng lực xử lý của đội) trong mô phỏng RQ3 |
+| p50, p95, p99 | Phân vị thứ 50, 95, 99 của độ trễ đo được |
+
+**CHỮ VIẾT TẮT:**
+
+| Chữ viết tắt / Thuật ngữ | Diễn giải |
 | --- | --- |
 | ABAC | Attribute-Based Access Control — kiểm soát truy cập dựa trên thuộc tính/quan hệ (ví dụ người báo, người theo dõi hoặc kỹ thuật viên được giao sự cố). |
 | ACID | Atomicity, Consistency, Isolation, Durability — bốn tính chất bảo đảm toàn vẹn giao dịch của cơ sở dữ liệu quan hệ. |
@@ -428,13 +452,12 @@ Mọi đoạn mã nguồn, lược đồ cơ sở dữ liệu, kết quả kiể
 | VPS | Virtual Private Server — máy chủ ảo nơi chạy API và Redis. |
 | Web Push | Chuẩn thông báo đẩy của trình duyệt, cho phép máy chủ gửi thông báo tới thiết bị đã đăng ký ngay cả khi ứng dụng web đã đóng. |
 
-*Bảng 0.1: Danh mục từ viết tắt và thuật ngữ sử dụng trong báo cáo*
 
 ---
 
 <div style="page-break-before: always;"></div>
 
-# CHƯƠNG I: TỔNG QUAN ĐỀ TÀI
+# MỞ ĐẦU
 
 ## 1. Đặt vấn đề và lý do chọn đề tài
 
@@ -464,15 +487,15 @@ Từ những vấn đề trên, đề tài **"Xây dựng Hệ thống quản l�
 
 ### 2.2. Các câu hỏi nghiên cứu
 
-Khác với một ứng dụng quản lý CRUD thông thường, kiến trúc và các yêu cầu phi chức năng của đề tài được định hướng trực tiếp bởi ba câu hỏi nghiên cứu tổng hợp trong Bảng 1.1.
+Khác với một ứng dụng quản lý CRUD thông thường, kiến trúc và các yêu cầu phi chức năng của đề tài được định hướng trực tiếp bởi ba câu hỏi nghiên cứu tổng hợp trong Bảng 0.1.
+
+*Bảng 0.1 Các câu hỏi nghiên cứu định hướng kiến trúc và thực nghiệm*
 
 | Mã | Câu hỏi nghiên cứu | Yêu cầu phi chức năng liên quan | Phương pháp kiểm chứng |
 | --- | --- | --- | --- |
 | **RQ1** | Kiến trúc hướng sự kiện kết hợp *Transactional Outbox*, `Idempotency-Key` và hàng đợi ngoại tuyến có bảo đảm **không mất, không trùng** báo cáo và sự kiện khi mạng chập chờn, phản hồi bị cắt hoặc tiến trình API dừng đột ngột không? | `NFR-01` đến `NFR-05` | Kiểm thử tích hợp API (`api.e2e.test.ts`), E2E (`e2e-realtime.mjs`) và bộ thực nghiệm `bench/rq1` |
 | **RQ2** | Độ trễ đầu-cuối từ lúc phát cảnh báo khẩn qua API đến lúc người dùng nhận được qua Socket.IO (đi qua *Transactional Outbox*) đạt mức nào khi số kết nối đồng thời tăng từ 50 lên 200 và 500? | `NFR-06`, `NFR-07` | Bộ đo thực nghiệm `bench/rq2` ở ba mức tải |
 | **RQ3** | Thuật toán điều phối chấm điểm có trọng số có rút ngắn thời gian xử lý trung bình, nâng tỷ lệ đúng hạn xử lý và giữ hàng đợi mỗi kỹ thuật viên ngắn hơn các chiến lược phân công tuần tự hay không? | `FR-DIS-01` đến `04`, `NFR-08` | Kiểm thử đơn vị `domain.test.ts` và mô phỏng sự kiện rời rạc `bench/rq3` |
-
-*Bảng 1.1: Các câu hỏi nghiên cứu định hướng kiến trúc và thực nghiệm*
 
 ## 3. Đối tượng, phạm vi và ràng buộc của đề tài
 
@@ -483,7 +506,9 @@ Khác với một ứng dụng quản lý CRUD thông thường, kiến trúc v�
 
 ### 3.2. Phạm vi chức năng trong đồ án và phạm vi loại trừ
 
-Do đề tài do một sinh viên thực hiện trong thời hạn dưới 3 tháng, phạm vi được chia thành phân hệ lõi (quản lý và điều phối sự cố, nơi tập trung chiều sâu về thời gian thực, độ tin cậy và điều phối) và sáu phân hệ mở rộng phục vụ khuôn viên số. Ban đầu các phân hệ mở rộng chỉ dừng ở giao diện trình diễn; ở giai đoạn cuối, theo quyết định của chủ dự án (D34), chúng được nối backend thật nhưng dùng lại hạ tầng của phân hệ lõi (xác thực, `Idempotency-Key`, *Transactional Outbox*) và không thuộc đối tượng của ba câu hỏi nghiên cứu. Sự phân định này được tổng hợp trong Bảng 1.2.
+Do đề tài do một sinh viên thực hiện trong thời hạn dưới 3 tháng, phạm vi được chia thành phân hệ lõi (quản lý và điều phối sự cố, nơi tập trung chiều sâu về thời gian thực, độ tin cậy và điều phối) và sáu phân hệ mở rộng phục vụ khuôn viên số. Ban đầu các phân hệ mở rộng chỉ dừng ở giao diện trình diễn; ở giai đoạn cuối, theo quyết định của chủ dự án (D34), chúng được nối backend thật nhưng dùng lại hạ tầng của phân hệ lõi (xác thực, `Idempotency-Key`, *Transactional Outbox*) và không thuộc đối tượng của ba câu hỏi nghiên cứu. Sự phân định này được tổng hợp trong Bảng 0.2.
+
+*Bảng 0.2 Phân định phạm vi chức năng trong đồ án và phạm vi loại trừ*
 
 | Nhóm phạm vi | Các chức năng / phân hệ | Trạng thái triển khai |
 | --- | --- | --- |
@@ -492,15 +517,15 @@ Do đề tài do một sinh viên thực hiện trong thời hạn dưới 3 th�
 | **Chưa hiện thực / loại bỏ** | Tự động phân công không cần quản lý duyệt (`FR-DIS-05`, chưa làm). Đăng nhập tập trung SSO của trường (`FR-AUTH-07`) bị loại bỏ theo quyết định chủ dự án, hệ thống dùng email + mật khẩu và JWT. | Ghi nhận là hướng phát triển / đã loại khỏi phạm vi |
 | **Hoàn toàn loại trừ** | Nghiệp vụ học vụ và tài chính sinh viên: học phí, đăng ký tín chỉ, bảng điểm, thời khóa biểu. | Không thực hiện |
 
-*Bảng 1.2: Phân định phạm vi chức năng trong đồ án và phạm vi loại trừ*
-
 ### 3.3. Ràng buộc và giả định thiết kế
 
-Đề tài chịu bảy ràng buộc cốt lõi về nguồn lực thực hiện, ngăn xếp công nghệ, giao diện, ngôn ngữ, dữ liệu phòng, tính công khai của mã nguồn và vai trò của AI, cùng bốn giả định vận hành về nhãn QR, tài khoản, thiết bị đầu cuối và dữ liệu mô phỏng. Vì các ràng buộc này tác động trực tiếp tới đặc tả yêu cầu, nội dung chi tiết được trình bày tập trung tại Chương III, mục 2.4 (Bảng 3.10).
+Đề tài chịu bảy ràng buộc cốt lõi về nguồn lực thực hiện, ngăn xếp công nghệ, giao diện, ngôn ngữ, dữ liệu phòng, tính công khai của mã nguồn và vai trò của AI, cùng bốn giả định vận hành về nhãn QR, tài khoản, thiết bị đầu cuối và dữ liệu mô phỏng. Vì các ràng buộc này tác động trực tiếp tới đặc tả yêu cầu, nội dung chi tiết được trình bày tập trung tại Chương 2, mục 2.2.4 (Bảng 2.10).
 
 ## 4. Các giải pháp phần mềm liên quan
 
-Để làm rõ khoảng trống cần giải quyết của bài toán, đề tài đối chiếu ba nền tảng quản lý dịch vụ và bảo trì cơ sở vật chất phổ biến dựa trên tài liệu kỹ thuật chính thức của từng nhà sản xuất (không thực hiện thử nghiệm triển khai ba hệ thống thương mại này): **GLPI** **[[1]](#ref-001)**, **Jira Service Management (JSM)** **[[2]](#ref-002)** và **MaintainX** **[[3]](#ref-003)**. Kết quả đối chiếu được tổng hợp trong Bảng 1.3.
+Để làm rõ khoảng trống cần giải quyết của bài toán, đề tài đối chiếu ba nền tảng quản lý dịch vụ và bảo trì cơ sở vật chất phổ biến dựa trên tài liệu kỹ thuật chính thức của từng nhà sản xuất (không thực hiện thử nghiệm triển khai ba hệ thống thương mại này): **GLPI** **[[1]](#ref-001)**, **Jira Service Management (JSM)** **[[2]](#ref-002)** và **MaintainX** **[[3]](#ref-003)**. Kết quả đối chiếu được tổng hợp trong Bảng 0.3.
+
+*Bảng 0.3 Đối chiếu ba giải pháp quản lý sự cố và cơ sở vật chất liên quan (theo tài liệu công bố)*
 
 | Tiêu chí | GLPI **[[1]](#ref-001)** | Jira Service Management **[[2]](#ref-002)** | MaintainX **[[3]](#ref-003)** | DAU Smart Campus (Đề xuất) |
 | --- | --- | --- | --- | --- |
@@ -510,11 +535,9 @@ Do đề tài do một sinh viên thực hiện trong thời hạn dưới 3 th�
 | **Phân công kỹ thuật viên** | Theo nhóm hoặc quy tắc tĩnh. | Theo hàng đợi và quy tắc tự động hóa. | Thủ công hoặc theo nhóm, địa điểm. | Chấm điểm theo nhiều tiêu chí; quản lý ra quyết định cuối. |
 | **Theo dõi hạn xử lý** | Có hạn xử lý và chuyển cấp. | Có theo dõi thời hạn và lịch làm việc. | Theo thời hạn của lệnh công việc. | Theo dõi hạn xử lý, tạm dừng khi chờ vật tư, chuyển cấp. |
 
-*Bảng 1.3: Đối chiếu ba giải pháp quản lý sự cố và cơ sở vật chất liên quan (theo tài liệu công bố)*
-
 Theo tài liệu công bố, GLPI và Jira Service Management mạnh về quy trình ticket và hạn xử lý, còn MaintainX hỗ trợ tốt QR và thao tác hiện trường. DAU Smart Campus tập trung kết hợp báo sự cố ngoại tuyến, chống trùng, điều phối theo điều kiện phòng học nhiều tầng và cảnh báo khẩn trong một ứng dụng web dùng chung. Đây là khoảng trống mà đề tài lựa chọn giải quyết.
 
-Bối cảnh tiếp nhận và xử lý sự cố cơ sở vật chất cùng các vấn đề đặt ra được phân tích tại Chương III, mục 1; quy trình vận hành thực tế vẫn cần được xác minh với Phòng Quản trị.
+Bối cảnh tiếp nhận và xử lý sự cố cơ sở vật chất cùng các vấn đề đặt ra được phân tích tại Chương 2, mục 2.1; quy trình vận hành thực tế vẫn cần được xác minh với Phòng Quản trị.
 
 ## 5. Phương pháp nghiên cứu và bố cục báo cáo
 
@@ -524,25 +547,25 @@ Bối cảnh tiếp nhận và xử lý sự cố cơ sở vật chất cùng c�
 - **Hiện thực lặp kèm tích hợp liên tục (CI):** Phát triển theo phân hệ, kiểm tra kiểu, lint, biên dịch và chạy kiểm thử tự động thường xuyên.
 - **Thực nghiệm định lượng và mô phỏng:** Đo độ tin cậy, độ trễ realtime và hiệu quả điều phối bằng ba kịch bản RQ1–RQ3 có thể tái lập.
 
-**Bố cục báo cáo gồm 6 chương:**
-- **Chương I — Tổng quan đề tài:** Trình bày bối cảnh, lý do chọn đề tài, mục tiêu, ba câu hỏi nghiên cứu RQ1–RQ3, phạm vi, ràng buộc và đối chiếu các giải pháp liên quan.
-- **Chương II — Cơ sở lý thuyết và công nghệ sử dụng:** Hệ thống hóa nền tảng kỹ thuật về kiến trúc hướng sự kiện, *Transactional Outbox*, `Idempotency-Key`, PWA ngoại tuyến, Socket.IO, điều phối đa tiêu chí, hạn xử lý, phân loại AI có dự phòng và lý do lựa chọn ngăn xếp công nghệ.
-- **Chương III — Khảo sát và phân tích hệ thống:** Khảo sát môi trường áp dụng và quy trình hiện tại, phân tích quy tắc nghiệp vụ, yêu cầu chức năng, phi chức năng và ràng buộc; xác định tác nhân, mô hình hóa Use Case, phân rã chức năng (BFD), đặc tả IPO, ma trận phân quyền – CRUD, sơ đồ hoạt động và sơ đồ trạng thái.
-- **Chương IV — Thiết kế hệ thống:** Thiết kế kiến trúc tổng thể, tầng giao diện, tầng nghiệp vụ và sơ đồ thành phần; sơ đồ tuần tự; mô hình lớp; cơ sở dữ liệu (ERD phân hệ sự cố và phân hệ mở rộng, mô hình quan hệ, chuẩn hóa, ràng buộc toàn vẹn); API và bảo mật RBAC; giao diện (sơ đồ điều hướng, wireframe) và thiết kế triển khai.
-- **Chương V — Xây dựng và kiểm thử hệ thống:** Môi trường phát triển và cấu trúc mã nguồn, hiện thực cơ sở dữ liệu – backend – frontend, giao diện thực tế theo vai trò, kịch bản và kết quả kiểm thử, hiện trạng triển khai và kết quả ba thực nghiệm RQ1–RQ3.
-- **Chương VI — Kết luận và hướng phát triển:** Đối chiếu mức độ đạt mục tiêu theo từng câu hỏi nghiên cứu, tổng kết đóng góp, chỉ rõ các hạn chế hiện tại và đề xuất hướng phát triển tiếp theo.
+**Bố cục báo cáo gồm phần Mở đầu, bốn chương nội dung và phần Kết luận:**
+- **Mở đầu — Tổng quan đề tài:** Trình bày bối cảnh, lý do chọn đề tài, mục tiêu, ba câu hỏi nghiên cứu RQ1–RQ3, phạm vi, ràng buộc và đối chiếu các giải pháp liên quan.
+- **Chương 1 — Cơ sở lý thuyết và công nghệ sử dụng:** Hệ thống hóa nền tảng kỹ thuật về kiến trúc hướng sự kiện, *Transactional Outbox*, `Idempotency-Key`, PWA ngoại tuyến, Socket.IO, điều phối đa tiêu chí, hạn xử lý, phân loại AI có dự phòng và lý do lựa chọn ngăn xếp công nghệ.
+- **Chương 2 — Khảo sát và phân tích hệ thống:** Khảo sát môi trường áp dụng và quy trình hiện tại, phân tích quy tắc nghiệp vụ, yêu cầu chức năng, phi chức năng và ràng buộc; xác định tác nhân, mô hình hóa Use Case, phân rã chức năng (BFD), đặc tả IPO, ma trận phân quyền – CRUD, sơ đồ hoạt động và sơ đồ trạng thái.
+- **Chương 3 — Thiết kế hệ thống:** Thiết kế kiến trúc tổng thể, tầng giao diện, tầng nghiệp vụ và sơ đồ thành phần; sơ đồ tuần tự; mô hình lớp; cơ sở dữ liệu (ERD phân hệ sự cố và phân hệ mở rộng, mô hình quan hệ, chuẩn hóa, ràng buộc toàn vẹn); API và bảo mật RBAC; giao diện (sơ đồ điều hướng, wireframe) và thiết kế triển khai.
+- **Chương 4 — Xây dựng và kiểm thử hệ thống:** Môi trường phát triển và cấu trúc mã nguồn, hiện thực cơ sở dữ liệu – backend – frontend, giao diện thực tế theo vai trò, kịch bản và kết quả kiểm thử, hiện trạng triển khai và kết quả ba thực nghiệm RQ1–RQ3.
+- **Kết luận — Kết luận và hướng phát triển:** Đối chiếu mức độ đạt mục tiêu theo từng câu hỏi nghiên cứu, tổng kết đóng góp, chỉ rõ các hạn chế hiện tại và đề xuất hướng phát triển tiếp theo.
 
 ---
 
 <div style="page-break-before: always;"></div>
 
-# CHƯƠNG II: CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG
+# Chương 1: CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG
 
-## 1. Kiến trúc hướng sự kiện và cơ chế bảo đảm độ tin cậy
+## 1.1. Kiến trúc hướng sự kiện và cơ chế bảo đảm độ tin cậy
 
 Trong hệ thống quản lý sự cố thời gian thực, một thao tác ghi vừa phải lưu dữ liệu bền vững, vừa cần phát thông báo. Nếu hai việc diễn ra riêng rẽ, tiến trình có thể dừng sau khi lưu nhưng trước khi phát, hoặc phát sự kiện cho giao dịch sau đó bị hủy. Đây là bài toán ghi kép (*dual-write*) mà kiến trúc cần giải quyết **[[4]](#ref-004)**.
 
-### 1.1. Mẫu thiết kế Transactional Outbox và cơ chế chuyển tiếp sự kiện
+### 1.1.1. Mẫu thiết kế Transactional Outbox và cơ chế chuyển tiếp sự kiện
 
 Mẫu thiết kế **Transactional Outbox** giải quyết bài toán ghi kép (*dual-write*) bằng cách tận dụng tính nguyên tử ACID của chính cơ sở dữ liệu quan hệ **[[4]](#ref-004)**. Thay vì gọi trực tiếp hệ thống nhắn tin hay WebSocket trong logic nghiệp vụ, dịch vụ chỉ chèn thêm một bản ghi mô tả sự kiện miền vào bảng `outbox_events` (và bản ghi kiểm toán vào `audit_logs`) trong **cùng một giao dịch CSDL** với thao tác thay đổi dữ liệu nghiệp vụ. Nhờ đó, toàn bộ trạng thái nghiệp vụ, sự kiện miền và nhật ký kiểm toán hoặc cùng được cam kết (`COMMIT`), hoặc cùng bị hủy bỏ (`ROLLBACK`).
 
@@ -550,7 +573,7 @@ Một tiến trình nền (*Message Relay*) đọc các sự kiện đã cam k�
 
 Khi mở rộng hệ thống theo chiều ngang với nhiều bản sao (instance) `OutboxRelay` chạy đồng thời, nguy cơ hai relay cùng đọc và phát trùng một sự kiện được loại bỏ bằng mệnh đề khóa hàng `SELECT ... FOR UPDATE SKIP LOCKED` của PostgreSQL **[[5]](#ref-005)**. Mệnh đề này cho phép mỗi giao dịch relay khóa độc quyền một lô bản ghi chưa phát và tự động bỏ qua những bản ghi đang bị relay khác khóa mà không cần chờ đợi, vừa ngăn trùng lặp vừa duy trì thông lượng cao.
 
-### 1.2. Khóa lũy đẳng (`Idempotency-Key`) và kiểm soát đồng thời
+### 1.1.2. Khóa lũy đẳng (`Idempotency-Key`) và kiểm soát đồng thời
 
 Khi phản hồi của yêu cầu tạo sự cố bị mất sau lúc máy chủ đã lưu dữ liệu, trình duyệt có thể gửi lại. Nếu không nhận diện được yêu cầu lặp, máy chủ sẽ tạo nhiều báo cáo cho cùng một thao tác.
 
@@ -562,21 +585,21 @@ Chuẩn dự thảo IETF về trường tiêu đề **`Idempotency-Key`** (khóa
 
 Khi nhiều người cùng cập nhật một sự cố, cần phối hợp khóa hàng trong giao dịch với kiểm tra phiên bản dữ liệu. Yêu cầu dựa trên phiên bản cũ phải bị từ chối để tránh ghi đè thay đổi của người khác.
 
-Tổng thể sự phối hợp giữa hàng đợi ngoại tuyến, `Idempotency-Key`, *Transactional Outbox* và đồng bộ bù `sync` được khái quát trong Ảnh 2.1.
+Tổng thể sự phối hợp giữa hàng đợi ngoại tuyến, `Idempotency-Key`, *Transactional Outbox* và đồng bộ bù `sync` được khái quát trong Hình 1.1.
 
-![Ảnh 2.1: Cơ chế Transactional Outbox, Idempotency-Key và đồng bộ bù sự kiện](diagrams/svg/dia-23-outbox-concept.svg)
+![Hình 1.1 Cơ chế Transactional Outbox, Idempotency-Key và đồng bộ bù sự kiện](diagrams/svg/dia-23-outbox-concept.svg)
 
-*Ảnh 2.1: Cơ chế Transactional Outbox, Idempotency-Key và đồng bộ bù sự kiện*
+*Hình 1.1 Cơ chế Transactional Outbox, Idempotency-Key và đồng bộ bù sự kiện*
 
-### 1.3. Hàng đợi tác vụ trễ và cơ chế đối soát định kỳ
+### 1.1.3. Hàng đợi tác vụ trễ và cơ chế đối soát định kỳ
 
 Các mốc hạn xử lý cần được thực thi kể cả khi tiến trình ứng dụng khởi động lại; bộ hẹn giờ chỉ lưu trong bộ nhớ không đáp ứng được yêu cầu này.
 
 Hệ thống hàng đợi tác vụ trên nền Redis như **BullMQ** hỗ trợ **tác vụ trễ (delayed jobs)** bằng cấu trúc tập hợp có thứ tự (*sorted set*) lưu dấu thời gian kích hoạt, đi kèm cơ chế thử lại có giãn cách mũ (*exponential backoff*) và chống đặt trùng job qua `jobId` định danh **[[7]](#ref-007)**. Tuy nhiên, Redis trong nhiều cấu hình vẫn có thể mất dữ liệu hàng đợi hoặc bị gián đoạn tạm thời. Do đó, kiến trúc chịu lỗi sử dụng **mô hình hai lớp**: lớp thứ nhất dùng BullMQ delayed job cho độ chính xác cao; lớp thứ hai là **vòng quét đối soát định kỳ (reconciliation sweep)** truy vấn trực tiếp bảng `incidents` trong PostgreSQL (nguồn chân lý duy nhất) để phát hiện mọi sự cố đã quá mốc nhưng chưa được xử lý. Để cả hai lớp cùng chạy mà không gây tác dụng phụ kép, hàm thực thi bước hạn xử lý phải đảm bảo tính **lũy đẳng theo trạng thái hiện tại**: khóa dòng sự cố và tính lại bước đến hạn trước khi ghi.
 
-## 2. Truyền thông thời gian thực và ứng dụng web ngoại tuyến
+## 1.2. Truyền thông thời gian thực và ứng dụng web ngoại tuyến
 
-### 2.1. WebSocket, Socket.IO và cơ chế đồng bộ bù sự kiện
+### 1.2.1. WebSocket, Socket.IO và cơ chế đồng bộ bù sự kiện
 
 Cơ chế HTTP hỏi thăm định kỳ làm tăng độ trễ và số yêu cầu khi cần đẩy sự kiện tới nhiều người dùng. WebSocket duy trì kết nối hai chiều, phù hợp với thông báo và trao đổi theo sự cố.
 
@@ -585,7 +608,7 @@ Trên nền WebSocket, thư viện **Socket.IO** cung cấp các trừu tượng
 - **Định tuyến theo phòng (Rooms):** Mỗi kết nối tự động gia nhập phòng định danh cá nhân `user:<id>` và phòng theo vai trò `role:<role>`, cho phép máy chủ gửi chính xác sự kiện tới người báo, người theo dõi báo cáo trùng, kỹ thuật viên được giao hoặc phát quảng bá (`broadcast`) tới toàn trường khi có cảnh báo khẩn **[[8]](#ref-008)**.
 - **Tự động kết nối lại và đồng bộ bù (`sync`):** Khi thiết bị di động đổi mạng Wi-Fi sang 4G hoặc tắt màn hình tạm thời, kết nối Socket.IO có thể bị gián đoạn và bỏ lỡ sự kiện trong khoảng mất mạng **[[9]](#ref-009)**. Thay vì phụ thuộc hoàn toàn vào bộ nhớ đệm tạm thời của lớp truyền tải, hệ thống lưu khóa `id` tăng dần của sự kiện outbox cuối cùng đã nhận (`lastEventId`) tại client. Ngay khi kết nối lại, client gửi yêu cầu có xác nhận (`emitWithAck("sync", { afterId })`) để máy chủ đọc bù tối đa 500 sự kiện có `id > afterId` thuộc phạm vi người dùng được phép xem trực tiếp từ bảng `outbox_events`.
 
-### 2.2. PWA, Service Worker, IndexedDB và Background Sync
+### 1.2.2. PWA, Service Worker, IndexedDB và Background Sync
 
 Progressive Web App (PWA) cho phép truy cập ứng dụng từ trình duyệt qua mã QR và cài lên màn hình chính khi cần, giảm yêu cầu cài ứng dụng riêng cho nhiều nhóm người dùng.
 
@@ -593,11 +616,13 @@ Progressive Web App (PWA) cho phép truy cập ứng dụng từ trình duyệt 
 - **IndexedDB API:** Là cơ sở dữ liệu hướng đối tượng bất đồng bộ tích hợp sẵn trong trình duyệt, có dung lượng lớn hơn nhiều so với `localStorage` và truy cập được từ cả trang web lẫn Service Worker **[[11]](#ref-011)**. Mọi báo cáo sự cố tạo lúc mất mạng đều được lưu bền vững vào kho đối tượng (`queue`, `sent`, `meta`) kèm `Idempotency-Key`, bảo toàn ngay cả khi người dùng tải lại hoặc đóng trình duyệt.
 - **Background Synchronization API:** Cho phép trang web đăng ký một thẻ đồng bộ (`report-queue`) với Service Worker để trình duyệt tự động kích hoạt quá trình đẩy các báo cáo tồn đọng trong IndexedDB lên máy chủ ngay khi phát hiện kết nối mạng khôi phục **[[12]](#ref-012)**. Kết hợp với cơ chế đẩy lại khi người dùng mở lại trang (cho các trình duyệt như Safari iOS chưa hỗ trợ đầy đủ Background Sync), chuỗi *IndexedDB + Service Worker + Idempotency-Key* hình thành bảo đảm đầu-cuối cho câu hỏi nghiên cứu RQ1.
 
-## 3. Điều phối đa tiêu chí, quản lý hạn xử lý và phân loại tự động có dự phòng
+## 1.3. Điều phối đa tiêu chí, quản lý hạn xử lý và phân loại tự động có dự phòng
 
-### 3.1. Điều phối chấm điểm có trọng số đa tiêu chí
+### 1.3.1. Điều phối chấm điểm có trọng số đa tiêu chí
 
-Trong bài toán phân công sự cố cơ sở vật chất cho đội kỹ thuật viên đa kỹ năng (AV, điện, điện lạnh, CNTT, nước, cơ sở vật chất, an toàn), các chiến lược đơn giản thường dẫn tới hai thái cực bất lợi như đối chiếu trong Bảng 2.1.
+Trong bài toán phân công sự cố cơ sở vật chất cho đội kỹ thuật viên đa kỹ năng (AV, điện, điện lạnh, CNTT, nước, cơ sở vật chất, an toàn), các chiến lược đơn giản thường dẫn tới hai thái cực bất lợi như đối chiếu trong Bảng 1.1.
+
+*Bảng 1.1 So sánh các chiến lược phân công sự cố với phương pháp chấm điểm*
 
 | Chiến lược phân công | Nguyên lý | Ưu điểm | Hạn chế chính |
 | --- | --- | --- | --- |
@@ -606,22 +631,20 @@ Trong bài toán phân công sự cố cơ sở vật chất cho đội kỹ thu
 | **Xoay vòng theo tổ (Skill-group RR)** | Lọc kỹ thuật viên thuộc tổ đúng danh mục rồi xoay vòng. | Bảo đảm đúng chuyên môn ở đa số tình huống. | Không phản ứng khi một người trong tổ đang quá tải, ở tầng xa, hoặc khi tổ phụ trách danh mục hiếm bị trống người. |
 | **Chấm điểm đa tiêu chí có trọng số (Đề xuất)** | Tính tổng có trọng số từ 4 yếu tố chuẩn hóa về `[0, 1]`: chuyên môn, dư địa tải, khoảng cách tầng và tốc độ lịch sử. | Cân bằng trực tiếp giữa độ khớp chuyên môn, độ ngắn hàng đợi, thời gian di chuyển và năng lực xử lý; điểm số minh bạch để quản lý kiểm duyệt. | Việc có xu hướng dồn về kỹ thuật viên đúng nghề nên hệ số biến thiên (CV) tổng phút làm việc giữa các tổ có thể cao hơn xoay vòng thuần túy. |
 
-*Bảng 2.1: So sánh các chiến lược phân công sự cố với phương pháp chấm điểm*
-
 Công thức tổng quát của bài toán điều phối đa tiêu chí sử dụng mô hình tổng tuyến tính có trọng số (*Weighted Sum Model*):
 
-$$S(k, e) = \sum_{i=1}^{4} w_i \cdot f_i(k, e), \quad \text{với } w_i \ge 0,\ \sum_{i=1}^{4} w_i = 1,\ f_i(k, e) thuộc [0, 1]$$
+$$S(k, e) = \sum_{i=1}^{4} w_i \cdot f_i(k, e), \quad \text{với } w_i \ge 0,\ \sum_{i=1}^{4} w_i = 1,\ f_i(k, e) thuộc [0, 1]$$  (1.1)
 
-trong đó $k$ là ứng viên kỹ thuật viên đang trong ca trực, $e$ là sự cố cần điều phối, và bốn hàm thành phần $f_1, f_2, f_3, f_4$ lần lượt phản ánh mức độ chuyên môn ($w_1 = 0,35$), dư địa tải $1 - \text{Tải}$ ($w_2 = 0,25$), độ gần theo số tầng chênh lệch ($w_3 = 0,20$) và chỉ số tốc độ xử lý lịch sử ($w_4 = 0,20$). Chi tiết định nghĩa từng thành phần và đánh giá định lượng được trình bày tại Chương IV và Chương V.
+trong đó $k$ là ứng viên kỹ thuật viên đang trong ca trực, $e$ là sự cố cần điều phối, và bốn hàm thành phần $f_1, f_2, f_3, f_4$ lần lượt phản ánh mức độ chuyên môn ($w_1 = 0,35$), dư địa tải $1 - \text{Tải}$ ($w_2 = 0,25$), độ gần theo số tầng chênh lệch ($w_3 = 0,20$) và chỉ số tốc độ xử lý lịch sử ($w_4 = 0,20$). Chi tiết định nghĩa từng thành phần và đánh giá định lượng được trình bày tại Chương 3 và Chương 4.
 
-### 3.2. Thời hạn xử lý sự cố, tạm dừng đồng hồ và chuyển cấp
+### 1.3.2. Thời hạn xử lý sự cố, tạm dừng đồng hồ và chuyển cấp
 
 Khái niệm **Thời hạn xử lý sự cố** trong quản trị vận hành quy định thời hạn tối đa để khắc phục sự cố ứng với từng mức độ nghiêm trọng (trong hệ thống mặc định: Khẩn cấp `EMERGENCY` 30 phút, Cao `HIGH` 4 giờ, Trung bình `MEDIUM` 24 giờ, Thấp `LOW` 72 giờ). Để hạn xử lý phản ánh đúng năng lực xử lý thực tế mà không phạt oan đội ngũ kỹ thuật, mô hình hạn xử lý trong đề tài tích hợp ba cơ chế quan trọng:
 1. **Tạm dừng đồng hồ (*Tạm dừng hạn xử lý*):** Khi sự cố chuyển sang trạng thái chờ vật tư/linh kiện (`ON_HOLD`), đồng hồ hạn xử lý ngừng chạy; khi tiếp tục xử lý, hạn mới được cộng bù đúng khoảng thời gian đã tạm dừng. Riêng trạng thái chờ người báo nghiệm thu (`AWAITING_CONFIRMATION`) nằm ngoài tập trạng thái theo dõi hạn nên không bị cảnh báo hay đánh dấu quá hạn, nhưng hạn xử lý không được cộng bù: nếu người báo trả lại, sự cố quay về `IN_PROGRESS` với hạn ban đầu.
 2. **Chế độ giờ làm việc (*Business Hours*):** Với các sự cố không khẩn cấp, hệ thống cho phép cấu hình chỉ tính thời gian trong khung giờ vận hành (07:00–21:00 theo giờ Việt Nam, loại trừ Chủ nhật và ngày lễ), riêng mức `EMERGENCY` luôn tính 24/7 để bảo đảm an toàn.
 3. **Chuyển cấp theo bậc (*Escalation*):** Tự động cảnh báo ở mốc 75 % thời hạn, đánh dấu `OVERDUE` và chuyển cấp bậc 1 (Trưởng tổ) khi quá hạn, chuyển cấp bậc 2 (Phòng Quản trị) sau 2 giờ quá hạn, đồng thời cho phép quản lý chủ động chuyển cấp sớm khi cần.
 
-### 3.3. Phân loại văn bản bằng LLM kết hợp luật dự phòng
+### 1.3.3. Phân loại văn bản bằng LLM kết hợp luật dự phòng
 
 Mô tả sự cố bằng tiếng Việt có thể mơ hồ: cùng nhắc tới máy chiếu nhưng dấu hiệu khói, mùi khét đòi hỏi ưu tiên khác với hình ảnh bị mờ. Mô hình ngôn ngữ lớn (LLM) hỗ trợ nhận diện ngữ cảnh, còn kết quả vẫn cần kiểm tra cấu trúc và cho phép con người duyệt.
 
@@ -629,21 +652,23 @@ Dịch vụ LLM có thể chậm, lỗi hoặc trả sai cấu trúc. Vì vậy,
 - Tại thời điểm tạo sự cố (`POST /incidents`), hệ thống phân loại ngay lập tức bằng **bộ luật từ khóa xác định** (tốn chưa tới 1 ms, đồng thời tự động nâng mức ưu tiên nếu phát hiện ngữ cảnh *"đang học / lớp đang / đang diễn ra"*) để không chặn luồng tiếp nhận.
 - Ngay sau đó, một tác vụ nền gọi Gemini API với ngưỡng thời gian chờ chặt chẽ (`AI_TIMEOUT_MS`, mặc định 3 giây) và xác thực kết quả bằng lược đồ Zod. Nếu LLM trả lời hợp lệ và quản lý chưa duyệt thủ công, hệ thống cập nhật đề xuất mới kèm sự kiện `incident.classified`; nếu quá thời gian, gặp lỗi mạng hoặc sai lược đồ, hệ thống giữ nguyên kết quả luật dự phòng (`ai_source = RULE_FALLBACK`) và ghi rõ lý do vào nhật ký kiểm toán. Tuân thủ ràng buộc `C-07`, mọi kết quả AI chỉ dừng ở mức **đề xuất** và luôn cho phép quản lý chấp nhận hoặc hiệu chỉnh.
 
-## 4. Lựa chọn ngăn xếp công nghệ và công cụ phát triển
+## 1.4. Lựa chọn ngăn xếp công nghệ và công cụ phát triển
 
 Việc lựa chọn công nghệ của DAU Smart Campus được quyết định dựa trên tính phù hợp trực tiếp với bài toán thời gian thực, độ tin cậy giao dịch, khả năng vận hành ngoại tuyến và ràng buộc một người thực hiện trong thời hạn ngắn (`C-01`, `C-02`).
 
-### 4.1. Tầng giao diện người dùng (Frontend)
+### 1.4.1. Tầng giao diện người dùng (Frontend)
 
 Ứng dụng web (`apps/web`) được xây dựng trên **Next.js 16** (App Router với `cacheComponents` và `partialPrefetching`) kết hợp **React 19** và React Compiler **[[13]](#ref-013)**, cho phép gộp chung cả giao diện di động PWA cho sinh viên/giảng viên/kỹ thuật viên lẫn cổng quản trị desktop cho Phòng Quản trị trong một mã nguồn duy nhất. Trạng thái ứng dụng dùng chung giữa chế độ dữ liệu giả lập (demo) và chế độ API thật được quản lý tập trung bằng **Zustand 5**, kết hợp **TanStack Query 5** cho các truy vấn bảng quản trị và **React Hook Form + Zod 4** cho kiểm tra biểu mẫu nhất quán với backend. Tầng giao diện sử dụng **Tailwind CSS 4** theo hệ thống Design Tokens cố định, thư viện biểu tượng `lucide-react`, thư viện quét mã QR `html5-qrcode`, sinh mã QR `uqr` và lưu trữ ngoại tuyến qua `idb` kết hợp Service Worker viết tay (`public/sw.js`).
 
-### 4.2. Tầng dịch vụ backend và dữ liệu
+### 1.4.2. Tầng dịch vụ backend và dữ liệu
 
 Dịch vụ backend (`apps/api`) sử dụng **NestJS 12** (ESM, hỗ trợ Standard Schema validation trực tiếp với Zod 4) **[[14]](#ref-014)** nhờ kiến trúc mô-đun rõ ràng, cơ chế tiêm phụ thuộc (*Dependency Injection*) thuận tiện cho kiểm thử và tích hợp sẵn WebSocket Gateway với **Socket.IO 4**. Tầng truy cập dữ liệu sử dụng **Drizzle ORM** kết nối tới **PostgreSQL 16** **[[15]](#ref-015)**: khác với các ORM sinh lớp trừu tượng nặng hoặc phụ thuộc nhị phân khó kiểm soát SQL, Drizzle giữ cú pháp gần SQL thuần, cho phép khai báo trực tiếp giao dịch phức tạp, `SELECT ... FOR UPDATE SKIP LOCKED`, khóa hàng theo phòng và quản lý tiến hóa lược đồ bằng các tệp migration SQL tường minh sinh bởi `drizzle-kit`. Hạ tầng hàng đợi tác vụ trễ và giới hạn tần suất sử dụng **Redis 7** kết hợp **BullMQ 6** và `ioredis`.
 
-### 4.3. Công cụ kiểm thử, mô hình hóa và tích hợp liên tục
+### 1.4.3. Công cụ kiểm thử, mô hình hóa và tích hợp liên tục
 
-Dự án dùng Vitest cho kiểm thử đơn vị và tích hợp, Playwright cho E2E trình duyệt và GitHub Actions cho kiểm tra tự động. Vai trò và lý do chọn từng công cụ được tổng hợp trong Bảng 2.2.
+Dự án dùng Vitest cho kiểm thử đơn vị và tích hợp, Playwright cho E2E trình duyệt và GitHub Actions cho kiểm tra tự động. Vai trò và lý do chọn từng công cụ được tổng hợp trong Bảng 1.2.
+
+*Bảng 1.2 Tổng hợp ngăn xếp công nghệ và lý do lựa chọn*
 
 | Tầng / Nhóm | Công nghệ | Vai trò trong hệ thống | Lý do lựa chọn chính |
 | --- | --- | --- | --- |
@@ -659,21 +684,21 @@ Dự án dùng Vitest cho kiểm thử đơn vị và tích hợp, Playwright ch
 | **Kiểm thử & CI/CD** | Vitest, Supertest, Playwright, GitHub Actions | Kiểm thử API, kịch bản E2E, kiểm tra hiển thị đa khổ màn hình, thực nghiệm RQ1–RQ3; workflow `deploy-api.yml` đóng gói ảnh Docker và triển khai lên VPS, `migrate-db.yml` kiểm thử rồi áp dụng migration lên CSDL production | Xác minh trực tiếp trên PostgreSQL/Redis thật và trình duyệt Chromium thật. |
 | **Triển khai** | Docker (`Dockerfile.api`, `docker-compose.prod.yml`), Nginx, Vercel, Supabase | API + Redis chạy bằng Docker Compose trên VPS (cổng nội bộ 4100), PostgreSQL trên Supabase; API đặt sau Nginx (HTTPS, WebSocket) và ứng dụng web trên Vercel gọi API thật | Tách giao diện tĩnh/edge khỏi máy chủ API có trạng thái; triển khai lại tự động khi đẩy mã lên nhánh chính. |
 
-*Bảng 2.2: Tổng hợp ngăn xếp công nghệ và lý do lựa chọn*
-
 ---
 
 <div style="page-break-before: always;"></div>
 
-# CHƯƠNG III: KHẢO SÁT VÀ PHÂN TÍCH HỆ THỐNG
+# Chương 2: KHẢO SÁT VÀ PHÂN TÍCH HỆ THỐNG
 
-## 1. Khảo sát hiện trạng
+## 2.1. Khảo sát hiện trạng
 
-### 1.1. Giới thiệu môi trường áp dụng hệ thống
+### 2.1.1. Giới thiệu môi trường áp dụng hệ thống
 
 Hệ thống được xây dựng cho tòa nhà chính của Trường Đại học Kiến trúc Đà Nẵng (DAU). Mặt bằng tòa nhà được số hóa từ bản vẽ thật thành 135 phòng và khu chức năng trên 8 tầng, gồm phòng học lý thuyết, phòng thực hành, xưởng, phòng thí nghiệm, văn phòng khoa – bộ môn, phòng chức năng và khu vệ sinh. Danh sách phòng được dùng thống nhất ở giao diện mặt bằng và cơ sở dữ liệu, có kiểm thử tự động đối chiếu từng mã phòng.
 
-Đối tượng cần quản lý là trang thiết bị và hạ tầng kỹ thuật gắn với từng phòng: máy chiếu, âm thanh, điện chiếu sáng, điều hòa, cấp thoát nước, mạng và máy tính, thiết bị an toàn – phòng cháy chữa cháy, nội thất và vệ sinh. Hệ thống gom các sự cố này thành bảy danh mục, mỗi danh mục gắn với một tổ phụ trách và một mức ưu tiên mặc định (Bảng 3.1). Đây là cấu hình khởi tạo trong dữ liệu mẫu và có thể điều chỉnh trên màn hình cấu hình của quản lý.
+Đối tượng cần quản lý là trang thiết bị và hạ tầng kỹ thuật gắn với từng phòng: máy chiếu, âm thanh, điện chiếu sáng, điều hòa, cấp thoát nước, mạng và máy tính, thiết bị an toàn – phòng cháy chữa cháy, nội thất và vệ sinh. Hệ thống gom các sự cố này thành bảy danh mục, mỗi danh mục gắn với một tổ phụ trách và một mức ưu tiên mặc định (Bảng 2.1). Đây là cấu hình khởi tạo trong dữ liệu mẫu và có thể điều chỉnh trên màn hình cấu hình của quản lý.
+
+*Bảng 2.1 Bảy danh mục sự cố, tổ phụ trách và ưu tiên mặc định*
 
 | Mã danh mục | Tên danh mục | Tổ phụ trách | Ưu tiên mặc định | Từ khóa luật dự phòng (trích) |
 | --- | --- | --- | :-: | --- |
@@ -685,15 +710,15 @@ Hệ thống được xây dựng cho tòa nhà chính của Trường Đại h�
 | `SAFETY` | An toàn | Đội PCCC | `EMERGENCY` | khói, cháy, mùi khét, sập, điện giật |
 | `FACILITY` | Nội thất & vệ sinh | Tổ hậu cần | `LOW` | bàn, ghế, cửa, rác, bẩn |
 
-*Bảng 3.1: Bảy danh mục sự cố, tổ phụ trách và ưu tiên mặc định*
-
 Người dùng của hệ thống gồm sinh viên và giảng viên (người phát hiện, báo sự cố), kỹ thuật viên thuộc các tổ chuyên môn (người xử lý tại hiện trường) và cán bộ Phòng Quản trị giữ vai trò tiếp nhận, điều phối, giám sát. Đặc thù môi trường là người dùng di chuyển liên tục giữa các tầng, nhiều phòng học có sóng Wi-Fi/di động yếu, và nhiều người có thể cùng phát hiện một hỏng hóc trong lớp học đông người.
 
 
 
-### 1.2. Quy trình nghiệp vụ hiện tại và những vấn đề tồn tại
+### 2.1.2. Quy trình nghiệp vụ hiện tại và những vấn đề tồn tại
 
-Để phân tích yêu cầu, Bảng 3.2 mô hình hóa một quy trình tiếp nhận và xử lý sự cố cơ sở vật chất theo phương thức thủ công làm kịch bản tham chiếu. Kịch bản được xây dựng từ quan sát chung về cách báo hỏng hiện nay, không phải kết quả khảo sát chính thức tại Phòng Quản trị.
+Để phân tích yêu cầu, Bảng 2.2 mô hình hóa một quy trình tiếp nhận và xử lý sự cố cơ sở vật chất theo phương thức thủ công làm kịch bản tham chiếu. Kịch bản được xây dựng từ quan sát chung về cách báo hỏng hiện nay, không phải kết quả khảo sát chính thức tại Phòng Quản trị.
+
+*Bảng 2.2 Kịch bản tham chiếu về quy trình tiếp nhận và xử lý sự cố theo phương thức thủ công*
 
 | Bước | Tác nhân | Hoạt động | Phương tiện hiện dùng |
 | :-: | --- | --- | --- |
@@ -703,9 +728,9 @@ Người dùng của hệ thống gồm sinh viên và giảng viên (người p
 | 4 | Kỹ thuật viên | Di chuyển tới phòng, khắc phục, báo lại bằng lời hoặc tin nhắn | Trao đổi trực tiếp |
 | 5 | Người báo / cán bộ quản lý | Nghiệm thu miệng; không có lịch sử số hóa gắn với phòng hoặc thiết bị | Không có |
 
-*Bảng 3.2: Kịch bản tham chiếu về quy trình tiếp nhận và xử lý sự cố theo phương thức thủ công*
+Phân tích quy trình trên cho thấy năm nhóm vấn đề đã nêu ở phần Mở đầu đều xuất phát từ những nguyên nhân cụ thể và dẫn tới các yêu cầu tương ứng cho hệ thống mới, như tổng hợp trong Bảng 2.3.
 
-Phân tích quy trình trên cho thấy năm nhóm vấn đề đã nêu ở Chương I đều xuất phát từ những nguyên nhân cụ thể và dẫn tới các yêu cầu tương ứng cho hệ thống mới, như tổng hợp trong Bảng 3.3.
+*Bảng 2.3 Nguyên nhân, hệ quả của các vấn đề tồn tại và yêu cầu đặt ra*
 
 | Vấn đề | Nguyên nhân gốc | Hệ quả vận hành | Yêu cầu đặt ra |
 | --- | --- | --- | --- |
@@ -715,12 +740,12 @@ Phân tích quy trình trên cho thấy năm nhóm vấn đề đã nêu ở Ch�
 | Thiếu minh bạch tiến độ và chứng cứ hiện trường | Không có vòng đời trạng thái và nhật ký | Người báo không biết tiến độ; khó kiểm tra KTV có mặt | Vòng đời 8 trạng thái, QR xác nhận có mặt, báo kết quả, nhật ký kiểm toán (`FR-LIFE-*`, `FR-ADM-03`) |
 | Chưa có kênh cảnh báo khẩn có kiểm soát | Thông báo qua nhiều kênh rời rạc, không thu phản hồi | Chậm, không biết ai đã an toàn | Cảnh báo khẩn có xác nhận, theo dõi an toàn realtime (`FR-ALERT-01`..`06`, `NFR-06`) |
 
-*Bảng 3.3: Nguyên nhân, hệ quả của các vấn đề tồn tại và yêu cầu đặt ra*
 
+### 2.1.3. Đề xuất giải pháp và phạm vi hệ thống
 
-### 1.3. Đề xuất giải pháp và phạm vi hệ thống
+Từ kết quả phân tích, đề tài đề xuất xây dựng một nền tảng web tiến bộ (PWA) dùng chung cho mọi vai trò, kết nối tới một dịch vụ backend hướng sự kiện. Bảng 2.4 ánh xạ từng nhóm vấn đề sang giải pháp và thành phần tương ứng của hệ thống.
 
-Từ kết quả phân tích, đề tài đề xuất xây dựng một nền tảng web tiến bộ (PWA) dùng chung cho mọi vai trò, kết nối tới một dịch vụ backend hướng sự kiện. Bảng 3.4 ánh xạ từng nhóm vấn đề sang giải pháp và thành phần tương ứng của hệ thống.
+*Bảng 2.4 Ánh xạ vấn đề – giải pháp – thành phần của hệ thống đề xuất*
 
 | Nhóm vấn đề | Giải pháp đề xuất | Thành phần hiện thực |
 | --- | --- | --- |
@@ -731,21 +756,21 @@ Từ kết quả phân tích, đề tài đề xuất xây dựng một nền t�
 | Thiếu minh bạch | Vòng đời 8 trạng thái, QR xác nhận có mặt, báo kết quả, chat theo sự cố, nhật ký kiểm toán | `domain/lifecycle.ts`, `/tech/[id]`, `/incidents/[id]`, `/admin/audit` |
 | Cảnh báo khẩn | Thông báo theo đối tượng; cảnh báo khẩn bắt buộc xác nhận; thống kê SEEN/SAFE/HELP | mô-đun `alerts`, `/admin/alerts`, `/emergency` |
 
-*Bảng 3.4: Ánh xạ vấn đề – giải pháp – thành phần của hệ thống đề xuất*
+Phạm vi chức năng trong đồ án, các chức năng chưa hiện thực và các màn hình chỉ trình diễn đã được phân định tại Bảng 0.2 (phần Mở đầu). Ranh giới hệ thống và các luồng thông tin với bên ngoài được làm rõ bằng sơ đồ ngữ cảnh dưới đây.
 
-Phạm vi chức năng trong đồ án, các chức năng chưa hiện thực và các màn hình chỉ trình diễn đã được phân định tại Bảng 1.2 (Chương I). Ranh giới hệ thống và các luồng thông tin với bên ngoài được làm rõ bằng sơ đồ ngữ cảnh dưới đây.
+Sơ đồ ngữ cảnh mức 0 xem toàn bộ hệ thống DAU Smart Campus là một tiến trình trung tâm duy nhất, làm rõ ranh giới hệ thống và các luồng thông tin hai chiều với bốn nhóm người dùng (gộp Sinh viên/Giảng viên cùng luồng báo sự cố), hai tác nhân tự động (`Dịch vụ AI`, `Bộ giám sát hạn xử lý`) và hạ tầng nhãn QR vật lý như minh họa trong Hình 2.1.
 
-Sơ đồ ngữ cảnh mức 0 xem toàn bộ hệ thống DAU Smart Campus là một tiến trình trung tâm duy nhất, làm rõ ranh giới hệ thống và các luồng thông tin hai chiều với bốn nhóm người dùng (gộp Sinh viên/Giảng viên cùng luồng báo sự cố), hai tác nhân tự động (`Dịch vụ AI`, `Bộ giám sát hạn xử lý`) và hạ tầng nhãn QR vật lý như minh họa trong Ảnh 3.1.
+![Hình 2.1 Sơ đồ ngữ cảnh mức 0 của hệ thống DAU Smart Campus](diagrams/svg/dia-01-context.svg)
 
-![Ảnh 3.1: Sơ đồ ngữ cảnh mức 0 của hệ thống DAU Smart Campus](diagrams/svg/dia-01-context.svg)
+*Hình 2.1 Sơ đồ ngữ cảnh mức 0 của hệ thống DAU Smart Campus*
 
-*Ảnh 3.1: Sơ đồ ngữ cảnh mức 0 của hệ thống DAU Smart Campus*
+## 2.2. Phân tích yêu cầu hệ thống
 
-## 2. Phân tích yêu cầu hệ thống
+### 2.2.1. Quy tắc nghiệp vụ (Business Rules)
 
-### 2.1. Quy tắc nghiệp vụ (Business Rules)
+Để bảo đảm tính nhất quán giữa đặc tả, giao diện, tầng dịch vụ và ràng buộc cơ sở dữ liệu, hệ thống chuẩn hóa 12 quy tắc nghiệp vụ cốt lõi trình bày trong Bảng 2.5.
 
-Để bảo đảm tính nhất quán giữa đặc tả, giao diện, tầng dịch vụ và ràng buộc cơ sở dữ liệu, hệ thống chuẩn hóa 12 quy tắc nghiệp vụ cốt lõi trình bày trong Bảng 3.5.
+*Bảng 2.5 Danh sách 12 quy tắc nghiệp vụ cốt lõi của hệ thống*
 
 | Mã quy tắc | Phát biểu quy tắc nghiệp vụ | Điểm thực thi trong hệ thống |
 | --- | --- | --- |
@@ -762,15 +787,15 @@ Sơ đồ ngữ cảnh mức 0 xem toàn bộ hệ thống DAU Smart Campus là 
 | `BR-11` | **Bậc chuyển cấp hạn xử lý đơn điệu và chế độ 24/7 khẩn cấp:** Chuyển cấp thủ công tăng tối đa tới bậc 2; Bộ giám sát hạn xử lý không hạ bậc đã chuyển; sự cố `EMERGENCY` luôn tính hạn xử lý 24/7 kể cả khi bật chế độ giờ làm việc. | `domain/sla.ts`, `SlaService` |
 | `BR-12` | **Xác nhận bắt buộc cảnh báo khẩn và bảo toàn trạng thái an toàn:** Phát cảnh báo `EMERGENCY` bắt buộc `confirm: true`; phản hồi `SEEN` không được ghi đè `SAFE` hoặc `HELP` trong bảng `alert_acks`. | `AlertsModule` (`POST /alerts`, `/ack`) |
 
-*Bảng 3.5: Danh sách 12 quy tắc nghiệp vụ cốt lõi của hệ thống*
-
-### 2.2. Đặc tả yêu cầu chức năng (Functional Requirements)
+### 2.2.2. Đặc tả yêu cầu chức năng (Functional Requirements)
 
 Tổng cộng 63 yêu cầu chức năng của phân hệ lõi (chia thành 10 nhóm nghiệp vụ) và 6 yêu cầu của phân hệ mở rộng (`FR-OUT`) được mã hóa duy nhất theo chuẩn `FR-<NHÓM>-<SỐ>`, ưu tiên theo MoSCoW (**M**: bắt buộc bảo vệ, **S**: nên có, **C**: mở rộng) và truy vết sang mã ca sử dụng (`UC`).
 
-#### 2.2.1. Nhóm Xác thực, Phòng/Thiết bị và Báo sự cố (`FR-AUTH`, `FR-ROOM`, `FR-REP`)
+#### 2.2.2.1. Nhóm Xác thực, Phòng/Thiết bị và Báo sự cố (`FR-AUTH`, `FR-ROOM`, `FR-REP`)
 
-Các yêu cầu liên quan tới định danh người dùng, quản lý 135 phòng cố định/thiết bị gắn nhãn QR và luồng báo sự cố chịu lỗi mạng được tổng hợp trong Bảng 3.6.
+Các yêu cầu liên quan tới định danh người dùng, quản lý 135 phòng cố định/thiết bị gắn nhãn QR và luồng báo sự cố chịu lỗi mạng được tổng hợp trong Bảng 2.6.
+
+*Bảng 2.6 Yêu cầu chức năng nhóm Xác thực, Phòng/Thiết bị và Báo sự cố*
 
 | Mã YC | Tên và mô tả yêu cầu chức năng | Ưu tiên | Trạng thái | Truy vết UC |
 | --- | --- | :-: | :-: | --- |
@@ -795,11 +820,11 @@ Các yêu cầu liên quan tới định danh người dùng, quản lý 135 ph�
 | `FR-REP-07` | Gộp báo cáo trùng (cùng phòng, cùng thiết bị hoặc cùng danh mục trong 120 phút khi sự cố còn mở); tăng `duplicates`, thêm người báo vào `follower_ids`. | S | Đã xong | `UC-03` |
 | `FR-REP-08` | Tải ảnh hiện trường thật khi báo sự cố và khi KTV báo kết quả (`POST /uploads`, tối đa 5 MB, kiểm tra chữ ký tệp PNG/JPEG/WebP); lưu đường dẫn ở cột `photo_urls`. | C | Đã xong | `UC-03`, `UC-06` |
 
-*Bảng 3.6: Yêu cầu chức năng nhóm Xác thực, Phòng/Thiết bị và Báo sự cố*
+#### 2.2.2.2. Nhóm Phân loại AI, Vòng đời sự cố, Điều phối và hạn xử lý (`FR-AI`, `FR-LIFE`, `FR-DIS`, `FR-SLA`)
 
-#### 2.2.2. Nhóm Phân loại AI, Vòng đời sự cố, Điều phối và hạn xử lý (`FR-AI`, `FR-LIFE`, `FR-DIS`, `FR-SLA`)
+Các yêu cầu nghiệp vụ cốt lõi xử lý tự động hóa phân loại, điều phối chấm điểm, vòng đời 8 trạng thái và giám sát cam kết mức dịch vụ được tổng hợp trong Bảng 2.7.
 
-Các yêu cầu nghiệp vụ cốt lõi xử lý tự động hóa phân loại, điều phối chấm điểm, vòng đời 8 trạng thái và giám sát cam kết mức dịch vụ được tổng hợp trong Bảng 3.7.
+*Bảng 2.7 Yêu cầu chức năng nhóm Phân loại AI, Vòng đời, Điều phối và hạn xử lý*
 
 | Mã YC | Tên và mô tả yêu cầu chức năng | Ưu tiên | Trạng thái | Truy vết UC |
 | --- | --- | :-: | :-: | --- |
@@ -830,11 +855,11 @@ Các yêu cầu nghiệp vụ cốt lõi xử lý tự động hóa phân loại
 | `FR-SLA-07` | Tùy chọn chế độ chỉ tính giờ làm việc (07:00–21:00 UTC+7, trừ Chủ nhật và ngày lễ); riêng `EMERGENCY` luôn tính 24/7. | C | Đã xong | `UC-10b` |
 | `FR-SLA-08` | Quản lý chuyển cấp thủ công lên bậc kế tiếp (bắt buộc lý do, chống nhảy bậc khi bấm lặp); bộ giám sát tự động không hạ bậc đã chuyển. | S | Đã xong | `UC-11` |
 
-*Bảng 3.7: Yêu cầu chức năng nhóm Phân loại AI, Vòng đời, Điều phối và hạn xử lý*
+#### 2.2.2.3. Nhóm Trao đổi, Thông báo/Cảnh báo khẩn, Quản trị và Phân hệ mở rộng (`FR-CHAT`, `FR-ALERT`, `FR-ADM`, `FR-OUT`)
 
-#### 2.2.3. Nhóm Trao đổi, Thông báo/Cảnh báo khẩn, Quản trị và Phân hệ mở rộng (`FR-CHAT`, `FR-ALERT`, `FR-ADM`, `FR-OUT`)
+Nhóm yêu cầu về giao tiếp thời gian thực, cảnh báo an toàn khuôn viên, quản trị giám sát và sáu phân hệ mở rộng được tổng hợp trong Bảng 2.8.
 
-Nhóm yêu cầu về giao tiếp thời gian thực, cảnh báo an toàn khuôn viên, quản trị giám sát và sáu phân hệ mở rộng được tổng hợp trong Bảng 3.8.
+*Bảng 2.8 Yêu cầu chức năng nhóm Trao đổi, Cảnh báo, Quản trị và Phân hệ mở rộng*
 
 | Mã YC | Tên và mô tả yêu cầu chức năng | Ưu tiên | Trạng thái | Truy vết UC |
 | --- | --- | :-: | :-: | --- |
@@ -862,11 +887,11 @@ Nhóm yêu cầu về giao tiếp thời gian thực, cảnh báo an toàn khuô
 | `FR-OUT-05` | Đồ thất lạc: đăng tin nhặt được / tìm đồ, xác nhận đã trả. | C | Đã xong | `UC-E4` |
 | `FR-OUT-06` | Bảo trì định kỳ: lịch tuần, kế hoạch theo chu kỳ nhóm thiết bị, KTV cập nhật tiến độ; đề xuất công việc từ thiết bị/phòng hỏng lặp lại trong 90 ngày. | C | Đã xong | `UC-E5` |
 
-*Bảng 3.8: Yêu cầu chức năng nhóm Trao đổi, Cảnh báo, Quản trị và Phân hệ mở rộng*
+### 2.2.3. Đặc tả yêu cầu phi chức năng (Non-Functional Requirements)
 
-### 2.3. Đặc tả yêu cầu phi chức năng (Non-Functional Requirements)
+Mười bảy yêu cầu phi chức năng (`NFR-01` → `NFR-17`) được lượng hóa rõ ngưỡng đo và phương thức kiểm chứng trong Bảng 2.9. Theo quyết định thống nhất cho báo cáo đồ án, yêu cầu `NFR-08` được phát biểu rõ theo mục tiêu **rút ngắn thời gian xử lý trung bình và giữ hàng đợi mỗi kỹ thuật viên ngắn** (hệ số biến thiên tải CV được phân tích riêng tại Phụ lục 3).
 
-Mười bảy yêu cầu phi chức năng (`NFR-01` → `NFR-17`) được lượng hóa rõ ngưỡng đo và phương thức kiểm chứng trong Bảng 3.9. Theo quyết định thống nhất cho báo cáo đồ án, yêu cầu `NFR-08` được phát biểu rõ theo mục tiêu **rút ngắn thời gian xử lý trung bình và giữ hàng đợi mỗi kỹ thuật viên ngắn** (hệ số biến thiên tải CV được phân tích riêng tại Phụ lục C).
+*Bảng 2.9 Bảng đặc tả 17 yêu cầu phi chức năng và hiện trạng kiểm chứng*
 
 | Mã | Nhóm | Mô tả yêu cầu đo được | Trạng thái | Phương thức kiểm chứng |
 | --- | --- | --- | :-: | --- |
@@ -877,7 +902,7 @@ Mười bảy yêu cầu phi chức năng (`NFR-01` → `NFR-17`) được lư�
 | `NFR-05` | Độ tin cậy (RQ1) | Mốc hạn xử lý không bị sót khi Redis mất job hoặc API tắt đúng mốc; vòng quét đối soát bắt trễ tối đa 1 chu kỳ (`SLA_SWEEP_MS`, mặc định 60 s). | Đạt | `api.e2e.test.ts` (kịch bản sweep) |
 | `NFR-06` | Hiệu năng (RQ2) | Độ trễ phát cảnh báo tới client phân vị p95 $\le 1\text{ s}$ với 200 kết nối đồng thời trên máy chủ 2 vCPU. | Đạt một phần | `bench/rq2` (máy phát triển, loopback: p95 khoảng 115 ms, 0 mất; *chưa đo trên VPS 2 vCPU*) |
 | `NFR-07` | Hiệu năng (RQ2) | Client mất kết nối nhận bù đủ sự kiện qua lệnh `sync` (tối đa 500 sự kiện mỗi lần gọi). | Đạt | `api.e2e.test.ts`, `bench/rq1` |
-| `NFR-08` | Điều phối (RQ3) | So với phân công tuần tự, điều phối chấm điểm rút ngắn thời gian xử lý trung bình và giữ hàng đợi mỗi KTV ngắn hơn trên cùng bộ dữ liệu mô phỏng. | Đạt | `bench/rq3` (thời gian hoàn thành và hàng đợi tối đa thấp nhất ở cả 6 cấu hình, xem Chương V mục 5.4) |
+| `NFR-08` | Điều phối (RQ3) | So với phân công tuần tự, điều phối chấm điểm rút ngắn thời gian xử lý trung bình và giữ hàng đợi mỗi KTV ngắn hơn trên cùng bộ dữ liệu mô phỏng. | Đạt | `bench/rq3` (thời gian hoàn thành và hàng đợi tối đa thấp nhất ở cả 6 cấu hình, xem Chương 4, mục 4.5.4) |
 | `NFR-09` | Khả dụng offline | Các trang chính mở được khi ngoại tuyến (app shell đã cache); điều hướng lỗi mạng rơi về `/offline`. | Đạt | `public/sw.js` + kiểm thử E2E |
 | `NFR-10` | Bảo mật | Mật khẩu băm bcrypt + `DUMMY_HASH`; JWT ký bằng `JWT_SECRET` (production từ chối khóa yếu < 32 ký tự); CORS/Socket.IO giới hạn `WEB_ORIGIN`; validate Zod toàn bộ đầu vào. | Đạt | `api.e2e.test.ts` |
 | `NFR-11` | Bảo mật | Giới hạn tần suất: 5 lần đăng nhập sai / 15 phút theo `(IP, email)`; 10 sự cố mới / 10 phút theo tài khoản; trả `429` kèm `Retry-After`. | Đạt | `api.e2e.test.ts`, `domain.test.ts` |
@@ -885,14 +910,14 @@ Mười bảy yêu cầu phi chức năng (`NFR-01` → `NFR-17`) được lư�
 | `NFR-13` | Khả năng truy cập | Vùng chạm phần tử bấm được $\ge 44\text{ px}$; nút chỉ có icon bắt buộc có `aria-label`; màu phụ đạt tương phản $\ge 3:1$. | Đạt | Quy chuẩn thiết kế giao diện của đồ án |
 | `NFR-14` | Responsive | Không tràn ngang ở 4 khổ 360 / 768 / 1024 / 1440 px; Admin dùng ngăn kéo < 1024 px; SV/GV có giao diện web từ 1024 px. | Đạt | `scripts/check-responsive.mjs` |
 | `NFR-15` | Bảo trì | API (`typecheck`, `test`, `build`) và Web (`typegen`, `tsc`, `eslint`, `build` hai chế độ) đều xanh trên GitHub Actions CI. | Đạt | `.github/workflows/ci.yml` |
-| `NFR-16` | Triển khai | Đóng gói và triển khai production: API, Redis bằng Docker Compose sau Nginx (HTTPS, WebSocket), PostgreSQL trên dịch vụ quản lý (Supabase); ứng dụng web trên Vercel; tự động triển khai qua CI/CD. | Đạt *(API sau Nginx có HTTPS tại tên miền sslip.io, CSDL trên Supabase, web Vercel gọi API thật – Chương V, mục 5.1)* | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `.github/workflows/deploy-api.yml`, `.github/workflows/migrate-db.yml`, `docs/deploy.md` |
+| `NFR-16` | Triển khai | Đóng gói và triển khai production: API, Redis bằng Docker Compose sau Nginx (HTTPS, WebSocket), PostgreSQL trên dịch vụ quản lý (Supabase); ứng dụng web trên Vercel; tự động triển khai qua CI/CD. | Đạt *(API sau Nginx có HTTPS tại tên miền sslip.io, CSDL trên Supabase, web Vercel gọi API thật – Chương 4, mục 4.5.1)* | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `.github/workflows/deploy-api.yml`, `.github/workflows/migrate-db.yml`, `docs/deploy.md` |
 | `NFR-17` | Ngôn ngữ | Toàn bộ giao diện tiếng Việt có dấu, số thập phân dùng dấu phẩy, múi giờ `Asia/Ho_Chi_Minh`. | Đạt | Rà soát giao diện và `lib/api.ts` |
 
-*Bảng 3.9: Bảng đặc tả 17 yêu cầu phi chức năng và hiện trạng kiểm chứng*
+### 2.2.4. Các ràng buộc của hệ thống
 
-### 2.4. Các ràng buộc của hệ thống
+Mọi quyết định thiết kế và hiện thực của hệ thống tuân thủ bảy ràng buộc cốt lõi trình bày trong Bảng 2.10.
 
-Mọi quyết định thiết kế và hiện thực của hệ thống tuân thủ bảy ràng buộc cốt lõi trình bày trong Bảng 3.10.
+*Bảng 2.10 Các ràng buộc cốt lõi của đề tài*
 
 | Mã | Ràng buộc | Lý do và hệ quả kỹ thuật |
 | --- | --- | --- |
@@ -904,15 +929,15 @@ Mọi quyết định thiết kế và hiện thực của hệ thống tuân th
 | `C-06` | Mã nguồn lưu trên kho công khai (public repository) | Không lưu khóa API, tệp `.env`, mã số sinh viên, số điện thoại hay dữ liệu cá nhân thật trong mã nguồn hoặc dữ liệu mẫu. |
 | `C-07` | AI chỉ đóng vai trò **đề xuất**; cảnh báo khẩn luôn cần người có thẩm quyền xác nhận | Ngăn sai sót tự động hóa gây hoảng loạn hoặc phân công sai khi mô hình ngôn ngữ phán đoán nhầm. |
 
-*Bảng 3.10: Các ràng buộc cốt lõi của đề tài*
-
 **Các giả định vận hành:** (1) Mỗi phòng học và thiết bị quản lý được dán nhãn mã QR dẫn về đường dẫn `/r/<slug>` hoặc `/e/<mã>`; (2) Người dùng sử dụng tài khoản email của trường (`@dau.edu.vn` hoặc `@st.dau.edu.vn`) với cơ chế đăng nhập email + mật khẩu (SSO của trường đã được loại khỏi phạm vi); (3) Thiết bị di động của kỹ thuật viên và sinh viên chạy trình duyệt hiện đại có hỗ trợ Service Worker và IndexedDB; (4) Trong thí nghiệm mô phỏng RQ3, do chưa có dữ liệu nhật ký sự cố lịch sử thực tế của Phòng Quản trị, các tham số phân bố sự cố được giả định có căn cứ và được kiểm tra độ nhạy bằng hai mô hình tay nghề khác nhau.
 
-## 3. Xác định tác nhân và mô hình hóa Use Case
+## 2.3. Xác định tác nhân và mô hình hóa Use Case
 
-### 3.1. Xác định các tác nhân
+### 2.3.1. Xác định các tác nhân
 
-Hệ thống phục vụ bốn nhóm tác nhân người dùng đại diện cho các vai trò vận hành thực tế tại Trường Đại học Kiến trúc Đà Nẵng cùng hai tác nhân tự động đảm nhiệm giám sát thời hạn và đề xuất phân loại. Bảng 3.11 tổng hợp vai trò, mã định danh trong cơ sở dữ liệu (`role`) và mục tiêu sử dụng chính của từng tác nhân.
+Hệ thống phục vụ bốn nhóm tác nhân người dùng đại diện cho các vai trò vận hành thực tế tại Trường Đại học Kiến trúc Đà Nẵng cùng hai tác nhân tự động đảm nhiệm giám sát thời hạn và đề xuất phân loại. Bảng 2.11 tổng hợp vai trò, mã định danh trong cơ sở dữ liệu (`role`) và mục tiêu sử dụng chính của từng tác nhân.
+
+*Bảng 2.11 Danh sách tác nhân, vai trò và trách nhiệm chính trong hệ thống*
 
 | STT | Tác nhân | Mã vai trò (`role`) | Loại tác nhân | Mục tiêu và trách nhiệm chính |
 | :-: | --- | --- | --- | --- |
@@ -923,63 +948,63 @@ Hệ thống phục vụ bốn nhóm tác nhân người dùng đại diện cho
 | 5 | Bộ giám sát hạn xử lý | `bộ giám sát hạn xử lý` (tự động) | Hệ thống | Lập lịch và đối soát tự động ba mốc hạn xử lý (nhắc 75 %, quá hạn `OVERDUE` bậc 1, chuyển cấp bậc 2 sau 2 giờ), bảo đảm tính lũy đẳng. |
 | 6 | Dịch vụ AI | `ai-classify` (tự động) | Hệ thống | Phân tích mô tả sự cố bằng Gemini API (có giới hạn thời gian và luật từ khóa dự phòng) để đề xuất danh mục, mức ưu tiên, ghi chú điều phối và gợi ý kiểm tra cho KTV. |
 
-*Bảng 3.11: Danh sách tác nhân, vai trò và trách nhiệm chính trong hệ thống*
+### 2.3.2. Sơ đồ Use Case tổng quát
 
-### 3.2. Sơ đồ Use Case tổng quát
+Sơ đồ Use Case tổng quát trong Hình 2.2 thể hiện toàn bộ các tác nhân ngoài biên hệ thống, quan hệ tổng quát hóa giữa Giảng viên và Sinh viên, cùng 11 nhóm ca sử dụng chính. Chi tiết các quan hệ bắt buộc `«include»` và mở rộng có điều kiện `«extend»` được tách rõ trong năm sơ đồ phân hệ từ Hình 2.3 đến Hình 2.8.
 
-Sơ đồ Use Case tổng quát trong Ảnh 3.2 thể hiện toàn bộ các tác nhân ngoài biên hệ thống, quan hệ tổng quát hóa giữa Giảng viên và Sinh viên, cùng 11 nhóm ca sử dụng chính. Chi tiết các quan hệ bắt buộc `«include»` và mở rộng có điều kiện `«extend»` được tách rõ trong năm sơ đồ phân hệ từ Ảnh 3.3 đến Ảnh 3.8.
+![Hình 2.2 Sơ đồ Use Case tổng quát hệ thống DAU Smart Campus](diagrams/svg/dia-03-uc-overview.svg)
 
-![Ảnh 3.2: Sơ đồ Use Case tổng quát hệ thống DAU Smart Campus](diagrams/svg/dia-03-uc-overview.svg)
+*Hình 2.2 Sơ đồ Use Case tổng quát hệ thống DAU Smart Campus*
 
-*Ảnh 3.2: Sơ đồ Use Case tổng quát hệ thống DAU Smart Campus*
+### 2.3.3. Sơ đồ Use Case phân rã theo phân hệ
 
-### 3.3. Sơ đồ Use Case phân rã theo phân hệ
+Phân hệ **M1 (Xác thực, Tài khoản và Phân quyền)** trong Hình 2.3 nhấn mạnh bốn điểm kiểm soát bảo mật bắt buộc: kiểm tra giới hạn tần suất khi đăng nhập, xác thực mã OTP 6 chữ số qua Gmail trường `@dau.edu.vn` khi sinh viên tự đăng ký (`UC-01c`), đọc lại `users.active` ở mọi yêu cầu khôi phục phiên và tự động ngắt kết nối Socket.IO ngay khi quản lý khóa tài khoản.
 
-Phân hệ **M1 (Xác thực, Tài khoản và Phân quyền)** trong Ảnh 3.3 nhấn mạnh bốn điểm kiểm soát bảo mật bắt buộc: kiểm tra giới hạn tần suất khi đăng nhập, xác thực mã OTP 6 chữ số qua Gmail trường `@dau.edu.vn` khi sinh viên tự đăng ký (`UC-01c`), đọc lại `users.active` ở mọi yêu cầu khôi phục phiên và tự động ngắt kết nối Socket.IO ngay khi quản lý khóa tài khoản.
+![Hình 2.3 Sơ đồ Use Case phân hệ M1 — Xác thực, Tài khoản và Phân quyền](diagrams/svg/dia-04-uc-m1-auth.svg)
 
-![Ảnh 3.3: Sơ đồ Use Case phân hệ M1 — Xác thực, Tài khoản và Phân quyền](diagrams/svg/dia-04-uc-m1-auth.svg)
+*Hình 2.3 Sơ đồ Use Case phân hệ M1 — Xác thực, Tài khoản và Phân quyền*
 
-*Ảnh 3.3: Sơ đồ Use Case phân hệ M1 — Xác thực, Tài khoản và Phân quyền*
+Riêng chức năng **Tự đăng ký tài khoản Sinh viên kèm xác thực email OTP (`UC-01c` / `FR-AUTH-08`)** được phân rã chi tiết trong Hình 2.4: hệ thống chỉ chấp nhận địa chỉ Gmail sinh viên theo định dạng `ten_mssv@dau.edu.vn`, bắt buộc xác minh quyền sở hữu hộp thư bằng mã OTP 6 chữ số (lưu hash SHA-256 trong Redis/bộ nhớ với thời hạn 5 phút, tối đa 5 lần nhập sai và thời gian chờ gửi lại 60 giây), cố định vai trò `STUDENT` và ghi nhận đồng thời `users`, `outbox_events`, `audit_logs` kèm `Idempotency-Key` trong cùng một giao dịch.
 
-Riêng chức năng **Tự đăng ký tài khoản Sinh viên kèm xác thực email OTP (`UC-01c` / `FR-AUTH-08`)** được phân rã chi tiết trong Ảnh 3.4: hệ thống chỉ chấp nhận địa chỉ Gmail sinh viên theo định dạng `ten_mssv@dau.edu.vn`, bắt buộc xác minh quyền sở hữu hộp thư bằng mã OTP 6 chữ số (lưu hash SHA-256 trong Redis/bộ nhớ với thời hạn 5 phút, tối đa 5 lần nhập sai và thời gian chờ gửi lại 60 giây), cố định vai trò `STUDENT` và ghi nhận đồng thời `users`, `outbox_events`, `audit_logs` kèm `Idempotency-Key` trong cùng một giao dịch.
+![Hình 2.4 Sơ đồ Use Case đăng ký tài khoản Sinh viên và xác thực email OTP](diagrams/svg/dia-04b-uc-register.svg)
 
-![Ảnh 3.4: Sơ đồ Use Case đăng ký tài khoản Sinh viên và xác thực email OTP](diagrams/svg/dia-04b-uc-register.svg)
+*Hình 2.4 Sơ đồ Use Case đăng ký tài khoản Sinh viên và xác thực email OTP*
 
-*Ảnh 3.4: Sơ đồ Use Case đăng ký tài khoản Sinh viên và xác thực email OTP*
+Phân hệ **M2 (QR Phòng/Thiết bị, Báo sự cố và Phân loại AI)** trong Hình 2.5 thể hiện nhánh mở rộng lưu hàng đợi ngoại tuyến IndexedDB khi thiết bị mất mạng, bước bắt buộc kiểm tra `Idempotency-Key` cùng gộp báo cáo trùng trong 120 phút, và quy trình phân loại AI bất đồng bộ kèm nhánh tính lại hạn xử lý khi quản lý hiệu chỉnh mức ưu tiên.
 
-Phân hệ **M2 (QR Phòng/Thiết bị, Báo sự cố và Phân loại AI)** trong Ảnh 3.5 thể hiện nhánh mở rộng lưu hàng đợi ngoại tuyến IndexedDB khi thiết bị mất mạng, bước bắt buộc kiểm tra `Idempotency-Key` cùng gộp báo cáo trùng trong 120 phút, và quy trình phân loại AI bất đồng bộ kèm nhánh tính lại hạn xử lý khi quản lý hiệu chỉnh mức ưu tiên.
+![Hình 2.5 Sơ đồ Use Case phân hệ M2 — QR, Báo sự cố và Phân loại AI](diagrams/svg/dia-05-uc-m2-report-ai.svg)
 
-![Ảnh 3.5: Sơ đồ Use Case phân hệ M2 — QR, Báo sự cố và Phân loại AI](diagrams/svg/dia-05-uc-m2-report-ai.svg)
+*Hình 2.5 Sơ đồ Use Case phân hệ M2 — QR, Báo sự cố và Phân loại AI*
 
-*Ảnh 3.5: Sơ đồ Use Case phân hệ M2 — QR, Báo sự cố và Phân loại AI*
+Phân hệ **M3 (Điều phối và Xử lý vòng đời sự cố)** trong Hình 2.6 liên kết trực tiếp ba tác nhân Quản lý, Kỹ thuật viên và Người báo trên cùng một vòng đời: phân công bao gồm bước chấm điểm đa tiêu chí; bắt đầu xử lý bao gồm bước quét QR xác nhận có mặt; các tình huống thiếu vật tư, không thể xử lý hoặc nghiệm thu chưa đạt được mô hình hóa bằng quan hệ `«extend»`.
 
-Phân hệ **M3 (Điều phối và Xử lý vòng đời sự cố)** trong Ảnh 3.6 liên kết trực tiếp ba tác nhân Quản lý, Kỹ thuật viên và Người báo trên cùng một vòng đời: phân công bao gồm bước chấm điểm đa tiêu chí; bắt đầu xử lý bao gồm bước quét QR xác nhận có mặt; các tình huống thiếu vật tư, không thể xử lý hoặc nghiệm thu chưa đạt được mô hình hóa bằng quan hệ `«extend»`.
+![Hình 2.6 Sơ đồ Use Case phân hệ M3 — Điều phối và Xử lý vòng đời sự cố](diagrams/svg/dia-06-uc-m3-dispatch-life.svg)
 
-![Ảnh 3.6: Sơ đồ Use Case phân hệ M3 — Điều phối và Xử lý vòng đời sự cố](diagrams/svg/dia-06-uc-m3-dispatch-life.svg)
+*Hình 2.6 Sơ đồ Use Case phân hệ M3 — Điều phối và Xử lý vòng đời sự cố*
 
-*Ảnh 3.6: Sơ đồ Use Case phân hệ M3 — Điều phối và Xử lý vòng đời sự cố*
+Phân hệ **M4 (Giám sát hạn xử lý và Chuyển cấp)** trong Hình 2.7 thể hiện rõ cả ba mốc hạn xử lý tự động (75 %, quá hạn bậc 1, chuyển cấp bậc 2 sau 2 giờ) đều `«include»` bước khóa dòng và kiểm tra lũy đẳng, song hành với quyền chuyển cấp thủ công và cấu hình chính sách của Quản lý.
 
-Phân hệ **M4 (Giám sát hạn xử lý và Chuyển cấp)** trong Ảnh 3.7 thể hiện rõ cả ba mốc hạn xử lý tự động (75 %, quá hạn bậc 1, chuyển cấp bậc 2 sau 2 giờ) đều `«include»` bước khóa dòng và kiểm tra lũy đẳng, song hành với quyền chuyển cấp thủ công và cấu hình chính sách của Quản lý.
+![Hình 2.7 Sơ đồ Use Case phân hệ M4 — Giám sát hạn xử lý và Chuyển cấp](diagrams/svg/dia-07-uc-m4-sla.svg)
 
-![Ảnh 3.7: Sơ đồ Use Case phân hệ M4 — Giám sát hạn xử lý và Chuyển cấp](diagrams/svg/dia-07-uc-m4-sla.svg)
+*Hình 2.7 Sơ đồ Use Case phân hệ M4 — Giám sát hạn xử lý và Chuyển cấp*
 
-*Ảnh 3.7: Sơ đồ Use Case phân hệ M4 — Giám sát hạn xử lý và Chuyển cấp*
+Phân hệ **M5 (Trao đổi, Thông báo khu vực, Cảnh báo khẩn và Quản trị)** trong Hình 2.8 minh họa luồng trao đổi theo sự cố, phát thông báo có bước bắt buộc lọc đối tượng nhận, và nhánh mở rộng xác nhận bắt buộc (`confirm = true`) đối với loại `EMERGENCY`.
 
-Phân hệ **M5 (Trao đổi, Thông báo khu vực, Cảnh báo khẩn và Quản trị)** trong Ảnh 3.8 minh họa luồng trao đổi theo sự cố, phát thông báo có bước bắt buộc lọc đối tượng nhận, và nhánh mở rộng xác nhận bắt buộc (`confirm = true`) đối với loại `EMERGENCY`.
+![Hình 2.8 Sơ đồ Use Case phân hệ M5 — Trao đổi, Cảnh báo khẩn và Quản trị](diagrams/svg/dia-08-uc-m5-alert-admin.svg)
 
-![Ảnh 3.8: Sơ đồ Use Case phân hệ M5 — Trao đổi, Cảnh báo khẩn và Quản trị](diagrams/svg/dia-08-uc-m5-alert-admin.svg)
+*Hình 2.8 Sơ đồ Use Case phân hệ M5 — Trao đổi, Cảnh báo khẩn và Quản trị*
 
-*Ảnh 3.8: Sơ đồ Use Case phân hệ M5 — Trao đổi, Cảnh báo khẩn và Quản trị*
-
-### 3.4. Đặc tả chi tiết các Use Case
+### 2.3.4. Đặc tả chi tiết các Use Case
 
 Để tránh lặp lại khối kiểm tra phiên ở mọi ca sử dụng, báo cáo định nghĩa **Tiền điều kiện chung (`TĐK-0`)** áp dụng cho tất cả các Use Case ngoại trừ `UC-01` (Đăng nhập) và các trang phòng công khai (`UC-02`): *Người dùng đã đăng nhập thành công; client lưu JWT hợp lệ gửi trong header `Authorization: Bearer <token>` (và trong `auth.token` khi mở Socket.IO). Ở mỗi yêu cầu, `AuthGuard` xác minh chữ ký JWT và đọc lại tài khoản từ bảng `users` để kiểm tra `active = true` (`BR-01`) cùng vai trò được phép (`@Roles`). Nếu thiếu/sai token hoặc tài khoản bị khóa, server trả `401 Unauthorized` và web gọi `expireSession()` đưa về màn đăng nhập; nếu thiếu vai trò, server trả `403 Forbidden`.*
 
 Sáu đặc tả đầy đủ dưới đây thuộc luồng nghiệp vụ chính của sự cố: `UC-03`, `UC-08`, `UC-07`, `UC-06`, `UC-11`, `UC-09` & `UC-05`. Các ca sử dụng hỗ trợ (`UC-01`, `UC-04`, `UC-10a`, `UC-10b`) và ca sử dụng của phân hệ mở rộng được tóm tắt ở cuối mục.
 
-#### 3.4.1. UC-03 — Báo sự cố bằng mã QR (hỗ trợ ngoại tuyến và gộp trùng)
+#### 2.3.4.1. UC-03 — Báo sự cố bằng mã QR (hỗ trợ ngoại tuyến và gộp trùng)
 
-Luồng nghiệp vụ trọng tâm gắn với câu hỏi nghiên cứu RQ1 được đặc tả trong Bảng 3.12.
+Luồng nghiệp vụ trọng tâm gắn với câu hỏi nghiên cứu RQ1 được đặc tả trong Bảng 2.12.
+
+*Bảng 2.12 Đặc tả Use Case UC-03 — Báo sự cố bằng mã QR*
 
 | Hạng mục | Nội dung đặc tả |
 | --- | --- |
@@ -989,13 +1014,13 @@ Luồng nghiệp vụ trọng tâm gắn với câu hỏi nghiên cứu RQ1 đư
 | **Điều kiện sau** | Tạo mới sự cố `SC-xxxx` trạng thái `NEW` có hạn xử lý và outbox `incident.created`, hoặc gộp vào sự cố trùng đang mở kèm `incident.duplicate_merged` |
 | **Luồng sự kiện chính** | 1. Người dùng quét mã QR phòng/thiết bị (hoặc chọn trên sơ đồ 8 tầng), bấm "Báo cáo sự cố".<br/>2. Hệ thống tự điền phòng/thiết bị; người dùng nhập mô tả, chọn loại gợi ý, chọn ảnh và bấm Gửi.<br/>3. Client sinh `Idempotency-Key` (UUID v4) và gửi `POST /incidents`.<br/>4. Server mở 1 transaction PostgreSQL, chèn khóa vào `idempotency_keys` (`ON CONFLICT DO NOTHING`) và khóa dòng phòng (`FOR UPDATE`).<br/>5. Server kiểm tra sự cố trùng còn mở trong cửa sổ 120 phút (`domain/dedupe.ts`); nếu không trùng, phân loại tức thời bằng bộ luật, tính hạn xử lý, cấp mã `SC-xxxx` qua `nextval(seq)`, ghi `incidents`, `incident_status_events`, `messages`, `outbox_events` và `audit_logs` rồi `COMMIT`.<br/>6. Client nhận `201 Created`, hiển thị mã `SC-xxxx` và tiến trình 4 bước; `OutboxRelay` đẩy `incident.created` tới Điều phối và kích hoạt tác vụ AI và giám sát hạn xử lý. |
 | **Luồng sự kiện phụ** | 3a. Mất mạng hoặc `fetch` lỗi mạng → client lưu báo cáo vào IndexedDB (`queue`) kèm cùng `Idempotency-Key`, đăng ký Service Worker Background Sync `report-queue`, hiện "Đã lưu vào hàng đợi". Khi có mạng lại, SW hoặc ứng dụng tự gửi lại cùng khóa cũ.<br/>4a. Gửi lại cùng `Idempotency-Key` (do cắt phản hồi sau commit hoặc 20 request song song) → trả `200 OK { duplicate: true }` và chính sự cố cũ.<br/>4b. Phòng không tồn tại hoặc thiết bị không thuộc phòng → trả `422`.<br/>4c. Vượt 10 báo cáo / 10 phút → trả `429 RATE_LIMITED`; hàng đợi offline giữ lại để gửi sau.<br/>5a. Khớp sự cố trùng đang mở trong 120 phút → tăng `duplicates`, cộng số ảnh, thêm người báo vào `follower_ids`, ghi `incident.duplicate_merged`, trả `200 OK { merged: true }`. |
-| **Truy vết** | **Yêu cầu:** `FR-REP-01..07`, `FR-ROOM-01`, `FR-SLA-01`, `NFR-01..03`, `NFR-11` · **Quy tắc:** `BR-04`, `BR-05`, `BR-06` · **API:** `POST /incidents` · **Sơ đồ:** `Ảnh 3.5`, `Ảnh 3.11`, `Ảnh 3.20`, `Ảnh 4.6` |
+| **Truy vết** | **Yêu cầu:** `FR-REP-01..07`, `FR-ROOM-01`, `FR-SLA-01`, `NFR-01..03`, `NFR-11` · **Quy tắc:** `BR-04`, `BR-05`, `BR-06` · **API:** `POST /incidents` · **Sơ đồ:** `Hình 2.5`, `Hình 2.11`, `Hình 2.20`, `Hình 3.6` |
 
-*Bảng 3.12: Đặc tả Use Case UC-03 — Báo sự cố bằng mã QR*
+#### 2.3.4.2. UC-08 — Phân loại AI bất đồng bộ và duyệt / hiệu chỉnh phân loại
 
-#### 3.4.2. UC-08 — Phân loại AI bất đồng bộ và duyệt / hiệu chỉnh phân loại
+Quy trình tích hợp Gemini API kèm cơ chế suy thoái an toàn và kiểm duyệt của con người được đặc tả trong Bảng 2.13.
 
-Quy trình tích hợp Gemini API kèm cơ chế suy thoái an toàn và kiểm duyệt của con người được đặc tả trong Bảng 3.13.
+*Bảng 2.13 Đặc tả Use Case UC-08 — Phân loại AI và duyệt phân loại*
 
 | Hạng mục | Nội dung đặc tả |
 | --- | --- |
@@ -1005,13 +1030,13 @@ Quy trình tích hợp Gemini API kèm cơ chế suy thoái an toàn và kiểm 
 | **Điều kiện sau** | Sự cố có kết quả phân loại mới nhất (`LLM`, `RULE_FALLBACK` hoặc `MANUAL`), hạn xử lý cập nhật tương ứng nếu đổi mức ưu tiên, và nhật ký kiểm toán đầy đủ |
 | **Luồng sự kiện chính** | 1. Sau khi `OutboxRelay` phát `incident.created`, tác vụ `ai-classify` gọi Gemini API kèm giới hạn chờ `AI_TIMEOUT_MS` (3 giây).<br/>2. Khi Gemini trả JSON đúng lược đồ Zod và sự cố chưa được quản lý duyệt (`classification_reviewed_at IS NULL`), API cập nhật danh mục, ưu tiên, độ tin cậy, ghi chú điều phối, gợi ý KTV, tính lại hạn xử lý (`reprioritize`) và phát `incident.classified`.<br/>3. Quản lý mở chi tiết sự cố tại `/admin/incidents`, xem hộp đề xuất AI.<br/>4. Nếu đồng ý, Quản lý bấm "Chấp nhận" (`POST /incidents/:id/classification/confirm` kèm `expected`) → ghi `classification_reviewed_at/by`, phát `incident.classification_confirmed`.<br/>5. Nếu cần sửa, Quản lý chọn danh mục/ưu tiên mới và gửi `PATCH /incidents/:id/classification` → đặt `ai_source = MANUAL`, tính lại hạn xử lý, phát `incident.reclassified` và gợi ý phân công lại nếu đổi danh mục. |
 | **Luồng sự kiện phụ** | 1a. Gemini quá 3 giây, lỗi mạng hoặc trả JSON sai schema → giữ kết quả luật dự phòng (`RULE_FALLBACK`), ghi lý do vào `audit_logs` (`ai.classify`).<br/>4a/5a. Phân loại đã bị người khác sửa (`expected` không khớp) → trả `409 Conflict`.<br/>5b. Đổi lên mức ưu tiên cao hơn làm hạn xử lý mới rơi về quá khứ → trả `409 SLA_DEADLINE_PAST`; Quản lý bấm "Vẫn lưu" (`acknowledgePastDeadline: true`) để lưu và kích hoạt `OVERDUE`.<br/>5c. Hạ mức ưu tiên khi đang `OVERDUE` làm hạn mới còn ở tương lai → tự khôi phục trạng thái trước khi quá hạn (`overdueRevertTarget`) và đặt `escalation_level = 0`. |
-| **Truy vết** | **Yêu cầu:** `FR-AI-01..04` · **Quy tắc:** `BR-04`, `BR-07` · **API:** `POST .../classification/confirm`, `PATCH .../classification` · **Sơ đồ:** `Ảnh 3.5`, `Ảnh 3.12`, `Ảnh 4.7–4.9` |
+| **Truy vết** | **Yêu cầu:** `FR-AI-01..04` · **Quy tắc:** `BR-04`, `BR-07` · **API:** `POST .../classification/confirm`, `PATCH .../classification` · **Sơ đồ:** `Hình 2.5`, `Hình 2.12`, `Hình 3.7–4.9` |
 
-*Bảng 3.13: Đặc tả Use Case UC-08 — Phân loại AI và duyệt phân loại*
+#### 2.3.4.3. UC-07 — Điều phối chấm điểm đa tiêu chí và phân công kỹ thuật viên
 
-#### 3.4.3. UC-07 — Điều phối chấm điểm đa tiêu chí và phân công kỹ thuật viên
+Quy trình cốt lõi của câu hỏi nghiên cứu RQ3 được đặc tả trong Bảng 2.14.
 
-Quy trình cốt lõi của câu hỏi nghiên cứu RQ3 được đặc tả trong Bảng 3.14.
+*Bảng 2.14 Đặc tả Use Case UC-07 — Điều phối chấm điểm và phân công KTV*
 
 | Hạng mục | Nội dung đặc tả |
 | --- | --- |
@@ -1021,13 +1046,13 @@ Quy trình cốt lõi của câu hỏi nghiên cứu RQ3 được đặc tả tr
 | **Điều kiện sau** | Sự cố chuyển sang `ASSIGNED`, tăng `version`, gán `assignee_id`; KTV và người báo nhận sự kiện `incident.assigned` |
 | **Luồng sự kiện chính** | 1. Quản lý mở màn hình `/admin/dispatch`, chọn một sự cố trong hàng chờ (gồm cả sự cố quá hạn chưa có người nhận).<br/>2. Client gọi `GET /incidents/:id/candidates`; server truy vấn các KTV có `on_shift = true` và `active = true`, đếm số việc đang mở và chấm điểm bằng `domain/dispatch.ts#scoreCandidates`.<br/>3. Giao diện hiển thị bảng xếp hạng 4 ứng viên điểm cao nhất kèm giải thích 4 thành phần (Chuyên môn, Tải, Khoảng cách tầng, Tốc độ).<br/>4. Quản lý chọn KTV đề xuất (hoặc ứng viên khác) và bấm "Phân công" (`POST /incidents/:id/assign { staffId }`).<br/>5. Server khóa dòng sự cố (`FOR UPDATE`), kiểm tra trạng thái hợp lệ và KTV trong ca, cập nhật `status = ASSIGNED`, `version + 1`, ghi lịch sử kèm điểm số, tin hệ thống, outbox `incident.assigned` và `audit_logs` rồi `COMMIT`. |
 | **Luồng sự kiện phụ** | 5a. Sự cố đã chuyển sang `IN_PROGRESS` hoặc `RESOLVED` → trả `409 Conflict`.<br/>5b. KTV không trong ca hoặc tài khoản bị khóa → trả `422 Unprocessable Entity`.<br/>5c. Phân công lại cho KTV khác → payload outbox mang cả `previousAssigneeId` để KTV cũ được cập nhật danh sách việc ngay lập tức. |
-| **Truy vết** | **Yêu cầu:** `FR-DIS-01..04`, `NFR-08` · **Quy tắc:** `BR-04` · **API:** `GET /incidents/:id/candidates`, `POST /incidents/:id/assign` · **Sơ đồ:** `Ảnh 3.6`, `Ảnh 3.13`, `Ảnh 4.10–4.11` |
+| **Truy vết** | **Yêu cầu:** `FR-DIS-01..04`, `NFR-08` · **Quy tắc:** `BR-04` · **API:** `GET /incidents/:id/candidates`, `POST /incidents/:id/assign` · **Sơ đồ:** `Hình 2.6`, `Hình 2.13`, `Hình 3.10–4.11` |
 
-*Bảng 3.14: Đặc tả Use Case UC-07 — Điều phối chấm điểm và phân công KTV*
+#### 2.3.4.4. UC-06 — Kỹ thuật viên nhận việc, quét QR có mặt và báo kết quả xử lý
 
-#### 3.4.4. UC-06 — Kỹ thuật viên nhận việc, quét QR có mặt và báo kết quả xử lý
+Luồng tác nghiệp hiện trường của kỹ thuật viên được đặc tả trong Bảng 2.15.
 
-Luồng tác nghiệp hiện trường của kỹ thuật viên được đặc tả trong Bảng 3.15.
+*Bảng 2.15 Đặc tả Use Case UC-06 — KTV nhận việc, quét QR có mặt và báo kết quả*
 
 | Hạng mục | Nội dung đặc tả |
 | --- | --- |
@@ -1037,14 +1062,14 @@ Luồng tác nghiệp hiện trường của kỹ thuật viên được đặc 
 | **Điều kiện sau** | Trạng thái sự cố cập nhật hợp lệ kèm `version + 1`, lưu chứng cứ `meta.presence` và bản ghi `work_reports` |
 | **Luồng sự kiện chính** | 1. KTV mở "Việc của tôi" (`/tech`), chọn sự cố được giao và bấm "Nhận việc" (`PATCH /status { to: ACCEPTED, version }`).<br/>2. Khi tới phòng xảy ra sự cố, KTV mở `/tech/[id]` và quét mã QR phòng hoặc thiết bị trong phòng (có thể chọn ảnh hoặc gõ mã dưới nhãn QR).<br/>3. Client gửi `PATCH /status { to: IN_PROGRESS, version, presence: { qr } }`; server kiểm tra mã QR khớp đúng phòng (`domain/presence.ts`), cập nhật `IN_PROGRESS` và lưu `meta.presence` vào lịch sử.<br/>4. Sau khi khắc phục, KTV mở `/tech/[id]/complete`, nhập ghi chú kết quả (≥ 5 ký tự), vật tư, số phút làm việc và số ảnh (≥ 1 ảnh), gửi `PATCH /status { to: AWAITING_CONFIRMATION, version, report }`.<br/>5. Server xác thực báo cáo (`checkReport`), lưu dòng mới vào `work_reports`, dừng đồng hồ hạn xử lý, chuyển sang `AWAITING_CONFIRMATION` và phát `incident.status_changed`. |
 | **Luồng sự kiện phụ** | 1a/3a/4a. `version` gửi lên cũ hơn DB → trả `409 Conflict`, giao diện tự tải lại trạng thái thật.<br/>3b. Thiếu QR, mã không hợp lệ hoặc QR thuộc phòng khác → trả `422 PRESENCE_REQUIRED / QR_INVALID / WRONG_ROOM`.<br/>4b. Thiếu linh kiện → KTV chọn "Tạm hoãn" (`ON_HOLD`, lý do ≥ 5 ký tự); server ghi `sla_paused_at` dừng hạn xử lý; khi có linh kiện, KTV quét lại QR chuyển về `IN_PROGRESS`, thời hạn xử lý được tự động cộng bù thời gian đã dừng.<br/>4c. Không đúng chuyên môn/không thể xử lý → KTV chọn "Trả việc" (`→ NEW`, lý do ≥ 5 ký tự); server xóa `assignee_id`, giữ nguyên hạn xử lý và đưa sự cố lại hàng chờ điều phối.<br/>4d. Báo cáo thiếu ghi chú hoặc ảnh → trả `422 REPORT_INCOMPLETE`. |
-| **Truy vết** | **Yêu cầu:** `FR-LIFE-01..04`, `07`, `08`, `FR-SLA-04` · **Quy tắc:** `BR-04`, `BR-08`, `BR-09` · **API:** `PATCH /incidents/:id/status` · **Sơ đồ:** `Ảnh 3.6`, `Ảnh 3.14`, `Ảnh 3.18`, `Ảnh 4.12–4.14` |
-
-*Bảng 3.15: Đặc tả Use Case UC-06 — KTV nhận việc, quét QR có mặt và báo kết quả*
+| **Truy vết** | **Yêu cầu:** `FR-LIFE-01..04`, `07`, `08`, `FR-SLA-04` · **Quy tắc:** `BR-04`, `BR-08`, `BR-09` · **API:** `PATCH /incidents/:id/status` · **Sơ đồ:** `Hình 2.6`, `Hình 2.14`, `Hình 2.18`, `Hình 3.12–4.14` |
 
 
-#### 3.4.5. UC-11 — Giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp
+#### 2.3.4.5. UC-11 — Giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp
 
-Luồng đảm bảo đúng cam kết thời gian cả tự động lẫn thủ công được đặc tả trong Bảng 3.16.
+Luồng đảm bảo đúng cam kết thời gian cả tự động lẫn thủ công được đặc tả trong Bảng 2.16.
+
+*Bảng 2.16 Đặc tả Use Case UC-11 — Giám sát hạn xử lý hai lớp và chuyển cấp*
 
 | Hạng mục | Nội dung đặc tả |
 | --- | --- |
@@ -1054,13 +1079,13 @@ Luồng đảm bảo đúng cam kết thời gian cả tự động lẫn thủ 
 | **Điều kiện sau** | Ghi nhận mốc nhắc 75 %, trạng thái `OVERDUE` hoặc tăng `escalation_level` (tối đa bậc 2), phát sự kiện outbox tương ứng |
 | **Luồng sự kiện chính** | 1. Khi có sự kiện `incident.*`, `SlaScheduler` đặt 3 job trễ trên BullMQ (`warn` 75 %, `breach`, `escalate` +2 giờ) với `jobId` định danh chống trùng.<br/>2. Khi job đến hạn (hoặc vòng quét đối soát `SLA_SWEEP_MS` phát hiện), `SlaService.run(id)` mở transaction, khóa dòng sự cố (`FOR UPDATE`) và gọi hàm thuần `dueStep(state, now)`.<br/>3. Tùy bước đến hạn: mốc 75 % ghi `sla_warned_at` và phát `incident.sla_warning`; mốc quá hạn đặt `OVERDUE` và `escalation_level = max(1, bậc hiện tại)`; mốc +2 giờ nâng lên bậc 2 và phát `incident.escalated`.<br/>4. Với chuyển cấp thủ công: Quản lý gửi `POST /incidents/:id/escalate { reason, expectedLevel }`, hệ thống tăng bậc kế tiếp (`nextEscalationLevel`) không đổi trạng thái sự cố và phát `incident.escalated` kèm `manual: true`. |
 | **Luồng sự kiện phụ** | 2a. Sự cố đã xử lý xong, đang `ON_HOLD`, hoặc hạn xử lý vừa được đổi khiến job cũ không còn hợp lệ → `dueStep` trả rỗng, `ROLLBACK` không gây tác dụng phụ.<br/>4a. Bấm lặp chuyển cấp thủ công (`expectedLevel` nhỏ hơn bậc hiện tại) → trả `200 OK` không nhảy bậc.<br/>4b. Đã ở bậc 2 → trả `409 MAX_ESCALATION`; bậc đã bị người khác đổi → `409 ESCALATION_CHANGED`. |
-| **Truy vết** | **Yêu cầu:** `FR-SLA-01..05`, `08`, `NFR-05` · **Quy tắc:** `BR-04`, `BR-11` · **API:** `POST /incidents/:id/escalate` · **Sơ đồ:** `Ảnh 3.7`, `Ảnh 3.16`, `Ảnh 4.18–4.19` |
+| **Truy vết** | **Yêu cầu:** `FR-SLA-01..05`, `08`, `NFR-05` · **Quy tắc:** `BR-04`, `BR-11` · **API:** `POST /incidents/:id/escalate` · **Sơ đồ:** `Hình 2.7`, `Hình 2.16`, `Hình 3.18–4.19` |
 
-*Bảng 3.16: Đặc tả Use Case UC-11 — Giám sát hạn xử lý hai lớp và chuyển cấp*
+#### 2.3.4.6. UC-09 & UC-05 — Phát cảnh báo khẩn theo đối tượng và phản hồi an toàn
 
-#### 3.4.6. UC-09 & UC-05 — Phát cảnh báo khẩn theo đối tượng và phản hồi an toàn
+Luồng nghiệp vụ định hướng trực tiếp câu hỏi nghiên cứu RQ2 được đặc tả trong Bảng 2.17.
 
-Luồng nghiệp vụ định hướng trực tiếp câu hỏi nghiên cứu RQ2 được đặc tả trong Bảng 3.17.
+*Bảng 2.17 Đặc tả Use Case UC-09 & UC-05 — Cảnh báo khẩn và phản hồi an toàn*
 
 | Hạng mục | Nội dung đặc tả |
 | --- | --- |
@@ -1070,13 +1095,13 @@ Luồng nghiệp vụ định hướng trực tiếp câu hỏi nghiên cứu RQ
 | **Điều kiện sau** | Lưu bảng `alerts` kèm `confirmed_by`, `audience_ids`, phát realtime qua outbox; ghi nhận phản hồi `alert_acks` và kết thúc cảnh báo khi an toàn |
 | **Luồng sự kiện chính** | 1. Quản lý mở `/admin/alerts`, chọn loại (`CAMPUS`, `FACULTY`, `CLASS`, `AREA`, `PERSONAL` hoặc `EMERGENCY`), phạm vi và nội dung.<br/>2. Client gọi `GET /alerts/audience` xem trước danh sách và số lượng người nhận theo tiêu chí `domain/audience.ts`.<br/>3. Với loại `EMERGENCY`, Quản lý bắt buộc tích/bấm "Tôi xác nhận & phát cảnh báo" (`confirm: true`), gửi `POST /alerts` kèm `Idempotency-Key`.<br/>4. Server lưu `alerts` (`confirmed_by`, `audience_ids`, `recipients`), ghi `outbox_events` (`alert.emergency`) và `audit_logs` trong 1 transaction.<br/>5. `OutboxRelay` đẩy tức thời qua Socket.IO tới các phòng người nhận; màn hình người dùng bật banner đỏ và trang toàn màn `/emergency`, tự động gửi `POST /alerts/:id/ack { status: SEEN }`.<br/>6. Người nhận bấm "Tôi đã an toàn" (`SAFE`) hoặc "Tôi cần hỗ trợ" (`HELP`); server upsert `alert_acks` và đẩy `alert.ack` riêng cho Quản lý.<br/>7. Quản lý theo dõi số liệu qua `GET /alerts/:id/stats` và bấm "Kết thúc cảnh báo" (`POST /alerts/:id/resolve`) khi tình huống đã kiểm soát. |
 | **Luồng sự kiện phụ** | 3a. Phát `EMERGENCY` thiếu `confirm: true` → trả `400 Bad Request`.<br/>5a. Người dùng mất kết nối tại thời điểm phát → khi mở lại mạng, lệnh `sync(afterId)` bù ngay sự kiện `alert.emergency`.<br/>6a. Người nhận mở lại cảnh báo sau khi đã báo `SAFE` hoặc `HELP` → yêu cầu `SEEN` không ghi đè trạng thái đã chọn (`BR-12`). |
-| **Truy vết** | **Yêu cầu:** `FR-ALERT-01..06`, `NFR-06`, `NFR-07`, `C-07` · **Quy tắc:** `BR-04`, `BR-05`, `BR-12` · **API:** `GET /alerts/audience`, `POST /alerts`, `POST .../ack`, `GET .../stats`, `POST .../resolve` · **Sơ đồ:** `Ảnh 3.8`, `Ảnh 3.17`, `Ảnh 4.20–4.21` |
+| **Truy vết** | **Yêu cầu:** `FR-ALERT-01..06`, `NFR-06`, `NFR-07`, `C-07` · **Quy tắc:** `BR-04`, `BR-05`, `BR-12` · **API:** `GET /alerts/audience`, `POST /alerts`, `POST .../ack`, `GET .../stats`, `POST .../resolve` · **Sơ đồ:** `Hình 2.8`, `Hình 2.17`, `Hình 3.20–4.21` |
 
-*Bảng 3.17: Đặc tả Use Case UC-09 & UC-05 — Cảnh báo khẩn và phản hồi an toàn*
+#### 2.3.4.7. Các ca sử dụng hỗ trợ
 
-#### 3.4.7. Các ca sử dụng hỗ trợ
+Bốn ca sử dụng hỗ trợ dưới đây không nằm trên luồng chính của sự cố nên được đặc tả rút gọn trong Bảng 2.18.
 
-Bốn ca sử dụng hỗ trợ dưới đây không nằm trên luồng chính của sự cố nên được đặc tả rút gọn trong Bảng 3.18.
+*Bảng 2.18 Tóm tắt các ca sử dụng hỗ trợ*
 
 | Mã UC | Ca sử dụng | Tác nhân | Luồng chính | Quy tắc và nhánh lỗi | API |
 | --- | --- | --- | --- | --- | --- |
@@ -1085,11 +1110,11 @@ Bốn ca sử dụng hỗ trợ dưới đây không nằm trên luồng chính 
 | `UC-10a` | Quản lý thiết bị và in nhãn QR | Quản lý | Thêm, sửa, chuyển phòng thiết bị (mã thiết bị tự cấp và giữ nguyên khi chuyển phòng); tải QR hoặc in lưới nhãn khổ A4. | Bản ghi đã bị người khác sửa → `409 EQUIPMENT_CHANGED`; đổi trạng thái hoặc chuyển phòng thiết bị đang có sự cố mở → `409`. | `GET/POST /equipment`, `PATCH /equipment/:code` |
 | `UC-10b` | Cấu hình hạn xử lý, danh mục, tài khoản và nhật ký | Quản lý | Chỉnh thời hạn xử lý và giờ làm việc, sửa danh mục; tạo hoặc khóa tài khoản; tra cứu và xuất nhật ký; theo dõi Dashboard. | Email đã tồn tại, tự khóa mình, khóa KTV còn việc mở → `409`; mọi thay đổi ghi `audit_logs` và sự kiện outbox. | `PUT /sla-policies`, `PATCH /categories/:code`, `POST /users`, `PATCH /users/:id`, `GET /audit-logs` |
 
-*Bảng 3.18: Tóm tắt các ca sử dụng hỗ trợ*
+#### 2.3.4.8. Ca sử dụng của sáu phân hệ mở rộng
 
-#### 3.4.8. Ca sử dụng của sáu phân hệ mở rộng
+Sáu phân hệ mở rộng (`FR-OUT-01..06`) dùng lại cơ chế xác thực, phân quyền, `Idempotency-Key` và *Transactional Outbox* của phân hệ lõi nên được đặc tả rút gọn trong Bảng 2.19; chúng không thuộc phạm vi đánh giá của RQ1–RQ3.
 
-Sáu phân hệ mở rộng (`FR-OUT-01..06`) dùng lại cơ chế xác thực, phân quyền, `Idempotency-Key` và *Transactional Outbox* của phân hệ lõi nên được đặc tả rút gọn trong Bảng 3.19; chúng không thuộc phạm vi đánh giá của RQ1–RQ3.
+*Bảng 2.19 Tóm tắt ca sử dụng của sáu phân hệ mở rộng*
 
 | Mã UC | Ca sử dụng | Tác nhân | Luồng chính | Quy tắc và nhánh lỗi | API |
 | --- | --- | --- | --- | --- | --- |
@@ -1100,13 +1125,13 @@ Sáu phân hệ mở rộng (`FR-OUT-01..06`) dùng lại cơ chế xác thực,
 | `UC-E5` | Bảo trì định kỳ | `MANAGER` lập kế hoạch; KTV thực hiện | Quản lý tạo kế hoạch theo chu kỳ cho nhóm thiết bị và công việc trong tuần; KTV cập nhật trạng thái công việc. Hệ thống đề xuất công việc cho thiết bị/phòng phát sinh ≥ 2 sự cố trong 90 ngày. | Đề xuất là thống kê từ bảng `incidents` (không gọi LLM) và chỉ thêm khi quản lý chọn. | `GET /maintenance`, `POST /maintenance/plans`, `POST /maintenance/tasks`, `PATCH /maintenance/tasks/:id` |
 | `UC-E6` | Trợ lý AI khuôn viên | Mọi người dùng | Hỏi về phòng trống, sự kiện sắp tới, đồ thất lạc; trợ lý trả lời kèm dữ liệu thật và có thể tạo yêu cầu đặt phòng từ câu hỏi. | Gọi Gemini kèm ngữ cảnh truy vấn từ CSDL, quá 4 giây hoặc không có khóa API → trả lời bằng luật trên dữ liệu (`RULE_DB`). | `POST /assistant/chat` |
 
-*Bảng 3.19: Tóm tắt ca sử dụng của sáu phân hệ mở rộng*
+## 2.4. Phân tích chức năng và luồng dữ liệu
 
-## 4. Phân tích chức năng và luồng dữ liệu
+### 2.4.1. Danh sách chức năng và sơ đồ phân rã chức năng (BFD)
 
-### 4.1. Danh sách chức năng và sơ đồ phân rã chức năng (BFD)
+Các chức năng của hệ thống được gom thành 6 phân hệ rõ trách nhiệm như Bảng 2.20 để thuận tiện phân rã Use Case và ánh xạ sang các mô-đun NestJS ở Chương 3.
 
-Các chức năng của hệ thống được gom thành 6 phân hệ rõ trách nhiệm như Bảng 3.20 để thuận tiện phân rã Use Case và ánh xạ sang các mô-đun NestJS ở Chương IV.
+*Bảng 2.20 Sáu phân hệ chức năng và ánh xạ sang ca sử dụng*
 
 | Mã phân hệ | Tên phân hệ | Đối tượng dữ liệu chính | Mã UC phụ trách |
 | --- | --- | --- | --- |
@@ -1117,9 +1142,9 @@ Các chức năng của hệ thống được gom thành 6 phân hệ rõ trách
 | `M5` | Giám sát hạn xử lý & Chuyển cấp | `Incident`, `SlaPolicy`, `AppSetting`, `OutboxEvent` | `UC-11`, `UC-10b` |
 | `M6` | Trao đổi, Cảnh báo khẩn & Quản trị | `Message`, `Alert`, `AlertAck`, `AuditLog`, `OutboxEvent` | `UC-04`, `UC-05`, `UC-09`, `UC-10b` |
 
-*Bảng 3.20: Sáu phân hệ chức năng và ánh xạ sang ca sử dụng*
+Mỗi phân hệ được phân rã tiếp thành các chức năng lá có thể kiểm chứng trực tiếp qua điểm cuối API hoặc màn hình ứng dụng. Danh sách 28 chức năng lá cùng tác nhân chính và yêu cầu chức năng liên quan được trình bày trong Bảng 2.21.
 
-Mỗi phân hệ được phân rã tiếp thành các chức năng lá có thể kiểm chứng trực tiếp qua điểm cuối API hoặc màn hình ứng dụng. Danh sách 28 chức năng lá cùng tác nhân chính và yêu cầu chức năng liên quan được trình bày trong Bảng 3.21.
+*Bảng 2.21 Danh sách 28 chức năng lá theo 6 phân hệ*
 
 | Mã | Chức năng | Tác nhân chính | Yêu cầu liên quan |
 | --- | --- | --- | --- |
@@ -1152,17 +1177,17 @@ Mỗi phân hệ được phân rã tiếp thành các chức năng lá có th�
 | `M6.4` | Dashboard thống kê và xuất CSV sự cố | Quản lý | `FR-ADM-01`, `FR-ADM-02`, `FR-AI-05` |
 | `M6.5` | Nhật ký `audit_logs` và chuỗi `outbox_events` | Quản lý | `FR-ADM-03`, `FR-ADM-04` |
 
-*Bảng 3.21: Danh sách 28 chức năng lá theo 6 phân hệ*
+Để nhìn rõ cấu trúc nghiệp vụ trước khi đi vào từng ca sử dụng, Hình 2.9 phân rã toàn bộ phạm vi lõi của hệ thống thành 6 phân hệ (`M1`–`M6`) và 28 chức năng lá tương ứng trực tiếp với các điểm cuối API và màn hình ứng dụng.
 
-Để nhìn rõ cấu trúc nghiệp vụ trước khi đi vào từng ca sử dụng, Ảnh 3.9 phân rã toàn bộ phạm vi lõi của hệ thống thành 6 phân hệ (`M1`–`M6`) và 28 chức năng lá tương ứng trực tiếp với các điểm cuối API và màn hình ứng dụng.
+![Hình 2.9 Sơ đồ phân rã chức năng tổng quan (BFD) theo 6 phân hệ](diagrams/svg/dia-02-bfd.svg)
 
-![Ảnh 3.9: Sơ đồ phân rã chức năng tổng quan (BFD) theo 6 phân hệ](diagrams/svg/dia-02-bfd.svg)
+*Hình 2.9 Sơ đồ phân rã chức năng tổng quan (BFD) theo 6 phân hệ*
 
-*Ảnh 3.9: Sơ đồ phân rã chức năng tổng quan (BFD) theo 6 phân hệ*
+### 2.4.2. Đặc tả chức năng chi tiết theo mô hình IPO (Input – Process – Output)
 
-### 4.2. Đặc tả chức năng chi tiết theo mô hình IPO (Input – Process – Output)
+Mô hình IPO mô tả mỗi chức năng trọng tâm qua ba thành phần: dữ liệu đầu vào, các bước xử lý (bao gồm kiểm tra nghiệp vụ và giao dịch) và kết quả đầu ra (bao gồm cả các mã lỗi). Bảng 2.22 đặc tả nhóm chức năng của người báo và kỹ thuật viên; Bảng 2.23 đặc tả nhóm chức năng của quản lý và các tác nhân tự động.
 
-Mô hình IPO mô tả mỗi chức năng trọng tâm qua ba thành phần: dữ liệu đầu vào, các bước xử lý (bao gồm kiểm tra nghiệp vụ và giao dịch) và kết quả đầu ra (bao gồm cả các mã lỗi). Bảng 3.22 đặc tả nhóm chức năng của người báo và kỹ thuật viên; Bảng 3.23 đặc tả nhóm chức năng của quản lý và các tác nhân tự động.
+*Bảng 2.22 Đặc tả IPO các chức năng của người báo và kỹ thuật viên*
 
 | Chức năng | Đầu vào (Input) | Xử lý (Process) | Đầu ra (Output) |
 | --- | --- | --- | --- |
@@ -1173,7 +1198,7 @@ Mô hình IPO mô tả mỗi chức năng trọng tâm qua ba thành phần: d�
 | `M4.4` Tạm hoãn, trả việc, báo kết quả | `to = AWAITING_CONFIRMATION`, `ON_HOLD` hoặc `NEW`; `version`; `note`; `report { materials[], photos, workMin }` | (1) `checkReport`: ghi chú/lý do ≥ 5 ký tự, đã khắc phục cần ≥ 1 ảnh; (2) ghi dòng `work_reports`; (3) `ON_HOLD` ghi `sla_paused_at`; trả việc về `NEW` xóa `assignee_id`; (4) outbox `incident.status_changed` | Trạng thái mới và báo cáo xử lý; `422 REPORT_INCOMPLETE` |
 | `M4.5` Nghiệm thu, chấm sao | `to = RESOLVED` hoặc `IN_PROGRESS`, `version`; điểm `rating` 1–5 | (1) Chỉ người báo đầu hoặc quản lý được xác nhận; (2) cập nhật `resolved_at` hoặc mở lại xử lý; (3) chỉ chấm sao khi `RESOLVED`; ghi audit | Sự cố `RESOLVED` / `IN_PROGRESS`; sự kiện `incident.status_changed`, `incident.rated`; `403` với người theo dõi |
 
-*Bảng 3.22: Đặc tả IPO các chức năng của người báo và kỹ thuật viên*
+*Bảng 2.23 Đặc tả IPO các chức năng của quản lý và tác nhân tự động*
 
 | Chức năng | Đầu vào (Input) | Xử lý (Process) | Đầu ra (Output) |
 | --- | --- | --- | --- |
@@ -1183,11 +1208,11 @@ Mô hình IPO mô tả mỗi chức năng trọng tâm qua ba thành phần: d�
 | `M5.2`–`M5.3` Giám sát hạn xử lý | Trạng thái sự cố (`status`, `created_at`, `sla_deadline`, `sla_warned_at`, `escalation_level`), thời điểm hiện tại; job BullMQ hoặc vòng quét | (1) Khóa dòng; (2) `dueStep(state, now)` trả `warn`, `breach`, `escalate` hoặc rỗng; (3) áp dụng bước tương ứng trong cùng transaction | `sla_warned_at` + `incident.sla_warning`; `OVERDUE` + bậc ≥ 1; bậc 2 + `incident.escalated`; hoặc không thay đổi |
 | `M6.3` Cảnh báo khẩn | `kind = EMERGENCY`, `level`, phạm vi/đối tượng, `title`, `body`, `confirm = true`, `Idempotency-Key`; phản hồi `SEEN/SAFE/HELP` | (1) `resolveAudience` xác định người nhận; (2) transaction ghi `alerts` (`confirmed_by`, `audience_ids`, `recipients`), outbox `alert.emergency`, audit; (3) relay đẩy realtime; (4) upsert `alert_acks`, `SEEN` không ghi đè `SAFE/HELP` | Banner và trang `/emergency` ở người nhận; thống kê đã gửi / đã xem / an toàn / cần hỗ trợ; `400` khi thiếu xác nhận |
 
-*Bảng 3.23: Đặc tả IPO các chức năng của quản lý và tác nhân tự động*
+### 2.4.3. Ma trận phân quyền và ma trận Đối tượng – Chức năng (CRUD)
 
-### 4.3. Ma trận phân quyền và ma trận Đối tượng – Chức năng (CRUD)
+Hệ thống áp dụng kiểm soát truy cập hai tầng kết hợp giữa **RBAC** (dựa trên vai trò `@Roles`) và **ABAC** (dựa trên quan hệ sở hữu/liên quan tới từng sự cố: người báo đầu `reporter_id`, người báo trùng đã gộp `follower_ids`, kỹ thuật viên được giao `assignee_id`). Để chống rò rỉ thông tin về sự tồn tại của sự cố, người dùng không liên quan khi gọi vào mã sự cố của người khác sẽ nhận mã lỗi `404 Not Found` thay vì `403 Forbidden`. Ma trận phân quyền tổng hợp được trình bày trong Bảng 2.24.
 
-Hệ thống áp dụng kiểm soát truy cập hai tầng kết hợp giữa **RBAC** (dựa trên vai trò `@Roles`) và **ABAC** (dựa trên quan hệ sở hữu/liên quan tới từng sự cố: người báo đầu `reporter_id`, người báo trùng đã gộp `follower_ids`, kỹ thuật viên được giao `assignee_id`). Để chống rò rỉ thông tin về sự tồn tại của sự cố, người dùng không liên quan khi gọi vào mã sự cố của người khác sẽ nhận mã lỗi `404 Not Found` thay vì `403 Forbidden`. Ma trận phân quyền tổng hợp được trình bày trong Bảng 3.24.
+*Bảng 2.24 Ma trận phân quyền theo vai trò và quan hệ với sự cố*
 
 | Nhóm chức năng | Sinh viên (`STUDENT`) | Giảng viên (`LECTURER`) | Kỹ thuật viên (`TECHNICIAN`) | Quản lý (`MANAGER`) |
 | --- | :-: | :-: | :-: | :-: |
@@ -1202,9 +1227,9 @@ Hệ thống áp dụng kiểm soát truy cập hai tầng kết hợp giữa **
 | Phát thông báo khu vực, phát & kết thúc cảnh báo khẩn | — | — | — | Có |
 | Quản lý thiết bị, in QR, cấu hình hạn xử lý/danh mục, tài khoản, Dashboard, nhật ký | — | — | — | Có |
 
-*Bảng 3.24: Ma trận phân quyền theo vai trò và quan hệ với sự cố*
+Bảng 2.25 đối chiếu thao tác tạo (`C`), đọc (`R`), cập nhật (`U`) và xóa (`D`) của các phân hệ chức năng lên các bảng dữ liệu. Điểm đáng chú ý là hệ thống **không thực hiện xóa cứng (`D`)** trên mọi bảng nghiệp vụ (`users`, `rooms`, `equipment`, `incidents`, `incident_status_events`, `work_reports`, `messages`, `audit_logs`, `outbox_events` và chín bảng phân hệ mở rộng) nhằm bảo toàn trọn vẹn dấu vết kiểm toán và lịch sử bảo trì cơ sở vật chất; hủy đơn, hủy đăng ký hay kết thúc phiên đều là đổi trạng thái. Ngoại lệ duy nhất là `push_subscriptions` – bản ghi kỹ thuật bị xóa khi người dùng hủy đăng ký hoặc khi dịch vụ đẩy báo endpoint không còn hiệu lực.
 
-Bảng 3.25 đối chiếu thao tác tạo (`C`), đọc (`R`), cập nhật (`U`) và xóa (`D`) của các phân hệ chức năng lên các bảng dữ liệu. Điểm đáng chú ý là hệ thống **không thực hiện xóa cứng (`D`)** trên mọi bảng nghiệp vụ (`users`, `rooms`, `equipment`, `incidents`, `incident_status_events`, `work_reports`, `messages`, `audit_logs`, `outbox_events` và chín bảng phân hệ mở rộng) nhằm bảo toàn trọn vẹn dấu vết kiểm toán và lịch sử bảo trì cơ sở vật chất; hủy đơn, hủy đăng ký hay kết thúc phiên đều là đổi trạng thái. Ngoại lệ duy nhất là `push_subscriptions` – bản ghi kỹ thuật bị xóa khi người dùng hủy đăng ký hoặc khi dịch vụ đẩy báo endpoint không còn hiệu lực.
+*Bảng 2.25 Ma trận CRUD giữa các bảng cơ sở dữ liệu và các ca sử dụng*
 
 | Bảng dữ liệu | Tạo (`C`) | Đọc (`R`) | Cập nhật (`U`) | Xóa (`D`) | Ghi chú bảo toàn |
 | --- | --- | --- | --- | :-: | --- |
@@ -1225,101 +1250,101 @@ Bảng 3.25 đối chiếu thao tác tạo (`C`), đọc (`R`), cập nhật (`U
 | `lost_found_items` | `UC-E4` | `UC-E4`, `UC-E6` | `UC-E4` (đã trả) | — | Giữ tin đã trả để tra cứu. |
 | `device_loans` | Mượn thiết bị giảng dạy | Mượn thiết bị giảng dạy | — | — | Phiếu độc lập, chưa có luồng duyệt. |
 
-*Bảng 3.25: Ma trận CRUD giữa các bảng cơ sở dữ liệu và các ca sử dụng*
+## 2.5. Mô hình hóa quy trình nghiệp vụ
 
-## 5. Mô hình hóa quy trình nghiệp vụ
-
-### 5.1. Sơ đồ hoạt động (Activity Diagram)
+### 2.5.1. Sơ đồ hoạt động (Activity Diagram)
 
 Để trực quan hóa các nhánh điều kiện, vòng lặp ngoại lệ và phân tách trách nhiệm giữa người dùng, giao diện PWA, dịch vụ backend và cơ sở dữ liệu, mục này trình bày 8 sơ đồ hoạt động (Activity Diagram) 4 làn cho các luồng có logic tính toán và rẽ nhánh phức tạp nhất của hệ thống.
 
-**Luồng đăng nhập, giới hạn tần suất và thiết lập phiên Socket.IO:** Ảnh 3.10 thể hiện hai lớp kiểm soát trước khi cấp quyền: giới hạn 5 lần sai trong 15 phút trên Redis và xác thực bcrypt ổn định thời gian trên PostgreSQL, tiếp nối bằng bước bắt tay Socket.IO và gọi `sync(afterId)`.
+**Luồng đăng nhập, giới hạn tần suất và thiết lập phiên Socket.IO:** Hình 2.10 thể hiện hai lớp kiểm soát trước khi cấp quyền: giới hạn 5 lần sai trong 15 phút trên Redis và xác thực bcrypt ổn định thời gian trên PostgreSQL, tiếp nối bằng bước bắt tay Socket.IO và gọi `sync(afterId)`.
 
-![Ảnh 3.10: Sơ đồ hoạt động — Đăng nhập, giới hạn tần suất và phiên Socket.IO](diagrams/svg/dia-09-act-auth.svg)
+![Hình 2.10 Sơ đồ hoạt động — Đăng nhập, giới hạn tần suất và phiên Socket.IO](diagrams/svg/dia-09-act-auth.svg)
 
-*Ảnh 3.10: Sơ đồ hoạt động — Đăng nhập, giới hạn tần suất và phiên Socket.IO*
+*Hình 2.10 Sơ đồ hoạt động — Đăng nhập, giới hạn tần suất và phiên Socket.IO*
 
-**Luồng báo sự cố qua QR, hàng đợi ngoại tuyến và gộp trùng:** Ảnh 3.11 mô tả đầy đủ ba nhánh rẽ quan trọng nhất của RQ1: rẽ vào hàng đợi IndexedDB khi mất mạng, rẽ trả về `duplicate = true` khi trùng `Idempotency-Key`, và rẽ gộp `follower_ids` khi phát hiện sự cố trùng còn mở trong 120 phút dưới khóa dòng phòng.
+**Luồng báo sự cố qua QR, hàng đợi ngoại tuyến và gộp trùng:** Hình 2.11 mô tả đầy đủ ba nhánh rẽ quan trọng nhất của RQ1: rẽ vào hàng đợi IndexedDB khi mất mạng, rẽ trả về `duplicate = true` khi trùng `Idempotency-Key`, và rẽ gộp `follower_ids` khi phát hiện sự cố trùng còn mở trong 120 phút dưới khóa dòng phòng.
 
-![Ảnh 3.11: Sơ đồ hoạt động — Báo sự cố qua QR, hàng đợi offline và gộp trùng](diagrams/svg/dia-10-act-report.svg)
+![Hình 2.11 Sơ đồ hoạt động — Báo sự cố qua QR, hàng đợi offline và gộp trùng](diagrams/svg/dia-10-act-report.svg)
 
-*Ảnh 3.11: Sơ đồ hoạt động — Báo sự cố qua QR, hàng đợi offline và gộp trùng*
+*Hình 2.11 Sơ đồ hoạt động — Báo sự cố qua QR, hàng đợi offline và gộp trùng*
 
-**Luồng phân loại AI bất đồng bộ và duyệt phân loại:** Ảnh 3.12 làm rõ ranh giới giữa tự động hóa và kiểm duyệt của con người: kết quả Gemini chỉ được áp dụng khi trả kịp trong 3 giây, hợp lệ schema Zod và quản lý chưa duyệt thủ công; mọi lần lỗi đều rơi về `RULE_FALLBACK` có ghi nhật ký.
+**Luồng phân loại AI bất đồng bộ và duyệt phân loại:** Hình 2.12 làm rõ ranh giới giữa tự động hóa và kiểm duyệt của con người: kết quả Gemini chỉ được áp dụng khi trả kịp trong 3 giây, hợp lệ schema Zod và quản lý chưa duyệt thủ công; mọi lần lỗi đều rơi về `RULE_FALLBACK` có ghi nhật ký.
 
-![Ảnh 3.12: Sơ đồ hoạt động — Phân loại AI bất đồng bộ và duyệt phân loại](diagrams/svg/dia-11-act-ai-classify.svg)
+![Hình 2.12 Sơ đồ hoạt động — Phân loại AI bất đồng bộ và duyệt phân loại](diagrams/svg/dia-11-act-ai-classify.svg)
 
-*Ảnh 3.12: Sơ đồ hoạt động — Phân loại AI bất đồng bộ và duyệt phân loại*
+*Hình 2.12 Sơ đồ hoạt động — Phân loại AI bất đồng bộ và duyệt phân loại*
 
-**Luồng điều phối chấm điểm đa tiêu chí và phân công KTV:** Ảnh 3.13 minh họa hai pha đọc – ghi tách biệt: pha tính bảng điểm ứng viên từ tập KTV trong ca và pha phân công có khóa dòng `FOR UPDATE`, bảo vệ bằng kiểm tra `ASSIGNABLE` và phát `incident.assigned`.
+**Luồng điều phối chấm điểm đa tiêu chí và phân công KTV:** Hình 2.13 minh họa hai pha đọc – ghi tách biệt: pha tính bảng điểm ứng viên từ tập KTV trong ca và pha phân công có khóa dòng `FOR UPDATE`, bảo vệ bằng kiểm tra `ASSIGNABLE` và phát `incident.assigned`.
 
-![Ảnh 3.13: Sơ đồ hoạt động — Điều phối chấm điểm đa tiêu chí và phân công KTV](diagrams/svg/dia-12-act-dispatch.svg)
+![Hình 2.13 Sơ đồ hoạt động — Điều phối chấm điểm đa tiêu chí và phân công KTV](diagrams/svg/dia-12-act-dispatch.svg)
 
-*Ảnh 3.13: Sơ đồ hoạt động — Điều phối chấm điểm đa tiêu chí và phân công KTV*
+*Hình 2.13 Sơ đồ hoạt động — Điều phối chấm điểm đa tiêu chí và phân công KTV*
 
-**Luồng KTV nhận việc, quét QR có mặt và báo kết quả:** Ảnh 3.14 thể hiện hai cổng kiểm tra nghiệp vụ bắt buộc tại hiện trường (`verifyPresence` cho mã QR đúng phòng và `checkReport` cho báo cáo hoàn thành/tạm hoãn/trả việc) song hành với khóa lạc quan `version`.
+**Luồng KTV nhận việc, quét QR có mặt và báo kết quả:** Hình 2.14 thể hiện hai cổng kiểm tra nghiệp vụ bắt buộc tại hiện trường (`verifyPresence` cho mã QR đúng phòng và `checkReport` cho báo cáo hoàn thành/tạm hoãn/trả việc) song hành với khóa lạc quan `version`.
 
-![Ảnh 3.14: Sơ đồ hoạt động — KTV nhận việc, quét QR có mặt và báo kết quả](diagrams/svg/dia-13-act-tech-handle.svg)
+![Hình 2.14 Sơ đồ hoạt động — KTV nhận việc, quét QR có mặt và báo kết quả](diagrams/svg/dia-13-act-tech-handle.svg)
 
-*Ảnh 3.14: Sơ đồ hoạt động — KTV nhận việc, quét QR có mặt và báo kết quả*
+*Hình 2.14 Sơ đồ hoạt động — KTV nhận việc, quét QR có mặt và báo kết quả*
 
-**Luồng người báo nghiệm thu xác nhận, trả lại và chấm sao:** Ảnh 3.15 phân tách rõ quyền của người báo đầu (được xác nhận `RESOLVED`, trả lại `IN_PROGRESS` và đánh giá 1–5 sao) so với người theo dõi gộp trùng (bị chặn bằng 403).
+**Luồng người báo nghiệm thu xác nhận, trả lại và chấm sao:** Hình 2.15 phân tách rõ quyền của người báo đầu (được xác nhận `RESOLVED`, trả lại `IN_PROGRESS` và đánh giá 1–5 sao) so với người theo dõi gộp trùng (bị chặn bằng 403).
 
-![Ảnh 3.15: Sơ đồ hoạt động — Người báo nghiệm thu xác nhận, trả lại và chấm sao](diagrams/svg/dia-14-act-confirm-rate.svg)
+![Hình 2.15 Sơ đồ hoạt động — Người báo nghiệm thu xác nhận, trả lại và chấm sao](diagrams/svg/dia-14-act-confirm-rate.svg)
 
-*Ảnh 3.15: Sơ đồ hoạt động — Người báo nghiệm thu xác nhận, trả lại và chấm sao*
+*Hình 2.15 Sơ đồ hoạt động — Người báo nghiệm thu xác nhận, trả lại và chấm sao*
 
-**Luồng giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp:** Ảnh 3.16 cho thấy cả hai nguồn kích hoạt tự động (BullMQ và vòng quét Sweep 60 s) lẫn kích hoạt thủ công đều hội tụ qua cùng giao dịch khóa dòng và hàm kiểm tra lũy đẳng `dueStep`, loại bỏ mọi tác dụng phụ khi chạy lặp.
+**Luồng giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp:** Hình 2.16 cho thấy cả hai nguồn kích hoạt tự động (BullMQ và vòng quét Sweep 60 s) lẫn kích hoạt thủ công đều hội tụ qua cùng giao dịch khóa dòng và hàm kiểm tra lũy đẳng `dueStep`, loại bỏ mọi tác dụng phụ khi chạy lặp.
 
-![Ảnh 3.16: Sơ đồ hoạt động — Giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp](diagrams/svg/dia-15-act-sla.svg)
+![Hình 2.16 Sơ đồ hoạt động — Giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp](diagrams/svg/dia-15-act-sla.svg)
 
-*Ảnh 3.16: Sơ đồ hoạt động — Giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp*
+*Hình 2.16 Sơ đồ hoạt động — Giám sát hạn xử lý hai lớp, quá hạn và chuyển cấp*
 
-**Luồng phát cảnh báo khẩn theo đối tượng và xác nhận an toàn:** Ảnh 3.17 minh họa trình tự bắt buộc xem trước đối tượng, xác nhận `confirm = true` (có nhánh hủy an toàn), phát realtime qua outbox, ghi nhận `SEEN`/`SAFE`/`HELP` không ghi đè ngược và kết thúc cảnh báo.
+**Luồng phát cảnh báo khẩn theo đối tượng và xác nhận an toàn:** Hình 2.17 minh họa trình tự bắt buộc xem trước đối tượng, xác nhận `confirm = true` (có nhánh hủy an toàn), phát realtime qua outbox, ghi nhận `SEEN`/`SAFE`/`HELP` không ghi đè ngược và kết thúc cảnh báo.
 
-![Ảnh 3.17: Sơ đồ hoạt động — Phát cảnh báo khẩn và xác nhận an toàn](diagrams/svg/dia-16-act-emergency.svg)
+![Hình 2.17 Sơ đồ hoạt động — Phát cảnh báo khẩn và xác nhận an toàn](diagrams/svg/dia-16-act-emergency.svg)
 
-*Ảnh 3.17: Sơ đồ hoạt động — Phát cảnh báo khẩn và xác nhận an toàn*
+*Hình 2.17 Sơ đồ hoạt động — Phát cảnh báo khẩn và xác nhận an toàn*
 
-### 5.2. Sơ đồ trạng thái (State Diagram)
+### 2.5.2. Sơ đồ trạng thái (State Diagram)
 
 Ba sơ đồ trạng thái (UML State Machine Diagram) mô tả chính xác quy tắc chuyển trạng thái của các đối tượng trọng tâm trong hệ thống.
 
-**Vòng đời sự cố (`Incident`):** Ảnh 3.18 mô tả máy trạng thái 8 trạng thái cài đặt tại `apps/api/src/domain/lifecycle.ts`. Tập trạng thái cho phép phân công là `ASSIGNABLE = {NEW, ASSIGNED, ACCEPTED, OVERDUE}`. Chuyển sang `IN_PROGRESS` bởi KTV bắt buộc vượt qua `verifyPresence` (QR đúng phòng); chuyển sang `AWAITING_CONFIRMATION`, `ON_HOLD` hoặc trả việc về `NEW` bắt buộc vượt qua `checkReport`; chuyển sang `OVERDUE` chỉ do `Bộ giám sát hạn xử lý` thực hiện.
+**Vòng đời sự cố (`Incident`):** Hình 2.18 mô tả máy trạng thái 8 trạng thái cài đặt tại `apps/api/src/domain/lifecycle.ts`. Tập trạng thái cho phép phân công là `ASSIGNABLE = {NEW, ASSIGNED, ACCEPTED, OVERDUE}`. Chuyển sang `IN_PROGRESS` bởi KTV bắt buộc vượt qua `verifyPresence` (QR đúng phòng); chuyển sang `AWAITING_CONFIRMATION`, `ON_HOLD` hoặc trả việc về `NEW` bắt buộc vượt qua `checkReport`; chuyển sang `OVERDUE` chỉ do `Bộ giám sát hạn xử lý` thực hiện.
 
-![Ảnh 3.18: Sơ đồ trạng thái vòng đời sự cố (8 trạng thái)](diagrams/svg/dia-26-state-incident.svg)
+![Hình 2.18 Sơ đồ trạng thái vòng đời sự cố (8 trạng thái)](diagrams/svg/dia-26-state-incident.svg)
 
-*Ảnh 3.18: Sơ đồ trạng thái vòng đời sự cố (8 trạng thái)*
+*Hình 2.18 Sơ đồ trạng thái vòng đời sự cố (8 trạng thái)*
 
-**Phiên làm việc và kết nối Socket.IO phía Client:** Ảnh 3.19 thể hiện vòng đời kết nối phía trình duyệt: khi mất mạng tạm thời, client không bị đăng xuất mà chuyển sang trạng thái chờ kết nối lại trong khi giữ nguyên JWT và `lastEventId`; ngay khi nhận `ready`, client đi qua trạng thái `Syncing` để bù sự kiện rồi mới trở lại trực tuyến bình thường. Ngược lại, mọi tín hiệu `auth_error` (token hết hạn hoặc bị khóa tài khoản) hoặc HTTP 401 đều gọi chung `expireSession()` đưa ngay về màn đăng nhập.
+**Phiên làm việc và kết nối Socket.IO phía Client:** Hình 2.19 thể hiện vòng đời kết nối phía trình duyệt: khi mất mạng tạm thời, client không bị đăng xuất mà chuyển sang trạng thái chờ kết nối lại trong khi giữ nguyên JWT và `lastEventId`; ngay khi nhận `ready`, client đi qua trạng thái `Syncing` để bù sự kiện rồi mới trở lại trực tuyến bình thường. Ngược lại, mọi tín hiệu `auth_error` (token hết hạn hoặc bị khóa tài khoản) hoặc HTTP 401 đều gọi chung `expireSession()` đưa ngay về màn đăng nhập.
 
-![Ảnh 3.19: Sơ đồ trạng thái phiên làm việc và kết nối Socket.IO phía Client](diagrams/svg/dia-27-state-client-socket.svg)
+![Hình 2.19 Sơ đồ trạng thái phiên làm việc và kết nối Socket.IO phía Client](diagrams/svg/dia-27-state-client-socket.svg)
 
-*Ảnh 3.19: Sơ đồ trạng thái phiên làm việc và kết nối Socket.IO phía Client*
+*Hình 2.19 Sơ đồ trạng thái phiên làm việc và kết nối Socket.IO phía Client*
 
-**Hàng đợi ngoại tuyến IndexedDB và bản ghi Outbox:** Ảnh 3.20 song hành hai vòng đời dữ liệu lõi của RQ1 — vòng đời bản ghi báo cáo trong IndexedDB (tự quay lại `Queued` khi gặp lỗi mạng, cắt phản hồi hoặc mã `429` và chỉ chuyển sang `Sent` khi có xác nhận `SC-xxxx`) và vòng đời bản ghi trong bảng `outbox_events` (từ `Pending` qua khóa `SKIP LOCKED` tới `Published`).
+**Hàng đợi ngoại tuyến IndexedDB và bản ghi Outbox:** Hình 2.20 song hành hai vòng đời dữ liệu lõi của RQ1 — vòng đời bản ghi báo cáo trong IndexedDB (tự quay lại `Queued` khi gặp lỗi mạng, cắt phản hồi hoặc mã `429` và chỉ chuyển sang `Sent` khi có xác nhận `SC-xxxx`) và vòng đời bản ghi trong bảng `outbox_events` (từ `Pending` qua khóa `SKIP LOCKED` tới `Published`).
 
-![Ảnh 3.20: Sơ đồ trạng thái hàng đợi ngoại tuyến IndexedDB và sự kiện Outbox](diagrams/svg/dia-28-state-offline-outbox.svg)
+![Hình 2.20 Sơ đồ trạng thái hàng đợi ngoại tuyến IndexedDB và sự kiện Outbox](diagrams/svg/dia-28-state-offline-outbox.svg)
 
-*Ảnh 3.20: Sơ đồ trạng thái hàng đợi ngoại tuyến IndexedDB và sự kiện Outbox*
+*Hình 2.20 Sơ đồ trạng thái hàng đợi ngoại tuyến IndexedDB và sự kiện Outbox*
 
-## 6. Tổng kết chương
+## 2.6. Tổng kết chương
 
-Chương III đã mô tả môi trường áp dụng gồm 135 phòng trên 8 tầng của tòa nhà chính, xây dựng kịch bản tham chiếu cho quy trình xử lý sự cố thủ công và phân tích năm nhóm vấn đề, từ đó đề xuất giải pháp và xác lập phạm vi hệ thống. Phần phân tích yêu cầu đã chuẩn hóa 12 quy tắc nghiệp vụ, 63 yêu cầu chức năng của phân hệ lõi cùng 6 yêu cầu của phân hệ mở rộng, 17 yêu cầu phi chức năng có ngưỡng đo và 7 ràng buộc. Bốn nhóm tác nhân người dùng và hai tác nhân tự động được mô hình hóa qua một sơ đồ Use Case tổng quát, năm sơ đồ phân rã và mười đặc tả ca sử dụng chi tiết; 28 chức năng lá được phân rã theo BFD, các chức năng trọng tâm được đặc tả theo mô hình IPO, quyền truy cập và thao tác dữ liệu được tổng hợp trong ma trận phân quyền và ma trận CRUD. Tám sơ đồ hoạt động và ba sơ đồ trạng thái đã làm rõ các nhánh rẽ, ngoại lệ và vòng đời của đối tượng trọng tâm. Đây là đầu vào trực tiếp cho thiết kế kiến trúc, tương tác, dữ liệu và giao diện ở Chương IV.
+Chương 2 đã mô tả môi trường áp dụng gồm 135 phòng trên 8 tầng của tòa nhà chính, xây dựng kịch bản tham chiếu cho quy trình xử lý sự cố thủ công và phân tích năm nhóm vấn đề, từ đó đề xuất giải pháp và xác lập phạm vi hệ thống. Phần phân tích yêu cầu đã chuẩn hóa 12 quy tắc nghiệp vụ, 63 yêu cầu chức năng của phân hệ lõi cùng 6 yêu cầu của phân hệ mở rộng, 17 yêu cầu phi chức năng có ngưỡng đo và 7 ràng buộc. Bốn nhóm tác nhân người dùng và hai tác nhân tự động được mô hình hóa qua một sơ đồ Use Case tổng quát, năm sơ đồ phân rã và mười đặc tả ca sử dụng chi tiết; 28 chức năng lá được phân rã theo BFD, các chức năng trọng tâm được đặc tả theo mô hình IPO, quyền truy cập và thao tác dữ liệu được tổng hợp trong ma trận phân quyền và ma trận CRUD. Tám sơ đồ hoạt động và ba sơ đồ trạng thái đã làm rõ các nhánh rẽ, ngoại lệ và vòng đời của đối tượng trọng tâm. Đây là đầu vào trực tiếp cho thiết kế kiến trúc, tương tác, dữ liệu và giao diện ở Chương 3.
 
 ---
 
 <div style="page-break-before: always;"></div>
 
-# CHƯƠNG IV: THIẾT KẾ HỆ THỐNG
+# Chương 3: THIẾT KẾ HỆ THỐNG
 
-## 1. Thiết kế kiến trúc hệ thống
+## 3.1. Thiết kế kiến trúc hệ thống
 
-### 1.1. Kiến trúc tổng thể
+### 3.1.1. Kiến trúc tổng thể
 
-Hệ thống áp dụng kiến trúc khách – chủ (client–server) ba tầng kết hợp hướng sự kiện. **Tầng trình diễn** là một ứng dụng Next.js 16 duy nhất phục vụ cả giao diện di động (PWA) cho người báo, kỹ thuật viên và giao diện quản trị trên máy tính. **Tầng ứng dụng** là dịch vụ NestJS 12 cung cấp REST API, cổng Socket.IO, bộ chuyển tiếp outbox, Bộ giám sát hạn xử lý và mô-đun AI. **Tầng dữ liệu** gồm PostgreSQL (nguồn sự thật duy nhất, kể cả hàng đợi sự kiện `outbox_events`) và Redis 7 (hàng đợi trễ BullMQ và bộ đếm giới hạn tần suất); Gemini API là dịch vụ ngoài, chỉ được gọi bất đồng bộ. Hai ứng dụng được quản lý chung trong một monorepo và giao tiếp qua REST JSON (kèm JWT, `Idempotency-Key`) và WebSocket. Chi tiết các thành phần và giao diện giữa chúng được trình bày ở mục 1.4.
+Hệ thống áp dụng kiến trúc khách – chủ (client–server) ba tầng kết hợp hướng sự kiện. **Tầng trình diễn** là một ứng dụng Next.js 16 duy nhất phục vụ cả giao diện di động (PWA) cho người báo, kỹ thuật viên và giao diện quản trị trên máy tính. **Tầng ứng dụng** là dịch vụ NestJS 12 cung cấp REST API, cổng Socket.IO, bộ chuyển tiếp outbox, Bộ giám sát hạn xử lý và mô-đun AI. **Tầng dữ liệu** gồm PostgreSQL (nguồn sự thật duy nhất, kể cả hàng đợi sự kiện `outbox_events`) và Redis 7 (hàng đợi trễ BullMQ và bộ đếm giới hạn tần suất); Gemini API là dịch vụ ngoài, chỉ được gọi bất đồng bộ. Hai ứng dụng được quản lý chung trong một monorepo và giao tiếp qua REST JSON (kèm JWT, `Idempotency-Key`) và WebSocket. Chi tiết các thành phần và giao diện giữa chúng được trình bày ở mục 3.1.4.
 
-Mọi mô-đun trong hệ thống tuân thủ nghiêm ngặt năm nguyên tắc kiến trúc tổng hợp trong Bảng 4.1 nhằm bảo đảm tính nguyên tử, khả năng kiểm thử độc lập và ngăn lỗi ghi kép (*dual-write*).
+Mọi mô-đun trong hệ thống tuân thủ nghiêm ngặt năm nguyên tắc kiến trúc tổng hợp trong Bảng 3.1 nhằm bảo đảm tính nguyên tử, khả năng kiểm thử độc lập và ngăn lỗi ghi kép (*dual-write*).
+
+*Bảng 3.1 Năm nguyên tắc kiến trúc cốt lõi của DAU Smart Campus*
 
 | Mã | Nguyên tắc kiến trúc | Cách áp dụng trực tiếp trong mã nguồn |
 | :-: | --- | --- |
@@ -1329,37 +1354,37 @@ Mọi mô-đun trong hệ thống tuân thủ nghiêm ngặt năm nguyên tắc 
 | `P4` | Tách logic nghiệp vụ thuần vào `apps/api/src/domain/` | 9 tệp hàm thuần (`lifecycle`, `dispatch`, `sla`, `classify`, `presence`, `dedupe`, `audience`, `labels`, `geo`) không phụ thuộc PostgreSQL/Redis, cho phép kiểm thử đơn vị nhanh và tái sử dụng trực tiếp trong mô phỏng RQ3. |
 | `P5` | Một bộ nhớ đệm giao diện duy nhất (Zustand) | Các màn hình của phân hệ sự cố đọc trạng thái từ `lib/store.ts` mà không phụ thuộc việc hệ thống đang chạy ở chế độ dữ liệu giả lập (demo) hay nối API thật. |
 
-*Bảng 4.1: Năm nguyên tắc kiến trúc cốt lõi của DAU Smart Campus*
+### 3.1.2. Kiến trúc tầng giao diện (Frontend / Client)
 
-### 1.2. Kiến trúc tầng giao diện (Frontend / Client)
+Ứng dụng web dùng App Router của Next.js 16 (danh sách route tại Phụ lục 2). Mỗi route gồm một tệp `page.tsx` là server component mỏng và một tệp `*-view.tsx` chạy phía client chứa logic giao diện; các thành phần dùng chung đặt trong `components/` (`ui/`, `mobile/`, `web/`, `admin/`), còn logic dữ liệu đặt trong `lib/`: `store.ts` (Zustand – bộ nhớ trạng thái duy nhất), `api.ts` (gọi REST, chuẩn hóa dữ liệu, quản lý phiên), `remote.ts` (ánh xạ action sang API), `realtime.ts` (Socket.IO và bù sự kiện), `offline-queue.ts` (hàng đợi IndexedDB) và `public/sw.js` (Service Worker). Giao diện di động dùng khung rộng tối đa 430 px với thanh điều hướng dưới; từ 1024 px trở lên, màn hình người báo tự chuyển sang bố cục web nhiều cột, còn cổng Quản trị dùng thanh menu trái.
 
-Ứng dụng web dùng App Router của Next.js 16 (danh sách route tại Phụ lục B). Mỗi route gồm một tệp `page.tsx` là server component mỏng và một tệp `*-view.tsx` chạy phía client chứa logic giao diện; các thành phần dùng chung đặt trong `components/` (`ui/`, `mobile/`, `web/`, `admin/`), còn logic dữ liệu đặt trong `lib/`: `store.ts` (Zustand – bộ nhớ trạng thái duy nhất), `api.ts` (gọi REST, chuẩn hóa dữ liệu, quản lý phiên), `remote.ts` (ánh xạ action sang API), `realtime.ts` (Socket.IO và bù sự kiện), `offline-queue.ts` (hàng đợi IndexedDB) và `public/sw.js` (Service Worker). Giao diện di động dùng khung rộng tối đa 430 px với thanh điều hướng dưới; từ 1024 px trở lên, màn hình người báo tự chuyển sang bố cục web nhiều cột, còn cổng Quản trị dùng thanh menu trái.
+#### 3.1.2.1. Hai chế độ vận hành của ứng dụng web
 
-#### 1.2.1. Hai chế độ vận hành của ứng dụng web
+Nhằm thuận tiện cho cả việc trình diễn độc lập không cần máy chủ lẫn vận hành thật kết nối backend, ứng dụng web hỗ trợ hai chế độ cấu hình thông qua biến môi trường `NEXT_PUBLIC_API_URL` như minh họa trong Hình 3.1. Khi không đặt biến này, các action trong Zustand cập nhật dữ liệu giả lập (`mock-data.ts`) với cùng bộ luật nghiệp vụ; khi đặt `NEXT_PUBLIC_API_URL`, các action đi qua `lib/remote.ts` gọi REST API, đồng thời nhận sự kiện thời gian thực từ `lib/realtime.ts` để cập nhật đồng bộ bộ nhớ đệm và thông báo cá nhân.
 
-Nhằm thuận tiện cho cả việc trình diễn độc lập không cần máy chủ lẫn vận hành thật kết nối backend, ứng dụng web hỗ trợ hai chế độ cấu hình thông qua biến môi trường `NEXT_PUBLIC_API_URL` như minh họa trong Ảnh 4.1. Khi không đặt biến này, các action trong Zustand cập nhật dữ liệu giả lập (`mock-data.ts`) với cùng bộ luật nghiệp vụ; khi đặt `NEXT_PUBLIC_API_URL`, các action đi qua `lib/remote.ts` gọi REST API, đồng thời nhận sự kiện thời gian thực từ `lib/realtime.ts` để cập nhật đồng bộ bộ nhớ đệm và thông báo cá nhân.
+![Hình 3.1 Kiến trúc phía Web hai chế độ vận hành (Demo và API)](diagrams/svg/dia-34-web-modes.svg)
 
-![Ảnh 4.1: Kiến trúc phía Web hai chế độ vận hành (Demo và API)](diagrams/svg/dia-34-web-modes.svg)
+*Hình 3.1 Kiến trúc phía Web hai chế độ vận hành (Demo và API)*
 
-*Ảnh 4.1: Kiến trúc phía Web hai chế độ vận hành (Demo và API)*
-
-#### 1.2.2. Hàng đợi ngoại tuyến IndexedDB, Service Worker và `Idempotency-Key`
+#### 3.1.2.2. Hàng đợi ngoại tuyến IndexedDB, Service Worker và `Idempotency-Key`
 
 Khi người dùng bấm gửi báo cáo trên `/report/[target]`, client sinh khóa `key = crypto.randomUUID()` ngay từ đầu. Nếu thiết bị đang ngoại tuyến (`navigator.onLine === false`) hoặc cuộc gọi `fetch` phát sinh ngoại lệ mạng (`TypeError`), báo cáo được đẩy vào kho `queue` trong cơ sở dữ liệu IndexedDB (`lib/offline-queue.ts`) cùng khóa `key`, đồng thời đăng ký thẻ đồng bộ nền `report-queue` với Service Worker (`public/sw.js`). Khi có mạng trở lại, Service Worker (hoặc hàm `flushQueue()` lúc mở lại ứng dụng trên các trình duyệt chưa hỗ trợ Background Sync) gửi lần lượt các bản ghi kèm chính header `Idempotency-Key: <key>` ban đầu. Trường hợp phản hồi HTTP bị cắt giữa đường sau khi server đã commit, client gửi lại cùng khóa và nhận mã `200 OK { duplicate: true }` kèm mã `SC-xxxx` đã tạo, chuyển bản ghi sang kho `sent`. Nếu máy chủ trả `429 RATE_LIMITED`, hàng đợi giữ lại bản ghi để gửi ở lượt kế tiếp.
 
-### 1.3. Kiến trúc tầng xử lý nghiệp vụ (Backend / Server)
+### 3.1.3. Kiến trúc tầng xử lý nghiệp vụ (Backend / Server)
 
-#### 1.3.1. Tổ chức mô-đun NestJS và tầng miền thuần
+#### 3.1.3.1. Tổ chức mô-đun NestJS và tầng miền thuần
 
 Dịch vụ backend viết bằng NestJS 12 ở chế độ ESM, tổ chức theo mô-đun nghiệp vụ trong `apps/api/src/`: `auth` (đăng nhập, `AuthGuard` toàn cục, giới hạn tần suất), `incidents` (vòng đời sự cố, điều phối, chat, phân loại), `rooms` (phòng và thiết bị), `alerts` (thông báo, cảnh báo khẩn), `admin` (thống kê, cấu hình hạn xử lý/danh mục, tài khoản, nhật ký), `ai` (phân loại Gemini và luật dự phòng), `sla` (Bộ giám sát hạn xử lý), `realtime` (`OutboxRelay`, `EventsGateway`) và `health`. Lược đồ dữ liệu khai báo tại `db/schema.ts` bằng Drizzle ORM. Toàn bộ logic nghiệp vụ quyết định được tách vào `domain/` gồm 9 tệp hàm thuần (`lifecycle`, `dispatch`, `sla`, `classify`, `presence`, `dedupe`, `audience`, `labels`, `geo`) không phụ thuộc cơ sở dữ liệu; service chỉ đọc dữ liệu, gọi hàm miền, rồi ghi kết quả trong một transaction. Đầu vào của mọi endpoint được kiểm tra bằng Zod qua Standard Schema của NestJS 12. Các mục tiếp theo trình bày các cơ chế nghiệp vụ và độ tin cậy cốt lõi của tầng này.
 
-#### 1.3.2. Cơ chế gộp báo cáo trùng và khóa tuần tự theo phòng
+#### 3.1.3.2. Cơ chế gộp báo cáo trùng và khóa tuần tự theo phòng
 
 Tại phòng học đông sinh viên, nhiều người có thể quét QR báo cùng một hỏng hóc gần như đồng thời. Trong `IncidentsService#create`, sau bước kiểm tra `idempotency_keys`, giao dịch khóa hàng phòng tương ứng trong bảng `rooms` (`SELECT ... FOR UPDATE`) để tuần tự hóa các báo cáo tới cùng một phòng. Hàm thuần `domain/dedupe.ts` tìm sự cố còn mở (`NEW`, `ASSIGNED`, `ACCEPTED`, `IN_PROGRESS`, `ON_HOLD`, `OVERDUE`) của phòng đó tạo trong vòng 120 phút (`DEDUPE_WINDOW_MIN`), khớp cùng mã thiết bị (khi cả hai đều chỉ định thiết bị) hoặc khớp cùng danh mục theo luật. Khi trùng khớp, hệ thống không tạo sự cố mới mà tăng cột `duplicates`, cộng dồn `photos`, thêm định danh người báo vào mảng `follower_ids`, ghi tin nhắn hệ thống, ghi outbox `incident.duplicate_merged` và ánh xạ khóa `idempotency_keys` trỏ tới sự cố đã gộp.
 
-#### 1.3.3. Transactional Outbox, `OutboxRelay` và đồng bộ bù `sync`
+#### 3.1.3.3. Transactional Outbox, `OutboxRelay` và đồng bộ bù `sync`
 
-Nguyên lý của mẫu *Transactional Outbox* đã trình bày tại Chương II, mục 1.1; phần này chỉ mô tả cách hiện thực. `OutboxRelay` chạy vòng lặp định kỳ (mặc định `OUTBOX_POLL_MS = 200 ms`), mở giao dịch chọn lô sự kiện có `published_at IS NULL` sắp theo `id` tăng dần với mệnh đề `FOR UPDATE SKIP LOCKED`. Với mỗi sự kiện, relay xác định tập phòng đích bằng hàm `audienceOf` (luôn gồm `role:MANAGER`, các phòng `user:<id>` của người báo, kỹ thuật viên, người được giao cũ, mảng `follower_ids` đọc theo lô, và `audienceIds` của thông báo theo đối tượng; riêng sự kiện `broadcast: true` phát tới mọi vai trò). Sau khi đẩy qua `EventsGateway`, relay cập nhật `published_at = NOW()` và gọi các bộ lắng nghe nội bộ (`SlaScheduler`, `AiClassifyService`); nếu gặp lỗi phát, relay tăng `attempts`, lưu `last_error` để thử lại ở chu kỳ sau. Phía client lưu `lastEventId` theo từng tài khoản trong `localStorage` và gửi `emitWithAck("sync", { afterId })` mỗi khi kết nối lại để nhận bù tối đa 500 sự kiện đã bỏ lỡ. Bảng 4.2 tổng hợp các rủi ro phân tán và cơ chế xử lý tương ứng.
+Nguyên lý của mẫu *Transactional Outbox* đã trình bày tại Chương 1, mục 1.1.1; phần này chỉ mô tả cách hiện thực. `OutboxRelay` chạy vòng lặp định kỳ (mặc định `OUTBOX_POLL_MS = 200 ms`), mở giao dịch chọn lô sự kiện có `published_at IS NULL` sắp theo `id` tăng dần với mệnh đề `FOR UPDATE SKIP LOCKED`. Với mỗi sự kiện, relay xác định tập phòng đích bằng hàm `audienceOf` (luôn gồm `role:MANAGER`, các phòng `user:<id>` của người báo, kỹ thuật viên, người được giao cũ, mảng `follower_ids` đọc theo lô, và `audienceIds` của thông báo theo đối tượng; riêng sự kiện `broadcast: true` phát tới mọi vai trò). Sau khi đẩy qua `EventsGateway`, relay cập nhật `published_at = NOW()` và gọi các bộ lắng nghe nội bộ (`SlaScheduler`, `AiClassifyService`); nếu gặp lỗi phát, relay tăng `attempts`, lưu `last_error` để thử lại ở chu kỳ sau. Phía client lưu `lastEventId` theo từng tài khoản trong `localStorage` và gửi `emitWithAck("sync", { afterId })` mỗi khi kết nối lại để nhận bù tối đa 500 sự kiện đã bỏ lỡ. Bảng 3.2 tổng hợp các rủi ro phân tán và cơ chế xử lý tương ứng.
+
+*Bảng 3.2 Tổng hợp các rủi ro độ tin cậy và cơ chế xử lý trong kiến trúc*
 
 | STT | Rủi ro vận hành | Cơ chế thiết kế đối phó | Điểm hiện thực |
 | :-: | --- | --- | --- |
@@ -1372,15 +1397,15 @@ Nguyên lý của mẫu *Transactional Outbox* đã trình bày tại Chương I
 | 7 | Nhiều người cùng báo một sự cố tại một phòng | Khóa dòng phòng + `domain/dedupe.ts` (cửa sổ 120 phút) + `follower_ids` | `IncidentsService#create` |
 | 8 | Mất job hạn xử lý trên Redis hoặc API dừng đúng thời điểm đến hạn | Bộ giám sát hạn xử lý hai lớp (BullMQ delayed job + vòng quét Sweep 60 s) lũy đẳng | `sla.module.ts`, `domain/sla.ts` |
 
-*Bảng 4.2: Tổng hợp các rủi ro độ tin cậy và cơ chế xử lý trong kiến trúc*
-
-#### 1.3.4. Thuật toán điều phối chấm điểm có trọng số
+#### 3.1.3.4. Thuật toán điều phối chấm điểm có trọng số
 
 Hàm thuần `scoreCandidates(incident, staffList)` tại `apps/api/src/domain/dispatch.ts` (được sao chép đồng bộ sang `apps/web/src/lib/dispatch.ts` cho chế độ demo) lọc các kỹ thuật viên có `on_shift = true` và `active = true`, chuẩn hóa bốn thành phần về đoạn $[0, 1]$ và tính điểm tổng hợp theo công thức:
 
-$$\text{Điểm} = 0,35 \cdot \text{Chuyên môn} + 0,25 \cdot (1 - \text{Tải}) + 0,20 \cdot \text{Khoảng cách} + 0,20 \cdot \text{Tốc độ}$$
+$$\text{Điểm} = 0,35 \cdot \text{Chuyên môn} + 0,25 \cdot (1 - \text{Tải}) + 0,20 \cdot \text{Khoảng cách} + 0,20 \cdot \text{Tốc độ}$$  (3.1)
 
-Chi tiết định nghĩa và nguồn dữ liệu của từng thành phần được trình bày trong Bảng 4.3.
+Chi tiết định nghĩa và nguồn dữ liệu của từng thành phần được trình bày trong Bảng 3.3.
+
+*Bảng 3.3 Bốn thành phần của thuật toán điều phối chấm điểm có trọng số*
 
 | Thành phần | Trọng số | Biểu thức chuẩn hóa về $[0, 1]$ | Nguồn dữ liệu |
 | --- | :-: | --- | --- |
@@ -1389,13 +1414,13 @@ Chi tiết định nghĩa và nguồn dữ liệu của từng thành phần đ�
 | **Khoảng cách tầng** | $0,20$ | $1 - \dfrac{\min(|\text{tầng KTV} - \text{tầng phòng}|,\ 7)}{7}$ (tòa nhà DAU 8 tầng, độ lệch tối đa 7 tầng) | `staff.floor` và `rooms.floor` |
 | **Tốc độ xử lý** | $0,20$ | Chỉ số tốc độ lịch sử $thuộc [0, 1]$ của KTV | Cột `staff.speed` |
 
-*Bảng 4.3: Bốn thành phần của thuật toán điều phối chấm điểm có trọng số*
-
 Kết quả được làm tròn đến 3 chữ số thập phân và sắp xếp giảm dần theo điểm. Với $n$ là số kỹ thuật viên trong ca (thực tế vài chục người), độ phức tạp tính toán mỗi lần gọi là $O(n \log n)$, đủ nhanh để tính trực tiếp mỗi khi điều phối viên mở một sự cố mà không cần lưu bộ đệm phức tạp. Tổng trọng số bằng đúng $1,0$ được khóa chặt bằng kiểm thử đơn vị; mọi thay đổi trọng số đều bị cấm thực hiện tự ý để bảo toàn tính tái lập của thực nghiệm RQ3.
 
-#### 1.3.5. Bộ giám sát hạn xử lý hai lớp và chế độ giờ làm việc
+#### 3.1.3.5. Bộ giám sát hạn xử lý hai lớp và chế độ giờ làm việc
 
-Bộ giám sát hạn xử lý gồm hàm thuần `apps/api/src/domain/sla.ts` và dịch vụ nền `apps/api/src/sla/sla.module.ts`, giám sát ba mốc thời gian tổng hợp trong Bảng 4.4.
+Bộ giám sát hạn xử lý gồm hàm thuần `apps/api/src/domain/sla.ts` và dịch vụ nền `apps/api/src/sla/sla.module.ts`, giám sát ba mốc thời gian tổng hợp trong Bảng 3.4.
+
+*Bảng 3.4 Ba mốc thời gian giám sát của Bộ giám sát hạn xử lý*
 
 | Mốc | Thời điểm kích hoạt | Điều kiện trạng thái | Tác động trong giao dịch |
 | --- | --- | --- | --- |
@@ -1403,163 +1428,163 @@ Bộ giám sát hạn xử lý gồm hàm thuần `apps/api/src/domain/sla.ts` v
 | `breach` | `slaDeadline` | Thuộc `SLA_RUNNING` | Đặt `status = OVERDUE`, `escalation_level = max(1, bậc hiện tại)`, `version + 1`, outbox `incident.status_changed`. |
 | `escalate` | `slaDeadline + 2 giờ` | `OVERDUE` và `escalation_level < 2` | Nâng `escalation_level = 2` (Phòng Quản trị), `version + 1`, outbox `incident.escalated`. |
 
-*Bảng 4.4: Ba mốc thời gian giám sát của Bộ giám sát hạn xử lý*
-
 Hai lớp bảo đảm vận hành song song: (1) **BullMQ Delayed Job** đặt 3 tác vụ trễ ngay sau mỗi sự kiện `incident.*` với định danh `jobId = <id>_<bước>_<mốcGiờ>` (chống trùng job, thử lại 5 lần backoff mũ); (2) **Vòng quét đối soát Sweep** chạy định kỳ theo `SLA_SWEEP_MS` (mặc định 60 giây, tối đa 500 sự cố/lượt) truy vấn thẳng PostgreSQL làm lưới an toàn khi Redis gián đoạn hoặc chưa cấu hình `REDIS_URL`. Khi quản lý bật chế độ **chỉ tính giờ làm việc** (`app_settings["sla.business_hours"]`), hàm `addWorkingMinutes` chỉ cộng phút trong khung 07:00–21:00 (UTC+7), loại trừ Chủ nhật, các ngày lễ cố định (1/1, 30/4, 1/5, 2/9) và ngày lễ bổ sung khai báo qua biến `SLA_HOLIDAYS`; riêng mức `EMERGENCY` luôn tính 24/7.
 
-#### 1.3.6. Mô-đun AI phân loại bất đồng bộ và luật từ khóa dự phòng
+#### 3.1.3.6. Mô-đun AI phân loại bất đồng bộ và luật từ khóa dự phòng
 
 Mô-đun `apps/api/src/ai/` tách hoàn toàn cuộc gọi Gemini API ra khỏi luồng đồng bộ `POST /incidents`. Ngay lúc tạo sự cố, hàm `classifyByRules` khớp từ khóa của 7 danh mục trong bảng `categories` (có thể chỉnh động qua `PATCH /categories/:code`) kết hợp biểu thức kiểm tra ngữ cảnh khẩn cấp trong giờ học (`"đang học"`, `"lớp đang"`, `"đang diễn ra"`) để nâng ưu tiên từ `MEDIUM`/`LOW` lên `HIGH`. Sau khi sự cố commit và phát `incident.created`, tác vụ nền gọi Gemini API với `AbortController` cắt cứng sau `AI_TIMEOUT_MS` (3 giây) và kiểm tra JSON trả về bằng lược đồ Zod. Nếu hợp lệ và quản lý chưa duyệt (`classification_reviewed_at IS NULL`), hệ thống cập nhật phân loại kèm `reprioritize` hạn xử lý; nếu lỗi hoặc quá thời gian, hệ thống giữ nguyên kết quả `RULE_FALLBACK` và lưu lý do vào `audit_logs`.
 
-### 1.4. Sơ đồ thành phần (Component Diagram)
+### 3.1.4. Sơ đồ thành phần (Component Diagram)
 
-Hệ thống được tổ chức dưới dạng monorepo gồm hai ứng dụng độc lập (`apps/web` và `apps/api`) giao tiếp qua REST JSON (kèm JWT và `Idempotency-Key`) và WebSocket/Socket.IO, vận hành quanh trung tâm là bảng `outbox_events` trong PostgreSQL (production dùng Supabase PostgreSQL 17.12), kho ảnh hiện trường trên Supabase Storage (bucket `incident-photos`) và hàng đợi trễ BullMQ trên Redis 7. Cấu trúc các thành phần phần mềm và giao diện tương tác giữa chúng được thể hiện trong sơ đồ thành phần (UML Component Diagram) tại Ảnh 4.2.
+Hệ thống được tổ chức dưới dạng monorepo gồm hai ứng dụng độc lập (`apps/web` và `apps/api`) giao tiếp qua REST JSON (kèm JWT và `Idempotency-Key`) và WebSocket/Socket.IO, vận hành quanh trung tâm là bảng `outbox_events` trong PostgreSQL (production dùng Supabase PostgreSQL 17.12), kho ảnh hiện trường trên Supabase Storage (bucket `incident-photos`) và hàng đợi trễ BullMQ trên Redis 7. Cấu trúc các thành phần phần mềm và giao diện tương tác giữa chúng được thể hiện trong sơ đồ thành phần (UML Component Diagram) tại Hình 3.2.
 
-![Ảnh 4.2: Sơ đồ thành phần (Component Diagram) của hệ thống](diagrams/svg/dia-33-component.svg)
+![Hình 3.2 Sơ đồ thành phần (Component Diagram) của hệ thống](diagrams/svg/dia-33-component.svg)
 
-*Ảnh 4.2: Sơ đồ thành phần (Component Diagram) của hệ thống*
+*Hình 3.2 Sơ đồ thành phần (Component Diagram) của hệ thống*
 
-## 2. Thiết kế tương tác giữa các thành phần (Sequence Diagram)
+## 3.2. Thiết kế tương tác giữa các thành phần (Sequence Diagram)
 
 Hai mươi sơ đồ tuần tự sau đây tách từng thao tác thành một luồng tương tác riêng. Mỗi hình ghi rõ mã Use Case/yêu cầu liên quan; các nhánh lỗi là kết quả của chính thao tác đó. Những cơ chế dùng chung như xác thực, outbox và đồng bộ bù được trình bày ở hình riêng để tránh lặp lại trong mỗi sơ đồ.
 
-### 2.1. M1 — Xác thực, tài khoản và phiên thời gian thực
+### 3.2.1. M1 — Xác thực, tài khoản và phiên thời gian thực
 
 **Đăng nhập** (UC-01 / FR-AUTH-01).
 
-![Ảnh 4.3: Sơ đồ tuần tự — Đăng nhập](diagrams/svg/dia-seq-m1-01-login.svg)
+![Hình 3.3 Sơ đồ tuần tự — Đăng nhập](diagrams/svg/dia-seq-m1-01-login.svg)
 
-*Ảnh 4.3: Sơ đồ tuần tự — Đăng nhập*
+*Hình 3.3 Sơ đồ tuần tự — Đăng nhập*
 
 **Thiết lập phiên thời gian thực** (UC-01 / FR-AUTH-04).
 
-![Ảnh 4.4: Sơ đồ tuần tự — Thiết lập phiên thời gian thực](diagrams/svg/dia-seq-m1-02-socket-session.svg)
+![Hình 3.4 Sơ đồ tuần tự — Thiết lập phiên thời gian thực](diagrams/svg/dia-seq-m1-02-socket-session.svg)
 
-*Ảnh 4.4: Sơ đồ tuần tự — Thiết lập phiên thời gian thực*
+*Hình 3.4 Sơ đồ tuần tự — Thiết lập phiên thời gian thực*
 
 **Khóa tài khoản tức thời** (UC-10b / FR-AUTH-06).
 
-![Ảnh 4.5: Sơ đồ tuần tự — Khóa tài khoản tức thời](diagrams/svg/dia-seq-m1-03-lock-account.svg)
+![Hình 3.5 Sơ đồ tuần tự — Khóa tài khoản tức thời](diagrams/svg/dia-seq-m1-03-lock-account.svg)
 
-*Ảnh 4.5: Sơ đồ tuần tự — Khóa tài khoản tức thời*
+*Hình 3.5 Sơ đồ tuần tự — Khóa tài khoản tức thời*
 
-### 2.2. M2 — Báo sự cố và phân loại
+### 3.2.2. M2 — Báo sự cố và phân loại
 
 **Báo sự cố từ mã QR** (UC-03 / FR-REP-01..07).
 
-![Ảnh 4.6: Sơ đồ tuần tự — Báo sự cố từ mã QR](diagrams/svg/dia-seq-m2-01-report.svg)
+![Hình 3.6 Sơ đồ tuần tự — Báo sự cố từ mã QR](diagrams/svg/dia-seq-m2-01-report.svg)
 
-*Ảnh 4.6: Sơ đồ tuần tự — Báo sự cố từ mã QR*
+*Hình 3.6 Sơ đồ tuần tự — Báo sự cố từ mã QR*
 
 **Phân loại sự cố tự động** (UC-08 / FR-AI-01..03).
 
-![Ảnh 4.7: Sơ đồ tuần tự — Phân loại sự cố tự động](diagrams/svg/dia-seq-m2-02-ai-classify.svg)
+![Hình 3.7 Sơ đồ tuần tự — Phân loại sự cố tự động](diagrams/svg/dia-seq-m2-02-ai-classify.svg)
 
-*Ảnh 4.7: Sơ đồ tuần tự — Phân loại sự cố tự động*
+*Hình 3.7 Sơ đồ tuần tự — Phân loại sự cố tự động*
 
 **Duyệt phân loại AI** (UC-08 / FR-AI-04).
 
-![Ảnh 4.8: Sơ đồ tuần tự — Duyệt phân loại AI](diagrams/svg/dia-seq-m2-03-confirm-classify.svg)
+![Hình 3.8 Sơ đồ tuần tự — Duyệt phân loại AI](diagrams/svg/dia-seq-m2-03-confirm-classify.svg)
 
-*Ảnh 4.8: Sơ đồ tuần tự — Duyệt phân loại AI*
+*Hình 3.8 Sơ đồ tuần tự — Duyệt phân loại AI*
 
 **Sửa phân loại AI** (UC-08 / FR-AI-04).
 
-![Ảnh 4.9: Sơ đồ tuần tự — Sửa phân loại AI](diagrams/svg/dia-seq-m2-04-edit-classify.svg)
+![Hình 3.9 Sơ đồ tuần tự — Sửa phân loại AI](diagrams/svg/dia-seq-m2-04-edit-classify.svg)
 
-*Ảnh 4.9: Sơ đồ tuần tự — Sửa phân loại AI*
+*Hình 3.9 Sơ đồ tuần tự — Sửa phân loại AI*
 
-### 2.3. M3 — Điều phối và xử lý sự cố
+### 3.2.3. M3 — Điều phối và xử lý sự cố
 
 **Chấm điểm ứng viên kỹ thuật viên** (UC-07 / FR-DIS-01).
 
-![Ảnh 4.10: Sơ đồ tuần tự — Chấm điểm ứng viên kỹ thuật viên](diagrams/svg/dia-seq-m3-01-score-candidates.svg)
+![Hình 3.10 Sơ đồ tuần tự — Chấm điểm ứng viên kỹ thuật viên](diagrams/svg/dia-seq-m3-01-score-candidates.svg)
 
-*Ảnh 4.10: Sơ đồ tuần tự — Chấm điểm ứng viên kỹ thuật viên*
+*Hình 3.10 Sơ đồ tuần tự — Chấm điểm ứng viên kỹ thuật viên*
 
 **Phân công kỹ thuật viên** (UC-07 / FR-DIS-02).
 
-![Ảnh 4.11: Sơ đồ tuần tự — Phân công kỹ thuật viên](diagrams/svg/dia-seq-m3-02-assign.svg)
+![Hình 3.11 Sơ đồ tuần tự — Phân công kỹ thuật viên](diagrams/svg/dia-seq-m3-02-assign.svg)
 
-*Ảnh 4.11: Sơ đồ tuần tự — Phân công kỹ thuật viên*
+*Hình 3.11 Sơ đồ tuần tự — Phân công kỹ thuật viên*
 
 **Kỹ thuật viên nhận việc** (UC-06a / FR-LIFE-01..04).
 
-![Ảnh 4.12: Sơ đồ tuần tự — Kỹ thuật viên nhận việc](diagrams/svg/dia-seq-m3-03-accept.svg)
+![Hình 3.12 Sơ đồ tuần tự — Kỹ thuật viên nhận việc](diagrams/svg/dia-seq-m3-03-accept.svg)
 
-*Ảnh 4.12: Sơ đồ tuần tự — Kỹ thuật viên nhận việc*
+*Hình 3.12 Sơ đồ tuần tự — Kỹ thuật viên nhận việc*
 
 **Quét QR và bắt đầu xử lý** (UC-06b / FR-LIFE-07).
 
-![Ảnh 4.13: Sơ đồ tuần tự — Quét QR và bắt đầu xử lý](diagrams/svg/dia-seq-m3-04-start-work.svg)
+![Hình 3.13 Sơ đồ tuần tự — Quét QR và bắt đầu xử lý](diagrams/svg/dia-seq-m3-04-start-work.svg)
 
-*Ảnh 4.13: Sơ đồ tuần tự — Quét QR và bắt đầu xử lý*
+*Hình 3.13 Sơ đồ tuần tự — Quét QR và bắt đầu xử lý*
 
 **Báo kết quả xử lý** (UC-06c / FR-LIFE-08).
 
-![Ảnh 4.14: Sơ đồ tuần tự — Báo kết quả xử lý](diagrams/svg/dia-seq-m3-05-work-report.svg)
+![Hình 3.14 Sơ đồ tuần tự — Báo kết quả xử lý](diagrams/svg/dia-seq-m3-05-work-report.svg)
 
-*Ảnh 4.14: Sơ đồ tuần tự — Báo kết quả xử lý*
+*Hình 3.14 Sơ đồ tuần tự — Báo kết quả xử lý*
 
 **Xác nhận hoàn thành** (UC-04 / FR-LIFE-05).
 
-![Ảnh 4.15: Sơ đồ tuần tự — Xác nhận hoàn thành](diagrams/svg/dia-seq-m3-06-confirm.svg)
+![Hình 3.15 Sơ đồ tuần tự — Xác nhận hoàn thành](diagrams/svg/dia-seq-m3-06-confirm.svg)
 
-*Ảnh 4.15: Sơ đồ tuần tự — Xác nhận hoàn thành*
+*Hình 3.15 Sơ đồ tuần tự — Xác nhận hoàn thành*
 
 **Trả lại để tiếp tục xử lý** (UC-04 / FR-LIFE-05).
 
-![Ảnh 4.16: Sơ đồ tuần tự — Trả lại để tiếp tục xử lý](diagrams/svg/dia-seq-m3-06b-return.svg)
+![Hình 3.16 Sơ đồ tuần tự — Trả lại để tiếp tục xử lý](diagrams/svg/dia-seq-m3-06b-return.svg)
 
-*Ảnh 4.16: Sơ đồ tuần tự — Trả lại để tiếp tục xử lý*
+*Hình 3.16 Sơ đồ tuần tự — Trả lại để tiếp tục xử lý*
 
 **Chấm sao sau khi hoàn thành** (UC-04 / FR-LIFE-06).
 
-![Ảnh 4.17: Sơ đồ tuần tự — Chấm sao sau khi hoàn thành](diagrams/svg/dia-seq-m3-07-rating.svg)
+![Hình 3.17 Sơ đồ tuần tự — Chấm sao sau khi hoàn thành](diagrams/svg/dia-seq-m3-07-rating.svg)
 
-*Ảnh 4.17: Sơ đồ tuần tự — Chấm sao sau khi hoàn thành*
+*Hình 3.17 Sơ đồ tuần tự — Chấm sao sau khi hoàn thành*
 
-### 2.4. M4 — Theo dõi thời hạn xử lý và chuyển cấp
+### 3.2.4. M4 — Theo dõi thời hạn xử lý và chuyển cấp
 
 **Giám sát hạn và chuyển cấp tự động** (UC-11 / FR-SLA-01..05).
 
-![Ảnh 4.18: Sơ đồ tuần tự — Giám sát hạn và chuyển cấp tự động](diagrams/svg/dia-seq-m4-01-deadline-monitor.svg)
+![Hình 3.18 Sơ đồ tuần tự — Giám sát hạn và chuyển cấp tự động](diagrams/svg/dia-seq-m4-01-deadline-monitor.svg)
 
-*Ảnh 4.18: Sơ đồ tuần tự — Giám sát hạn và chuyển cấp tự động*
+*Hình 3.18 Sơ đồ tuần tự — Giám sát hạn và chuyển cấp tự động*
 
 **Chuyển cấp thủ công** (UC-11d / FR-SLA-08).
 
-![Ảnh 4.19: Sơ đồ tuần tự — Chuyển cấp thủ công](diagrams/svg/dia-seq-m4-02-manual-escalate.svg)
+![Hình 3.19 Sơ đồ tuần tự — Chuyển cấp thủ công](diagrams/svg/dia-seq-m4-02-manual-escalate.svg)
 
-*Ảnh 4.19: Sơ đồ tuần tự — Chuyển cấp thủ công*
+*Hình 3.19 Sơ đồ tuần tự — Chuyển cấp thủ công*
 
-### 2.5. M5 — Cảnh báo khẩn
+### 3.2.5. M5 — Cảnh báo khẩn
 
 **Phát cảnh báo khẩn** (UC-09 / FR-ALERT).
 
-![Ảnh 4.20: Sơ đồ tuần tự — Phát cảnh báo khẩn](diagrams/svg/dia-seq-m5-01-publish-alert.svg)
+![Hình 3.20 Sơ đồ tuần tự — Phát cảnh báo khẩn](diagrams/svg/dia-seq-m5-01-publish-alert.svg)
 
-*Ảnh 4.20: Sơ đồ tuần tự — Phát cảnh báo khẩn*
+*Hình 3.20 Sơ đồ tuần tự — Phát cảnh báo khẩn*
 
 **Phản hồi an toàn** (UC-05 / FR-ALERT).
 
-![Ảnh 4.21: Sơ đồ tuần tự — Phản hồi an toàn](diagrams/svg/dia-seq-m5-02-alert-response.svg)
+![Hình 3.21 Sơ đồ tuần tự — Phản hồi an toàn](diagrams/svg/dia-seq-m5-02-alert-response.svg)
 
-*Ảnh 4.21: Sơ đồ tuần tự — Phản hồi an toàn*
+*Hình 3.21 Sơ đồ tuần tự — Phản hồi an toàn*
 
-### 2.6. Chức năng dùng chung — Đồng bộ bù sự kiện
+### 3.2.6. Chức năng dùng chung — Đồng bộ bù sự kiện
 
 **Đồng bộ bù sau mất kết nối** (FR-ALERT-03 / RQ1).
 
-![Ảnh 4.22: Sơ đồ tuần tự — Đồng bộ bù sau mất kết nối](diagrams/svg/dia-seq-cross-01-event-sync.svg)
+![Hình 3.22 Sơ đồ tuần tự — Đồng bộ bù sau mất kết nối](diagrams/svg/dia-seq-cross-01-event-sync.svg)
 
-*Ảnh 4.22: Sơ đồ tuần tự — Đồng bộ bù sau mất kết nối*
+*Hình 3.22 Sơ đồ tuần tự — Đồng bộ bù sau mất kết nối*
 
-## 3. Thiết kế mô hình lớp
+## 3.3. Thiết kế mô hình lớp
 
-### 3.1. Xác định các lớp đối tượng và mối quan hệ giữa các lớp
+### 3.3.1. Xác định các lớp đối tượng và mối quan hệ giữa các lớp
 
-Từ tập yêu cầu chức năng và quy tắc nghiệp vụ, hệ thống xác định các thực thể miền cốt lõi và các thực thể hạ tầng kỹ thuật hỗ trợ độ tin cậy, cấu hình và thông báo đẩy của phân hệ sự cố, cùng các bảng của sáu phân hệ mở rộng trong `apps/api/src/db/schema.ts`, được tổng hợp trong Bảng 4.5.
+Từ tập yêu cầu chức năng và quy tắc nghiệp vụ, hệ thống xác định các thực thể miền cốt lõi và các thực thể hạ tầng kỹ thuật hỗ trợ độ tin cậy, cấu hình và thông báo đẩy của phân hệ sự cố, cùng các bảng của sáu phân hệ mở rộng trong `apps/api/src/db/schema.ts`, được tổng hợp trong Bảng 3.5.
+
+*Bảng 3.5 Danh sách thực thể nghiệp vụ và hạ tầng của hệ thống*
 
 | Mã | Thực thể | Nhóm | Thuộc tính trọng yếu | Quan hệ nghiệp vụ chính |
 | --- | --- | --- | --- | --- |
@@ -1583,55 +1608,55 @@ Từ tập yêu cầu chức năng và quy tắc nghiệp vụ, hệ thống xá
 | `ENT-18` | Đồ thất lạc (`LostFoundItem`) | Mở rộng | `id`, `kind` (`FOUND`/`SEEKING`), `title`, `place`, `status`, `reporter_id`, `resolved_by` | Người đăng và người xác nhận trả là `User`. |
 | `ENT-19` | Mượn thiết bị giảng dạy (`DeviceLoan`) | Mở rộng | `id`, `room`, `receive_at`, `return_at`, `items` (JSONB), `requester_name`, `status` | Phiếu mượn độc lập, lưu tên phòng và người mượn dạng văn bản. |
 
-*Bảng 4.5: Danh sách thực thể nghiệp vụ và hạ tầng của hệ thống*
-
 Quan hệ giữa các lớp được xác định như sau: `Staff` là phần mở rộng 1–1 của `User` có vai `TECHNICIAN`; một `Room` chứa nhiều `Equipment`; `Incident` là lớp trung tâm, liên kết bắt buộc với một `Room`, một người báo (`User`), tùy chọn với một `Equipment` và một KTV được giao. `IncidentStatusEvent`, `WorkReport` và `Message` có quan hệ hợp thành (composition) với `Incident` – chúng không tồn tại độc lập và bị xóa theo sự cố (`ON DELETE CASCADE`). Tương tự, `AlertAck` hợp thành với `Alert`. `Category` và `SlaPolicy` là lớp cấu hình được tham chiếu theo giá trị liệt kê (danh mục, mức ưu tiên). Nhóm lớp hạ tầng (`IdempotencyKey`, `OutboxEvent`, `AuditLog`) liên kết logic đa hình với mọi đối tượng nghiệp vụ qua mã định danh; `PushSubscription` thuộc về một `User` và bị xóa theo tài khoản. Các lớp của phân hệ mở rộng chỉ tham chiếu ba lớp nền `User`, `Room`, `Equipment` mà không phụ thuộc vào `Incident`, ngoại trừ quy tắc nghiệp vụ chặn đặt chỗ khi tài nguyên đang có sự cố mở; `EventRegistration` và `AttendanceRecord` hợp thành với `Event` và `AttendanceSession`.
 
-### 3.2. Sơ đồ lớp mức phân tích và mức thiết kế (Class Diagram)
+### 3.3.2. Sơ đồ lớp mức phân tích và mức thiết kế (Class Diagram)
 
 Để bảo đảm tính truy vết từ mô hình nghiệp vụ tới cấu trúc mã nguồn thực tế, thiết kế hướng đối tượng được trình bày qua bốn sơ đồ lớp: một sơ đồ lớp mức phân tích và ba sơ đồ lớp mức thiết kế tương ứng với ba gói chính của monorepo.
 
-**Sơ đồ lớp mức phân tích:** Ảnh 4.23 chỉ tập trung vào 12 lớp thực thể nghiệp vụ cốt lõi, các thuộc tính chính và bản số quan hệ (1–0..1, 1–0..*, hợp thành `composition` giữa `Incident` với `IncidentStatusEvent`, `WorkReport`, `Message` và giữa `Alert` với `AlertAck`).
+**Sơ đồ lớp mức phân tích:** Hình 3.23 chỉ tập trung vào 12 lớp thực thể nghiệp vụ cốt lõi, các thuộc tính chính và bản số quan hệ (1–0..1, 1–0..*, hợp thành `composition` giữa `Incident` với `IncidentStatusEvent`, `WorkReport`, `Message` và giữa `Alert` với `AlertAck`).
 
-![Ảnh 4.23: Sơ đồ lớp mức phân tích — Các thực thể nghiệp vụ cốt lõi](diagrams/svg/dia-29-class-analysis.svg)
+![Hình 3.23 Sơ đồ lớp mức phân tích — Các thực thể nghiệp vụ cốt lõi](diagrams/svg/dia-29-class-analysis.svg)
 
-*Ảnh 4.23: Sơ đồ lớp mức phân tích — Các thực thể nghiệp vụ cốt lõi*
+*Hình 3.23 Sơ đồ lớp mức phân tích — Các thực thể nghiệp vụ cốt lõi*
 
-**Sơ đồ lớp mức thiết kế — Gói Domain thuần (`apps/api/src/domain`):** Ảnh 4.24 đặc tả đầy đủ kiểu tham số, phạm vi truy cập (`+`, `-`) và phụ thuộc giữa các mô-đun nghiệp vụ thuần không trạng thái.
+**Sơ đồ lớp mức thiết kế — Gói Domain thuần (`apps/api/src/domain`):** Hình 3.24 đặc tả đầy đủ kiểu tham số, phạm vi truy cập (`+`, `-`) và phụ thuộc giữa các mô-đun nghiệp vụ thuần không trạng thái.
 
-![Ảnh 4.24: Sơ đồ lớp mức thiết kế — Gói Domain thuần](diagrams/svg/dia-30-class-design-domain.svg)
+![Hình 3.24 Sơ đồ lớp mức thiết kế — Gói Domain thuần](diagrams/svg/dia-30-class-design-domain.svg)
 
-*Ảnh 4.24: Sơ đồ lớp mức thiết kế — Gói Domain thuần*
+*Hình 3.24 Sơ đồ lớp mức thiết kế — Gói Domain thuần*
 
-**Sơ đồ lớp mức thiết kế — Gói Backend Services và Realtime (`apps/api/src`):** Ảnh 4.25 mô tả các service NestJS, tầng bảo vệ `AuthGuard`, cơ chế phát sự kiện một chiều vào `OutboxRelay` và các tiến trình nền (`EventsGateway`, `SlaScheduler`/`SlaService`, `AiClassifyService`).
+**Sơ đồ lớp mức thiết kế — Gói Backend Services và Realtime (`apps/api/src`):** Hình 3.25 mô tả các service NestJS, tầng bảo vệ `AuthGuard`, cơ chế phát sự kiện một chiều vào `OutboxRelay` và các tiến trình nền (`EventsGateway`, `SlaScheduler`/`SlaService`, `AiClassifyService`).
 
-![Ảnh 4.25: Sơ đồ lớp mức thiết kế — Gói Backend Services và Realtime](diagrams/svg/dia-31-class-design-server.svg)
+![Hình 3.25 Sơ đồ lớp mức thiết kế — Gói Backend Services và Realtime](diagrams/svg/dia-31-class-design-server.svg)
 
-*Ảnh 4.25: Sơ đồ lớp mức thiết kế — Gói Backend Services và Realtime*
+*Hình 3.25 Sơ đồ lớp mức thiết kế — Gói Backend Services và Realtime*
 
-**Sơ đồ lớp mức thiết kế — Gói Web Client (`apps/web/src/lib`):** Ảnh 4.26 minh họa cách `AppStore` (Zustand) điều phối đồng bộ giữa `RemoteAdapter`, `ApiClient`, `RealtimeClient` và `OfflineQueue`/Service Worker.
+**Sơ đồ lớp mức thiết kế — Gói Web Client (`apps/web/src/lib`):** Hình 3.26 minh họa cách `AppStore` (Zustand) điều phối đồng bộ giữa `RemoteAdapter`, `ApiClient`, `RealtimeClient` và `OfflineQueue`/Service Worker.
 
-![Ảnh 4.26: Sơ đồ lớp mức thiết kế — Gói Web Client](diagrams/svg/dia-32-class-design-client.svg)
+![Hình 3.26 Sơ đồ lớp mức thiết kế — Gói Web Client](diagrams/svg/dia-32-class-design-client.svg)
 
-*Ảnh 4.26: Sơ đồ lớp mức thiết kế — Gói Web Client*
+*Hình 3.26 Sơ đồ lớp mức thiết kế — Gói Web Client*
 
-## 4. Thiết kế cơ sở dữ liệu
+## 3.4. Thiết kế cơ sở dữ liệu
 
-### 4.1. Xác định các thực thể và mô hình thực thể liên kết (ERD)
+### 3.4.1. Xác định các thực thể và mô hình thực thể liên kết (ERD)
 
-Từ các nhóm thực thể đã xác định tại mục 3.1, thiết kế dữ liệu ánh xạ thành ba nhóm bảng quan hệ: bảng nghiệp vụ lõi của sự cố, bảng hạ tầng phục vụ độ tin cậy, cấu hình, truy vết và thông báo đẩy, cùng các bảng của phân hệ mở rộng.
+Từ các nhóm thực thể đã xác định tại mục 3.3.1, thiết kế dữ liệu ánh xạ thành ba nhóm bảng quan hệ: bảng nghiệp vụ lõi của sự cố, bảng hạ tầng phục vụ độ tin cậy, cấu hình, truy vết và thông báo đẩy, cùng các bảng của phân hệ mở rộng.
 
-Lược đồ cơ sở dữ liệu được khai báo làm nguồn chuẩn duy nhất trong `apps/api/src/db/schema.ts`, gồm các bảng và kiểu liệt kê (`pgEnum`). Để sơ đồ đọc được khi in, ERD được tách làm hai: Ảnh 4.27 thể hiện các bảng của nghiệp vụ sự cố (khóa chính, khóa ngoại, khóa duy nhất và bản số quan hệ); Ảnh 4.28 thể hiện các bảng phân hệ mở rộng và `push_subscriptions`, cùng ba bảng nền `users`, `rooms`, `equipment` mà chúng tham chiếu.
+Lược đồ cơ sở dữ liệu được khai báo làm nguồn chuẩn duy nhất trong `apps/api/src/db/schema.ts`, gồm các bảng và kiểu liệt kê (`pgEnum`). Để sơ đồ đọc được khi in, ERD được tách làm hai: Hình 3.27 thể hiện các bảng của nghiệp vụ sự cố (khóa chính, khóa ngoại, khóa duy nhất và bản số quan hệ); Hình 3.28 thể hiện các bảng phân hệ mở rộng và `push_subscriptions`, cùng ba bảng nền `users`, `rooms`, `equipment` mà chúng tham chiếu.
 
-![Ảnh 4.27: Sơ đồ quan hệ thực thể (ERD) phân hệ sự cố theo ký pháp Crow's Foot](diagrams/svg/dia-35-erd.svg)
+![Hình 3.27 Sơ đồ quan hệ thực thể (ERD) phân hệ sự cố theo ký pháp Crow's Foot](diagrams/svg/dia-35-erd.svg)
 
-*Ảnh 4.27: Sơ đồ quan hệ thực thể (ERD) phân hệ sự cố theo ký pháp Crow's Foot*
+*Hình 3.27 Sơ đồ quan hệ thực thể (ERD) phân hệ sự cố theo ký pháp Crow's Foot*
 
-![Ảnh 4.28: Sơ đồ quan hệ thực thể (ERD) phân hệ mở rộng và thông báo đẩy](diagrams/svg/dia-35b-erd-extensions.svg)
+![Hình 3.28 Sơ đồ quan hệ thực thể (ERD) phân hệ mở rộng và thông báo đẩy](diagrams/svg/dia-35b-erd-extensions.svg)
 
-*Ảnh 4.28: Sơ đồ quan hệ thực thể (ERD) phân hệ mở rộng và thông báo đẩy*
+*Hình 3.28 Sơ đồ quan hệ thực thể (ERD) phân hệ mở rộng và thông báo đẩy*
 
-Các kiểu liệt kê (`enum`) ở tầng PostgreSQL giúp cưỡng chế miền giá trị hợp lệ ngay trong CSDL và được liệt kê trong Bảng 4.6.
+Các kiểu liệt kê (`enum`) ở tầng PostgreSQL giúp cưỡng chế miền giá trị hợp lệ ngay trong CSDL và được liệt kê trong Bảng 3.6.
+
+*Bảng 3.6 Danh mục kiểu liệt kê (enum) trong lược đồ cơ sở dữ liệu*
 
 | Tên Enum | Tập giá trị hợp lệ | Bảng sử dụng |
 | --- | --- | --- |
@@ -1656,9 +1681,7 @@ Các kiểu liệt kê (`enum`) ở tầng PostgreSQL giúp cưỡng chế miề
 | `lost_found_kind` | `FOUND`, `SEEKING` | `lost_found_items.kind` |
 | `lost_found_status` | `KEEPING`, `SEEKING`, `RETURNED` | `lost_found_items.status` |
 
-*Bảng 4.6: Danh mục kiểu liệt kê (enum) trong lược đồ cơ sở dữ liệu*
-
-### 4.2. Mô hình dữ liệu quan hệ và chuẩn hóa cơ sở dữ liệu
+### 3.4.2. Mô hình dữ liệu quan hệ và chuẩn hóa cơ sở dữ liệu
 
 Mô hình quan hệ của các bảng được trình bày dưới dạng lược đồ quan hệ, trong đó **khóa chính in đậm** và *khóa ngoại in nghiêng kèm dấu #* (cột vừa là khóa chính vừa là khóa ngoại được in đậm nghiêng). Danh sách cột được trích nguyên trạng từ `apps/api/src/db/schema.ts`.
 
@@ -1698,9 +1721,11 @@ Chín bảng của phân hệ mở rộng:
 - **Dạng chuẩn 3 (3NF):** Các thuộc tính suy diễn được không được lưu lặp: tầng của sự cố lấy qua `rooms.floor`, tổ phụ trách lấy qua `categories.team`, hạn xử lý mặc định lấy qua `sla_policies`. Ba cột được phi chuẩn hóa có kiểm soát vì hiệu năng đọc và tính bất biến lịch sử: `incidents.duplicates` và `incidents.photos` (bộ đếm cộng dồn khi gộp trùng), `incidents.sla_deadline` (chụp lại tại thời điểm tạo để thay đổi chính sách hạn xử lý chỉ áp dụng cho sự cố mới, đúng `FR-SLA-06`). Ngoại lệ chưa đạt 3NF nằm ở phân hệ mở rộng: `device_loans.room` và `device_loans.requester_name` lưu dạng văn bản tự do, không khóa ngoại tới `rooms`/`users`, vì phiếu mượn được nhập như một biểu mẫu độc lập; đây là điểm cần chuẩn hóa nếu phân hệ này được đưa vào vận hành.
 - **Liên kết logic đa hình:** `outbox_events.aggregate_id` và `audit_logs.object_id` cố ý không khai báo khóa ngoại vì tham chiếu tới nhiều loại đối tượng (sự cố, thiết bị, tài khoản, cảnh báo) và là nhật ký chỉ ghi thêm.
 
-### 4.3. Đặc tả chi tiết các bảng dữ liệu và các ràng buộc toàn vẹn
+### 3.4.3. Đặc tả chi tiết các bảng dữ liệu và các ràng buộc toàn vẹn
 
-Bảng trung tâm `incidents` được đặc tả đầy đủ trong Bảng 4.7; từ điển dữ liệu các bảng còn lại của phân hệ sự cố được trình bày tại Phụ lục D.
+Bảng trung tâm `incidents` được đặc tả đầy đủ trong Bảng 3.7; từ điển dữ liệu các bảng còn lại của phân hệ sự cố được trình bày tại Phụ lục 4.
+
+*Bảng 3.7 Đặc tả chi tiết bảng `incidents`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -1735,9 +1760,9 @@ Bảng trung tâm `incidents` được đặc tả đầy đủ trong Bảng 4.7
 | 29 | `resolved_at` | `timestamptz` |  |  | Thời điểm hoàn thành |
 | 30 | `version` | `integer` |  | NOT NULL, DEFAULT 0 | Khóa lạc quan, tăng mỗi lần đổi trạng thái/phân công |
 
-*Bảng 4.7: Đặc tả chi tiết bảng `incidents`*
+Ý nghĩa nghiệp vụ của các cột quyết định độ tin cậy, vòng đời, điều phối và cảnh báo khẩn được giải thích trong Bảng 3.8.
 
-Ý nghĩa nghiệp vụ của các cột quyết định độ tin cậy, vòng đời, điều phối và cảnh báo khẩn được giải thích trong Bảng 4.8.
+*Bảng 3.8 Từ điển dữ liệu các cột trọng tâm của hệ thống*
 
 | Bảng.cột | Kiểu dữ liệu | Ý nghĩa và ràng buộc nghiệp vụ |
 | --- | --- | --- |
@@ -1757,11 +1782,11 @@ Bảng trung tâm `incidents` được đặc tả đầy đủ trong Bảng 4.7
 | `bookings.(date, start_min, end_min, status)` | `text` / `integer` / `booking_status` | Khung giờ tính theo phút trong ngày; chỉ duyệt khi không chồng lấn đơn `APPROVED` khác của cùng tài nguyên (khóa dòng `FOR UPDATE`, trả `409`). |
 | `attendance_sessions.secret` | `text` | Khóa ngẫu nhiên 128 bit để ký mã QR điểm danh bằng HMAC-SHA256 theo cửa sổ 30 giây. |
 
-*Bảng 4.8: Từ điển dữ liệu các cột trọng tâm của hệ thống*
-
 **Ràng buộc toàn vẹn:** Lược đồ cưỡng chế toàn vẹn ngay ở tầng PostgreSQL bằng các cơ chế sau: (1) **toàn vẹn thực thể** – mọi bảng có khóa chính, `users.email`, `rooms.slug`, `incidents.seq`, `alerts.seq`, `events.slug`, `push_subscriptions.endpoint` và cột `seq` của `bookings`, `maintenance_tasks`, `attendance_sessions`, `lost_found_items` là duy nhất; (2) **toàn vẹn tham chiếu** – khóa ngoại giữa các bảng, trong đó `incident_status_events`, `work_reports`, `messages` xóa theo sự cố, `event_registrations` và `attendance_records` xóa theo sự kiện/buổi học, `push_subscriptions` xóa theo tài khoản (`ON DELETE CASCADE`), còn `maintenance_tasks.plan_id` về `NULL` khi xóa kế hoạch (`ON DELETE SET NULL`); (3) **toàn vẹn miền** – các kiểu liệt kê `pgEnum` giới hạn giá trị vai trò, trạng thái, ưu tiên, danh mục…, kết hợp `NOT NULL` và giá trị mặc định; (4) **ràng buộc nghiệp vụ** – được thực thi ở tầng dịch vụ trong transaction (khóa lạc quan `version`, khóa dòng `FOR UPDATE`, quy tắc `BR-01`..`BR-12`).
 
-**Chiến lược chỉ mục:** Ngoài chỉ mục của khóa chính và ràng buộc duy nhất, lược đồ khai báo thêm các chỉ mục nhắm vào các truy vấn tần suất cao (Bảng 4.9).
+**Chiến lược chỉ mục:** Ngoài chỉ mục của khóa chính và ràng buộc duy nhất, lược đồ khai báo thêm các chỉ mục nhắm vào các truy vấn tần suất cao (Bảng 3.9).
+
+*Bảng 3.9 Các chỉ mục phục vụ truy vấn tần suất cao*
 
 | Bảng | Tên chỉ mục | Cột | 
 | --- | --- | --- |
@@ -1783,8 +1808,6 @@ Bảng trung tâm `incidents` được đặc tả đầy đủ trong Bảng 4.7
 | `maintenance_tasks` | `maint_tasks_date_idx` | `(scheduled_date)` |
 | `maintenance_tasks` | `maint_tasks_plan_idx` | `(plan_id)` |
 | `lost_found_items` | `lost_found_kind_idx` | `(kind, status)` |
-
-*Bảng 4.9: Các chỉ mục phục vụ truy vấn tần suất cao*
 
 Lược đồ PostgreSQL được quản lý bằng các tệp migration SQL tuần tự do `drizzle-kit` sinh trong `apps/api/drizzle/`; mọi thay đổi lược đồ đi qua luồng migration, không chỉnh sửa thủ công. Dữ liệu 135 phòng thực tế của 8 tầng DAU (bao gồm cả khu vệ sinh `WC <tầng>.<thứ tự>`) được nạp từ `apps/api/src/db/rooms.data.ts` và có bài kiểm thử tự động `rooms-data.test.ts` đối chiếu 1–1 về mã phòng, slug, tầng, khối và dãy với tệp mặt bằng `apps/web/src/lib/floorplan.ts`.
 
@@ -1828,13 +1851,15 @@ WHERE assignee_id = :user_id
   AND status IN ('NEW', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'ON_HOLD', 'OVERDUE');
 ```
 
-## 5. Thiết kế giao tiếp dịch vụ (API) và bảo mật
+## 3.5. Thiết kế giao tiếp dịch vụ (API) và bảo mật
 
-### 5.1. Quy chuẩn thiết kế API, danh sách API và cấu trúc Request/Response
+### 3.5.1. Quy chuẩn thiết kế API, danh sách API và cấu trúc Request/Response
 
-#### 5.1.1. Quy ước REST API và bảng mã lỗi nghiệp vụ
+#### 3.5.1.1. Quy ước REST API và bảng mã lỗi nghiệp vụ
 
-Toàn bộ API sử dụng định dạng JSON, xác thực đầu vào ở biên bằng Zod 4 thông qua Standard Schema của NestJS 12 (`@Body({ schema })`, `@Query({ schema })`, `@Param(name, { schema })`). Các yêu cầu ghi tạo tài nguyên bắt buộc gửi header `Idempotency-Key` dài 8–64 ký tự (`[A-Za-z0-9_-]`). Các mã trạng thái HTTP và mã lỗi nghiệp vụ chuẩn hóa được tổng hợp trong Bảng 4.10.
+Toàn bộ API sử dụng định dạng JSON, xác thực đầu vào ở biên bằng Zod 4 thông qua Standard Schema của NestJS 12 (`@Body({ schema })`, `@Query({ schema })`, `@Param(name, { schema })`). Các yêu cầu ghi tạo tài nguyên bắt buộc gửi header `Idempotency-Key` dài 8–64 ký tự (`[A-Za-z0-9_-]`). Các mã trạng thái HTTP và mã lỗi nghiệp vụ chuẩn hóa được tổng hợp trong Bảng 3.10.
+
+*Bảng 3.10 Quy ước mã trạng thái HTTP và mã lỗi nghiệp vụ của REST API*
 
 | Mã HTTP | Mã lỗi nghiệp vụ tiêu biểu (`code`) | Ý nghĩa và hành vi phía Web Client |
 | :-: | --- | --- |
@@ -1847,11 +1872,11 @@ Toàn bộ API sử dụng định dạng JSON, xác thực đầu vào ở biê
 | `422` | `PRESENCE_REQUIRED`, `QR_INVALID`, `WRONG_ROOM`, `REPORT_INCOMPLETE` | Tham chiếu không hợp lệ (phòng/thiết bị/KTV ngoài ca) hoặc thiếu điều kiện hiện trường (QR có mặt, báo cáo kết quả). |
 | `429` | `RATE_LIMITED` (+ header `Retry-After`) | Vượt ngưỡng đăng nhập sai (5/15 phút) hoặc báo sự cố (10/10 phút); hàng đợi offline giữ lại để gửi sau. |
 
-*Bảng 4.10: Quy ước mã trạng thái HTTP và mã lỗi nghiệp vụ của REST API*
+#### 3.5.1.2. Danh sách endpoint theo phân hệ nghiệp vụ
 
-#### 5.1.2. Danh sách endpoint theo phân hệ nghiệp vụ
+Các endpoint REST được tổ chức theo phân hệ nghiệp vụ. Bảng 3.11 liệt kê các endpoint tiêu biểu của phân hệ sự cố; phân hệ mở rộng chỉ nêu nhóm đường dẫn vì nằm ngoài phạm vi đánh giá chính.
 
-Các endpoint REST được tổ chức theo phân hệ nghiệp vụ. Bảng 4.11 liệt kê các endpoint tiêu biểu của phân hệ sự cố; phân hệ mở rộng chỉ nêu nhóm đường dẫn vì nằm ngoài phạm vi đánh giá chính.
+*Bảng 3.11 Các REST API endpoint tiêu biểu theo phân hệ*
 
 | Phân hệ | Phương thức & Đường dẫn | Quyền truy cập | Chức năng chính |
 | --- | --- | --- | --- |
@@ -1873,9 +1898,7 @@ Các endpoint REST được tổ chức theo phân hệ nghiệp vụ. Bảng 4.
 | | `GET /push/vapid-public-key`, `POST /push/subscribe`, `DELETE /push/subscribe`, `POST /push/unsubscribe`, `POST /push/test` | Công khai (khóa VAPID) / Đăng nhập | Lấy khóa công khai VAPID; đăng ký, hủy đăng ký Web Push của thiết bị; gửi thông báo thử. |
 | **Phân hệ mở rộng** | `/bookings`, `/maintenance`, `/events`, `/attendance`, `/lost-found`, `/campus/loans`, `/assistant/chat` | Đăng nhập / theo vai trò | Đặt phòng – thiết bị, lịch bảo trì, sự kiện, điểm danh, đồ thất lạc, mượn thiết bị và trợ lý hỏi đáp. |
 
-*Bảng 4.11: Các REST API endpoint tiêu biểu theo phân hệ*
-
-#### 5.1.3. Cấu trúc Request/Response tiêu biểu
+#### 3.5.1.3. Cấu trúc Request/Response tiêu biểu
 
 Ví dụ dưới đây minh họa cấu trúc yêu cầu tạo sự cố. Thân yêu cầu được kiểm tra bằng lược đồ Zod `CreateIncidentBody` (`title` 3–200 ký tự, `description` 3–2000 ký tự, `roomCode`, `equipmentCode` tùy chọn, `categoryHint` tùy chọn, `photos` 0–10):
 
@@ -1897,11 +1920,13 @@ Controller trả mã `201` khi tạo mới và `200` khi gửi lặp hoặc gộ
   "incident": { "id": "SC-0129", "status": "NEW", "priority": "HIGH", "category": "AV", "version": 0, "...": "..." } }
 ```
 
-Phản hồi lỗi dùng cấu trúc chuẩn của NestJS gồm `statusCode`, `message` và mã nghiệp vụ `code` (Bảng 4.10) để giao diện hiển thị hộp thoại phù hợp. *(Giá trị mã sự cố, khóa và các trường trong ví dụ mang tính minh họa.)*
+Phản hồi lỗi dùng cấu trúc chuẩn của NestJS gồm `statusCode`, `message` và mã nghiệp vụ `code` (Bảng 3.10) để giao diện hiển thị hộp thoại phù hợp. *(Giá trị mã sự cố, khóa và các trường trong ví dụ mang tính minh họa.)*
 
-#### 5.1.4. Giao thức Socket.IO và danh mục sự kiện miền
+#### 3.5.1.4. Giao thức Socket.IO và danh mục sự kiện miền
 
-Mọi kết nối Socket.IO xác thực bằng `{ auth: { token } }`, nhận sự kiện `ready` khi hợp lệ và tự gia nhập phòng `user:<id>` cùng `role:<role>`. Mọi sự kiện miền đều được chuẩn hóa theo gói tin `{ id, type, incidentId, payload, createdAt }` gửi qua tên sự kiện chung `event` để client dễ cập nhật `lastEventId` tăng dần. Các loại sự kiện miền phát qua *Transactional Outbox* được liệt kê trong Bảng 4.12. Sau khi phát Socket.IO, `OutboxRelay` gọi thêm các hàm `onPublished`; `PushService` dùng điểm móc này để chuyển những sự kiện cần phản ứng ngay thành thông báo đẩy theo vai trò người nhận (Bảng 4.13).
+Mọi kết nối Socket.IO xác thực bằng `{ auth: { token } }`, nhận sự kiện `ready` khi hợp lệ và tự gia nhập phòng `user:<id>` cùng `role:<role>`. Mọi sự kiện miền đều được chuẩn hóa theo gói tin `{ id, type, incidentId, payload, createdAt }` gửi qua tên sự kiện chung `event` để client dễ cập nhật `lastEventId` tăng dần. Các loại sự kiện miền phát qua *Transactional Outbox* được liệt kê trong Bảng 3.12. Sau khi phát Socket.IO, `OutboxRelay` gọi thêm các hàm `onPublished`; `PushService` dùng điểm móc này để chuyển những sự kiện cần phản ứng ngay thành thông báo đẩy theo vai trò người nhận (Bảng 3.13).
+
+*Bảng 3.12 Danh mục sự kiện miền phát qua Transactional Outbox và Socket.IO*
 
 | Nhóm | Loại sự kiện (`type`) | Phạm vi người nhận (`audienceOf`) | Dữ liệu chính trong `payload` |
 | --- | --- | --- | --- |
@@ -1918,9 +1943,9 @@ Mọi kết nối Socket.IO xác thực bằng `{ auth: { token } }`, nhận s�
 | | `booking.created`, `booking.approved`, `booking.rejected` | `role:MANAGER` + người đặt (`audienceIds`) | `bookingId`, `userId`, `status`, `reason` |
 | | `maintenance.scheduled`, `maintenance.updated`, `event.registered`, `event.waitlist_promoted`, `attendance.checked_in` | Chỉ `role:MANAGER` | `taskId` / `eventId`, `userId` / `sessionId` |
 
-*Bảng 4.12: Danh mục sự kiện miền phát qua Transactional Outbox và Socket.IO*
+Socket.IO chỉ tới được người đang mở ứng dụng, nên những sự kiện cần người dùng phản ứng ngay được `PushService` gửi thêm qua Web Push. Bảng 3.13 liệt kê các ngữ cảnh này: mỗi thông báo mang tiêu đề, nội dung ngắn và đường dẫn mở thẳng màn hình xử lý; người nhận là quản lý đang hoạt động (`role = MANAGER`, `active = true`), KTV phụ trách, người báo, người theo dõi hoặc người đặt phòng, và không gửi lại cho chính người tạo ra sự kiện (tin nhắn chat).
 
-Socket.IO chỉ tới được người đang mở ứng dụng, nên những sự kiện cần người dùng phản ứng ngay được `PushService` gửi thêm qua Web Push. Bảng 4.13 liệt kê các ngữ cảnh này: mỗi thông báo mang tiêu đề, nội dung ngắn và đường dẫn mở thẳng màn hình xử lý; người nhận là quản lý đang hoạt động (`role = MANAGER`, `active = true`), KTV phụ trách, người báo, người theo dõi hoặc người đặt phòng, và không gửi lại cho chính người tạo ra sự kiện (tin nhắn chat).
+*Bảng 3.13 Ngữ cảnh gửi Web Push theo sự kiện và vai trò người nhận*
 
 | Sự kiện | Điều kiện | Người nhận Web Push | Màn hình mở ra |
 | --- | --- | --- | --- |
@@ -1939,15 +1964,15 @@ Socket.IO chỉ tới được người đang mở ứng dụng, nên những s�
 | `booking.created` | Có đơn đặt phòng/mượn thiết bị mới | Quản lý | `/admin/bookings` |
 | `booking.approved`, `booking.rejected` | Đơn được duyệt hoặc từ chối (kèm lý do) | Người đặt | `/booking` |
 
-*Bảng 4.13: Ngữ cảnh gửi Web Push theo sự kiện và vai trò người nhận*
-
-### 5.2. Cơ chế xác thực và phân quyền theo vai trò (RBAC)
+### 3.5.2. Cơ chế xác thực và phân quyền theo vai trò (RBAC)
 
 Luồng xác thực gồm ba bước: (1) `POST /auth/login` cấp JWT ký HS256, hạn mặc định 8 giờ; (2) mọi yêu cầu REST gửi `Authorization: Bearer <token>`, kết nối Socket.IO gửi `auth.token`; (3) `AuthGuard` đăng ký toàn cục xác minh chữ ký, **đọc lại tài khoản từ bảng `users` ở mỗi yêu cầu** để kiểm tra `active` và vai trò hiện hành (`BR-01`), nên việc khóa tài khoản có hiệu lực ngay mà không chờ token hết hạn. Endpoint công khai (đăng nhập, tra cứu phòng/thiết bị qua QR, `/health`) được đánh dấu `@Public`.
 
-Phân quyền kết hợp hai tầng: **RBAC** qua decorator `@Roles(...)` giới hạn endpoint theo vai trò (ví dụ chỉ `MANAGER` được gọi điều phối, cấu hình, phát cảnh báo), và **ABAC** theo quan hệ với từng sự cố trong `IncidentsService#getVisible` (người báo đầu, người theo dõi, KTV được giao). Người không liên quan nhận `404` thay vì `403` để không lộ sự tồn tại của sự cố (`BR-03`). Ma trận quyền chi tiết theo vai trò đã trình bày tại Bảng 3.24; các lớp bảo mật bổ trợ được tổng hợp dưới đây.
+Phân quyền kết hợp hai tầng: **RBAC** qua decorator `@Roles(...)` giới hạn endpoint theo vai trò (ví dụ chỉ `MANAGER` được gọi điều phối, cấu hình, phát cảnh báo), và **ABAC** theo quan hệ với từng sự cố trong `IncidentsService#getVisible` (người báo đầu, người theo dõi, KTV được giao). Người không liên quan nhận `404` thay vì `403` để không lộ sự tồn tại của sự cố (`BR-03`). Ma trận quyền chi tiết theo vai trò đã trình bày tại Bảng 2.24; các lớp bảo mật bổ trợ được tổng hợp dưới đây.
 
-Hệ thống triển khai cơ chế phòng vệ theo chiều sâu ở cả tầng xác thực, phân quyền, bảo vệ đầu vào và chống lạm dụng tần suất như tổng hợp trong Bảng 4.14.
+Hệ thống triển khai cơ chế phòng vệ theo chiều sâu ở cả tầng xác thực, phân quyền, bảo vệ đầu vào và chống lạm dụng tần suất như tổng hợp trong Bảng 3.14.
+
+*Bảng 3.14 Tổng hợp kiến trúc bảo mật nhiều lớp của hệ thống*
 
 | Lớp bảo mật | Cơ chế thiết kế | Chi tiết hiện thực |
 | --- | --- | --- |
@@ -1957,11 +1982,9 @@ Hệ thống triển khai cơ chế phòng vệ theo chiều sâu ở cả tần
 | **Giới hạn tần suất (`NFR-11`)** | Cửa sổ cố định trên Redis (`rl:*`), dự phòng bộ nhớ | 5 lần đăng nhập sai / 15 phút theo `(IP, email)`; 10 sự cố mới / 10 phút theo tài khoản (không đếm yêu cầu gửi lặp cùng `Idempotency-Key`); trả `429 + Retry-After`. |
 | **Đầu vào & Xuất tệp** | Zod 4 Standard Schema + chống CSV Injection | Giới hạn độ dài mọi chuỗi, kiểm tra định dạng mã bằng regex (`SC-\d{4,}`); xuất CSV UTF-8 BOM kèm tiền tố chống công thức Excel; khóa CORS & Socket.IO theo `WEB_ORIGIN`. |
 
-*Bảng 4.14: Tổng hợp kiến trúc bảo mật nhiều lớp của hệ thống*
+## 3.6. Thiết kế giao diện người dùng (UI/UX)
 
-## 6. Thiết kế giao diện người dùng (UI/UX)
-
-### 6.1. Nguyên tắc thiết kế và sơ đồ điều hướng màn hình
+### 3.6.1. Nguyên tắc thiết kế và sơ đồ điều hướng màn hình
 
 Giao diện toàn hệ thống dùng chung quy chuẩn thiết kế và hệ thống mã màu nhằm bảo đảm tính nhất quán giữa di động và desktop:
 - **Hệ thống màu ngữ nghĩa cố định:** Màu thương hiệu (`brand`) cho hành động chính; màu cam nhấn (`accent`) dành riêng cho luồng báo sự cố; đỏ (`danger`) cho mức khẩn cấp và quá hạn xử lý; xanh lá (`success`) cho hoàn thành và vai trò kỹ thuật viên; tím (`violet`) cho đề xuất AI và bảng điểm điều phối.
@@ -1969,53 +1992,55 @@ Giao diện toàn hệ thống dùng chung quy chuẩn thiết kế và hệ th�
 - **Sơ đồ mặt bằng 8 tầng số hóa (`lib/floorplan.ts`):** Mô phỏng đúng cấu trúc khối nhà, dãy phòng và khu vệ sinh của 135 phòng học/chức năng; tự động tô màu phòng đang có sự cố theo mức ưu tiên cao nhất từ `GET /rooms/status` và làm mới mỗi 30 giây hoặc khi có sự kiện Socket.IO.
 - **Thiết kế đáp ứng đa khổ màn hình (`NFR-14`):** Điện thoại dùng khung `--app-w` (430 px, giãn 640 px trên máy tính bảng từ 768 px); từ 1024 px trở lên, màn hình Sinh viên/Giảng viên tự động chuyển sang giao diện Web với thanh điều hướng bên `WebSideNav`, thanh tìm kiếm `WebTopBar` và lưới nhiều cột, còn cổng Quản trị dùng thanh menu trái 260 px (thu gọn thành ngăn kéo dưới 1024 px).
 
-Sơ đồ điều hướng trong Ảnh 4.29 thể hiện các route chính theo từng vai trò sau khi đăng nhập: người báo đi từ Trang chủ qua quét QR, trang phòng tới biểu mẫu báo sự cố (rẽ sang hàng đợi ngoại tuyến khi mất mạng) và theo dõi sự cố; kỹ thuật viên đi theo chuỗi Việc của tôi → Chi tiết phiếu → Báo kết quả; quản lý truy cập tám màn hình nghiệp vụ qua menu trái của cổng Quản trị. Các màn hình của phân hệ mở rộng (đặt phòng, sự kiện, điểm danh, đồ thất lạc, bảo trì, trợ lý) nằm ngoài luồng sự cố nên được gom thành một nhánh riêng.
+Sơ đồ điều hướng trong Hình 3.29 thể hiện các route chính theo từng vai trò sau khi đăng nhập: người báo đi từ Trang chủ qua quét QR, trang phòng tới biểu mẫu báo sự cố (rẽ sang hàng đợi ngoại tuyến khi mất mạng) và theo dõi sự cố; kỹ thuật viên đi theo chuỗi Việc của tôi → Chi tiết phiếu → Báo kết quả; quản lý truy cập tám màn hình nghiệp vụ qua menu trái của cổng Quản trị. Các màn hình của phân hệ mở rộng (đặt phòng, sự kiện, điểm danh, đồ thất lạc, bảo trì, trợ lý) nằm ngoài luồng sự cố nên được gom thành một nhánh riêng.
 
-![Ảnh 4.29: Sơ đồ điều hướng màn hình theo vai trò](diagrams/svg/dia-37-navigation.svg)
+![Hình 3.29 Sơ đồ điều hướng màn hình theo vai trò](diagrams/svg/dia-37-navigation.svg)
 
-*Ảnh 4.29: Sơ đồ điều hướng màn hình theo vai trò*
+*Hình 3.29 Sơ đồ điều hướng màn hình theo vai trò*
 
-### 6.2. Wireframe giao diện phân hệ Người báo và Kỹ thuật viên
+### 3.6.2. Wireframe giao diện phân hệ Người báo và Kỹ thuật viên
 
-Wireframe được vẽ ở mức độ trung thực thấp (đen trắng, dữ liệu giữ chỗ) nhằm chốt bố cục và luồng thao tác trước khi áp dụng hệ thống màu và token giao diện. Ảnh 4.30 trình bày ba màn hình cốt lõi của người báo: Trang chủ với lưới lối tắt và thanh điều hướng có nút quét QR ở giữa, biểu mẫu báo sự cố tự điền vị trí từ QR kèm hộp đánh giá sơ bộ của AI, và màn hình theo dõi – trao đổi theo sự cố có thanh tiến trình 4 bước cùng khu vực nghiệm thu.
+Wireframe được vẽ ở mức độ trung thực thấp (đen trắng, dữ liệu giữ chỗ) nhằm chốt bố cục và luồng thao tác trước khi áp dụng hệ thống màu và token giao diện. Hình 3.30 trình bày ba màn hình cốt lõi của người báo: Trang chủ với lưới lối tắt và thanh điều hướng có nút quét QR ở giữa, biểu mẫu báo sự cố tự điền vị trí từ QR kèm hộp đánh giá sơ bộ của AI, và màn hình theo dõi – trao đổi theo sự cố có thanh tiến trình 4 bước cùng khu vực nghiệm thu.
 
-![Ảnh 4.30: Wireframe phân hệ Người báo — Trang chủ, Báo sự cố, Theo dõi](diagrams/svg/dia-38-wf-reporter.svg)
+![Hình 3.30 Wireframe phân hệ Người báo — Trang chủ, Báo sự cố, Theo dõi](diagrams/svg/dia-38-wf-reporter.svg)
 
-*Ảnh 4.30: Wireframe phân hệ Người báo — Trang chủ, Báo sự cố, Theo dõi*
+*Hình 3.30 Wireframe phân hệ Người báo — Trang chủ, Báo sự cố, Theo dõi*
 
-Ảnh 4.31 trình bày ba màn hình của kỹ thuật viên: danh sách việc với thống kê nhanh và đồng hồ hạn xử lý còn lại trên từng phiếu, chi tiết phiếu với đồng hồ đếm ngược, thông tin phòng – thiết bị, gợi ý của AI và tiến trình bốn bước (bước “Có mặt tại phòng” bắt buộc quét QR), và biểu mẫu báo kết quả với ba lựa chọn đã khắc phục / tạm hoãn / trả việc.
+Hình 3.31 trình bày ba màn hình của kỹ thuật viên: danh sách việc với thống kê nhanh và đồng hồ hạn xử lý còn lại trên từng phiếu, chi tiết phiếu với đồng hồ đếm ngược, thông tin phòng – thiết bị, gợi ý của AI và tiến trình bốn bước (bước “Có mặt tại phòng” bắt buộc quét QR), và biểu mẫu báo kết quả với ba lựa chọn đã khắc phục / tạm hoãn / trả việc.
 
-![Ảnh 4.31: Wireframe phân hệ KTV — Việc của tôi, Chi tiết phiếu, Báo kết quả](diagrams/svg/dia-39-wf-tech.svg)
+![Hình 3.31 Wireframe phân hệ KTV — Việc của tôi, Chi tiết phiếu, Báo kết quả](diagrams/svg/dia-39-wf-tech.svg)
 
-*Ảnh 4.31: Wireframe phân hệ KTV — Việc của tôi, Chi tiết phiếu, Báo kết quả*
+*Hình 3.31 Wireframe phân hệ KTV — Việc của tôi, Chi tiết phiếu, Báo kết quả*
 
-### 6.3. Wireframe giao diện phân hệ Quản lý / Điều phối
+### 3.6.3. Wireframe giao diện phân hệ Quản lý / Điều phối
 
-Cổng Quản trị dùng bố cục hai vùng: menu trái cố định 8 mục nghiệp vụ và vùng nội dung. Màn Tổng quan vận hành (Ảnh 4.32) gồm bộ chọn kỳ thống kê, nút phát thông báo khẩn, bốn thẻ KPI, biểu đồ sự cố theo khu vực, hộp gợi ý thống kê và bảng sự cố cần điều phối.
+Cổng Quản trị dùng bố cục hai vùng: menu trái cố định 8 mục nghiệp vụ và vùng nội dung. Màn Tổng quan vận hành (Hình 3.32) gồm bộ chọn kỳ thống kê, nút phát thông báo khẩn, bốn thẻ KPI, biểu đồ sự cố theo khu vực, hộp gợi ý thống kê và bảng sự cố cần điều phối.
 
-![Ảnh 4.32: Wireframe cổng Quản lý — Tổng quan vận hành](diagrams/svg/dia-40-wf-admin-dashboard.svg)
+![Hình 3.32 Wireframe cổng Quản lý — Tổng quan vận hành](diagrams/svg/dia-40-wf-admin-dashboard.svg)
 
-*Ảnh 4.32: Wireframe cổng Quản lý — Tổng quan vận hành*
+*Hình 3.32 Wireframe cổng Quản lý — Tổng quan vận hành*
 
-Màn Điều phối nhân viên (Ảnh 4.33) đặt hàng chờ sự cố ở trên, bảng điểm ứng viên hiển thị công thức và bốn thành phần điểm của từng KTV ở giữa, kèm cột khối lượng công việc trong ngày; quyết định phân công cuối cùng luôn do người điều phối bấm chọn.
+Màn Điều phối nhân viên (Hình 3.33) đặt hàng chờ sự cố ở trên, bảng điểm ứng viên hiển thị công thức và bốn thành phần điểm của từng KTV ở giữa, kèm cột khối lượng công việc trong ngày; quyết định phân công cuối cùng luôn do người điều phối bấm chọn.
 
-![Ảnh 4.33: Wireframe cổng Quản lý — Điều phối nhân viên](diagrams/svg/dia-41-wf-admin-dispatch.svg)
+![Hình 3.33 Wireframe cổng Quản lý — Điều phối nhân viên](diagrams/svg/dia-41-wf-admin-dispatch.svg)
 
-*Ảnh 4.33: Wireframe cổng Quản lý — Điều phối nhân viên*
+*Hình 3.33 Wireframe cổng Quản lý — Điều phối nhân viên*
 
-## 7. Thiết kế triển khai hệ thống
+## 3.7. Thiết kế triển khai hệ thống
 
-### 7.1. Sơ đồ triển khai (Deployment Diagram)
+### 3.7.1. Sơ đồ triển khai (Deployment Diagram)
 
-Kiến trúc triển khai vật lý (Ảnh 4.34) tách hai nơi chạy. Ứng dụng web Next.js (PWA) được build và phục vụ trên Vercel. Phần có trạng thái chạy ở hai nơi. Trên một VPS, `docker-compose.prod.yml` chạy container API NestJS (ảnh `Dockerfile.api` Node 22, tự chạy migration trước khi khởi động, cổng nội bộ `127.0.0.1:4100`) và Redis 7 có kiểm tra sức khỏe. Cơ sở dữ liệu PostgreSQL 17.12 (27 bảng) và kho lưu trữ ảnh hiện trường (Supabase Storage, bucket `incident-photos` phục vụ công khai qua CDN) đều do Supabase quản lý tại vùng Singapore (`ap-southeast-1`); API kết nối CSDL qua bộ gộp kết nối Supavisor ở chế độ session (cổng 5432, IPv4, bắt buộc SSL) với tối đa 5 kết nối (`DB_POOL_MAX`), và tải ảnh lên Supabase Storage qua REST API (`POST /uploads`). Chế độ session được chọn vì địa chỉ kết nối trực tiếp của Supabase chỉ có IPv6, trong khi mạng Docker trên VPS chỉ có IPv4; mỗi kết nối session giữ nguyên giao dịch, `FOR UPDATE SKIP LOCKED` và `LISTEN/NOTIFY`, khác với chế độ transaction ở cổng 6543. Độ trễ đo từ container API tới Supabase khoảng 10,5 ms mỗi truy vấn (trung vị 5 lần `SELECT 1`). Nginx đứng trước API làm reverse proxy (TLS bằng chứng chỉ Let's Encrypt cho tên miền `dau-api.<IP VPS>.sslip.io`, nâng cấp WebSocket cho `/socket.io/`, giới hạn thân yêu cầu 10 MB). API gọi ra ngoài tới Gemini API (phân loại, trợ lý) và dịch vụ Web Push của trình duyệt. Workflow `.github/workflows/deploy-api.yml` build ảnh API, đẩy lên GitHub Container Registry rồi SSH vào VPS để kéo ảnh mới và khởi động lại container `api`; workflow `.github/workflows/migrate-db.yml` chạy thử migration hai lần trên PostgreSQL sạch kèm dữ liệu mẫu, rồi áp dụng lên CSDL production qua container `api` trên VPS và kiểm tra `GET /health`. Mức độ hoàn thành của từng thành phần được trình bày tại Chương V, mục 5.1.
+Kiến trúc triển khai vật lý (Hình 3.34) tách hai nơi chạy. Ứng dụng web Next.js (PWA) được build và phục vụ trên Vercel. Phần có trạng thái chạy ở hai nơi. Trên một VPS, `docker-compose.prod.yml` chạy container API NestJS (ảnh `Dockerfile.api` Node 22, tự chạy migration trước khi khởi động, cổng nội bộ `127.0.0.1:4100`) và Redis 7 có kiểm tra sức khỏe. Cơ sở dữ liệu PostgreSQL 17.12 (27 bảng) và kho lưu trữ ảnh hiện trường (Supabase Storage, bucket `incident-photos` phục vụ công khai qua CDN) đều do Supabase quản lý tại vùng Singapore (`ap-southeast-1`); API kết nối CSDL qua bộ gộp kết nối Supavisor ở chế độ session (cổng 5432, IPv4, bắt buộc SSL) với tối đa 5 kết nối (`DB_POOL_MAX`), và tải ảnh lên Supabase Storage qua REST API (`POST /uploads`). Chế độ session được chọn vì địa chỉ kết nối trực tiếp của Supabase chỉ có IPv6, trong khi mạng Docker trên VPS chỉ có IPv4; mỗi kết nối session giữ nguyên giao dịch, `FOR UPDATE SKIP LOCKED` và `LISTEN/NOTIFY`, khác với chế độ transaction ở cổng 6543. Độ trễ đo từ container API tới Supabase khoảng 10,5 ms mỗi truy vấn (trung vị 5 lần `SELECT 1`). Nginx đứng trước API làm reverse proxy (TLS bằng chứng chỉ Let's Encrypt cho tên miền `dau-api.<IP VPS>.sslip.io`, nâng cấp WebSocket cho `/socket.io/`, giới hạn thân yêu cầu 10 MB). API gọi ra ngoài tới Gemini API (phân loại, trợ lý) và dịch vụ Web Push của trình duyệt. Workflow `.github/workflows/deploy-api.yml` build ảnh API, đẩy lên GitHub Container Registry rồi SSH vào VPS để kéo ảnh mới và khởi động lại container `api`; workflow `.github/workflows/migrate-db.yml` chạy thử migration hai lần trên PostgreSQL sạch kèm dữ liệu mẫu, rồi áp dụng lên CSDL production qua container `api` trên VPS và kiểm tra `GET /health`. Mức độ hoàn thành của từng thành phần được trình bày tại Chương 4, mục 4.5.1.
 
-![Ảnh 4.34: Sơ đồ triển khai (Deployment Diagram) Vercel, VPS và Supabase](diagrams/svg/dia-36-deployment.svg)
+![Hình 3.34 Sơ đồ triển khai (Deployment Diagram) Vercel, VPS và Supabase](diagrams/svg/dia-36-deployment.svg)
 
-*Ảnh 4.34: Sơ đồ triển khai (Deployment Diagram) Vercel, VPS và Supabase*
+*Hình 3.34 Sơ đồ triển khai (Deployment Diagram) Vercel, VPS và Supabase*
 
-### 7.2. Yêu cầu môi trường triển khai
+### 3.7.2. Yêu cầu môi trường triển khai
 
-Bảng 4.15 tổng hợp yêu cầu phần mềm và dịch vụ cho môi trường triển khai theo cấu hình thiết kế của hệ thống.
+Bảng 3.15 tổng hợp yêu cầu phần mềm và dịch vụ cho môi trường triển khai theo cấu hình thiết kế của hệ thống.
+
+*Bảng 3.15 Yêu cầu môi trường triển khai*
 
 | Thành phần | Yêu cầu | Ghi chú |
 | --- | --- | --- |
@@ -2027,11 +2052,11 @@ Bảng 4.15 tổng hợp yêu cầu phần mềm và dịch vụ cho môi trư�
 | Ứng dụng web | Vercel (hoặc máy chủ Node chạy `next start`) | Lệnh build `pnpm build:web`; biến `NEXT_PUBLIC_API_URL` trỏ tới API |
 | Trình duyệt người dùng | Hỗ trợ Service Worker và IndexedDB | Background Sync hoạt động trên Chrome/Edge; trình duyệt khác tự gửi lại khi có sự kiện `online` |
 | Dịch vụ AI (tùy chọn) | Khóa Gemini API | Bỏ trống `AI_PROVIDER` thì hệ thống chỉ dùng luật từ khóa |
-| Máy chủ | Mục tiêu 2 vCPU theo `NFR-06` | API đã chạy trên VPS nhưng chưa đo lại RQ2 trên máy chủ này (xem Chương V, mục 5.3) |
+| Máy chủ | Mục tiêu 2 vCPU theo `NFR-06` | API đã chạy trên VPS nhưng chưa đo lại RQ2 trên máy chủ này (xem Chương 4, mục 4.5.3) |
 
-*Bảng 4.15: Yêu cầu môi trường triển khai*
+Các biến môi trường chính của dịch vụ API và ứng dụng web được tổng hợp trong Bảng 3.16; giá trị bí mật phải được cấu hình riêng cho môi trường triển khai.
 
-Các biến môi trường chính của dịch vụ API và ứng dụng web được tổng hợp trong Bảng 4.16; giá trị bí mật phải được cấu hình riêng cho môi trường triển khai.
+*Bảng 3.16 Biến môi trường cấu hình hệ thống*
 
 | Biến | Mặc định / ví dụ | Ý nghĩa |
 | --- | --- | --- |
@@ -2051,21 +2076,21 @@ Các biến môi trường chính của dịch vụ API và ứng dụng web đ�
 | `API_HOST_PORT`, `API_IMAGE` (Compose) | `4100`, ảnh `ghcr.io/…/dau-smart-campus-api:latest` | Biến của `docker-compose.prod.yml` trên VPS, đọc kèm tệp `.env.prod` |
 | `NEXT_PUBLIC_API_URL` (web) | rỗng hoặc URL API | Rỗng: chế độ trình diễn; có giá trị: chế độ API thật |
 
-*Bảng 4.16: Biến môi trường cấu hình hệ thống*
+## 3.8. Tổng kết chương
 
-## 8. Tổng kết chương
-
-Chương IV đã thiết kế hệ thống theo kiến trúc ba tầng hướng sự kiện với năm nguyên tắc cốt lõi, trong đó tầng giao diện dùng một bộ nhớ trạng thái duy nhất cho hai chế độ vận hành và hàng đợi ngoại tuyến, tầng nghiệp vụ tách logic quyết định thành hàm thuần và bảo đảm độ tin cậy bằng gộp trùng dưới khóa dòng, *Transactional Outbox*, thuật toán điều phối có trọng số, Bộ giám sát hạn xử lý hai lớp và phân loại AI có dự phòng. Các sơ đồ tuần tự và sơ đồ lớp, thiết kế cơ sở dữ liệu (ERD, lược đồ quan hệ, chuẩn hóa, ràng buộc toàn vẹn, chỉ mục), đặc tả REST API và sự kiện Socket.IO, cơ chế xác thực RBAC/ABAC, sơ đồ điều hướng, wireframe và thiết kế triển khai Vercel – VPS – Supabase là căn cứ cho việc hiện thực và kiểm thử ở Chương V.
+Chương 3 đã thiết kế hệ thống theo kiến trúc ba tầng hướng sự kiện với năm nguyên tắc cốt lõi, trong đó tầng giao diện dùng một bộ nhớ trạng thái duy nhất cho hai chế độ vận hành và hàng đợi ngoại tuyến, tầng nghiệp vụ tách logic quyết định thành hàm thuần và bảo đảm độ tin cậy bằng gộp trùng dưới khóa dòng, *Transactional Outbox*, thuật toán điều phối có trọng số, Bộ giám sát hạn xử lý hai lớp và phân loại AI có dự phòng. Các sơ đồ tuần tự và sơ đồ lớp, thiết kế cơ sở dữ liệu (ERD, lược đồ quan hệ, chuẩn hóa, ràng buộc toàn vẹn, chỉ mục), đặc tả REST API và sự kiện Socket.IO, cơ chế xác thực RBAC/ABAC, sơ đồ điều hướng, wireframe và thiết kế triển khai Vercel – VPS – Supabase là căn cứ cho việc hiện thực và kiểm thử ở Chương 4.
 
 ---
 
 <div style="page-break-before: always;"></div>
 
-# CHƯƠNG V: XÂY DỰNG VÀ KIỂM THỬ HỆ THỐNG
+# Chương 4: XÂY DỰNG VÀ KIỂM THỬ HỆ THỐNG
 
-## 1. Môi trường phát triển và cấu trúc mã nguồn dự án
+## 4.1. Môi trường phát triển và cấu trúc mã nguồn dự án
 
-Môi trường phát triển và đo đạc được tổng hợp trong Bảng 5.1.
+Môi trường phát triển và đo đạc được tổng hợp trong Bảng 4.1.
+
+*Bảng 4.1 Môi trường phát triển và kiểm thử*
 
 | Hạng mục | Cấu hình |
 | --- | --- |
@@ -2075,8 +2100,6 @@ Môi trường phát triển và đo đạc được tổng hợp trong Bảng 5
 | Cơ sở dữ liệu, hàng đợi và lưu trữ ảnh | CSDL dùng Supabase PostgreSQL 17.12 (kiểm thử CI chạy trên `postgres:16-alpine` độc lập); `docker-compose.yml` cục bộ chỉ chạy `redis:7-alpine`; ảnh sự cố lưu trên Supabase Storage (`incident-photos`, fallback ổ đĩa cục bộ khi dev/test) |
 | Kiểm thử | Vitest, Supertest, Playwright (Chromium) |
 | Tích hợp và triển khai liên tục | GitHub Actions (`.github/workflows/ci.yml` kiểm tra; `deploy-api.yml` build ảnh Docker và triển khai API lên VPS; `migrate-db.yml` kiểm thử và áp dụng migration) |
-
-*Bảng 5.1: Môi trường phát triển và kiểm thử*
 
 Hệ thống được quản lý tập trung trong một monorepo sử dụng `pnpm 10` và `Node.js 22` (yêu cầu tối thiểu Node 20+), với cấu trúc thư mục tách bạch rõ tầng giao diện, tầng dịch vụ, thực nghiệm và tài liệu đặc tả:
 
@@ -2102,13 +2125,13 @@ dau-smart-campus/
 └── docker-compose.yml       # Redis 7 cho môi trường phát triển cục bộ (CSDL và ảnh dùng Supabase)
 ```
 
-Quy trình tích hợp liên tục (`.github/workflows/ci.yml`) chạy tự động trên mỗi lần đẩy mã với hai luồng kiểm tra bắt buộc (luồng triển khai `deploy-api.yml` được mô tả ở mục 5.1):
+Quy trình tích hợp liên tục (`.github/workflows/ci.yml`) chạy tự động trên mỗi lần đẩy mã với hai luồng kiểm tra bắt buộc (luồng triển khai `deploy-api.yml` được mô tả ở mục 4.5.1):
 - **Luồng `api`:** Khởi chạy dịch vụ PostgreSQL 16 và Redis 7 thật, chạy lần lượt `pnpm --filter api typecheck` → `pnpm test:api` → `pnpm --filter api build`.
 - **Luồng `web`:** Chạy lần lượt `next typegen` → `tsc --noEmit` → `eslint src` → `pnpm build:web` (kiểm chứng cả chế độ demo và chế độ API).
 
-## 2. Hiện thực hệ thống
+## 4.2. Hiện thực hệ thống
 
-### 2.1. Xây dựng cơ sở dữ liệu
+### 4.2.1. Xây dựng cơ sở dữ liệu
 
 Cơ sở dữ liệu được xây dựng theo hướng *schema-as-code*: lược đồ khai báo bằng TypeScript trong `apps/api/src/db/schema.ts`, sau đó `drizzle-kit` sinh tệp migration SQL (`pnpm --filter api db:generate`) vào thư mục `apps/api/drizzle/`. Quy trình khởi tạo gồm hai lệnh: `pnpm db:migrate` áp dụng tuần tự các migration và `pnpm db:seed` nạp dữ liệu khởi tạo gồm 135 phòng cố định, 7 danh mục sự cố, 4 chính sách hạn xử lý, tài khoản trình diễn cho bốn vai trò kèm hồ sơ kỹ thuật viên, một số thiết bị và sự cố minh họa, cùng dữ liệu mẫu cho cả sáu phân hệ mở rộng (đặt phòng, kế hoạch và công việc bảo trì, sự kiện và lượt đăng ký, buổi điểm danh, đồ thất lạc, phiếu mượn thiết bị). Ở môi trường production, ảnh Docker tự chạy `dist/db/migrate.js` trước khi khởi động API nên lược đồ luôn khớp phiên bản mã. Hai bảng hạ tầng quan trọng nhất của luận điểm độ tin cậy được khai báo như đoạn trích sau:
 
@@ -2139,7 +2162,7 @@ export const outboxEvents = pgTable(
 );
 ```
 
-### 2.2. Xây dựng tầng xử lý nghiệp vụ (Backend)
+### 4.2.2. Xây dựng tầng xử lý nghiệp vụ (Backend)
 
 Mỗi mô-đun NestJS gồm controller (khai báo route, decorator `@Roles`, lược đồ Zod), service (đọc dữ liệu, gọi hàm miền, ghi trong một `db.transaction`) và các provider nền. Mọi thao tác ghi gọi hàm `emit(tx, type, aggregateId, payload)` để chèn sự kiện vào `outbox_events` trong cùng transaction; service không bao giờ phát Socket.IO trực tiếp. Đoạn trích dưới đây là vòng lặp của `OutboxRelay` (`realtime.module.ts`) lấy lô sự kiện chưa phát bằng `FOR UPDATE SKIP LOCKED`:
 
@@ -2177,9 +2200,9 @@ export function scoreCandidates(category: CategoryCode, floor: number, staff: Ca
 }
 ```
 
-Các mô-đun bổ sung sau giai đoạn lõi tuân theo cùng khuôn mẫu controller – service – một transaction kèm outbox và audit log. `UploadsService` nhận ảnh dạng data URL, kiểm tra kích thước (≤ 5 MB) và chữ ký tệp (PNG, JPEG, WebP) trước khi ghi với tên UUID; đường dẫn ảnh được lưu vào `incidents.photo_urls` và `work_reports.photo_urls`. `PushService` lưu đăng ký Web Push và đăng ký một hàm `onPublished` vào `OutboxRelay`, nhờ đó thông báo đẩy cũng chỉ được gửi sau khi sự kiện đã commit; hàm này chuyển các sự kiện cần phản ứng ngay thành thông báo theo vai trò (Bảng 4.13), tra thêm người theo dõi sự cố hoặc danh sách quản lý đang hoạt động khi cần. Sáu mô-đun phân hệ mở rộng tái dùng hạ tầng sẵn có: `BookingsService` khóa dòng phòng/thiết bị bằng `FOR UPDATE` khi duyệt để chặn hai đơn chồng khung giờ, và từ chối tài nguyên đang có sự cố mở; `EventsService` chuyển người đăng ký vượt sức chứa sang danh sách chờ và đôn người đầu hàng chờ khi có người hủy; `AttendanceService` sinh mã QR bằng HMAC-SHA256 trên số thứ tự cửa sổ 30 giây, chấp nhận cả cửa sổ liền trước để bù trễ quét; `MaintenanceService` đề xuất công việc cho thiết bị hoặc phòng có từ hai sự cố trở lên trong 90 ngày (luật, không dùng LLM); `AssistantService` gọi Gemini kèm ngữ cảnh truy vấn từ CSDL với giới hạn 4 giây và rơi về câu trả lời theo luật khi lỗi.
+Các mô-đun bổ sung sau giai đoạn lõi tuân theo cùng khuôn mẫu controller – service – một transaction kèm outbox và audit log. `UploadsService` nhận ảnh dạng data URL, kiểm tra kích thước (≤ 5 MB) và chữ ký tệp (PNG, JPEG, WebP) trước khi ghi với tên UUID; đường dẫn ảnh được lưu vào `incidents.photo_urls` và `work_reports.photo_urls`. `PushService` lưu đăng ký Web Push và đăng ký một hàm `onPublished` vào `OutboxRelay`, nhờ đó thông báo đẩy cũng chỉ được gửi sau khi sự kiện đã commit; hàm này chuyển các sự kiện cần phản ứng ngay thành thông báo theo vai trò (Bảng 3.13), tra thêm người theo dõi sự cố hoặc danh sách quản lý đang hoạt động khi cần. Sáu mô-đun phân hệ mở rộng tái dùng hạ tầng sẵn có: `BookingsService` khóa dòng phòng/thiết bị bằng `FOR UPDATE` khi duyệt để chặn hai đơn chồng khung giờ, và từ chối tài nguyên đang có sự cố mở; `EventsService` chuyển người đăng ký vượt sức chứa sang danh sách chờ và đôn người đầu hàng chờ khi có người hủy; `AttendanceService` sinh mã QR bằng HMAC-SHA256 trên số thứ tự cửa sổ 30 giây, chấp nhận cả cửa sổ liền trước để bù trễ quét; `MaintenanceService` đề xuất công việc cho thiết bị hoặc phòng có từ hai sự cố trở lên trong 90 ngày (luật, không dùng LLM); `AssistantService` gọi Gemini kèm ngữ cảnh truy vấn từ CSDL với giới hạn 4 giây và rơi về câu trả lời theo luật khi lỗi.
 
-### 2.3. Xây dựng giao diện người dùng (Frontend)
+### 4.2.3. Xây dựng giao diện người dùng (Frontend)
 
 Giao diện được xây dựng bằng React 19 trên Next.js 16, Tailwind CSS 4 với hệ thống token màu ngữ nghĩa, biểu tượng `lucide-react`, biểu mẫu React Hook Form + Zod, biểu đồ `recharts` và quét QR bằng `html5-qrcode`. Mỗi action trong `lib/store.ts` tương ứng một API hoặc sự kiện miền; ở chế độ API, action gọi `lib/remote.ts`, còn sự kiện realtime nhận qua `lib/realtime.ts` được áp vào cùng bộ nhớ trạng thái. Đoạn trích sau từ `lib/offline-queue.ts` cho thấy việc gửi báo cáo luôn kèm `Idempotency-Key` sinh từ phía client, nhờ đó gửi lại sau khi mất mạng không tạo bản ghi trùng:
 
@@ -2206,109 +2229,111 @@ export async function postReport(r: QueueRecord): Promise<SendResult> {
 
 Lỗi `4xx` mang tính vĩnh viễn (trừ `401`, `408`, `429`) được đánh dấu `QueueRejected`: bản ghi đó hiện trạng thái “Không gửi được” kèm lý do từ máy chủ và không chặn các bản ghi phía sau, còn lỗi mạng hoặc `5xx` được giữ lại để thử lại. Các màn hình của phân hệ mở rộng dùng cùng cơ chế hai chế độ: chế độ trình diễn đọc dữ liệu mẫu, chế độ API gọi các endpoint tương ứng qua `lib/api.ts` và `lib/campus-api.ts`; `lib/push.ts` đăng ký Service Worker với dịch vụ Web Push bằng khóa VAPID lấy từ API.
 
-## 3. Kết quả xây dựng các chức năng (Giao diện thực tế)
+## 4.3. Kết quả xây dựng các chức năng (Giao diện thực tế)
 
 Các màn hình dưới đây được chụp từ ứng dụng đang chạy. Một số ảnh được chụp ở chế độ dữ liệu trình diễn nên số liệu hiển thị là dữ liệu mẫu.
 
-### 3.1. Giao diện đăng nhập, đăng ký và quản lý tài khoản
+### 4.3.1. Giao diện đăng nhập, đăng ký và quản lý tài khoản
 
-Màn hình đăng nhập (Ảnh 5.1) sử dụng email trường và mật khẩu, đã lược bỏ các nút đăng nhập nhanh demo để bảo đảm tính thực tế khi vận hành, đồng thời cung cấp liên kết chuyển tới trang đăng ký `/register`. Quy trình tự đăng ký tài khoản Sinh viên gồm hai bước: Bước 1 (Ảnh 5.2) thu thập họ tên, Gmail sinh viên bắt buộc theo định dạng `ten_mssv@dau.edu.vn`, lớp/khoa và mật khẩu; Bước 2 (Ảnh 5.3) hiển thị ô nhập mã OTP 6 chữ số chia thành hai nhóm 3 chữ số (dùng một trường `<input inputMode="numeric" autoComplete="one-time-code">` duy nhất để hỗ trợ tự điền và dán mã), kèm đồng hồ đếm ngược 60 giây gửi lại mã. Màn Tài khoản & phân quyền của cổng Quản trị (Ảnh 5.4) liệt kê tài khoản theo vai trò, đơn vị, trạng thái (hoạt động / tạm khóa) và hiển thị ma trận quyền theo chức năng.
+Màn hình đăng nhập (Hình 4.1) sử dụng email trường và mật khẩu, đã lược bỏ các nút đăng nhập nhanh demo để bảo đảm tính thực tế khi vận hành, đồng thời cung cấp liên kết chuyển tới trang đăng ký `/register`. Quy trình tự đăng ký tài khoản Sinh viên gồm hai bước: Bước 1 (Hình 4.2) thu thập họ tên, Gmail sinh viên bắt buộc theo định dạng `ten_mssv@dau.edu.vn`, lớp/khoa và mật khẩu; Bước 2 (Hình 4.3) hiển thị ô nhập mã OTP 6 chữ số chia thành hai nhóm 3 chữ số (dùng một trường `<input inputMode="numeric" autoComplete="one-time-code">` duy nhất để hỗ trợ tự điền và dán mã), kèm đồng hồ đếm ngược 60 giây gửi lại mã. Màn Tài khoản & phân quyền của cổng Quản trị (Hình 4.4) liệt kê tài khoản theo vai trò, đơn vị, trạng thái (hoạt động / tạm khóa) và hiển thị ma trận quyền theo chức năng.
 
-![Ảnh 5.1: Màn hình Đăng nhập trên thiết bị di động](screenshots/mobile-login.png)
+![Hình 4.1 Màn hình Đăng nhập trên thiết bị di động](screenshots/mobile-login.png)
 
-*Ảnh 5.1: Màn hình Đăng nhập trên thiết bị di động*
+*Hình 4.1 Màn hình Đăng nhập trên thiết bị di động*
 
-![Ảnh 5.2: Màn hình Đăng ký tài khoản bằng Gmail trường @dau.edu.vn](screenshots/mobile-register.png)
+![Hình 4.2 Màn hình Đăng ký tài khoản bằng Gmail trường @dau.edu.vn](screenshots/mobile-register.png)
 
-*Ảnh 5.2: Màn hình Đăng ký tài khoản bằng Gmail trường @dau.edu.vn*
+*Hình 4.2 Màn hình Đăng ký tài khoản bằng Gmail trường @dau.edu.vn*
 
-![Ảnh 5.3: Màn hình Xác thực mã OTP 6 chữ số qua Gmail trường](screenshots/mobile-register-otp.png)
+![Hình 4.3 Màn hình Xác thực mã OTP 6 chữ số qua Gmail trường](screenshots/mobile-register-otp.png)
 
-*Ảnh 5.3: Màn hình Xác thực mã OTP 6 chữ số qua Gmail trường*
+*Hình 4.3 Màn hình Xác thực mã OTP 6 chữ số qua Gmail trường*
 
-![Ảnh 5.4: Màn hình Tài khoản và phân quyền của cổng Quản trị](screenshots/admin-users.png)
+![Hình 4.4 Màn hình Tài khoản và phân quyền của cổng Quản trị](screenshots/admin-users.png)
 
-*Ảnh 5.4: Màn hình Tài khoản và phân quyền của cổng Quản trị*
+*Hình 4.4 Màn hình Tài khoản và phân quyền của cổng Quản trị*
 
-### 3.2. Giao diện chức năng dành cho Người báo và Kỹ thuật viên
+### 4.3.2. Giao diện chức năng dành cho Người báo và Kỹ thuật viên
 
-Trang chủ di động (Ảnh 5.5) cung cấp lối tắt quét mã QR, danh sách sự cố đang theo dõi theo thời gian thực và thông báo khu vực mới nhất. Sơ đồ mặt bằng 8 tầng (Ảnh 5.6) số hóa đủ 135 phòng học/chức năng theo mặt bằng thật của DAU (bao gồm các khu vệ sinh `WC <tầng>.<thứ tự>`) và tô màu theo trạng thái sự cố từ `GET /rooms/status`. Biểu mẫu báo sự cố (Ảnh 5.7) điền sẵn phòng/thiết bị từ QR, cho phép nhập mô tả, chọn loại gợi ý và tự động chuyển vào hàng đợi IndexedDB khi mất mạng.
+Trang chủ di động (Hình 4.5) cung cấp lối tắt quét mã QR, danh sách sự cố đang theo dõi theo thời gian thực và thông báo khu vực mới nhất. Sơ đồ mặt bằng 8 tầng (Hình 4.6) số hóa đủ 135 phòng học/chức năng theo mặt bằng thật của DAU (bao gồm các khu vệ sinh `WC <tầng>.<thứ tự>`) và tô màu theo trạng thái sự cố từ `GET /rooms/status`. Biểu mẫu báo sự cố (Hình 4.7) điền sẵn phòng/thiết bị từ QR, cho phép nhập mô tả, chọn loại gợi ý và tự động chuyển vào hàng đợi IndexedDB khi mất mạng.
 
-![Ảnh 5.5: Màn hình Trang chủ Sinh viên / Giảng viên trên thiết bị di động](screenshots/mobile-home.png)
+![Hình 4.5 Màn hình Trang chủ Sinh viên / Giảng viên trên thiết bị di động](screenshots/mobile-home.png)
 
-*Ảnh 5.5: Màn hình Trang chủ Sinh viên / Giảng viên trên thiết bị di động*
+*Hình 4.5 Màn hình Trang chủ Sinh viên / Giảng viên trên thiết bị di động*
 
-![Ảnh 5.6: Màn hình Sơ đồ mặt bằng 8 tầng tô màu theo trạng thái sự cố](screenshots/mobile-map.png)
+![Hình 4.6 Màn hình Sơ đồ mặt bằng 8 tầng tô màu theo trạng thái sự cố](screenshots/mobile-map.png)
 
-*Ảnh 5.6: Màn hình Sơ đồ mặt bằng 8 tầng tô màu theo trạng thái sự cố*
+*Hình 4.6 Màn hình Sơ đồ mặt bằng 8 tầng tô màu theo trạng thái sự cố*
 
-![Ảnh 5.7: Màn hình Báo sự cố gắn sẵn thông tin phòng/thiết bị từ mã QR](screenshots/mobile-report.png)
+![Hình 4.7 Màn hình Báo sự cố gắn sẵn thông tin phòng/thiết bị từ mã QR](screenshots/mobile-report.png)
 
-*Ảnh 5.7: Màn hình Báo sự cố gắn sẵn thông tin phòng/thiết bị từ mã QR*
+*Hình 4.7 Màn hình Báo sự cố gắn sẵn thông tin phòng/thiết bị từ mã QR*
 
-Sau khi gửi, người báo thấy dòng thời gian dọc gồm các mốc Đã tiếp nhận (kèm kết quả AI phân loại), Đã phân công, Đang xử lý và Hoàn thành & đánh giá; cùng dòng thời gian này được đặt ở đầu luồng chat của sự cố để người báo vừa theo dõi tiến độ vừa trao đổi trực tiếp với điều phối, kỹ thuật viên (Ảnh 5.8); khi quản lý phát cảnh báo khẩn, thiết bị của người nhận chuyển sang trang cảnh báo toàn màn hình với nút phản hồi an toàn (Ảnh 5.9). Danh sách Yêu cầu của tôi (`/incidents`) hiển thị cả đơn đặt phòng/mượn thiết bị của chính người dùng kèm trạng thái duyệt.
+Sau khi gửi, người báo thấy dòng thời gian dọc gồm các mốc Đã tiếp nhận (kèm kết quả AI phân loại), Đã phân công, Đang xử lý và Hoàn thành & đánh giá; cùng dòng thời gian này được đặt ở đầu luồng chat của sự cố để người báo vừa theo dõi tiến độ vừa trao đổi trực tiếp với điều phối, kỹ thuật viên (Hình 4.8); khi quản lý phát cảnh báo khẩn, thiết bị của người nhận chuyển sang trang cảnh báo toàn màn hình với nút phản hồi an toàn (Hình 4.9). Danh sách Yêu cầu của tôi (`/incidents`) hiển thị cả đơn đặt phòng/mượn thiết bị của chính người dùng kèm trạng thái duyệt.
 
-![Ảnh 5.8: Màn hình Theo dõi và trao đổi theo sự cố](screenshots/mobile-incident-detail.png)
+![Hình 4.8 Màn hình Theo dõi và trao đổi theo sự cố](screenshots/mobile-incident-detail.png)
 
-*Ảnh 5.8: Màn hình Theo dõi và trao đổi theo sự cố*
+*Hình 4.8 Màn hình Theo dõi và trao đổi theo sự cố*
 
-![Ảnh 5.9: Màn hình Cảnh báo khẩn toàn màn và phản hồi an toàn](screenshots/mobile-emergency.png)
+![Hình 4.9 Màn hình Cảnh báo khẩn toàn màn và phản hồi an toàn](screenshots/mobile-emergency.png)
 
-*Ảnh 5.9: Màn hình Cảnh báo khẩn toàn màn và phản hồi an toàn*
+*Hình 4.9 Màn hình Cảnh báo khẩn toàn màn và phản hồi an toàn*
 
-Với kỹ thuật viên, màn Việc của tôi (Ảnh 5.10) hiển thị số việc đang mở, sắp quá hạn, đã xong và danh sách phiếu kèm thời gian hạn xử lý còn lại; thanh tiêu đề có nút bật/tắt thông báo đẩy để KTV nhận việc mới cả khi đã đóng ứng dụng, kèm lối tắt tới công việc bảo trì định kỳ được giao (`/tech/maintenance`, đọc từ `GET /maintenance`). Màn hình xử lý công việc của kỹ thuật viên (`/tech/[id]`, Ảnh 5.11) hiển thị đồng hồ đếm ngược hạn xử lý, gợi ý kiểm tra từ AI, nút nhận việc, luồng quét QR xác nhận có mặt tại đúng phòng (`/r/slug` hoặc `/e/code`, hỗ trợ camera, chọn ảnh QR hoặc gõ mã dưới nhãn), và biểu mẫu báo kết quả kèm vật tư, thời gian thực hiện, ghi chú hoặc tạm hoãn/trả việc. Sau khi khắc phục, kỹ thuật viên chọn kết quả, chụp ảnh sau xử lý, khai vật tư, thời gian làm và ghi chú trên màn Báo kết quả (Ảnh 5.12).
+Với kỹ thuật viên, màn Việc của tôi (Hình 4.10) hiển thị số việc đang mở, sắp quá hạn, đã xong và danh sách phiếu kèm thời gian hạn xử lý còn lại; thanh tiêu đề có nút bật/tắt thông báo đẩy để KTV nhận việc mới cả khi đã đóng ứng dụng, kèm lối tắt tới công việc bảo trì định kỳ được giao (`/tech/maintenance`, đọc từ `GET /maintenance`). Màn hình xử lý công việc của kỹ thuật viên (`/tech/[id]`, Hình 4.11) hiển thị đồng hồ đếm ngược hạn xử lý, gợi ý kiểm tra từ AI, nút nhận việc, luồng quét QR xác nhận có mặt tại đúng phòng (`/r/slug` hoặc `/e/code`, hỗ trợ camera, chọn ảnh QR hoặc gõ mã dưới nhãn), và biểu mẫu báo kết quả kèm vật tư, thời gian thực hiện, ghi chú hoặc tạm hoãn/trả việc. Sau khi khắc phục, kỹ thuật viên chọn kết quả, chụp ảnh sau xử lý, khai vật tư, thời gian làm và ghi chú trên màn Báo kết quả (Hình 4.12).
 
-![Ảnh 5.10: Màn hình Việc của tôi của Kỹ thuật viên](screenshots/mobile-tech-list.png)
+![Hình 4.10 Màn hình Việc của tôi của Kỹ thuật viên](screenshots/mobile-tech-list.png)
 
-*Ảnh 5.10: Màn hình Việc của tôi của Kỹ thuật viên*
+*Hình 4.10 Màn hình Việc của tôi của Kỹ thuật viên*
 
-![Ảnh 5.11: Màn hình chi tiết phiếu công việc của Kỹ thuật viên tại hiện trường](screenshots/mobile-tech-task.png)
+![Hình 4.11 Màn hình chi tiết phiếu công việc của Kỹ thuật viên tại hiện trường](screenshots/mobile-tech-task.png)
 
-*Ảnh 5.11: Màn hình chi tiết phiếu công việc của Kỹ thuật viên tại hiện trường*
+*Hình 4.11 Màn hình chi tiết phiếu công việc của Kỹ thuật viên tại hiện trường*
 
-![Ảnh 5.12: Màn hình Báo kết quả xử lý của Kỹ thuật viên](screenshots/mobile-tech-complete.png)
+![Hình 4.12 Màn hình Báo kết quả xử lý của Kỹ thuật viên](screenshots/mobile-tech-complete.png)
 
-*Ảnh 5.12: Màn hình Báo kết quả xử lý của Kỹ thuật viên*
+*Hình 4.12 Màn hình Báo kết quả xử lý của Kỹ thuật viên*
 
-### 3.3. Giao diện chức năng dành cho Quản lý / Điều phối
+### 4.3.3. Giao diện chức năng dành cho Quản lý / Điều phối
 
-Cổng Quản trị phục vụ Phòng Quản trị gồm bốn màn hình trọng tâm minh họa từ Ảnh 5.13 đến Ảnh 5.16: **Dashboard tổng quan** (Ảnh 5.13) hiển thị KPI 7 ngày/30 ngày/học kỳ, so sánh kỳ trước, sự cố theo khu vực, hàng đợi cần điều phối và gợi ý thống kê; **Màn Điều phối** (Ảnh 5.14) trình bày hàng chờ sự cố (gồm cả `OVERDUE`), bảng điểm 4 ứng viên KTV hàng đầu theo công thức có trọng số và tải việc hiện tại; **Màn Thông báo & Cảnh báo khẩn** (Ảnh 5.15) hỗ trợ chọn phạm vi đối tượng, xem trước số người nhận, bước xác nhận bắt buộc trước khi phát và thống kê an toàn; **Màn Cơ sở vật chất & QR** (Ảnh 5.16) quản lý thiết bị theo 135 phòng cố định, tính số lần hỏng 90 ngày từ sự cố thật, tải QR PNG và in nhãn hàng loạt khổ A4 (3 × 5 nhãn/trang).
+Cổng Quản trị phục vụ Phòng Quản trị gồm bốn màn hình trọng tâm minh họa từ Hình 4.13 đến Hình 4.16: **Dashboard tổng quan** (Hình 4.13) hiển thị KPI 7 ngày/30 ngày/học kỳ, so sánh kỳ trước, sự cố theo khu vực, hàng đợi cần điều phối và gợi ý thống kê; **Màn Điều phối** (Hình 4.14) trình bày hàng chờ sự cố (gồm cả `OVERDUE`), bảng điểm 4 ứng viên KTV hàng đầu theo công thức có trọng số và tải việc hiện tại; **Màn Thông báo & Cảnh báo khẩn** (Hình 4.15) hỗ trợ chọn phạm vi đối tượng, xem trước số người nhận, bước xác nhận bắt buộc trước khi phát và thống kê an toàn; **Màn Cơ sở vật chất & QR** (Hình 4.16) quản lý thiết bị theo 135 phòng cố định, tính số lần hỏng 90 ngày từ sự cố thật, tải QR PNG và in nhãn hàng loạt khổ A4 (3 × 5 nhãn/trang).
 
-![Ảnh 5.13: Màn hình Dashboard thống kê và giám sát tổng quan cổng Quản trị](screenshots/admin-dashboard.png)
+![Hình 4.13 Màn hình Dashboard thống kê và giám sát tổng quan cổng Quản trị](screenshots/admin-dashboard.png)
 
-*Ảnh 5.13: Màn hình Dashboard thống kê và giám sát tổng quan cổng Quản trị*
+*Hình 4.13 Màn hình Dashboard thống kê và giám sát tổng quan cổng Quản trị*
 
-![Ảnh 5.14: Màn hình Điều phối sự cố kèm bảng điểm ứng viên kỹ thuật viên](screenshots/admin-dispatch.png)
+![Hình 4.14 Màn hình Điều phối sự cố kèm bảng điểm ứng viên kỹ thuật viên](screenshots/admin-dispatch.png)
 
-*Ảnh 5.14: Màn hình Điều phối sự cố kèm bảng điểm ứng viên kỹ thuật viên*
+*Hình 4.14 Màn hình Điều phối sự cố kèm bảng điểm ứng viên kỹ thuật viên*
 
-![Ảnh 5.15: Màn hình Phát thông báo theo khu vực và Cảnh báo khẩn có xác nhận](screenshots/admin-alerts.png)
+![Hình 4.15 Màn hình Phát thông báo theo khu vực và Cảnh báo khẩn có xác nhận](screenshots/admin-alerts.png)
 
-*Ảnh 5.15: Màn hình Phát thông báo theo khu vực và Cảnh báo khẩn có xác nhận*
+*Hình 4.15 Màn hình Phát thông báo theo khu vực và Cảnh báo khẩn có xác nhận*
 
-![Ảnh 5.16: Màn hình Quản lý cơ sở vật chất, thiết bị và xuất mã QR](screenshots/admin-facilities.png)
+![Hình 4.16 Màn hình Quản lý cơ sở vật chất, thiết bị và xuất mã QR](screenshots/admin-facilities.png)
 
-*Ảnh 5.16: Màn hình Quản lý cơ sở vật chất, thiết bị và xuất mã QR*
+*Hình 4.16 Màn hình Quản lý cơ sở vật chất, thiết bị và xuất mã QR*
 
-Ngoài bốn màn hình trên, cổng Quản trị còn có màn Quản lý sự cố với bộ lọc và xuất CSV (Ảnh 5.17), màn Cấu hình hạn xử lý & danh mục với thời hạn theo mức ưu tiên, chế độ giờ làm việc và bảng danh mục – từ khóa luật dự phòng (Ảnh 5.18), và màn Nhật ký hệ thống tra cứu `audit_logs` (Ảnh 5.19). Trên điện thoại, bảng điều phối và danh sách sự cố chuyển sang dạng thẻ, bộ lọc gom vào một nút biểu tượng và bốn thẻ KPI nằm trên cùng một hàng; thanh trên cùng có menu điều hướng và nút bật/tắt thông báo đẩy cho quản lý.
+Ngoài bốn màn hình trên, cổng Quản trị còn có màn Quản lý sự cố với bộ lọc và xuất CSV (Hình 4.17), màn Cấu hình hạn xử lý & danh mục với thời hạn theo mức ưu tiên, chế độ giờ làm việc và bảng danh mục – từ khóa luật dự phòng (Hình 4.18), và màn Nhật ký hệ thống tra cứu `audit_logs` (Hình 4.19). Trên điện thoại, bảng điều phối và danh sách sự cố chuyển sang dạng thẻ, bộ lọc gom vào một nút biểu tượng và bốn thẻ KPI nằm trên cùng một hàng; thanh trên cùng có menu điều hướng và nút bật/tắt thông báo đẩy cho quản lý.
 
-![Ảnh 5.17: Màn hình Quản lý sự cố của cổng Quản trị](screenshots/admin-incidents.png)
+![Hình 4.17 Màn hình Quản lý sự cố của cổng Quản trị](screenshots/admin-incidents.png)
 
-*Ảnh 5.17: Màn hình Quản lý sự cố của cổng Quản trị*
+*Hình 4.17 Màn hình Quản lý sự cố của cổng Quản trị*
 
-![Ảnh 5.18: Màn hình Cấu hình hạn xử lý và danh mục sự cố](screenshots/admin-sla.png)
+![Hình 4.18 Màn hình Cấu hình hạn xử lý và danh mục sự cố](screenshots/admin-sla.png)
 
-*Ảnh 5.18: Màn hình Cấu hình hạn xử lý và danh mục sự cố*
+*Hình 4.18 Màn hình Cấu hình hạn xử lý và danh mục sự cố*
 
-![Ảnh 5.19: Màn hình Nhật ký hệ thống](screenshots/admin-audit.png)
+![Hình 4.19 Màn hình Nhật ký hệ thống](screenshots/admin-audit.png)
 
-*Ảnh 5.19: Màn hình Nhật ký hệ thống*
+*Hình 4.19 Màn hình Nhật ký hệ thống*
 
-## 4. Kiểm thử hệ thống
+## 4.4. Kiểm thử hệ thống
 
-### 4.1. Mục tiêu và phương pháp kiểm thử
+### 4.4.1. Mục tiêu và phương pháp kiểm thử
 
-Mục tiêu kiểm thử là xác nhận (1) các chức năng đáp ứng yêu cầu `FR-*`, (2) API tuân thủ hợp đồng và các mã lỗi nghiệp vụ, (3) phân quyền RBAC/ABAC chặn đúng truy cập trái phép và (4) các cơ chế độ tin cậy giữ được tính đúng khi gửi lặp, tranh chấp đồng thời hoặc lỗi giữa chừng. Kiểm thử được tổ chức theo bốn mức (Bảng 5.2), trong đó kiểm thử tích hợp chạy trên PostgreSQL 16 và Redis 7 thật thay vì giả lập cơ sở dữ liệu.
+Mục tiêu kiểm thử là xác nhận (1) các chức năng đáp ứng yêu cầu `FR-*`, (2) API tuân thủ hợp đồng và các mã lỗi nghiệp vụ, (3) phân quyền RBAC/ABAC chặn đúng truy cập trái phép và (4) các cơ chế độ tin cậy giữ được tính đúng khi gửi lặp, tranh chấp đồng thời hoặc lỗi giữa chừng. Kiểm thử được tổ chức theo bốn mức (Bảng 4.2), trong đó kiểm thử tích hợp chạy trên PostgreSQL 16 và Redis 7 thật thay vì giả lập cơ sở dữ liệu.
+
+*Bảng 4.2 Các mức kiểm thử, công cụ và phương pháp*
 
 | Mức kiểm thử | Công cụ | Đối tượng | Phương pháp |
 | --- | --- | --- | --- |
@@ -2317,11 +2342,11 @@ Mục tiêu kiểm thử là xác nhận (1) các chức năng đáp ứng yêu 
 | Đầu-cuối (E2E) | Playwright (Chromium) | Luồng nghiệp vụ trên trình duyệt thật nối bản web build production (`next build && next start`) và API thật | Kịch bản theo vai trò: người báo, KTV, quản lý (đăng nhập bằng biểu mẫu email/mật khẩu) |
 | Giao diện đa thiết bị | Playwright | Các màn hình chính ở 360 / 768 / 1024 / 1440 px | Đo tràn ngang tự động |
 
-*Bảng 5.2: Các mức kiểm thử, công cụ và phương pháp*
+### 4.4.2. Bảng kịch bản kiểm thử (Test Case)
 
-### 4.2. Bảng kịch bản kiểm thử (Test Case)
+Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm thử tự động `apps/api/test/api.e2e.test.ts`, `apps/api/test/out-of-scope.e2e.test.ts` và `apps/api/test/uploads.test.ts` (mỗi dòng ứng với một hoặc một nhóm ca kiểm thử có tên tương ứng trong tệp, một số luồng giao diện xác minh thêm qua `scripts/e2e-*.mjs`). Cột kết quả ghi nhận lần chạy toàn bộ bộ kiểm thử trước khi hoàn thiện báo cáo. Các kịch bản được chia thành ba nhóm: kiểm thử chức năng (Bảng 4.3), kiểm thử API và độ tin cậy (Bảng 4.4), kiểm thử phân quyền và bảo mật (Bảng 4.5).
 
-Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm thử tự động `apps/api/test/api.e2e.test.ts`, `apps/api/test/out-of-scope.e2e.test.ts` và `apps/api/test/uploads.test.ts` (mỗi dòng ứng với một hoặc một nhóm ca kiểm thử có tên tương ứng trong tệp, một số luồng giao diện xác minh thêm qua `scripts/e2e-*.mjs`). Cột kết quả ghi nhận lần chạy toàn bộ bộ kiểm thử trước khi hoàn thiện báo cáo. Các kịch bản được chia thành ba nhóm: kiểm thử chức năng (Bảng 5.3), kiểm thử API và độ tin cậy (Bảng 5.4), kiểm thử phân quyền và bảo mật (Bảng 5.5).
+*Bảng 4.3 Kịch bản kiểm thử chức năng*
 
 | Mã | Kịch bản | Dữ liệu / điều kiện | Kết quả mong đợi | Kết quả |
 | --- | --- | --- | --- | :-: |
@@ -2346,7 +2371,7 @@ Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm th
 | `TC-F19` | Thông báo theo đối tượng (`FR-ALERT-06`) | Phát thông báo nhắm tới lớp, khoa, cá nhân hoặc khu vực (`api.e2e.test.ts`) | Chỉ người nhận đúng phạm vi mới thấy trong `GET /alerts` và nhận sự kiện realtime | Đạt |
 | `TC-F20` | KTV trả việc về điều phối | KTV trả việc từ các trạng thái `ACCEPTED`/`IN_PROGRESS`/`ON_HOLD`/`OVERDUE`, gửi thiếu lý do, vai trò khác gọi API; biểu mẫu khi chưa quét QR có mặt (`ACCEPTED`) (`domain.test.ts`, `api.e2e.test.ts`, `e2e-tech.mjs`) | Chưa quét QR có mặt (`ACCEPTED`) biểu mẫu chỉ cho phép duy nhất lựa chọn trả việc (chưa cho báo khắc phục/tạm hoãn); thiếu lý do trả `422 REPORT_INCOMPLETE`; chỉ KTV được giao mới trả được (QL/GV → `403`); trả về `NEW`, xóa `assigneeId`, lưu `work_reports(RETURNED)` và ghi nhật ký `"Trả việc"` | Đạt |
 
-*Bảng 5.3: Kịch bản kiểm thử chức năng*
+*Bảng 4.4 Kịch bản kiểm thử API và độ tin cậy*
 
 | Mã | Kịch bản | Dữ liệu / điều kiện | Kết quả mong đợi | Kết quả |
 | --- | --- | --- | --- | :-: |
@@ -2363,7 +2388,7 @@ Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm th
 | `TC-A11` | Giới hạn tạo sự cố | Vượt ngưỡng; gửi lại cùng khóa | `429`; gửi lặp không bị tính | Đạt |
 | `TC-A12` | Thêm thiết bị song song | Cùng phòng, khóa khác nhau | Mã liên tiếp, không trùng | Đạt |
 
-*Bảng 5.4: Kịch bản kiểm thử API và độ tin cậy*
+*Bảng 4.5 Kịch bản kiểm thử phân quyền và bảo mật*
 
 | Mã | Kịch bản | Dữ liệu / điều kiện | Kết quả mong đợi | Kết quả |
 | --- | --- | --- | --- | :-: |
@@ -2379,11 +2404,11 @@ Các kịch bản kiểm thử dưới đây được trích từ bộ kiểm th
 | `TC-P10` | Duyệt phân loại | Vai trò không phải quản lý | Bị từ chối | Đạt |
 | `TC-P11` | Tự đăng ký `@dau.edu.vn` kèm OTP 6 số (`FR-AUTH-08`) | Gửi OTP, đăng ký kèm `Idempotency-Key`, gửi lặp cùng khóa và đăng ký email trùng (`api.e2e.test.ts`) | Tạo tài khoản `STUDENT` hợp lệ, gửi lặp lũy đẳng không tạo trùng và chặn email đã tồn tại | Đạt |
 
-*Bảng 5.5: Kịch bản kiểm thử phân quyền và bảo mật*
+### 4.4.3. Kết quả và đánh giá kiểm thử
 
-### 4.3. Kết quả và đánh giá kiểm thử
+Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng tự động bằng Vitest (`vitest run`) trên PostgreSQL 16 và Redis 7 thật (không giả lập cơ sở dữ liệu), đạt **7/7 tệp với 158/158 ca kiểm thử** trong khoảng **15,8 giây**. Bảng 4.6 tổng hợp chi tiết các bộ kiểm thử backend và kết quả thực thi.
 
-Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng tự động bằng Vitest (`vitest run`) trên PostgreSQL 16 và Redis 7 thật (không giả lập cơ sở dữ liệu), đạt **7/7 tệp với 158/158 ca kiểm thử** trong khoảng **15,8 giây**. Bảng 5.6 tổng hợp chi tiết các bộ kiểm thử backend và kết quả thực thi.
+*Bảng 4.6 Tổng hợp bộ kiểm thử đơn vị và tích hợp backend (Vitest)*
 
 | Bộ kiểm thử | Tệp nguồn | Số ca | Phạm vi kiểm chứng chính | Kết quả |
 | --- | --- | :-: | --- | :-: |
@@ -2396,9 +2421,9 @@ Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng t
 | **Đối chiếu 135 phòng** | `apps/api/test/rooms-data.test.ts` | 3 | Khớp 1–1 về mã phòng, `slug`, tầng, khối và dãy giữa `apps/api/src/db/rooms.data.ts` và `apps/web/src/lib/floorplan.ts`. | Đạt |
 | **Tổng cộng (7 tệp)** | `vitest run` (~15,8 giây) | **158** | Toàn bộ kiểm thử đơn vị và tích hợp backend chạy trên PostgreSQL 16 và Redis 7 thật. | **158/158 đạt** |
 
-*Bảng 5.6: Tổng hợp bộ kiểm thử đơn vị và tích hợp backend (Vitest)*
+Ở tầng tích hợp Web + API thật, **5 kịch bản `e2e-*.mjs`** bằng Playwright/Node trong thư mục `scripts/` đã được cập nhật sang đăng nhập bằng biểu mẫu email/mật khẩu (`ten_ma@dau.edu.vn` / `demo1234`, thay nút đăng nhập nhanh đã gỡ bỏ), còn `check-responsive.mjs` mở trực tiếp danh sách route không cần đăng nhập; cả **6/6 kịch bản** chạy lại **đạt 100 %** trên bản web đã build production (`next build && next start`) nối API thật, tổng hợp trong Bảng 4.7.
 
-Ở tầng tích hợp Web + API thật, **5 kịch bản `e2e-*.mjs`** bằng Playwright/Node trong thư mục `scripts/` đã được cập nhật sang đăng nhập bằng biểu mẫu email/mật khẩu (`ten_ma@dau.edu.vn` / `demo1234`, thay nút đăng nhập nhanh đã gỡ bỏ), còn `check-responsive.mjs` mở trực tiếp danh sách route không cần đăng nhập; cả **6/6 kịch bản** chạy lại **đạt 100 %** trên bản web đã build production (`next build && next start`) nối API thật, tổng hợp trong Bảng 5.7.
+*Bảng 4.7 Kết quả kiểm thử E2E trên trình duyệt và hiển thị đa thiết bị*
 
 | Kịch bản | Tệp thực thi | Luồng nghiệp vụ được xác minh trên trình duyệt thật | Kết quả |
 | --- | --- | --- | :-: |
@@ -2409,21 +2434,19 @@ Toàn bộ tầng nghiệp vụ thuần và tầng API được kiểm chứng t
 | **CSVC & In nhãn QR** | `scripts/e2e-facilities.mjs` | Tra cứu QR `/r/slug` và `/e/code`, thêm thiết bị mới, sửa trạng thái có cảnh báo sự cố mở, trang in đếm đúng `22`/`135` nhãn QR và xuất PDF A4. | Đạt (3,2s, 0 lỗi) |
 | **Hiển thị đa khổ màn hình** | `scripts/check-responsive.mjs` | Kiểm tra toàn bộ các màn hình chính (mobile, web desktop, admin, trang in) tại các độ rộng `360`, `768`, `1024`, `1440 px` — không màn hình nào bị tràn ngang. | Đạt (124,4s, 0 tràn ngang) |
 
-*Bảng 5.7: Kết quả kiểm thử E2E trên trình duyệt và hiển thị đa thiết bị*
-
 **Đánh giá:** Toàn bộ 7/7 tệp kiểm thử tự động backend (158/158 ca Vitest) đều đạt trên PostgreSQL 16 và Redis 7 thật, cùng 6/6 kịch bản E2E Playwright chạy đạt trên bản web đã build production (`next build && next start`, nơi Service Worker được đăng ký thực tế) nối API thật. Bộ kiểm thử bao phủ các nhóm yêu cầu bắt buộc (M) và các quy tắc nghiệp vụ `BR-01`..`BR-12`. Hạn chế còn lại: chưa có phép đo độ phủ mã (code coverage) định lượng, kịch bản hai `OutboxRelay` song song chưa được kiểm thử thực nghiệm, và chưa có kịch bản tự động kiểm tra Background Sync khi đóng hẳn tab trình duyệt.
 
-## 5. Triển khai và đánh giá kết quả thực nghiệm
+## 4.5. Triển khai và đánh giá kết quả thực nghiệm
 
-### 5.1. Hiện trạng triển khai
+### 4.5.1. Hiện trạng triển khai
 
-Hệ thống chạy ở hai môi trường. Môi trường phát triển cục bộ dùng `docker-compose.yml` (chỉ chạy Redis 7; CSDL và ảnh dùng Supabase) kết hợp `pnpm dev:api` (`:4000`) và `pnpm dev:web` (`:3000`); các phép đo RQ1–RQ3 ở mục 5.2–5.4 được thực hiện trên PostgreSQL 16 Docker độc lập. Môi trường production theo kiến trúc ở Chương IV, mục 7.1 (Ảnh 4.34) đã hoàn thành phần máy chủ: ảnh `Dockerfile.api` được workflow `deploy-api.yml` build, đẩy lên GitHub Container Registry và tự triển khai qua SSH lên VPS mỗi khi nhánh `main` có thay đổi ở `apps/api`; stack `docker-compose.prod.yml` (API, Redis 7) đang chạy với CSDL production trên Supabase (PostgreSQL 17, Singapore; thay đổi lược đồ được `migrate-db.yml` kiểm thử rồi áp dụng), lưu trữ ảnh sự cố trên **Supabase Storage (`incident-photos`)** (không cần volume `dau_uploads` trên VPS), và CSDL production đã nạp đủ **15 migration (`0000`–`0014`)** cùng dữ liệu mẫu (tài khoản demo, phòng, thiết bị, sự cố, lịch sử 120 ngày). API được công bố qua Nginx với chứng chỉ HTTPS Let's Encrypt tại tên miền `dau-api.<IP VPS>.sslip.io` (sslip.io là dịch vụ DNS ánh xạ tên miền về địa chỉ IP trong tên, nên chưa phải tên miền riêng); qua địa chỉ này `GET /health` trả `"status":"ok"`, `"db":"ok"`, `"sla":"bullmq"` và Socket.IO kết nối được. Ứng dụng web trên Vercel (`dau-smart-campus.vercel.app`) được build với `NEXT_PUBLIC_API_URL` trỏ tới API, còn API đặt `WEB_ORIGIN` cho đúng nguồn này, nên bản web công khai chạy ở chế độ API thật và đã đăng nhập được bằng tài khoản demo.
+Hệ thống chạy ở hai môi trường. Môi trường phát triển cục bộ dùng `docker-compose.yml` (chỉ chạy Redis 7; CSDL và ảnh dùng Supabase) kết hợp `pnpm dev:api` (`:4000`) và `pnpm dev:web` (`:3000`); các phép đo RQ1–RQ3 ở mục 4.5.2–4.5.4 được thực hiện trên PostgreSQL 16 Docker độc lập. Môi trường production theo kiến trúc ở Chương 3, mục 3.7.1 (Hình 3.34) đã hoàn thành phần máy chủ: ảnh `Dockerfile.api` được workflow `deploy-api.yml` build, đẩy lên GitHub Container Registry và tự triển khai qua SSH lên VPS mỗi khi nhánh `main` có thay đổi ở `apps/api`; stack `docker-compose.prod.yml` (API, Redis 7) đang chạy với CSDL production trên Supabase (PostgreSQL 17, Singapore; thay đổi lược đồ được `migrate-db.yml` kiểm thử rồi áp dụng), lưu trữ ảnh sự cố trên **Supabase Storage (`incident-photos`)** (không cần volume `dau_uploads` trên VPS), và CSDL production đã nạp đủ **15 migration (`0000`–`0014`)** cùng dữ liệu mẫu (tài khoản demo, phòng, thiết bị, sự cố, lịch sử 120 ngày). API được công bố qua Nginx với chứng chỉ HTTPS Let's Encrypt tại tên miền `dau-api.<IP VPS>.sslip.io` (sslip.io là dịch vụ DNS ánh xạ tên miền về địa chỉ IP trong tên, nên chưa phải tên miền riêng); qua địa chỉ này `GET /health` trả `"status":"ok"`, `"db":"ok"`, `"sla":"bullmq"` và Socket.IO kết nối được. Ứng dụng web trên Vercel (`dau-smart-campus.vercel.app`) được build với `NEXT_PUBLIC_API_URL` trỏ tới API, còn API đặt `WEB_ORIGIN` cho đúng nguồn này, nên bản web công khai chạy ở chế độ API thật và đã đăng nhập được bằng tài khoản demo.
 
 Các phép đo RQ1–RQ3 dưới đây được thực hiện trên phiên bản trước khi bổ sung ảnh hiện trường, Web Push, sáu phân hệ mở rộng và bản sửa hàng đợi ngoại tuyến (bản ghi bị máy chủ từ chối vĩnh viễn không còn chặn hàng đợi). Thuật toán điều phối và vòng lặp `OutboxRelay.tick` không đổi sau đó; hàng đợi ngoại tuyến và hàm tạo sự cố có thay đổi nhỏ nên kết quả RQ1 cần được chạy lại để xác nhận trên mã hiện hành.
 
-### 5.2. Thực nghiệm đánh giá độ tin cậy — RQ1 (`bench/rq1`)
+### 4.5.2. Thực nghiệm đánh giá độ tin cậy — RQ1 (`bench/rq1`)
 
-#### 5.2.1. Thiết kế ba kịch bản thực nghiệm
+#### 4.5.2.1. Thiết kế ba kịch bản thực nghiệm
 
 Bộ thực nghiệm `bench/rq1/run.mjs` chạy trên API và ứng dụng web thật kết nối tới cơ sở dữ liệu PostgreSQL 16 độc lập (`dau_bench_rq`), gắn dấu vết duy nhất cho mỗi lần chạy để đối chiếu trực tiếp từng dòng trong CSDL mà không dựa vào giả lập:
 - **Cấu hình đo:** PostgreSQL 16 chạy trong Docker trên cùng máy; đặt `RATE_LIMIT=off` và `DEDUPE_WINDOW_MIN=0` để mỗi báo cáo là một bản ghi độc lập đếm được.
@@ -2431,9 +2454,11 @@ Bộ thực nghiệm `bench/rq1/run.mjs` chạy trên API và ứng dụng web t
 - **Kịch bản 2 (`idempotency`):** Bắn **20 yêu cầu `POST /incidents` đồng thời** mang cùng một `Idempotency-Key` vào API.
 - **Kịch bản 3 (`outbox-restart`):** Chạy API với `OUTBOX_POLL_MS = 0` (tắt relay), tạo một sự cố mới (commit vào `incidents` + `outbox_events`), sau đó **kết thúc cưỡng bức tiến trình API**, khởi động tiến trình API mới (relay 200 ms) và đo thời gian phục hồi phát sự kiện cũng như khả năng client nhận bù qua `sync`.
 
-#### 5.2.2. Kết quả đo đạc và phân tích giới hạn
+#### 4.5.2.2. Kết quả đo đạc và phân tích giới hạn
 
-Kết quả trích từ tệp kết quả trong `bench/rq1/results/` được trình bày trong Bảng 5.8.
+Kết quả trích từ tệp kết quả trong `bench/rq1/results/` được trình bày trong Bảng 4.8.
+
+*Bảng 4.8 Kết quả thực nghiệm đánh giá độ tin cậy RQ1 (`bench/rq1`)*
 
 | Kịch bản | Chỉ số đo | Kết quả thực tế | Đối chiếu kỳ vọng |
 | --- | --- | ---: | --- |
@@ -2449,19 +2474,19 @@ Kết quả trích từ tệp kết quả trong `bench/rq1/results/` được tr
 | `outbox-restart` | Tự động phát lại sau khởi động tiến trình mới | **1 sự kiện** | Được phát sau khi tiến trình mới khởi động (`NFR-03` đạt) |
 | `outbox-restart` | Client nhận bù sự kiện qua `sync` | **1 sự kiện (0 trùng)** | Đạt (`NFR-07`) |
 
-*Bảng 5.8: Kết quả thực nghiệm đánh giá độ tin cậy RQ1 (`bench/rq1`)*
-
 **Phân tích và giới hạn phép đo RQ1:** Trong điều kiện thực nghiệm, chuỗi bảo vệ *IndexedDB + `Idempotency-Key` + Transactional Outbox + `sync`* đạt **0 mất, 0 trùng** ở cả ba kịch bản lỗi (mất mạng, cắt phản hồi sau commit, tranh chấp đồng thời và dừng cưỡng bức tiến trình). Ba giới hạn cần ghi nhận: (1) Harness chạy web ở chế độ `next dev` nên Service Worker không đăng ký — phép đo xác minh đường gửi lại `flushQueue()` khi mở lại trang, chưa đo tự động Background Sync khi đóng tab; (2) Thời gian gửi lại đo được chủ yếu phụ thuộc thời gian harness chờ ổn định sau mỗi vòng tải trang, không phản ánh độ trễ xử lý của API; (3) Kịch bản hai `OutboxRelay` chạy song song (`NFR-04`) mới được bảo đảm qua thiết kế `FOR UPDATE SKIP LOCKED`, chưa chạy phép đo đa tiến trình thực nghiệm.
 
-### 5.3. Thực nghiệm đánh giá độ trễ thời gian thực — RQ2 (`bench/rq2`)
+### 4.5.3. Thực nghiệm đánh giá độ trễ thời gian thực — RQ2 (`bench/rq2`)
 
-#### 5.3.1. Thiết lập thực nghiệm
+#### 4.5.3.1. Thiết lập thực nghiệm
 
 Bộ đo `bench/rq2/run.mjs` mở đồng thời lần lượt **50, 200 và 500 kết nối Socket.IO** đã xác thực JWT trên transport WebSocket, phát lần lượt **30 cảnh báo khẩn đã xác nhận** (`POST /alerts`) cho mỗi mức tải (cách nhau 300 ms, `OUTBOX_POLL_MS = 200 ms`). Độ trễ đầu-cuối được đo bằng cùng đồng hồ đơn điệu `performance.now()` trong cùng tiến trình từ thời điểm bắt đầu gửi `POST /alerts` đến thời điểm từng client nhận sự kiện `alert.emergency` — do đó bao gồm trọn vẹn độ trễ HTTP, giao dịch PostgreSQL, thời gian chờ vòng quét outbox (phân bố đều trong khoảng $0\text{–}200\text{ ms}$, trung bình ~100 ms) và thời gian đẩy Socket.IO.
 
-#### 5.3.2. Kết quả độ trễ và phân tích giới hạn
+#### 4.5.3.2. Kết quả độ trễ và phân tích giới hạn
 
-Kết quả đo được trình bày trong Bảng 5.9 và biểu đồ phân vị tại Ảnh 5.20.
+Kết quả đo được trình bày trong Bảng 4.9 và biểu đồ phân vị tại Hình 4.20.
+
+*Bảng 4.9 Độ trễ đầu-cuối phát cảnh báo khẩn ở 3 mức tải (RQ2)*
 
 | Số client đồng thời | Lượt nhận / kỳ vọng | Mất | Trùng | p50 (ms) | p95 (ms) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -2469,19 +2494,17 @@ Kết quả đo được trình bày trong Bảng 5.9 và biểu đồ phân v�
 | **200** | 6 000 / 6 000 | 0 | 0 | 99,9 | **114,4** |
 | **500** | 15 000 / 15 000 | 0 | 0 | 92,1 | **116,7** |
 
-*Bảng 5.9: Độ trễ đầu-cuối phát cảnh báo khẩn ở 3 mức tải (RQ2)*
+![Hình 4.20 Phân vị độ trễ đầu-cuối p50/p95/p99 theo số kết nối đồng thời (RQ2)](diagrams/svg/chart-rq2-latency.svg)
 
-![Ảnh 5.20: Phân vị độ trễ đầu-cuối p50/p95/p99 theo số kết nối đồng thời (RQ2)](diagrams/svg/chart-rq2-latency.svg)
+*Hình 4.20 Phân vị độ trễ đầu-cuối p50/p95/p99 theo số kết nối đồng thời (RQ2)*
 
-*Ảnh 5.20: Phân vị độ trễ đầu-cuối p50/p95/p99 theo số kết nối đồng thời (RQ2)*
+**Phân tích kết quả RQ2:** Ở cả ba mức tải, mọi lượt nhận đều thành công (**0 mất, 0 trùng**) và mọi bản ghi outbox đều được đánh dấu đã phát. Độ trễ trung vị `p50` khoảng 90–100 ms, phân vị `p95` khoảng 115 ms, nằm dưới ngưỡng 1 giây của `NFR-06` trên môi trường đo; thành phần chi phối chính là chu kỳ chờ vòng quét outbox 200 ms. Ở mức 500 client, phần đuôi phân bố (Hình 4.20) tăng rõ hơn do các kết nối WebSocket cạnh tranh vòng lặp sự kiện với tiến trình API trên cùng một máy. Nếu cần hạ độ trễ trong vận hành, có thể giảm `OUTBOX_POLL_MS` hoặc bổ sung kênh đánh thức `PostgreSQL LISTEN/NOTIFY` cho `OutboxRelay`.
 
-**Phân tích kết quả RQ2:** Ở cả ba mức tải, mọi lượt nhận đều thành công (**0 mất, 0 trùng**) và mọi bản ghi outbox đều được đánh dấu đã phát. Độ trễ trung vị `p50` khoảng 90–100 ms, phân vị `p95` khoảng 115 ms, nằm dưới ngưỡng 1 giây của `NFR-06` trên môi trường đo; thành phần chi phối chính là chu kỳ chờ vòng quét outbox 200 ms. Ở mức 500 client, phần đuôi phân bố (Ảnh 5.20) tăng rõ hơn do các kết nối WebSocket cạnh tranh vòng lặp sự kiện với tiến trình API trên cùng một máy. Nếu cần hạ độ trễ trong vận hành, có thể giảm `OUTBOX_POLL_MS` hoặc bổ sung kênh đánh thức `PostgreSQL LISTEN/NOTIFY` cho `OutboxRelay`.
+**Giới hạn:** Phép đo được thực hiện trên máy phát triển qua kết nối loopback, nên chưa bao gồm độ trễ mạng thực tế (Wi-Fi/4G) và chưa phản ánh điều kiện tài nguyên giới hạn của máy chủ VPS 2 vCPU như phát biểu tại `NFR-06` cũng như độ trễ khoảng 10 ms mỗi truy vấn từ API tới CSDL Supabase ở production, đồng thời mới đo trên một tiến trình API (chưa dùng Socket.IO Redis Adapter nhiều nút). Do đó `NFR-06` được đánh giá ở mức **đạt một phần** và cần chạy lại `bench/rq2` trên môi trường production đã triển khai qua HTTPS (mục 4.5.1).
 
-**Giới hạn:** Phép đo được thực hiện trên máy phát triển qua kết nối loopback, nên chưa bao gồm độ trễ mạng thực tế (Wi-Fi/4G) và chưa phản ánh điều kiện tài nguyên giới hạn của máy chủ VPS 2 vCPU như phát biểu tại `NFR-06` cũng như độ trễ khoảng 10 ms mỗi truy vấn từ API tới CSDL Supabase ở production, đồng thời mới đo trên một tiến trình API (chưa dùng Socket.IO Redis Adapter nhiều nút). Do đó `NFR-06` được đánh giá ở mức **đạt một phần** và cần chạy lại `bench/rq2` trên môi trường production đã triển khai qua HTTPS (mục 5.1).
+### 4.5.4. Thực nghiệm đánh giá thuật toán điều phối — RQ3 (`bench/rq3`)
 
-### 5.4. Thực nghiệm đánh giá thuật toán điều phối — RQ3 (`bench/rq3`)
-
-#### 5.4.1. Thiết kế mô phỏng sự kiện rời rạc
+#### 4.5.4.1. Thiết kế mô phỏng sự kiện rời rạc
 
 Bộ mô phỏng `bench/rq3` chạy hoàn toàn tất định và **gọi trực tiếp hàm `scoreCandidates` của API** (`apps/api/src/domain/dispatch.ts`, không thay đổi trọng số) nhằm so sánh 4 chiến lược phân công trên cùng một luồng sự cố đầu vào và cùng nhiễu thời gian sửa (*common random numbers*), đánh giá chênh lệch theo cặp với khoảng tin cậy 95 % theo phân phối $t$:
 - **Bốn chiến lược:** (1) **Chấm điểm** (hệ thống đề xuất); (2) **Round-robin** (xoay vòng toàn đội); (3) **Người rảnh nhất** (ít việc đang mở nhất); (4) **Round-robin theo tổ** (xoay vòng trong nhóm kỹ thuật viên có `skill >= 0,8`).
@@ -2490,9 +2513,11 @@ Bộ mô phỏng `bench/rq3` chạy hoàn toàn tất định và **gọi trực
   - **Mô hình độ nhạy:** Hệ số $= \dfrac{1}{0,60 + 0,40 \cdot \text{skill}}$ (người trái nghề chỉ chậm ~1,56 lần) nhằm kiểm chứng kết luận có bị phụ thuộc vào giả định phạt tay nghề hay không.
 - **Cơ chế hàng đợi & ưu tiên khẩn:** Mỗi KTV có một hàng đợi riêng xếp theo mức ưu tiên rồi thời điểm đến; sự cố khẩn cấp (`EMERGENCY`) được xử lý ngay bằng cách tạm dừng việc thường đang làm và quay lại làm tiếp phần còn lại sau khi khống chế xong sự cố khẩn.
 
-#### 5.4.2. Kết quả thời gian hoàn thành và tỷ lệ đúng hạn xử lý
+#### 4.5.4.2. Kết quả thời gian hoàn thành và tỷ lệ đúng hạn xử lý
 
-Bảng 5.10 và Ảnh 5.21 tổng hợp thời gian hoàn thành trung bình, tỷ lệ đúng hạn xử lý và độ dài hàng đợi lớn nhất ở **mô hình chính** cho sáu cấu hình. Mức giảm theo cặp kèm khoảng tin cậy và kết quả mô hình độ nhạy được trình bày tại Phụ lục C.
+Bảng 4.10 và Hình 4.21 tổng hợp thời gian hoàn thành trung bình, tỷ lệ đúng hạn xử lý và độ dài hàng đợi lớn nhất ở **mô hình chính** cho sáu cấu hình. Mức giảm theo cặp kèm khoảng tin cậy và kết quả mô hình độ nhạy được trình bày tại Phụ lục 3.
+
+*Bảng 4.10 Thời gian hoàn thành, tỷ lệ đúng hạn xử lý và hàng đợi tối đa (RQ3, mô hình chính)*
 
 | Đội · Tải ($\rho$) | Chấm điểm: TB (phút) / hạn xử lý / Max Queue | Round-robin: TB / hạn xử lý / Max Queue | Người rảnh nhất: TB / hạn xử lý / Max Queue | RR theo tổ: TB / hạn xử lý / Max Queue |
 | --- | --- | --- | --- | --- |
@@ -2503,33 +2528,25 @@ Bảng 5.10 và Ảnh 5.21 tổng hợp thời gian hoàn thành trung bình, t�
 | **Mở rộng (10) · 0,70** | **103** / **98,7 %** / **8,1** | 1 177 / 73,1 % / 27,7 | 1 123 / 77,0 % / 20,2 | 234 / 98,3 % / 28,8 |
 | **Mở rộng (10) · 0,85** | **170** / **98,3 %** / **14,7** | 1 822 / 47,7 % / 39,8 | 1 780 / 46,5 % / 32,3 | 411 / 95,6 % / 49,7 |
 
-*Bảng 5.10: Thời gian hoàn thành, tỷ lệ đúng hạn xử lý và hàng đợi tối đa (RQ3, mô hình chính)*
+![Hình 4.21 Thời gian hoàn thành trung bình của 4 chiến lược điều phối (RQ3)](diagrams/svg/chart-rq3-dispatch.svg)
 
-![Ảnh 5.21: Thời gian hoàn thành trung bình của 4 chiến lược điều phối (RQ3)](diagrams/svg/chart-rq3-dispatch.svg)
-
-*Ảnh 5.21: Thời gian hoàn thành trung bình của 4 chiến lược điều phối (RQ3)*
+*Hình 4.21 Thời gian hoàn thành trung bình của 4 chiến lược điều phối (RQ3)*
 
 Ở mô hình chính, thuật toán chấm điểm cho thời gian hoàn thành trung bình thấp nhất và hàng đợi lớn nhất mỗi KTV ngắn nhất ở cả sáu cấu hình, đồng thời giữ tỷ lệ đúng hạn xử lý trên 96 % (`NFR-08`); chênh lệch so với ba chiến lược còn lại có ý nghĩa thống kê ở khoảng tin cậy 95 %. Ở mô hình độ nhạy (tay nghề ảnh hưởng ít), chấm điểm vẫn nhanh hơn Round-robin và Round-robin theo tổ ở mọi cấu hình. Ngoại lệ duy nhất là đội 10 KTV tải thấp: chiến lược "Người rảnh nhất" nhanh hơn một chút, vì khi cả đội đang rảnh và phạt trái nghề nhẹ thì giao ngay cho người rảnh lợi hơn chờ đúng tổ; dù vậy chấm điểm vẫn có tỷ lệ đúng hạn cao hơn, nhất là với sự cố khẩn.
 
-#### 5.4.3. Nhân sự trực PCCC và giới hạn mô phỏng
+#### 4.5.4.3. Nhân sự trực PCCC và giới hạn mô phỏng
 
-Ngoài thời gian và hàng đợi, thực nghiệm RQ3 còn cho thấy hai điểm cần lưu ý về vận hành (phân tích độ lệch tải giữa các chiến lược được trình bày tại Phụ lục C):
+Ngoài thời gian và hàng đợi, thực nghiệm RQ3 còn cho thấy hai điểm cần lưu ý về vận hành (phân tích độ lệch tải giữa các chiến lược được trình bày tại Phụ lục 3):
 1. **Bài toán nhân sự trực PCCC:** Với đội `seed` 5 KTV không có người chuyên trách PCCC/An toàn (`SAFETY`), tỷ lệ sự cố khẩn đúng hạn 30 phút chỉ khoảng 60 % ở mọi chiến lược; khi bổ sung KTV PCCC ở đội `mở rộng` 10 KTV, tỷ lệ này tăng lên trên 80 %. Đây là kết luận mang tính quản trị nhân sự: thuật toán điều phối không thể thay thế việc bố trí người trực chuyên trách cho nhóm sự cố an toàn khẩn cấp.
 2. **Giới hạn của mô hình mô phỏng:** Bộ tham số tần suất danh mục và thời gian sửa chuẩn là giả định có căn cứ (do chưa có dữ liệu nhật ký lịch sử của Phòng Quản trị); mô phỏng chưa xét ca nghỉ, vắng mặt đột xuất, trạng thái `ON_HOLD` chờ linh kiện hay phân công lại giữa chừng khi hàng đợi dài.
 
-## 6. Tổng kết chương
+## 4.6. Tổng kết chương
 
-Chương V đã hiện thực hệ thống trên monorepo gồm ứng dụng Next.js 16 và dịch vụ NestJS 12 với cơ sở dữ liệu PostgreSQL quản lý qua migration, minh họa các đoạn mã cốt lõi của outbox, thuật toán điều phối và hàng đợi ngoại tuyến, mô tả các mô-đun ảnh hiện trường, Web Push và phân hệ mở rộng, cùng giao diện thực tế cho cả ba nhóm vai trò. Bộ kiểm thử tự động đạt toàn bộ, được hệ thống hóa thành các kịch bản chức năng, API – độ tin cậy và phân quyền, bổ sung các kịch bản E2E và kiểm tra hiển thị trên trình duyệt thật. Ba thực nghiệm cho thấy: chuỗi IndexedDB – `Idempotency-Key` – outbox – `sync` đạt 0 mất, 0 trùng (RQ1); độ trễ phát cảnh báo khẩn p95 khoảng 115 ms với 50–500 kết nối trên môi trường loopback (RQ2, cần đo lại trên máy chủ mục tiêu); thuật toán chấm điểm cho thời gian hoàn thành thấp nhất và hàng đợi KTV ngắn nhất ở mọi cấu hình mô phỏng (RQ3). API và Redis đã chạy trên VPS, CSDL trên Supabase, với quy trình triển khai và migration tự động; API được công bố qua HTTPS và ứng dụng web trên Vercel đã gọi API thật.
+Chương 4 đã hiện thực hệ thống trên monorepo gồm ứng dụng Next.js 16 và dịch vụ NestJS 12 với cơ sở dữ liệu PostgreSQL quản lý qua migration, minh họa các đoạn mã cốt lõi của outbox, thuật toán điều phối và hàng đợi ngoại tuyến, mô tả các mô-đun ảnh hiện trường, Web Push và phân hệ mở rộng, cùng giao diện thực tế cho cả ba nhóm vai trò. Bộ kiểm thử tự động đạt toàn bộ, được hệ thống hóa thành các kịch bản chức năng, API – độ tin cậy và phân quyền, bổ sung các kịch bản E2E và kiểm tra hiển thị trên trình duyệt thật. Ba thực nghiệm cho thấy: chuỗi IndexedDB – `Idempotency-Key` – outbox – `sync` đạt 0 mất, 0 trùng (RQ1); độ trễ phát cảnh báo khẩn p95 khoảng 115 ms với 50–500 kết nối trên môi trường loopback (RQ2, cần đo lại trên máy chủ mục tiêu); thuật toán chấm điểm cho thời gian hoàn thành thấp nhất và hàng đợi KTV ngắn nhất ở mọi cấu hình mô phỏng (RQ3). API và Redis đã chạy trên VPS, CSDL trên Supabase, với quy trình triển khai và migration tự động; API được công bố qua HTTPS và ứng dụng web trên Vercel đã gọi API thật.
 
----
+Mức độ đáp ứng của từng câu hỏi nghiên cứu được tổng hợp trong Bảng 4.11.
 
-<div style="page-break-before: always;"></div>
-
-# CHƯƠNG VI: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
-
-## 1. Tổng kết kết quả đạt được theo các câu hỏi nghiên cứu
-
-Đề tài đã hoàn thành việc phân tích, thiết kế, hiện thực, kiểm thử tự động và thực nghiệm đánh giá hệ thống **DAU Smart Campus** bám sát ba câu hỏi nghiên cứu và các nhóm yêu cầu chức năng cốt lõi. Mức độ đáp ứng theo từng câu hỏi nghiên cứu được tổng kết trong Bảng 6.1.
+*Bảng 4.11 Tổng kết mức độ đáp ứng ba câu hỏi nghiên cứu RQ1–RQ3*
 
 | Câu hỏi nghiên cứu | Kết luận rút ra từ bằng chứng thực nghiệm | Mức độ đáp ứng |
 | --- | --- | :-: |
@@ -2537,7 +2554,16 @@ Chương V đã hiện thực hệ thống trên monorepo gồm ứng dụng Nex
 | **RQ2** (Độ trễ thời gian thực Socket.IO) | Ở các mức 50 / 200 / 500 client đồng thời, cảnh báo khẩn phát qua *Transactional Outbox* đạt **0 mất, 0 trùng**, độ trễ `p95` khoảng 115 ms trên môi trường loopback. | **Đạt một phần** *(chưa đo trên VPS 2 vCPU có độ trễ mạng thật theo `NFR-06`)* |
 | **RQ3** (Hiệu quả điều phối chấm điểm) | Mô phỏng cho thấy công thức chấm điểm bốn tiêu chí cho thời gian hoàn thành thấp nhất, tỷ lệ đúng hạn xử lý trên 96 % và hàng đợi mỗi KTV ngắn nhất ở cả sáu cấu hình (`NFR-08`). | **Đạt** *(về thời gian xử lý, hạn xử lý và độ ngắn hàng đợi; độ lệch tổng phút làm cao hơn Round-robin do đặc thù chuyên môn)* |
 
-*Bảng 6.1: Tổng kết mức độ đáp ứng ba câu hỏi nghiên cứu RQ1–RQ3*
+---
+
+<div style="page-break-before: always;"></div>
+
+# KẾT LUẬN
+
+## 1. Tổng kết kết quả đạt được theo các câu hỏi nghiên cứu
+
+Đề tài đã hoàn thành việc phân tích, thiết kế, hiện thực, kiểm thử tự động và thực nghiệm đánh giá hệ thống **DAU Smart Campus** bám sát ba câu hỏi nghiên cứu và các nhóm yêu cầu chức năng cốt lõi. Mức độ đáp ứng theo từng câu hỏi nghiên cứu được tổng kết trong Bảng 4.11.
+
 
 Về mặt yêu cầu phần mềm, hệ thống đã hiện thực các yêu cầu chức năng của phân hệ lõi, trừ `FR-DIS-05` (tự động phân công khi độ tin cậy cao) chưa làm và `FR-AUTH-07` (đăng nhập SSO của trường) được loại khỏi phạm vi, cùng các yêu cầu của phân hệ mở rộng (`FR-OUT-01..06`). Bộ kiểm thử API tự động và các kịch bản E2E đều đạt trên môi trường phát triển.
 
@@ -2556,7 +2582,7 @@ Phiên bản hiện tại còn các hạn chế sau:
 2. **`OutboxRelay` dùng vòng quét định kỳ:** Chưa có cơ chế đánh thức `LISTEN/NOTIFY`, nên chu kỳ quét 200 ms chiếm phần lớn độ trễ đầu-cuối đo được ở RQ2.
 3. **Bộ tham số mô phỏng RQ3 chưa hiệu chuẩn từ nhật ký thực tế:** Các tỷ lệ sự cố và thời gian sửa chuẩn là giả định hợp lý (đã kiểm tra độ nhạy) nhưng cần cập nhật lại khi có số liệu vận hành thật của Phòng Quản trị.
 4. **Một số phần của phân hệ mở rộng còn ở mức trình diễn:** Màn dẫn đường của KTV (`/tech/[id]/navigate`) vẫn đọc sự cố từ dữ liệu mẫu; bảng `device_loans` lưu phòng và người mượn dạng văn bản, chưa có luồng duyệt; gợi ý bảo trì dựa trên luật đếm sự cố, chưa phải mô hình học máy.
-5. **Các ngữ cảnh Web Push mở rộng chưa có kiểm thử tự động riêng:** Bộ kiểm thử mới kiểm chứng Web Push cho thông báo và cảnh báo khẩn; các nhánh cho KTV, chat, đặt phòng và quản lý trong Bảng 4.13 chưa có ca kiểm thử tương ứng. Hàm `onPublished` cũng chạy bất đồng bộ sau khi relay phát, nên một lần gửi lỗi chỉ được ghi log, không được thử lại.
+5. **Các ngữ cảnh Web Push mở rộng chưa có kiểm thử tự động riêng:** Bộ kiểm thử mới kiểm chứng Web Push cho thông báo và cảnh báo khẩn; các nhánh cho KTV, chat, đặt phòng và quản lý trong Bảng 3.13 chưa có ca kiểm thử tương ứng. Hàm `onPublished` cũng chạy bất đồng bộ sau khi relay phát, nên một lần gửi lỗi chỉ được ghi log, không được thử lại.
 
 ## 4. Hướng phát triển tiếp theo
 
@@ -2621,11 +2647,12 @@ Từ các hạn chế đã phân tích, hệ thống có lộ trình mở rộng
 
 <div style="page-break-before: always;"></div>
 
-# PHỤ LỤC
 
-## PHỤ LỤC A: MA TRẬN TRUY VẾT TOÀN TRÌNH
+# PHỤ LỤC 1: MA TRẬN TRUY VẾT TOÀN TRÌNH
 
-Bảng A.1 tổng hợp liên kết truy vết hai chiều từ ba câu hỏi nghiên cứu và các nhóm yêu cầu chính sang ca sử dụng, điểm cuối API/sự kiện và bằng chứng kiểm chứng tự động trong kho mã nguồn.
+Bảng PL1.1 tổng hợp liên kết truy vết hai chiều từ ba câu hỏi nghiên cứu và các nhóm yêu cầu chính sang ca sử dụng, điểm cuối API/sự kiện và bằng chứng kiểm chứng tự động trong kho mã nguồn.
+
+*Bảng PL1.1 Ma trận truy vết câu hỏi nghiên cứu – yêu cầu – thiết kế – kiểm chứng*
 
 | Câu hỏi / Trụ cột | Mã yêu cầu | Mã UC | API / Thành phần hiện thực | Bằng chứng kiểm chứng |
 | --- | --- | --- | --- | --- |
@@ -2635,15 +2662,15 @@ Bảng A.1 tổng hợp liên kết truy vết hai chiều từ ba câu hỏi ng
 | **Phân loại AI & hạn xử lý** | `FR-AI-01..05`, `FR-SLA-01..08` | `UC-08`, `UC-11`, `UC-10b` | `src/ai/`, `domain/sla.ts`, `PUT /sla-policies`, `PUT /sla-settings`, `POST /escalate` | `ai.test.ts`, `domain.test.ts`, `api.e2e.test.ts`, `scripts/e2e-admin.mjs` |
 | **QR & CSVC 135 phòng** | `FR-ROOM-01..05`, `FR-LIFE-07..08` | `UC-02`, `UC-06`, `UC-10a` | `rooms.data.ts`, `floorplan.ts`, `/equipment`, `/r/[slug]`, `/e/[code]`, `work_reports` | `rooms-data.test.ts`, `scripts/e2e-facilities.mjs`, `scripts/e2e-tech.mjs` |
 | **Bảo mật & UI** | `FR-AUTH-01..06`, `FR-ADM-01..05`, `NFR-10..17` | `UC-01`, `UC-10b` | `AuthGuard`, `rate-limit.ts`, `audit_logs`, `design-system.md` | `api.e2e.test.ts`, `scripts/check-responsive.mjs`, `.github/workflows/ci.yml` |
-| **Ảnh hiện trường & Web Push** | `FR-REP-08`, `FR-ALERT-07` | `UC-03`, `UC-06` | `POST /uploads`, `photo_urls`, `/push/*`, `push_subscriptions`, `OutboxRelay.onPublished`, `PushService` (Bảng 4.13), `lib/push.ts`, `push-toggle.tsx` | `out-of-scope.e2e.test.ts` |
+| **Ảnh hiện trường & Web Push** | `FR-REP-08`, `FR-ALERT-07` | `UC-03`, `UC-06` | `POST /uploads`, `photo_urls`, `/push/*`, `push_subscriptions`, `OutboxRelay.onPublished`, `PushService` (Bảng 3.13), `lib/push.ts`, `push-toggle.tsx` | `out-of-scope.e2e.test.ts` |
 | **Phân hệ mở rộng** | `FR-OUT-01..06`, `FR-ADM-06` | `UC-E1`..`UC-E6`, `UC-10b` | `/bookings`, `/maintenance`, `/events`, `/attendance`, `/lost-found`, `/assistant/chat`, `/campus/loans` | `out-of-scope.e2e.test.ts` |
 | **Triển khai** | `NFR-16` | — | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `.github/workflows/deploy-api.yml`, `.github/workflows/migrate-db.yml` | Lần chạy workflow triển khai thành công, `GET /health` trên VPS |
 
-*Bảng A.1: Ma trận truy vết câu hỏi nghiên cứu – yêu cầu – thiết kế – kiểm chứng*
+# PHỤ LỤC 2: DANH SÁCH ROUTE ỨNG DỤNG WEB (`apps/web`)
 
-## PHỤ LỤC B: DANH SÁCH ROUTE ỨNG DỤNG WEB (`apps/web`)
+Bảng PL2.1 liệt kê các đường dẫn (route) của ứng dụng Next.js 16 App Router theo nhóm vai trò và trạng thái kết nối API.
 
-Bảng B.1 liệt kê các đường dẫn (route) của ứng dụng Next.js 16 App Router theo nhóm vai trò và trạng thái kết nối API.
+*Bảng PL2.1 Tổng hợp các route của ứng dụng web Next.js 16 (`apps/web`)*
 
 | Nhóm | Danh sách đường dẫn (Route) | Trạng thái kết nối API |
 | --- | --- | --- |
@@ -2655,11 +2682,11 @@ Bảng B.1 liệt kê các đường dẫn (route) của ứng dụng Next.js 16
 | **Phân hệ mở rộng – người dùng** | `/booking`, `/events`, `/events/[slug]`, `/attendance`, `/attendance/session`, `/lost-found`, `/assistant`, `/teaching`, `/teaching/borrow`, `/teaching/events/new`, `/utilities` | Nối API thật (chế độ API) |
 | **Phân hệ mở rộng – quản trị** | `/admin/bookings`, `/admin/events`, `/admin/maintenance`, `/admin/lost-found`, `/admin/attendance` | Nối API thật (chế độ API) |
 
-*Bảng B.1: Tổng hợp các route của ứng dụng web Next.js 16 (`apps/web`)*
+# PHỤ LỤC 3: SỐ LIỆU CHI TIẾT THỰC NGHIỆM RQ3
 
-## PHỤ LỤC C: SỐ LIỆU CHI TIẾT THỰC NGHIỆM RQ3
+Bảng PL3.1 bổ sung các chỉ số phụ trợ (thời gian chờ trung bình, tỷ lệ giao đúng chuyên môn, tỷ lệ sự cố khẩn đúng hạn xử lý 30 phút và hệ số biến thiên CV tải) trích từ `bench/rq3/results/summary.md` cho mô hình chính (30 seed, 70 giờ làm việc/lượt).
 
-Bảng C.1 bổ sung các chỉ số phụ trợ (thời gian chờ trung bình, tỷ lệ giao đúng chuyên môn, tỷ lệ sự cố khẩn đúng hạn xử lý 30 phút và hệ số biến thiên CV tải) trích từ `bench/rq3/results/summary.md` cho mô hình chính (30 seed, 70 giờ làm việc/lượt).
+*Bảng PL3.1 Các chỉ số phụ của mô phỏng điều phối RQ3 (mô hình chính)*
 
 | Cấu hình đội · tải ($\rho$) | Chiến lược | Chờ TB (phút) | Đúng chuyên môn (%) | Khẩn đúng hạn xử lý 30p (%) | CV tổng phút làm |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -2670,9 +2697,9 @@ Bảng C.1 bổ sung các chỉ số phụ trợ (thời gian chờ trung bình,
 | **Mở rộng (10 KTV) · 0,70** | Chấm điểm / RR / Rảnh nhất / RR tổ | 51 / 1 059 / 1 005 / 183 | 92 / 15 / 16 / 100 | 84,0 / 29,5 / 28,4 / 84,4 | 0,34 / 0,12 / 0,06 / 0,50 |
 | **Mở rộng (10 KTV) · 0,85** | Chấm điểm / RR / Rảnh nhất / RR tổ | 115 / 1 702 / 1 662 / 360 | 90 / 15 / 15 / 100 | 81,3 / 29,7 / 30,8 / 84,4 | 0,22 / 0,12 / 0,07 / 0,50 |
 
-*Bảng C.1: Các chỉ số phụ của mô phỏng điều phối RQ3 (mô hình chính)*
+Bảng PL3.2 trình bày mức giảm thời gian hoàn thành trung bình của chiến lược chấm điểm so với từng chiến lược còn lại, tính theo cặp trên cùng luồng sự cố ở cả mô hình chính và mô hình độ nhạy. Dấu `*` biểu thị khoảng tin cậy 95 % không chứa 0 (có ý nghĩa thống kê); giá trị âm nghĩa là chấm điểm chậm hơn.
 
-Bảng C.2 trình bày mức giảm thời gian hoàn thành trung bình của chiến lược chấm điểm so với từng chiến lược còn lại, tính theo cặp trên cùng luồng sự cố ở cả mô hình chính và mô hình độ nhạy. Dấu `*` biểu thị khoảng tin cậy 95 % không chứa 0 (có ý nghĩa thống kê); giá trị âm nghĩa là chấm điểm chậm hơn.
+*Bảng PL3.2 Mức giảm thời gian hoàn thành theo cặp ở mô hình chính và độ nhạy (RQ3)*
 
 | Mô hình tay nghề | Đội · Tải ($\rho$) | Giảm TB so với Round-robin | Giảm TB so với Người rảnh nhất | Giảm TB so với RR theo tổ |
 | --- | --- | ---: | ---: | ---: |
@@ -2681,15 +2708,15 @@ Bảng C.2 trình bày mức giảm thời gian hoàn thành trung bình của c
 | **Độ nhạy** | Seed (5) · 0,50 / 0,70 / 0,85 | 7,1 %* / 23,2 %* / 56,7 %* | 2,5 %* / 11,0 %* / 49,8 %* | 10,7 %* / 24,3 %* / 40,4 %* |
 | **Độ nhạy** | Mở rộng (10) · 0,50 / 0,70 / 0,85 | 4,5 %* / 30,5 %* / 60,5 %* | **−3,2 %*** / 3,9 %* / 53,6 %* | 24,9 %* / 56,2 %* / 65,2 %* |
 
-*Bảng C.2: Mức giảm thời gian hoàn thành theo cặp ở mô hình chính và độ nhạy (RQ3)*
-
 **Độ lệch tải tổng phút làm việc (CV):** Hệ số biến thiên tổng phút làm việc của chiến lược chấm điểm dao động từ `0,05–0,46`, thấp hơn Round-robin theo tổ (`0,20–0,51`) nhưng **cao hơn** Round-robin (`0,06–0,13`) và Người rảnh nhất (`0,02–0,09`). Nguyên nhân là các danh mục phát sinh không đều (AV 25 % so với An toàn 3 %), nên chiến lược ưu tiên đúng chuyên môn tất yếu dồn nhiều phút làm hơn cho các tổ nhiều sự cố. Thành phần $0,25\cdot(1-\text{Tải})$ có tác dụng giữ hàng đợi từng KTV ngắn khi cao điểm thay vì san bằng tổng giờ làm giữa các tổ khác nghề.
 
-## PHỤ LỤC D: TỪ ĐIỂN DỮ LIỆU PHÂN HỆ SỰ CỐ
+# PHỤ LỤC 4: TỪ ĐIỂN DỮ LIỆU PHÂN HỆ SỰ CỐ
 
-Phụ lục này liệt kê các cột của những bảng thuộc phân hệ sự cố (trừ bảng `incidents` đã đặc tả tại Bảng 4.7), sinh trực tiếp từ tệp lược đồ Drizzle. Ký hiệu: PK – khóa chính, FK – khóa ngoại, `→` – bảng.cột được tham chiếu.
+Phụ lục này liệt kê các cột của những bảng thuộc phân hệ sự cố (trừ bảng `incidents` đã đặc tả tại Bảng 3.7), sinh trực tiếp từ tệp lược đồ Drizzle. Ký hiệu: PK – khóa chính, FK – khóa ngoại, `→` – bảng.cột được tham chiếu.
 
 **D.1. Bảng `users`**
+
+*Bảng PL4.1 Từ điển dữ liệu bảng `users`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2702,9 +2729,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 7 | `active` | `boolean` |  | NOT NULL, DEFAULT true | Trạng thái tài khoản; false = đã khóa, có hiệu lực ngay |
 | 8 | `created_at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm tạo tài khoản |
 
-*Bảng D.1: Từ điển dữ liệu bảng `users`*
-
 **D.2. Bảng `staff`**
+
+*Bảng PL4.2 Từ điển dữ liệu bảng `staff`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2716,9 +2743,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 6 | `speed` | `double precision` |  | NOT NULL, DEFAULT 0.7 | Chỉ số tốc độ xử lý lịch sử 0..1 |
 | 7 | `on_shift` | `boolean` |  | NOT NULL, DEFAULT true | KTV đang trong ca (chỉ KTV trong ca được chấm điểm) |
 
-*Bảng D.2: Từ điển dữ liệu bảng `staff`*
-
 **D.3. Bảng `rooms`**
+
+*Bảng PL4.3 Từ điển dữ liệu bảng `rooms`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2730,9 +2757,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 6 | `kind` | `text` |  | NOT NULL | Loại phòng (phòng học, phòng chức năng, nhà vệ sinh…) |
 | 7 | `capacity` | `integer` |  |  | Sức chứa (nếu có) |
 
-*Bảng D.3: Từ điển dữ liệu bảng `rooms`*
-
 **D.4. Bảng `equipment`**
+
+*Bảng PL4.4 Từ điển dữ liệu bảng `equipment`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2741,9 +2768,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 3 | `room_code` | `text` | FK | NOT NULL; → `rooms.code` | Phòng đặt thiết bị |
 | 4 | `status` | `enum equipment_status` |  | NOT NULL, DEFAULT OK | Trạng thái OK / BROKEN / MAINTENANCE |
 
-*Bảng D.4: Từ điển dữ liệu bảng `equipment`*
-
 **D.5. Bảng `categories`**
+
+*Bảng PL4.5 Từ điển dữ liệu bảng `categories`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2753,18 +2780,18 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 4 | `default_priority` | `enum priority` |  | NOT NULL | Mức ưu tiên mặc định khi phân loại theo luật |
 | 5 | `keywords` | `text[]` |  | NOT NULL | Từ khóa cho luật phân loại dự phòng |
 
-*Bảng D.5: Từ điển dữ liệu bảng `categories`*
-
 **D.6. Bảng `sla_policies`**
+
+*Bảng PL4.6 Từ điển dữ liệu bảng `sla_policies`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
 | 1 | `priority` | `enum priority` | PK |  | Mức ưu tiên |
 | 2 | `minutes` | `integer` |  | NOT NULL | Thời hạn xử lý (phút) |
 
-*Bảng D.6: Từ điển dữ liệu bảng `sla_policies`*
-
 **D.7. Bảng `app_settings`**
+
+*Bảng PL4.7 Từ điển dữ liệu bảng `app_settings`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2772,9 +2799,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 2 | `value` | `jsonb` |  | NOT NULL | Giá trị cấu hình |
 | 3 | `updated_at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm cập nhật |
 
-*Bảng D.7: Từ điển dữ liệu bảng `app_settings`*
-
 **D.8. Bảng `incident_status_events`**
+
+*Bảng PL4.8 Từ điển dữ liệu bảng `incident_status_events`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2788,9 +2815,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 8 | `meta` | `jsonb` |  |  | Chứng cứ kèm theo, ví dụ presence QR |
 | 9 | `at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm chuyển |
 
-*Bảng D.8: Từ điển dữ liệu bảng `incident_status_events`*
-
 **D.9. Bảng `work_reports`**
+
+*Bảng PL4.9 Từ điển dữ liệu bảng `work_reports`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2805,9 +2832,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 9 | `work_min` | `integer` |  |  | Thời gian làm (phút) |
 | 10 | `created_at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm báo cáo |
 
-*Bảng D.9: Từ điển dữ liệu bảng `work_reports`*
-
 **D.10. Bảng `messages`**
+
+*Bảng PL4.10 Từ điển dữ liệu bảng `messages`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2818,9 +2845,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 5 | `text` | `text` |  | NOT NULL | Nội dung |
 | 6 | `at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm gửi |
 
-*Bảng D.10: Từ điển dữ liệu bảng `messages`*
-
 **D.11. Bảng `idempotency_keys`**
+
+*Bảng PL4.11 Từ điển dữ liệu bảng `idempotency_keys`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2830,9 +2857,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 4 | `resource_id` | `text` |  | NOT NULL | Tài nguyên đã tạo/gộp ứng với khóa |
 | 5 | `created_at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm ghi khóa |
 
-*Bảng D.11: Từ điển dữ liệu bảng `idempotency_keys`*
-
 **D.12. Bảng `outbox_events`**
+
+*Bảng PL4.12 Từ điển dữ liệu bảng `outbox_events`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2845,9 +2872,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 7 | `attempts` | `integer` |  | NOT NULL, DEFAULT 0 | Số lần relay thử phát |
 | 8 | `last_error` | `text` |  |  | Lỗi phát gần nhất |
 
-*Bảng D.12: Từ điển dữ liệu bảng `outbox_events`*
-
 **D.13. Bảng `alerts`**
+
+*Bảng PL4.13 Từ điển dữ liệu bảng `alerts`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2868,9 +2895,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 15 | `created_at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm phát |
 | 16 | `resolved_at` | `timestamptz` |  |  | Thời điểm kết thúc cảnh báo |
 
-*Bảng D.13: Từ điển dữ liệu bảng `alerts`*
-
 **D.14. Bảng `alert_acks`**
+
+*Bảng PL4.14 Từ điển dữ liệu bảng `alert_acks`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2879,9 +2906,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 3 | `status` | `enum ack_status` |  | NOT NULL | SEEN / SAFE / HELP (SEEN không ghi đè SAFE/HELP) |
 | 4 | `at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm phản hồi |
 
-*Bảng D.14: Từ điển dữ liệu bảng `alert_acks`*
-
 **D.15. Bảng `audit_logs`**
+
+*Bảng PL4.15 Từ điển dữ liệu bảng `audit_logs`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2894,9 +2921,9 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 7 | `diff` | `jsonb` |  |  | Nội dung thay đổi |
 | 8 | `at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm ghi |
 
-*Bảng D.15: Từ điển dữ liệu bảng `audit_logs`*
-
 **D.16. Bảng `push_subscriptions`**
+
+*Bảng PL4.16 Từ điển dữ liệu bảng `push_subscriptions`*
 
 | STT | Cột | Kiểu dữ liệu | Khóa | Ràng buộc | Ý nghĩa |
 | :-: | --- | --- | :-: | --- | --- |
@@ -2907,5 +2934,3 @@ Phụ lục này liệt kê các cột của những bảng thuộc phân hệ s
 | 5 | `auth` | `text` |  | NOT NULL | Khóa xác thực của đăng ký |
 | 6 | `user_agent` | `text` |  | NOT NULL, DEFAULT  | Trình duyệt đã đăng ký (tối đa 300 ký tự) |
 | 7 | `created_at` | `timestamptz` |  | NOT NULL, DEFAULT now() | Thời điểm đăng ký |
-
-*Bảng D.16: Từ điển dữ liệu bảng `push_subscriptions`*

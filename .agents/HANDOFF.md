@@ -15,6 +15,22 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-08 · claude · báo cáo theo mẫu PL03_B
+
+**Đã làm:** (nhánh `minhduc-dev/eloquent-clarke-umoezd`) chuẩn hoá bản Word theo mẫu ruột thuyết minh PL03_B của Khoa (bìa PL02_A đã làm ở commit trước):
+- Cấu trúc: 2 trang nhận xét (hướng dẫn, phản biện); Chương I → MỞ ĐẦU, II–V → Chương 1–4, VI → KẾT LUẬN; PHỤ LỤC A–D → PHỤ LỤC 1–4; bỏ ngắt trang lẻ (in một mặt).
+- Đánh số: Ảnh → Hình; mục "1.1." / "1.1.1."; chú thích bảng đưa lên trên bảng (77 bảng); Bảng 6.1 → Bảng 4.11 (chuyển vào cuối Chương 4); công thức (1.1), (3.1); 499 tham chiếu chéo được sửa theo số mới.
+- Trình bày: giãn dòng 1,3; header/footer 1,6 cm cỡ 10, header căn giữa; phần đầu đánh số La Mã, trang 1 bắt đầu từ MỞ ĐẦU; phụ lục cỡ 12, footer "Phụ lục n"; TÓM TẮT có dòng thông tin đề tài/SV; "CAM ĐOAN"; gộp "DANH SÁCH CÁC BẢNG, HÌNH VẼ" (bảng trước); "DANH SÁCH CÁC KÝ HIỆU, CHỮ VIẾT TẮT" có phần KÝ HIỆU.
+- `docs/report.md` đồng bộ cùng cách đánh số; `docs/bao-cao-do-an-tot-nghiep.pdf` xuất lại bằng LibreOffice (220 trang).
+
+**Kiểm tra:** python-docx đọc được (1233 đoạn, 83 bảng, 49 section); LibreOffice cập nhật mục lục và xuất PDF 220 trang; MSSV trong bản repo đã che ("……………..").
+
+**Dở dang:** mục lục/danh sách bảng-hình trong file Word là kết quả LibreOffice, Word cần cập nhật lại trường.
+
+**Tiếp theo:** mở bản Word đầy đủ (có MSSV) → Ctrl+A, F9 (hoặc `scripts/report/word_post.ps1`) → kiểm tra bố cục → xuất `HoVaTen_MSSV.pdf`, in một mặt.
+
+**Câu hỏi cho chủ dự án:** Bảng 0.3 (đối chiếu giải pháp) giữ ở MỞ ĐẦU để không làm lệch thứ tự trích dẫn IEEE [1]–[3]; bảng/hình trong MỞ ĐẦU đánh số "0.k" – đổi nếu GVHD yêu cầu.
+
 ## 2026-12-07 23:10 · claude · T22
 
 **Đã làm:** (nhánh `claude/fix/report-review`) sửa báo cáo theo nhận xét bản Word:
