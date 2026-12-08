@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Build the formatted Word report (DAU style) from docs/report.md."""
+"""Build the formatted Word report (DAU style) from docs/report.md.
+
+QUY TRÌNH CŨ – KHÔNG DÙNG NỮA (D40). Script sinh định dạng trước mẫu PL03_B và ghi đè
+docs/bao-cao-do-an-tot-nghiep.docx (mất bìa PL02_A, trang nhận xét, section). Bản Word là nguồn chuẩn;
+xem .agents/rules/report-writing.md.
+"""
 import os
 import pathlib
 import re

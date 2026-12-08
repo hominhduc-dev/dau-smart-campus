@@ -12,7 +12,7 @@
 <div align="center">
 
 <!-- Bìa theo mẫu PL02_A của Khoa (bìa chính có gáy + bìa phụ, khung viền đôi).
-     Bản Word là nguồn chuẩn; thông tin cá nhân chỉ điền trong bản Word nộp, không ghi ở đây (repo public). -->
+     Bản Word là nguồn chuẩn (.agents/rules/report-writing.md); họ tên, MSSV, lớp, GVHD chỉ ghi trong bản Word/PDF (D39). -->
 
 **TRƯỜNG ĐẠI HỌC KIẾN TRÚC ĐÀ NẴNG**
 **KHOA CÔNG NGHỆ THÔNG TIN**
