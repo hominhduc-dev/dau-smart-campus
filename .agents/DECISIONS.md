@@ -11,6 +11,16 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D40 · 2026-12-08 · Bản Word là nguồn chuẩn của báo cáo, bỏ dựng lại từ report.md · claude
+**Bối cảnh:** báo cáo đã chuyển sang mẫu PL02_A/PL03_B bằng các bước sửa trực tiếp trên docx (bìa, trang nhận xét, section, đánh số); `build_docx.py` vẫn sinh định dạng cũ nên dựng lại từ `report.md` sẽ xoá hết.
+**Quyết định:** sửa nội dung trên `docs/bao-cao-do-an-tot-nghiep.docx`, đồng bộ chữ sang `report.md`, xuất PDF bằng `word_post.ps1` (Word) hoặc `lo_export.py` (LibreOffice). Quy chuẩn và quy trình ghi ở `.agents/rules/report-writing.md`; script chuyển đổi một lần để ở `scripts/report/pl03/`.
+**Hệ quả:** không chạy `build_docx.py` và các script `update_docx_*`/`restore_docx_svgs.py` nữa. Thêm bảng/hình phải tự đánh lại số chú thích và tham chiếu vì chú thích không dùng trường SEQ.
+
+## D39 · 2026-12-08 · Báo cáo trong repo ghi đủ MSSV · claude
+**Bối cảnh:** AGENTS.md mục 8 và SRS C-06 cấm commit MSSV vì repo public; bản docx/pdf trong repo trước đó che MSSV bằng "……………..".
+**Quyết định:** chủ dự án yêu cầu commit `docs/bao-cao-do-an-tot-nghiep.docx` và `.pdf` bản đầy đủ có MSSV (bản in cuối, 220 trang). Ngoại lệ chỉ áp dụng cho hai file báo cáo này.
+**Hệ quả:** agent sau không che lại MSSV trong hai file này; quy tắc không commit dữ liệu cá nhân vẫn giữ nguyên cho mã nguồn, seed và tài liệu khác.
+
 ## D38 · 2026-12-07 · Lưu ảnh sự cố trên Supabase Storage (fallback ổ đĩa cục bộ) · antigravity
 **Bối cảnh:** Trên VPS production, ảnh sự cố trước đây lưu trong Docker volume `dau_uploads` gắn chặt với máy chủ; cần chuyển sang Supabase Storage cùng hạ tầng CSDL production (D37) để dễ sao lưu và giảm tải ổ đĩa VPS.
 **Quyết định:** Upload ảnh sự cố lên Supabase Storage (bucket công khai `incident-photos`) qua REST API bằng `fetch` với `SUPABASE_SECRET_KEY` (không thêm SDK); khi bỏ trống cấu hình ở môi trường dev/test thì tự động fallback lưu ổ đĩa cục bộ `uploads/`.

@@ -13,5 +13,6 @@ Trước khi làm:
 Riêng cho Claude Code:
 - Công cụ trong file vai: `read_file` = Read/Grep/Glob, `edit_file`/`write_file` = Edit/Write, `run_command` = Bash.
 - Không sửa code trong `apps/`, không commit, không push. Bản Word/PDF của báo cáo chỉ dựng lại khi brief yêu cầu.
+- Sửa báo cáo theo `.agents/rules/report-writing.md`: sửa trực tiếp bản Word, đồng bộ `report.md`, không dựng lại Word bằng `build_docx.py`.
 - Tiêu đề chương báo cáo đi thẳng vào mục 1, không có đoạn mở đầu chương.
 - Mọi API, bảng, sự kiện, trạng thái FR/NFR, con số viết ra phải kiểm tra trực tiếp trong code hoặc `bench/rq*/results/` trước. Trả về: file đã sửa, từng thay đổi, và những chỗ chưa kiểm chứng được.

@@ -15,6 +15,34 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-08 · claude · hướng dẫn viết báo cáo, bộ công cụ PL03_B
+
+**Đã làm:** (nhánh `minhduc-dev/eloquent-clarke-umoezd`) viết `.agents/rules/report-writing.md`: nguồn chuẩn là bản Word, quy chuẩn PL03_B (lề, trang ngang, chữ, header/footer, đánh số trang, thứ tự phần đầu, chú thích, công thức, trích dẫn), văn phong, quy trình sửa → xuất PDF → kiểm tra → in. Đưa script từ thư mục tạm vào repo: `scripts/report/{lo_export,landscape_margin,docx_layout,color_pages}.py` (chạy lại được) và `scripts/report/pl03/` (chuyển đổi một lần, chỉ để truy vết). `word_post.ps1` thêm bước bỏ số trang dòng TÓM TẮT trong mục lục. `build_docx.py` ghi chú là quy trình cũ (D40). AGENTS.md mục 3 và vai documentation-lead trỏ về hướng dẫn mới.
+
+**Kiểm tra:** `py_compile` toàn bộ script; `color_pages.py` trên PDF hiện tại ra đúng 12 trang màu `1-2,170-172,174,176-181`; `docx_layout.py` chạy được.
+
+**Dở dang:** bước sửa TÓM TẮT trong `word_post.ps1` chưa chạy thử trên Word (Windows).
+
+**Tiếp theo:** sửa báo cáo theo `.agents/rules/report-writing.md` mục 4.
+
+---
+
+## 2026-12-08 · claude · báo cáo theo mẫu PL03_B
+
+**Đã làm:** (nhánh `minhduc-dev/eloquent-clarke-umoezd`) chuẩn hoá bản Word theo mẫu ruột thuyết minh PL03_B của Khoa (bìa PL02_A đã làm ở commit trước):
+- Cấu trúc: 2 trang nhận xét (hướng dẫn, phản biện); Chương I → MỞ ĐẦU, II–V → Chương 1–4, VI → KẾT LUẬN; PHỤ LỤC A–D → PHỤ LỤC 1–4; bỏ ngắt trang lẻ (in một mặt).
+- Đánh số: Ảnh → Hình; mục "1.1." / "1.1.1."; chú thích bảng đưa lên trên bảng (77 bảng); Bảng 6.1 → Bảng 4.11 (chuyển vào cuối Chương 4); công thức (1.1), (3.1); 499 tham chiếu chéo được sửa theo số mới.
+- Trình bày: giãn dòng 1,3; header/footer 1,6 cm cỡ 10, header căn giữa; phần đầu đánh số La Mã, trang 1 bắt đầu từ MỞ ĐẦU; phụ lục cỡ 12, footer "Phụ lục n"; TÓM TẮT có dòng thông tin đề tài/SV; "CAM ĐOAN"; gộp "DANH SÁCH CÁC BẢNG, HÌNH VẼ" (bảng trước); "DANH SÁCH CÁC KÝ HIỆU, CHỮ VIẾT TẮT" có phần KÝ HIỆU.
+- `docs/report.md` đồng bộ cùng cách đánh số; `docs/bao-cao-do-an-tot-nghiep.pdf` xuất lại bằng LibreOffice (220 trang).
+
+**Kiểm tra:** python-docx đọc được (1233 đoạn, 83 bảng, 49 section); LibreOffice cập nhật mục lục và xuất PDF 220 trang; MSSV ban đầu được che; theo yêu cầu chủ dự án, bản docx/pdf trong repo nay ghi đủ MSSV và là bản in cuối (D39).
+
+**Dở dang:** mục lục/danh sách bảng-hình trong file Word là kết quả LibreOffice, Word cần cập nhật lại trường.
+
+**Tiếp theo:** mở bản Word đầy đủ (có MSSV) → Ctrl+A, F9 (hoặc `scripts/report/word_post.ps1`) → kiểm tra bố cục → xuất `HoVaTen_MSSV.pdf`, in một mặt.
+
+**Câu hỏi cho chủ dự án:** Bảng 0.3 (đối chiếu giải pháp) giữ ở MỞ ĐẦU để không làm lệch thứ tự trích dẫn IEEE [1]–[3]; bảng/hình trong MỞ ĐẦU đánh số "0.k" – đổi nếu GVHD yêu cầu.
+
 ## 2026-12-07 23:10 · claude · T22
 
 **Đã làm:** (nhánh `claude/fix/report-review`) sửa báo cáo theo nhận xét bản Word:

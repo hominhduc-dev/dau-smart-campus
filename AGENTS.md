@@ -49,6 +49,7 @@ apps/web/src/
   lib/          types · mock-data · store (Zustand) · api · remote · realtime · offline-queue · ai · dispatch · floorplan · labels
 docs/           srs.md (yêu cầu FR/NFR có mã + trạng thái) · system-design.md (kiến trúc, sơ đồ, ERD, API, sự kiện)
                 design-system.md, design-tokens.json, screenshots/
+                bao-cao-do-an-tot-nghiep.docx (nguồn chuẩn báo cáo) · .pdf (bản in) · report.md (bản chữ) – cách viết: .agents/rules/report-writing.md
 .agents/        phối hợp giữa các agent: TASKS, HANDOFF, DECISIONS, rules/, workflows/
 ```
 

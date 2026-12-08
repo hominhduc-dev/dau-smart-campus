@@ -11,13 +11,13 @@ pnpm db:seed                    # dữ liệu demo, mật khẩu chung demo1234 
 pnpm dev                        # http://localhost:4000
 ```
 
-Không có Supabase: `docker compose up -d` ở gốc repo (PostgreSQL 16 + Redis, tạo sẵn DB `dau_campus_test`).
+Không có Supabase: chạy PostgreSQL bằng Docker và tạo DB `dau_campus`, `dau_campus_test` (lệnh ở README gốc, mục Bắt đầu); `docker compose up -d` ở gốc repo chỉ chạy Redis.
 
 | Lệnh | Việc |
 | --- | --- |
 | `pnpm db:generate` | Sinh migration SQL sau khi sửa `src/db/schema.ts` |
 | `pnpm db:studio` | Xem dữ liệu bằng Drizzle Studio |
-| `pnpm test` | 145 bài test: domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
+| `pnpm test` | 158 ca kiểm thử (7 tệp): domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
 | `pnpm typecheck` / `pnpm build` | Kiểm tra kiểu / build ra `dist/` |
 
 ## Tài khoản demo

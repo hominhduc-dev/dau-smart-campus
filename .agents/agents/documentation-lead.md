@@ -12,7 +12,7 @@ Bạn là **Documentation Lead** của dự án **DAU Smart Campus**.
 
 ## Tài liệu phụ trách
 - Toàn bộ thư mục `docs/` của dự án, bao gồm:
-  - `docs/report/**`: Báo cáo đồ án, slide, sơ đồ kiến trúc/ERD/tuần tự và tổng hợp kết quả thí nghiệm RQ1–RQ3 (task `T22`).
+  - Báo cáo đồ án: `docs/bao-cao-do-an-tot-nghiep.docx` (nguồn chuẩn), `.pdf` (bản in), `docs/report.md` (bản chữ), sơ đồ `docs/diagrams/`. **Đọc `.agents/rules/report-writing.md` trước khi sửa** (mẫu PL02_A/PL03_B, quy trình xuất PDF).
   - `docs/srs.md`: Yêu cầu chức năng/phi chức năng (mã FR/NFR) và trạng thái hiện thực.
   - `docs/system-design.md`: Kiến trúc tổng thể, luồng nghiệp vụ, ERD, API endpoints, danh sách domain events.
   - `docs/design-system.md` & `docs/design-tokens.json`: Token giao diện (nếu có thay đổi UI token).

@@ -7,9 +7,9 @@
 **Xây dựng Hệ thống quản lí và tối ưu vận hành trường Đại học**
 Áp dụng tại Trường Đại học Kiến trúc Đà Nẵng (DAU)
 
-Đồ án tốt nghiệp ngành Kỹ thuật phần mềm
+Đồ án tốt nghiệp ngành Công nghệ thông tin
 
-![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19-149eca?logo=react) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss) ![pnpm](https://img.shields.io/badge/pnpm-workspace-f69220?logo=pnpm)
+![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19-149eca?logo=react) ![NestJS](https://img.shields.io/badge/NestJS-12-e0234e?logo=nestjs) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2F17-336791?logo=postgresql) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript) ![pnpm](https://img.shields.io/badge/pnpm-workspace-f69220?logo=pnpm)
 
 </div>
 
@@ -19,10 +19,14 @@
 
 | Tài liệu | Nội dung |
 | --- | --- |
+| [`docs/bao-cao-do-an-tot-nghiep.pdf`](docs/bao-cao-do-an-tot-nghiep.pdf) | Báo cáo đồ án bản in (220 trang); bản Word [`.docx`](docs/bao-cao-do-an-tot-nghiep.docx) là nguồn chuẩn, [`report.md`](docs/report.md) là bản chữ |
 | [`docs/srs.md`](docs/srs.md) | Đặc tả yêu cầu: FR/NFR có mã, use case, trạng thái hiện thực, truy vết RQ1–RQ3 |
-| [`docs/system-design.md`](docs/system-design.md) | Phân tích thiết kế: kiến trúc, sơ đồ tuần tự, máy trạng thái, ERD, API, sự kiện realtime, điều phối, SLA |
+| [`docs/system-design.md`](docs/system-design.md) | Kiến trúc, sơ đồ tuần tự, máy trạng thái, ERD, API, sự kiện realtime, điều phối, SLA |
+| [`docs/deploy.md`](docs/deploy.md) | Triển khai production: Vercel, VPS (Docker + Nginx), Supabase, CI/CD |
 | [`docs/design-system.md`](docs/design-system.md) | Hệ thống thiết kế giao diện, responsive |
-| [`apps/api/README.md`](apps/api/README.md) | Chạy API, endpoint, độ tin cậy |
+| [`docs/diagrams/`](docs/diagrams) | Sơ đồ draw.io (`.drawio`) và bản xuất SVG dùng trong báo cáo |
+| [`apps/api/README.md`](apps/api/README.md) | Chạy API, danh sách endpoint, cơ chế độ tin cậy |
+| [`bench/rq1`](bench/rq1/README.md) · [`rq2`](bench/rq2/README.md) · [`rq3`](bench/rq3/README.md) | Cách chạy lại ba thực nghiệm và kết quả đã đo |
 
 ## Giới thiệu
 
@@ -30,19 +34,19 @@
 
 **DAU Smart Campus** số hoá toàn bộ vòng đời sự cố:
 
-1. Sinh viên, giảng viên **quét mã QR** dán tại phòng hoặc thiết bị để báo sự cố – vị trí tự điền.
-2. **AI phân loại** và đánh giá mức ưu tiên; khi API lỗi, hệ thống dùng **luật dự phòng** theo từ khoá.
-3. **Thuật toán chấm điểm có trọng số** gợi ý kỹ thuật viên phù hợp; **SLA** tự chuyển cấp khi quá hạn.
+1. Sinh viên, giảng viên **quét mã QR** dán tại phòng hoặc thiết bị để báo sự cố – vị trí tự điền. Mất mạng vẫn gửi được: báo cáo nằm trong hàng đợi và tự gửi lại, không tạo bản trùng.
+2. **Luật từ khoá** phân loại ngay; **AI (Gemini)** chạy nền để đề xuất lại, quản lý là người duyệt. AI lỗi hoặc quá 3 giây thì giữ kết quả của luật.
+3. **Thuật toán chấm điểm có trọng số** gợi ý kỹ thuật viên phù hợp; **SLA** tự cảnh báo và chuyển cấp khi quá hạn.
 4. Kỹ thuật viên nhận việc, **quét QR xác nhận có mặt**, báo kết quả kèm ảnh; người báo xác nhận và đánh giá.
 5. Mọi bên trao đổi **realtime** trong luồng chat của từng sự cố; ban quản lý phát **cảnh báo khẩn theo khu vực** có xác nhận an toàn.
 
 ### Câu hỏi nghiên cứu
 
-| # | Câu hỏi | Cách đánh giá |
-| --- | --- | --- |
-| RQ1 | Kiến trúc hướng sự kiện + outbox pattern có đảm bảo không mất sự kiện khi một thành phần lỗi? | `bench/rq1`: 100 báo cáo offline qua form thật, cắt phản hồi sau commit, 20 request cùng khoá, kết thúc API sau commit |
-| RQ2 | Cảnh báo khẩn đến N người dùng với độ trễ bao nhiêu? | `bench/rq2`: 50/200/500 client Socket.IO × 30 cảnh báo khẩn, p50/p95/p99 đầu-cuối |
-| RQ3 | Thuật toán chấm điểm cải thiện điều phối bao nhiêu so với phân công tuần tự? | Mô phỏng 30 ngày sự cố, so thời gian xử lý TB và tỷ lệ vi phạm SLA |
+| # | Câu hỏi | Cách đánh giá | Kết quả |
+| --- | --- | --- | --- |
+| RQ1 | Outbox + Idempotency-Key + hàng đợi ngoại tuyến có bảo đảm không mất, không trùng báo cáo khi mạng chập chờn hoặc API sập? | `bench/rq1`: 100 báo cáo qua form thật, cắt 24 phản hồi sau commit, 20 request song song cùng khoá, tắt API sau commit | 0 mất, 0 trùng; 20 request → 1 bản ghi |
+| RQ2 | Cảnh báo khẩn qua outbox và Socket.IO đến người nhận với độ trễ bao nhiêu khi tăng số kết nối? | `bench/rq2`: 50 / 200 / 500 client Socket.IO, p50/p95/p99 đầu–cuối | p95 ≈ 115 ms, không mất, không trùng (đo trên loopback) |
+| RQ3 | Chấm điểm có trọng số có rút ngắn thời gian xử lý, tăng tỷ lệ đúng hạn so với cách phân công tuần tự? | `bench/rq3`: mô phỏng sự kiện rời rạc, 6 cấu hình × 4 chiến lược, 30 lần chạy (seed) mỗi cấu hình, mỗi lần 70 giờ làm việc | Thời gian TB 74–170 phút so với 281–1 822 phút của Round-robin; đúng hạn trên 96 % |
 
 ## Ảnh màn hình
 
@@ -57,111 +61,136 @@
 
 ## Tính năng
 
-| Nhóm | Tính năng | Trạng thái |
-| --- | --- | --- |
-| Báo sự cố | Quét QR phòng/thiết bị, ảnh, phân loại, cảnh báo báo cáo trùng | ✅ Giao diện |
-| Ngoại tuyến (PWA) | Cài lên màn hình chính, mở được khi mất mạng, hàng đợi IndexedDB, Background Sync, chống gửi trùng bằng Idempotency-Key | ✅ Chạy thật |
-| Theo dõi | Tiến trình 4 bước, chat theo sự cố, xác nhận và chấm sao | ✅ Giao diện |
-| Kỹ thuật viên | Việc của tôi, nhận việc, xác nhận có mặt bằng QR, báo kết quả | ✅ Giao diện |
-| Điều phối | Weighted Scoring, khối lượng công việc, phân công | ✅ Giao diện + thuật toán |
-| Sơ đồ toà nhà | 8 tầng số hoá từ sơ đồ mặt bằng của trường, tô màu theo sự cố | ✅ Giao diện |
-| Cảnh báo khẩn | Banner, hướng dẫn sơ tán, báo an toàn / cần hỗ trợ | ✅ Giao diện |
-| Tin nhắn | Danh sách hội thoại theo sự cố, lớp, sự kiện | ✅ Giao diện |
-| Admin | Dashboard, quản lý sự cố, cơ sở vật chất & QR, thông báo khẩn, SLA, phân quyền, nhật ký | ✅ Giao diện |
-| Hiệu quả vận hành | Thời gian xử lý theo giai đoạn (trung vị, p90) và chỗ nghẽn, đạt SLA theo mức ưu tiên, sửa đạt ngay lần đầu, độ lệch tải KTV, thiết bị hỏng lặp lại – so với kỳ trước | ✅ Chạy thật (FR-ADM-07) |
-| Hướng phát triển | Điểm danh QR, sự kiện, đặt phòng, trợ lý AI, đồ thất lạc; Admin: bảo trì, duyệt đặt phòng, sự kiện | ✅ Giao diện trình diễn (ngoài phạm vi đồ án) |
-| Backend lõi | NestJS 12: đăng nhập JWT + RBAC, sự cố (idempotency, outbox cùng transaction, vòng đời, khoá lạc quan), điều phối, chat, Socket.IO + bù sự kiện lỡ | ✅ Chạy thật |
-| Web ↔ API | Đăng nhập thật, REST, realtime Socket.IO, hàng đợi offline gửi lên API | ✅ Chạy thật |
-| SLA engine | BullMQ: nhắc ở 75% thời hạn, quá hạn → OVERDUE + chuyển cấp bậc 1, quá 2 giờ → bậc 2; vòng quét đối soát; tạm hoãn dừng đồng hồ | ✅ Chạy thật, 35 bài test API |
-| Quản trị ↔ API | Thông báo khu vực/toàn trường, cảnh báo khẩn có xác nhận + theo dõi an toàn/cần hỗ trợ realtime, Dashboard, Nhật ký (xuất CSV), cấu hình SLA, tài khoản | ✅ Chạy thật, 42 bài test API |
-| Backend tiếp theo | AI LLM phân loại, thí nghiệm RQ1–RQ3, triển khai | 🚧 Đang làm |
+Tất cả tính năng dưới đây chạy thật khi web nối API (đặt `NEXT_PUBLIC_API_URL`). Không đặt biến này thì web chạy bằng dữ liệu giả lập để trình diễn giao diện.
+
+| Nhóm | Tính năng |
+| --- | --- |
+| Tài khoản | Đăng nhập JWT, phân quyền RBAC theo vai trò; tự đăng ký bằng email `@dau.edu.vn` kèm mã OTP 6 số; giới hạn đăng nhập sai |
+| Báo sự cố | Quét QR phòng/thiết bị, ảnh thật (Supabase Storage), phân loại bằng luật + AI Gemini, gộp báo cáo trùng cùng phòng trong 120 phút |
+| Ngoại tuyến (PWA) | Cài lên màn hình chính, mở được khi mất mạng, hàng đợi IndexedDB, Background Sync, chống gửi trùng bằng Idempotency-Key |
+| Theo dõi | Tiến trình sự cố, chat theo sự cố, xác nhận đã sửa và chấm sao, thông báo đẩy Web Push |
+| Kỹ thuật viên | Việc của tôi, nhận việc, quét QR xác nhận có mặt, tạm hoãn, trả việc, báo kết quả kèm ảnh |
+| Điều phối | Bảng điểm 4 thành phần (chuyên môn, tải, khoảng cách, tốc độ), phân công, phân công lại |
+| SLA | Hạn theo mức ưu tiên và giờ hành chính, cảnh báo ở 75 %, quá hạn → chuyển cấp 1 → cấp 2 sau 2 giờ; BullMQ + vòng quét đối soát |
+| Cảnh báo khẩn | Phát theo khu vực/toàn trường, người nhận báo an toàn / cần hỗ trợ, theo dõi realtime |
+| Quản trị | Dashboard, quản lý sự cố, cơ sở vật chất & in nhãn QR, cấu hình SLA, tài khoản, nhật ký (xuất CSV) |
+| Hiệu quả vận hành | Thời gian xử lý theo giai đoạn (trung vị, p90), đạt SLA theo mức ưu tiên, sửa đạt ngay lần đầu, độ lệch tải KTV, thiết bị hỏng lặp lại |
+| Sơ đồ toà nhà | 8 tầng số hoá từ sơ đồ mặt bằng của trường, tô màu theo sự cố |
+| Phân hệ mở rộng | Đặt phòng, bảo trì định kỳ, sự kiện, điểm danh QR, đồ thất lạc, trợ lý AI – có API và kiểm thử, ngoài trọng tâm đánh giá của đồ án |
 
 ## Kiến trúc
 
 ```
                 ┌──────────────────────────────┐
   Mobile PWA ──▶│  apps/web  (Next.js 16)      │  một ứng dụng, giao diện theo vai trò
-  Web Admin  ──▶│  SV · GV · KTV · Quản lý     │
+  Web Admin  ──▶│  SV · GV · KTV · Quản lý     │  triển khai: Vercel
                 └──────────────┬───────────────┘
-                     REST + Socket.IO
+                 REST (JWT, Idempotency-Key) + Socket.IO
                 ┌──────────────▼───────────────┐
-                │  apps/api (NestJS 12)        │  Modular Monolith, domain events
-                │  incidents · assignments ·   │  outbox · SLA engine · RBAC · audit
-                │  facilities · notifications  │
+                │  apps/api (NestJS 12)        │  Modular Monolith, Transactional Outbox,
+                │  auth · incidents · sla ·    │  OutboxRelay → Socket.IO, audit log
+                │  alerts · admin · ai · push  │  triển khai: Docker + Nginx trên VPS
                 └───┬──────────┬──────────┬────┘
                     │          │          │
-              PostgreSQL     Redis     OpenAI API
-           (Supabase,      (BullMQ,  (phân loại,
-            Drizzle ORM)
-                             Socket.IO  luật dự phòng
-                              adapter)  khi lỗi)
+              PostgreSQL     Redis 7    Dịch vụ ngoài
+              (Supabase,    (BullMQ,    Gemini API · Supabase Storage
+               Drizzle ORM)  rate limit) Web Push · SMTP/Resend (OTP)
 ```
+
+Chi tiết: [`docs/system-design.md`](docs/system-design.md). Triển khai: [`docs/deploy.md`](docs/deploy.md).
 
 ## Cấu trúc thư mục
 
 ```
 dau-smart-campus/
 ├── apps/
-│   ├── api/                      # NestJS 12 + Drizzle ORM + PostgreSQL – xem apps/api/README.md
-│   │   ├── src/                  # auth · incidents · rooms · realtime (outbox relay, Socket.IO) · domain
-│   │   ├── drizzle/              # migration SQL sinh từ src/db/schema.ts
-│   │   └── test/                 # vitest: domain + e2e trên PostgreSQL thật
-│   └── web/                      # Next.js 16 – Mobile PWA + Web Admin
-│       ├── public/               # logo trường
+│   ├── api/                  # NestJS 12 + Drizzle ORM – xem apps/api/README.md
+│   │   ├── src/              # auth · incidents · sla · alerts · admin · ai · push · realtime · domain · 6 phân hệ mở rộng
+│   │   ├── drizzle/          # migration SQL sinh từ src/db/schema.ts (không sửa tay)
+│   │   └── test/             # vitest: domain + e2e trên PostgreSQL thật (7 tệp)
+│   └── web/                  # Next.js 16 – Mobile PWA + Web Admin
+│       ├── public/           # logo, manifest, Service Worker (sw.js)
 │       └── src/
-│           ├── app/              # App Router: /, /home, /scan, /report, /tech, /admin …
-│           ├── components/
-│           │   ├── ui/           # Button, Card, Badge, Input, Switch, Tabs…
-│           │   ├── mobile/       # MobileShell, PageHeader, TabBar, TechNav, ConnectionBanner
-│           │   ├── admin/        # AdminShell, Panel, Kpi
-│           │   ├── floor-plan.tsx
-│           │   └── incident-bits.tsx
-│           └── lib/              # types, mock-data, store, ai, dispatch, floorplan, labels
-├── packages/                     # shared-types, validation (sẽ tách từ apps/web/src/lib)
-├── docs/
-│   ├── design-system.md          # Hệ thống thiết kế
-│   ├── design-tokens.json        # Token máy đọc được (W3C Design Tokens)
-│   └── screenshots/
-├── pnpm-workspace.yaml
-└── package.json
+│           ├── app/          # App Router: /, /home, /scan, /report, /tech, /admin …
+│           ├── components/   # ui/ · mobile/ · admin/ · floor-plan · incident-bits
+│           └── lib/          # types · store · api · remote · realtime · offline-queue · dispatch · floorplan
+├── bench/                    # thực nghiệm RQ1, RQ2, RQ3 và kết quả trong results/
+├── deploy/                   # cấu hình Nginx cho API
+├── docs/                     # báo cáo, SRS, thiết kế, triển khai, bàn giao, sơ đồ, ảnh màn hình
+├── scripts/
+│   ├── e2e-*.mjs             # kiểm thử E2E bằng Playwright (realtime, KTV, admin, offline, QR)
+│   ├── check-responsive.mjs  # kiểm tra tràn ngang ở nhiều khổ màn hình
+│   └── report/               # công cụ xuất báo cáo Word/PDF
+├── .github/workflows/        # ci.yml · deploy-api.yml · migrate-db.yml
+├── Dockerfile.api            # image production của API
+├── docker-compose.yml        # Redis cho máy dev
+├── docker-compose.prod.yml   # API + Redis trên VPS
+└── package.json              # lệnh pnpm của cả workspace
 ```
+
+`AGENTS.md`, `CLAUDE.md`, `.agents/` và `.claude/` là quy ước và nhật ký làm việc cho công cụ AI coding (danh sách việc, quyết định kỹ thuật `.agents/DECISIONS.md`, bàn giao giữa các phiên). Không ảnh hưởng tới việc build hay chạy; người không dùng các công cụ này có thể bỏ qua, nhưng `.agents/DECISIONS.md` hữu ích để hiểu vì sao code được viết như hiện tại.
 
 ## Bắt đầu
 
-Yêu cầu: **Node.js 20+** và **pnpm 10** (`corepack enable`).
+Yêu cầu: **Node.js 22** (tối thiểu 20), **pnpm 10** (`corepack enable`), **Docker** (cho PostgreSQL và Redis trên máy).
 
 ```bash
-git clone https://github.com/hominhduc-dev/dau-smart-campus.git
+git clone <địa chỉ repo>
 cd dau-smart-campus
 pnpm install
-pnpm dev:web            # http://localhost:3000
 
-# Backend (cần PostgreSQL – Supabase hoặc docker compose up -d)
-cp apps/api/.env.example apps/api/.env   # điền DATABASE_URL
+# 1. Chỉ xem giao diện (dữ liệu giả lập, không cần backend)
+pnpm dev:web                                  # http://localhost:3000
+
+# 2. Chạy đủ hệ thống trên máy
+docker run -d --name dau-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16-alpine
+docker exec dau-pg createdb -U postgres dau_campus
+docker exec dau-pg createdb -U postgres dau_campus_test
+docker compose up -d                          # Redis
+cp apps/api/.env.example apps/api/.env        # giá trị mặc định đã trỏ tới PostgreSQL ở trên
 pnpm db:migrate && pnpm db:seed
-pnpm dev:api            # http://localhost:4000
-
-# Web dùng API thật (đăng nhập JWT, realtime Socket.IO)
+pnpm dev:api                                  # http://localhost:4000
 echo "NEXT_PUBLIC_API_URL=http://localhost:4000" > apps/web/.env.local
-pnpm dev:web
+pnpm dev:web                                  # http://localhost:3000
 ```
 
-Giao diện có **hai chế độ**: không đặt `NEXT_PUBLIC_API_URL` thì chạy bằng dữ liệu giả lập (không cần backend, tiện trình diễn giao diện); đặt địa chỉ API thì đăng nhập thật, mọi thao tác gọi REST và thay đổi của người khác đẩy về qua Socket.IO.
+Trên Windows, `pnpm db:migrate` / `pnpm db:seed` không chạy được: build API rồi gọi thẳng hàm migrate/seed như trong [`bench/rq1/README.md`](bench/rq1/README.md).
+
+### Biến môi trường
+
+API đọc `apps/api/.env` (mẫu có chú thích ở [`apps/api/.env.example`](apps/api/.env.example)). Chỉ hai biến đầu là bắt buộc; các biến khác bỏ trống thì tính năng tương ứng tự tắt hoặc dùng phương án thay thế.
+
+| Biến | Bắt buộc | Bỏ trống thì |
+| --- | --- | --- |
+| `DATABASE_URL` | Có | API không chạy |
+| `JWT_SECRET` | Có ở production (≥ 32 ký tự) | Máy dev dùng khoá mặc định; production từ chối khởi động |
+| `WEB_ORIGIN` | Nên đặt ở production | Cho phép mọi nguồn gọi API |
+| `REDIS_URL` | Không | SLA chỉ dùng vòng quét định kỳ, giới hạn tần suất đếm trong bộ nhớ |
+| `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` | Không | Chỉ phân loại bằng luật từ khoá |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Không | Tắt thông báo đẩy Web Push |
+| `SMTP_*` hoặc `RESEND_API_KEY` | Không | Không gửi được mã OTP, tự đăng ký không hoạt động (tài khoản seed vẫn đăng nhập được) |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET` | Không | Ảnh lưu trên ổ đĩa `apps/api/uploads/` |
+| `SLA_HOLIDAYS`, `RATE_*`, `OTP_*`, `TRUST_PROXY` | Không | Dùng giá trị mặc định trong code |
+
+Web đọc `apps/web/.env.local`: `NEXT_PUBLIC_API_URL` (địa chỉ API; bỏ trống = chế độ giả lập), `NEXT_PUBLIC_QR_BASE_URL` (địa chỉ in trong mã QR; bỏ trống = địa chỉ web đang chạy).
+
+### Lệnh
 
 | Lệnh | Mô tả |
 | --- | --- |
-| `pnpm dev:web` | Chạy giao diện ở chế độ phát triển |
-| `pnpm build:web` | Build production |
+| `pnpm dev:web` / `pnpm build:web` | Chạy giao diện chế độ phát triển / build production |
+| `pnpm dev:api` / `pnpm build:api` | Chạy API (tự build lại khi sửa) / build ra `dist/` |
+| `pnpm db:migrate` | Tạo/cập nhật bảng theo migration trong `apps/api/drizzle/` |
+| `pnpm db:seed` | **Xoá toàn bộ dữ liệu** rồi nạp dữ liệu demo (mật khẩu chung `demo1234`) và 109 sự cố đã đóng trong 120 ngày (`SEED_HISTORY=0` để bỏ phần lịch sử). Không chạy trên production |
+| `pnpm test:api` | 158 ca kiểm thử API trong 7 tệp, trên DB `dau_campus_test` (cần PostgreSQL và Redis đang chạy) |
+| `pnpm bench:rq3` / `pnpm test:rq3` | Chạy mô phỏng RQ3 (ghi `bench/rq3/results/`) / kiểm thử bộ mô phỏng |
 | `pnpm lint` | ESLint toàn bộ workspace |
-| `pnpm dev:api` | Chạy API NestJS (tự build lại khi sửa) |
-| `pnpm test:api` | Kiểm thử API (cần DB `dau_campus_test`) |
-| `pnpm db:migrate` / `pnpm db:seed` | Tạo bảng / nạp dữ liệu demo (mật khẩu chung `demo1234`), kèm 109 sự cố đã đóng trong 120 ngày cho màn Hiệu quả vận hành (`SEED_HISTORY=0` để bỏ phần lịch sử). Seed xoá dữ liệu cũ rồi nạp lại |
 
-Xem giao diện mobile: mở DevTools → chế độ thiết bị 390 × 844. Web Admin xem ở màn hình rộng tại `/admin`.
+Kiểm thử giao diện E2E (6 kịch bản Playwright, chạy trên bản build production nối API thật): xem chú thích đầu mỗi file `scripts/e2e-*.mjs`.
 
-### Tài khoản mẫu (database)
+### Tài khoản mẫu
 
-Các tài khoản được tạo sẵn khi chạy `pnpm db:seed` ([`apps/api/src/db/seed.ts`](apps/api/src/db/seed.ts)), **mật khẩu chung mặc định là `demo1234`** (hoặc giá trị `DEMO_PASSWORD` trong `apps/api/.env`):
+Tạo bởi `pnpm db:seed` ([`apps/api/src/db/seed.ts`](apps/api/src/db/seed.ts)), **mật khẩu chung `demo1234`** (đổi bằng `DEMO_PASSWORD` trong `apps/api/.env`):
 
 | Vai trò | Họ tên | Email | Đơn vị |
 | --- | --- | --- | --- |
@@ -175,73 +204,71 @@ Các tài khoản được tạo sẵn khi chạy `pnpm db:seed` ([`apps/api/src
 | Kỹ thuật viên | Phạm Văn E | `e_ktv06@dau.edu.vn` | KTV xưởng |
 | Quản trị viên | Phòng Quản trị | `quantri_ql01@dau.edu.vn` | Phòng Quản trị |
 
+Dữ liệu seed là dữ liệu giả, không phải người thật.
+
 ## Kịch bản demo
 
-Ở màn đăng nhập, mục **Đăng nhập nhanh khi demo** cho phép chọn vai trò. Chế độ giả lập: mở thẳng URL `/tech…` hoặc `/admin…` tự chuyển vai trò. Chế độ API: nút này đăng nhập bằng tài khoản demo do seed tạo (mật khẩu `demo1234`); mở trang sai vai trò sẽ về màn đăng nhập.
+Đăng nhập ở `/` bằng một tài khoản mẫu ở trên. Chế độ giả lập (không đặt `NEXT_PUBLIC_API_URL`): mở thẳng URL `/tech…` hoặc `/admin…` là tự chuyển vai trò.
 
-**Realtime với API thật:** mở 3 cửa sổ ẩn danh – Sinh viên, Quản lý (`/admin/dispatch`), Kỹ thuật viên (`/tech`). Sinh viên gửi báo cáo → sự cố hiện ngay ở màn Điều phối (≈ 0,3 s, không tải lại trang) → Phân công → hiện ở danh sách việc của KTV và thành thông báo của sinh viên. Kịch bản tự động: `scripts/e2e-realtime.mjs`.
+**Realtime:** mở 3 cửa sổ ẩn danh – Sinh viên (`/home`), Quản lý (`/admin/dispatch`), Kỹ thuật viên (`/tech`). Sinh viên gửi báo cáo → sự cố hiện ngay ở màn Điều phối (≈ 0,3 s, không tải lại trang) → Phân công → hiện ở danh sách việc của KTV và thành thông báo của sinh viên.
 
-1. **Sinh viên báo sự cố:** Trang chủ → Quét QR → chọn “Máy chiếu TB-P302-01” → Gửi báo cáo → Mở trao đổi.
-2. **Mất mạng (RQ1)** – có thể kiểm chứng chống gửi trùng bằng `pnpm test:api` (20 request cùng khoá → 1 sự cố): chạy bản production (`pnpm build:web && pnpm --filter web start`), mở `/home` một lần để Service Worker cài đặt. Tắt mạng thật (DevTools → Network → Offline, hoặc chế độ máy bay) → báo sự cố → tải lại trang vẫn còn trong `/offline` → bật mạng → tự gửi, nhận mã `SC-05xx`  Nút “Mô phỏng mất mạng” vẫn dùng được khi không tiện tắt mạng thật.
+1. **Báo sự cố:** Trang chủ → Quét QR → chọn “Máy chiếu TB-P302-01” → Gửi báo cáo → Mở trao đổi.
+2. **Mất mạng (RQ1):** chạy bản production (`pnpm build:web && pnpm --filter web start`), mở `/home` một lần để Service Worker cài đặt. Tắt mạng (DevTools → Network → Offline) → báo sự cố → tải lại trang vẫn còn trong `/offline` → bật mạng → tự gửi, nhận mã `SC-xxxx`.
 3. **Điều phối:** `/admin/dispatch` → chọn sự cố → xem bảng điểm → Phân công.
-4. **Kỹ thuật viên:** `/tech` → #SC-0128 → Nhận việc → Quét QR xác nhận có mặt → Báo kết quả.
+4. **Kỹ thuật viên:** `/tech` → chọn việc → Nhận việc → Quét QR xác nhận có mặt → Báo kết quả.
 5. **Xác nhận:** `/incidents` → Xác nhận đã sửa xong → chấm sao.
-6. **Cảnh báo khẩn:** banner đỏ ở trang chủ → `/emergency` → Tôi đã an toàn.
+6. **Cảnh báo khẩn:** `/admin/alerts` phát cảnh báo → banner đỏ ở trang chủ người nhận → `/emergency` → Tôi đã an toàn.
 7. **Sơ đồ toà nhà:** `/map` – chọn tầng, phòng có sự cố tô đỏ.
-8. **Hiệu quả vận hành:** `/admin/operations` → đổi 7 ngày / 30 ngày / Học kỳ → xem giai đoạn nào là chỗ nghẽn, tỷ lệ đạt SLA theo mức ưu tiên, tải từng KTV và thiết bị hỏng lặp lại. Chế độ API cần chạy `pnpm db:seed` (có lịch sử 120 ngày) để đủ số liệu.
+8. **Hiệu quả vận hành:** `/admin/operations` → đổi 7 ngày / 30 ngày / Học kỳ → chỗ nghẽn, tỷ lệ đạt SLA, tải từng KTV, thiết bị hỏng lặp lại.
 
-> Chế độ giả lập: dữ liệu nằm trong bộ nhớ trình duyệt (Zustand), tải lại trang sẽ về dữ liệu gốc. Chế độ API: dữ liệu ở PostgreSQL, chạy lại `pnpm db:seed` để về kịch bản ban đầu.
+Chạy lại `pnpm db:seed` để đưa dữ liệu về kịch bản ban đầu.
 
 ## Bản đồ route
 
 | Route | Màn hình | Vai trò |
 | --- | --- | --- |
-| `/` | Đăng nhập | Tất cả |
+| `/` · `/register` | Đăng nhập · Đăng ký bằng email `@dau.edu.vn` + OTP | Tất cả |
+| `/install` | Hướng dẫn cài ứng dụng (PWA) | Tất cả |
 | `/home` | Trang chủ | SV / GV |
 | `/scan` | Quét QR | Tất cả |
+| `/r/[slug]` · `/e/[code]` | Đường dẫn in trong mã QR phòng · thiết bị | Tất cả |
 | `/rooms/[slug]` | Phòng sau khi quét QR | SV / GV |
 | `/report/[target]` | Báo cáo sự cố (phòng hoặc mã thiết bị) | SV / GV |
-| `/incidents`, `/incidents/[id]` | Báo cáo & yêu cầu của tôi, chat theo sự cố | SV / GV / KTV |
+| `/incidents`, `/incidents/[id]` | Báo cáo của tôi, chat theo sự cố | SV / GV / KTV |
 | `/notifications` | Thông báo theo phạm vi | SV / GV |
 | `/emergency` | Cảnh báo khẩn cấp | Tất cả |
 | `/offline` | Hàng đợi ngoại tuyến | Tất cả |
 | `/map` | Sơ đồ mặt bằng 8 tầng | Tất cả |
-| `/profile` | Cá nhân | SV / GV |
-| `/messages` | Tin nhắn (tab Chat) | SV / GV |
+| `/profile` · `/messages` | Cá nhân · Tin nhắn | SV / GV |
 | `/tech`, `/tech/[id]`, `/tech/[id]/complete` | Việc của tôi, chi tiết, báo kết quả | KTV |
 | `/admin` | Tổng quan vận hành | Quản lý |
-| `/admin/operations` | Hiệu quả vận hành (chỉ số tối ưu vận hành) | Quản lý |
-| `/admin/incidents` | Quản lý sự cố | Quản lý |
-| `/admin/dispatch` | Điều phối nhân viên | Quản lý |
-| `/admin/facilities` | Cơ sở vật chất & QR (mã QR thật, quét được) | Quản lý |
+| `/admin/operations` | Hiệu quả vận hành | Quản lý |
+| `/admin/incidents` · `/admin/dispatch` | Quản lý sự cố · Điều phối nhân viên | Quản lý |
+| `/admin/facilities` | Cơ sở vật chất & in nhãn QR | Quản lý |
 | `/admin/alerts` | Thông báo & cảnh báo khẩn | Quản lý |
-| `/admin/sla` | Cấu hình SLA & danh mục | Quản lý |
-| `/admin/users` | Tài khoản & ma trận phân quyền | Quản lý |
-| `/admin/audit` | Nhật ký hệ thống & domain events | Quản lý |
+| `/admin/sla` · `/admin/users` · `/admin/audit` | Cấu hình SLA · Tài khoản & phân quyền · Nhật ký | Quản lý |
 
-**Hướng phát triển** (giao diện trình diễn, không thuộc phạm vi đồ án):
+**Phân hệ mở rộng:**
 
 | Route | Màn hình |
 | --- | --- |
-| `/attendance`, `/attendance/session` | Điểm danh (SV), phiên điểm danh QR xoay vòng 30 giây (GV) |
+| `/utilities` · `/teaching` | Tiện ích (SV) · Tiện ích giảng dạy (GV: mượn thiết bị, tạo sự kiện) |
+| `/attendance`, `/attendance/session` | Điểm danh (SV), phiên điểm danh QR xoay vòng (GV) |
 | `/events`, `/events/[slug]` | Sự kiện, chi tiết + vé check-in |
-| `/booking` | Đặt phòng & tài nguyên |
-| `/assistant` | Trợ lý AI |
-| `/lost-found` | Đồ thất lạc |
-| `/admin/maintenance`, `/admin/bookings`, `/admin/events` | Bảo trì định kỳ, duyệt đặt phòng, quản lý sự kiện |
+| `/booking` · `/assistant` · `/lost-found` | Đặt phòng · Trợ lý AI · Đồ thất lạc |
+| `/admin/maintenance`, `/admin/bookings`, `/admin/events`, `/admin/attendance`, `/admin/lost-found` | Bảo trì định kỳ, duyệt đặt phòng, sự kiện, điểm danh, đồ thất lạc |
 
 ## Công nghệ
 
 | Lớp | Công nghệ |
 | --- | --- |
-| Framework | Next.js 16 (App Router, Cache Components), React 19, TypeScript |
-| Giao diện | Tailwind CSS 4, lucide-react, Be Vietnam Pro (@fontsource) |
-| State & dữ liệu | Zustand, TanStack Query |
-| Form | React Hook Form + Zod |
-| Biểu đồ | Recharts |
-| QR | html5-qrcode |
-| Realtime / offline | socket.io-client, idb (IndexedDB) |
-| Backend | NestJS 12 (ESM), Drizzle ORM + PostgreSQL (Supabase), Socket.IO, vitest; sắp thêm Redis + BullMQ, OpenAI API |
+| Web | Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, lucide-react |
+| State & form | Zustand, TanStack Query, React Hook Form + Zod |
+| Realtime / offline | socket.io-client, IndexedDB (idb), Service Worker, Background Sync, Web Push |
+| API | NestJS 12 (ESM), Drizzle ORM, PostgreSQL, Socket.IO, BullMQ + Redis 7, zod |
+| AI | Google Gemini (phân loại sự cố), luật từ khoá dự phòng |
+| Kiểm thử | Vitest + Supertest (API), Playwright (E2E), bộ đo riêng trong `bench/` |
+| Triển khai | Vercel (web), Docker + Nginx trên VPS (API, Redis), Supabase (PostgreSQL 17, Storage), GitHub Actions |
 
 ### Lưu ý khi làm việc với Next.js 16 + Cache Components
 
@@ -266,34 +293,27 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 
 ## Web nối với API
 
-| File | Vai trò |
+| File (`apps/web/`) | Vai trò |
 | --- | --- |
 | `src/lib/api.ts` | `fetch` tới `NEXT_PUBLIC_API_URL`, phiên JWT, chuyển bản ghi API sang kiểu `Incident` (giờ Việt Nam, SLA còn lại) |
-| `src/lib/store.ts` | Bộ nhớ đệm duy nhất các màn đọc; mỗi action gọi REST ở chế độ API, tự cập nhật ở chế độ giả lập |
+| `src/lib/store.ts` | Bộ nhớ đệm duy nhất cho các màn đọc; mỗi action gọi REST ở chế độ API, tự cập nhật ở chế độ giả lập |
 | `src/lib/remote.ts` | Các thao tác REST + tải lại sự cố bị ảnh hưởng; sự kiện realtime → thông báo |
 | `src/lib/realtime.ts` | Socket.IO: bắt tay JWT, lưu id sự kiện cuối, `sync` bù sự kiện lỡ khi kết nối lại |
-| `src/lib/offline-queue.ts`, `public/sw.js` | Hàng đợi IndexedDB gửi lại lên API thật (token lưu cho Service Worker) |
-| `src/lib/types.ts` | Domain types – sau chuyển sang `packages/shared-types` |
-| `src/lib/ai.ts` | Luật dự phòng phân loại | Chạy ở backend khi LLM lỗi |
-| `src/lib/dispatch.ts` | Thuật toán điều phối | Module `assignments` của NestJS |
-| `src/lib/floorplan.ts` | Sơ đồ 8 tầng | Dữ liệu seed cho bảng `Floor` / `Room` |
+| `src/lib/offline-queue.ts`, `public/sw.js` | Hàng đợi IndexedDB gửi lại lên API (token lưu cho Service Worker) |
+| `src/lib/dispatch.ts` | Bản giao diện của thuật toán điều phối (bản chuẩn: `apps/api/src/domain/dispatch.ts`) |
+| `src/lib/floorplan.ts` | Sơ đồ 8 tầng, mã phòng theo sơ đồ thật (`P.302`) |
 
-## Lộ trình
+## Trạng thái và hạn chế đã biết
 
-- [x] Thiết kế giao diện (canvas Claude Design) và design system
-- [x] Giao diện đợt 1: luồng sinh viên, kỹ thuật viên, Admin cốt lõi
-- [x] Giao diện đợt 2: 5 màn Admin còn lại, Tin nhắn, toàn bộ màn hướng phát triển
-- [x] PWA: manifest, Service Worker, IndexedDB, Background Sync, endpoint idempotent
-- [x] Backend lõi: auth + RBAC, incidents (idempotency, outbox, vòng đời), điều phối, chat, Socket.IO, 27 bài test
-- [x] SLA engine (BullMQ) + chuyển cấp + vòng quét đối soát
-- [x] Nối giao diện với API thật: đăng nhập JWT, REST, Socket.IO + bù sự kiện, hàng đợi offline gửi lên API
-- [ ] Tích hợp AI phân loại + luật dự phòng
-- [ ] Kiểm thử: Jest, Playwright, k6; thí nghiệm RQ1–RQ3
-- [x] CI GitHub Actions (test API trên PostgreSQL, build web)
-- [ ] Triển khai Docker + Nginx
+- Đã hoàn thành: giao diện, PWA ngoại tuyến, backend lõi, SLA engine, AI phân loại, phân hệ mở rộng, kiểm thử (158/158 ca Vitest, 6/6 kịch bản Playwright), ba thực nghiệm RQ1–RQ3, triển khai production và CI/CD.
+- RQ2 đo trên loopback (máy dev), chưa đo trên máy chủ thật nhiều người dùng.
+- RQ3 là mô phỏng, chưa phải số liệu vận hành thật tại trường.
+- Danh sách sự cố giới hạn 200 bản ghi mới nhất, chưa phân trang theo con trỏ.
+- Chưa đo độ phủ mã (code coverage).
 
-## Tác giả
+## Thông tin đồ án
 
-**Hồ Minh Đức** – Sinh viên Kỹ thuật phần mềm, Trường Đại học Kiến trúc Đà Nẵng
+- **Sinh viên thực hiện:** Nguyễn Văn Ẩn – lớp 22CT3, ngành Công nghệ thông tin, Trường Đại học Kiến trúc Đà Nẵng
+- **Người hướng dẫn:** TS. Nguyễn Văn Hưng
 
 Logo và tên trường thuộc về Trường Đại học Kiến trúc Đà Nẵng, được dùng trong phạm vi đồ án tốt nghiệp.
