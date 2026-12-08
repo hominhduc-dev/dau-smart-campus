@@ -11,7 +11,9 @@
 
 <div align="center">
 
-**BỘ GIÁO DỤC VÀ ĐÀO TẠO**
+<!-- Bìa theo mẫu PL02_A của Khoa (bìa chính có gáy + bìa phụ, khung viền đôi).
+     Bản Word là nguồn chuẩn; thông tin cá nhân chỉ điền trong bản Word nộp, không ghi ở đây (repo public). -->
+
 **TRƯỜNG ĐẠI HỌC KIẾN TRÚC ĐÀ NẴNG**
 **KHOA CÔNG NGHỆ THÔNG TIN**
 
@@ -21,25 +23,25 @@
 
 <br/>
 
-**BÁO CÁO ĐỒ ÁN TỐT NGHIỆP ĐẠI HỌC**
-**NGÀNH CÔNG NGHỆ THÔNG TIN**
+**ĐỒ ÁN TỐT NGHIỆP**
+**NGÀNH: CÔNG NGHỆ THÔNG TIN**
 
 <br/>
+
+**ĐỀ TÀI:**
 
 # XÂY DỰNG HỆ THỐNG QUẢN LÍ VÀ TỐI ƯU VẬN HÀNH TRƯỜNG ĐẠI HỌC
 
 <br/>
 
-| | |
-| --- | --- |
-| **Giảng viên hướng dẫn** | `[CẦN XÁC NHẬN THÔNG TIN: Học hàm, học vị và họ tên GVHD]` |
-| **Sinh viên thực hiện** | `[CẦN XÁC NHẬN THÔNG TIN: Họ và tên sinh viên]` |
-| **Mã số sinh viên** | `[CẦN XÁC NHẬN THÔNG TIN: Mã số sinh viên]` |
-| **Lớp** | `[CẦN XÁC NHẬN THÔNG TIN: Tên lớp]` |
+**Người hướng dẫn:** `[Học hàm, học vị và họ tên GVHD]`
+**Sinh viên thực hiện:** `[Họ và tên sinh viên]`
+**Mã số sinh viên:** `[Mã số sinh viên]`
+**Lớp:** `[Tên lớp]`
 
 <br/>
 
-**Đà Nẵng, tháng 12 năm 2026**
+**Đà Nẵng, 12/2026**
 
 </div>
 
