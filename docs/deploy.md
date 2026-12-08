@@ -65,8 +65,8 @@ Khi push vào `main`:
 2. Để bật bước tự động SSH deploy lên VPS, vào **GitHub Repo → Settings → Secrets and variables → Actions**:
    - **Variables:** `VPS_DEPLOY_ENABLED` = `true`
    - **Secrets:**
-     - `VPS_HOST` = `187.77.133.167`
-     - `VPS_USER` = `duc`
+     - `VPS_HOST` = `<VPS_HOST>`
+     - `VPS_USER` = `<VPS_USER>`
      - `VPS_SSH_KEY` = nội dung private key SSH có quyền đăng nhập vào VPS.
 
 ## 5. Migration CSDL (`.github/workflows/migrate-db.yml`)
