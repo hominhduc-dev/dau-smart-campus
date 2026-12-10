@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { TriangleAlert } from "lucide-react";
-import { MobileShell, TabBar } from "@/components/mobile/shell";
+import { MobileShell, TabBar, TechNav } from "@/components/mobile/shell";
 import { ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
 import type { NotificationScope } from "@/lib/types";
 
 const FILTERS = ["Tất cả", "Cá nhân", "Lớp", "Khoa", "Khu vực", "Toàn trường"] as const;
+const TECH_FILTERS: readonly (typeof FILTERS)[number][] = ["Tất cả", "Cá nhân", "Khu vực", "Toàn trường"];
+const TECH_SCOPES: NotificationScope[] = ["Cá nhân", "Khu vực", "Toàn trường"];
 const SCOPE: Record<NotificationScope, { code: string; cls: string }> = {
   "Cá nhân": { code: "CN", cls: "bg-brand-soft text-brand" },
   Lớp: { code: "LỚP", cls: "bg-violet-soft text-violet" },
@@ -19,28 +21,30 @@ const SCOPE: Record<NotificationScope, { code: string; cls: string }> = {
 };
 
 export function NotificationsView() {
+  const role = useApp((s) => s.role);
   const items = useApp((s) => s.notifications);
   const markAllRead = useApp((s) => s.markAllRead);
   const emergency = useApp((s) => s.emergencyActive);
   const alert = useApp((s) => s.emergency);
   const [f, setF] = useState<(typeof FILTERS)[number]>("Tất cả");
-  const list = items.filter((n) => f === "Tất cả" || n.scope === f);
+  const isTech = role === "TECHNICIAN";
+  const list = items.filter((n) => (f === "Tất cả" || n.scope === f) && (!isTech || n.scope === "Cá nhân" || n.scope === "Khu vực" || n.scope === "Toàn trường"));
 
   return (
     <MobileShell
-      nav={<TabBar active="notif" />}
-      web={{ active: "notif", title: "Thông báo", sub: "Tin cá nhân, lớp, khoa, khu vực và toàn trường ở cùng một nơi." }}
+      nav={isTech ? <TechNav active="notif" /> : <TabBar active="notif" />}
+      web={{ active: "notif", techActive: "notif", title: "Thông báo", sub: isTech ? "Phân công việc, nhắc hạn SLA và cảnh báo khu vực." : "Tin cá nhân, lớp, khoa, khu vực và toàn trường ở cùng một nơi." }}
     >
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
       <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white">
       <div className="flex flex-col gap-3 border-b border-line bg-white px-5 pb-3 pt-5 lg:flex-row-reverse lg:items-center lg:justify-between lg:py-3">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold tracking-tight lg:sr-only">Thông báo</h1>
-          <button type="button" onClick={markAllRead} className="min-h-11 text-[13px] font-semibold text-brand">
+          <button type="button" onClick={markAllRead} className={cn("min-h-11 text-[13px] font-semibold", isTech ? "text-success" : "text-brand")}>
             Đánh dấu đã đọc
           </button>
         </div>
-        <ChipGroup options={FILTERS} value={f} onChange={setF} />
+        <ChipGroup options={isTech ? TECH_FILTERS : FILTERS} value={f} onChange={setF} />
       </div>
 
       <div className="flex flex-col gap-2 p-4 lg:p-3">
@@ -80,10 +84,10 @@ export function NotificationsView() {
         <section className="rounded-card border border-line bg-white p-[18px]">
           <h2 className="text-[16px] font-bold">Phạm vi nhận tin</h2>
           <p className="mt-1 text-[13.5px] leading-relaxed text-muted">
-            Thông báo đến theo lớp, khoa và khu vực anh/chị vừa quét QR. Cảnh báo khẩn luôn bật.
+            {isTech ? "Thông báo phân công mới, nhắc hạn SLA và cảnh báo khẩn theo khu vực." : "Thông báo đến theo lớp, khoa và khu vực anh/chị vừa quét QR. Cảnh báo khẩn luôn bật."}
           </p>
           <ul className="mt-3">
-            {(Object.keys(SCOPE) as NotificationScope[]).map((k) => (
+            {(isTech ? TECH_SCOPES : (Object.keys(SCOPE) as NotificationScope[])).map((k) => (
               <li key={k} className="flex items-center gap-3 border-t border-[#eef1f4] py-2.5 text-[14px]">
                 <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] text-[10px] font-bold", SCOPE[k].cls)}>{SCOPE[k].code}</span>
                 <span className="flex-1">{k}</span>
@@ -92,7 +96,13 @@ export function NotificationsView() {
             ))}
           </ul>
         </section>
-        <Link href="/profile" className="flex min-h-11 items-center justify-center rounded-control border border-brand bg-white text-[14px] font-semibold text-brand hover:bg-brand-soft">
+        <Link
+          href="/profile"
+          className={cn(
+            "flex min-h-11 items-center justify-center rounded-control border bg-white text-[14px] font-semibold",
+            isTech ? "border-success text-success hover:bg-success-soft" : "border-brand text-brand hover:bg-brand-soft",
+          )}
+        >
           Cài đặt thông báo
         </Link>
       </aside>

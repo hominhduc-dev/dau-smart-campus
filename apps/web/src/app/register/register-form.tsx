@@ -40,6 +40,7 @@ export function RegisterForm() {
   const router = useRouter();
   const setRole = useApp((s) => s.setRole);
   const signUp = useApp((s) => s.signUp);
+  const requestNotifyPrompt = useApp((s) => s.requestNotifyPrompt);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -122,6 +123,7 @@ export function RegisterForm() {
         return;
       }
       setRole("STUDENT");
+      requestNotifyPrompt();
       router.push(homeOf("STUDENT"));
       return;
     }
@@ -130,6 +132,7 @@ export function RegisterForm() {
     setVerifying(true);
     try {
       const nextPath = await signUp({ ...draft, otp }, key);
+      requestNotifyPrompt();
       router.push(nextPath);
     } catch (err) {
       if (err instanceof ApiError) {

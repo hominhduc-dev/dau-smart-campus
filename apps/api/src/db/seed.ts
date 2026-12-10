@@ -15,14 +15,15 @@ const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? "demo1234";
 
 export const SEED_USERS = [
   { id: "u-sv1", name: "Nguyễn Minh Anh", email: "minhanh_230001@dau.edu.vn", role: "STUDENT", unit: "Lớp 23KT2 · Khoa Kiến trúc" },
-  { id: "u-gv1", name: "TS. Đỗ Thanh Tùng", email: "tung_gv01@dau.edu.vn", role: "LECTURER", unit: "Khoa Kiến trúc" },
-  { id: "u-ktv1", name: "Trần Văn B", email: "b_ktv01@dau.edu.vn", role: "TECHNICIAN", unit: "KTV âm thanh – hình ảnh" },
-  { id: "u-ktv2", name: "Hoàng Văn F", email: "f_ktv02@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện nước" },
-  { id: "s-d", name: "Lê Văn D", email: "d_ktv03@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện" },
-  { id: "s-c", name: "Ngô Văn C", email: "c_ktv04@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện lạnh" },
-  { id: "s-g", name: "Võ Văn G", email: "g_ktv05@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ CNTT" },
-  { id: "s-e", name: "Phạm Văn E", email: "e_ktv06@dau.edu.vn", role: "TECHNICIAN", unit: "KTV xưởng" },
-  { id: "u-ql1", name: "Phòng Quản trị", email: "quantri_ql01@dau.edu.vn", role: "MANAGER", unit: "Phòng Quản trị" },
+  { id: "u-sv-demo", name: "Nguyễn Bảo Minh", email: "sv1@dau.edu.vn", role: "STUDENT", unit: "Lớp 23CNTT1 · Khoa Công nghệ thông tin" },
+  { id: "u-gv1", name: "TS. Đỗ Thanh Tùng", email: "gv@dau.edu.vn", role: "LECTURER", unit: "Khoa Kiến trúc" },
+  { id: "u-ktv1", name: "Trần Văn B", email: "ktv1@dau.edu.vn", role: "TECHNICIAN", unit: "KTV âm thanh – hình ảnh" },
+  { id: "u-ktv2", name: "Hoàng Văn F", email: "ktv2@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện nước" },
+  { id: "s-d", name: "Lê Văn D", email: "ktv3@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện" },
+  { id: "s-c", name: "Ngô Văn C", email: "ktv4@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện lạnh" },
+  { id: "s-g", name: "Võ Văn G", email: "ktv5@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ CNTT" },
+  { id: "s-e", name: "Phạm Văn E", email: "ktv6@dau.edu.vn", role: "TECHNICIAN", unit: "KTV xưởng" },
+  { id: "u-ql1", name: "Phòng Quản trị", email: "ql1@dau.edu.vn", role: "MANAGER", unit: "Phòng Quản trị" },
 ] as const;
 
 const STAFF = [

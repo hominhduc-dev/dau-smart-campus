@@ -20,7 +20,7 @@ const login = async (email, url, mobile) => {
 };
 const step = (m) => console.log("•", m);
 
-const ql = await login("quantri_ql01@dau.edu.vn", "/admin", false);
+const ql = await login("ql1@dau.edu.vn", "/admin", false);
 await ql.goto(W + "/admin/facilities");
 await ql.getByText(/135 phòng và khu chức năng · \d+ thiết bị gắn QR · Dữ liệu trực tiếp từ hệ thống/).waitFor();
 step("Màn Cơ sở vật chất: 135 phòng cố định, thiết bị từ API");

@@ -250,7 +250,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | NFR-11 | Bảo mật | Giới hạn tần suất đăng nhập và tạo sự cố. | ✅ đăng nhập sai 5 lần / 15 phút theo (IP, email); 10 sự cố mới / 10 phút theo tài khoản; 429 + Retry-After (D28) | `api.e2e.test.ts` "Giới hạn tần suất", `domain.test.ts` |
 | NFR-12 | Truy vết | Mọi thay đổi dữ liệu nghiệp vụ có dòng `audit_logs`. | ✅ | e2e |
 | NFR-13 | Khả năng truy cập | Phần tử bấm được ≥ 44 px, nút chỉ có icon có `aria-label`, `text-subtle` chỉ dùng cho icon/placeholder (tương phản ≥ 3:1). | ✅ | rà soát + `design-system.md` |
-| NFR-14 | Responsive | Không màn nào tràn ngang ở 360 / 768 / 1024 / 1440 px; Admin dưới 1024 px dùng menu ngăn kéo; màn SV/GV từ 1024 px có bản web (menu bên, lưới nhiều cột – D31). | ✅ | `scripts/check-responsive.mjs` |
+| NFR-14 | Responsive | Không màn nào tràn ngang ở 360 / 768 / 1024 / 1440 px; Admin dưới 1024 px dùng menu ngăn kéo; màn SV/GV và KTV từ 1024 px có bản web (menu bên, lưới nhiều cột – D31, D41). | ✅ | `scripts/check-responsive.mjs` |
 | NFR-15 | Bảo trì | API: typecheck + test + build xanh; Web: typegen + tsc + eslint + build xanh ở cả chế độ demo và API; CI chạy trên mỗi push. | ✅ | `.github/workflows/ci.yml` |
 | NFR-16 | Triển khai | Chạy được bằng Docker Compose (api, Redis, Nginx có WebSocket) với HTTPS; PostgreSQL trên dịch vụ quản lý (production: Supabase). | ✅ | `Dockerfile.api`, `docker-compose.prod.yml`, `deploy/nginx-api.conf`, `docs/deploy.md`, CI/CD `.github/workflows/deploy-api.yml`, `.github/workflows/migrate-db.yml` |
 | NFR-17 | Ngôn ngữ | Toàn bộ giao diện tiếng Việt có dấu; múi giờ hiển thị Asia/Ho_Chi_Minh. | ✅ | rà soát |

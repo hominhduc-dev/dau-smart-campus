@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { PostLoginNotifyModal } from "@/components/notify-prompt";
 import { Pwa } from "@/components/pwa";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -12,6 +13,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <Pwa />
+      <PostLoginNotifyModal />
       {children}
     </QueryClientProvider>
   );

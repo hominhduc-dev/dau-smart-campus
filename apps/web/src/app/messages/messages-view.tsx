@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { MessageCircle, MessagesSquare, PenSquare, RotateCcw, Search, Trash2 } from "lucide-react";
-import { MobileShell, TabBar } from "@/components/mobile/shell";
+import { MobileShell, TabBar, TechNav } from "@/components/mobile/shell";
 import { Badge, ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { IncidentThread } from "@/app/incidents/[id]/incident-thread";
@@ -223,10 +223,11 @@ export function MessagesView() {
     enabled: apiMode && !!userId,
   });
   // FR-CHAT-04: luồng trao đổi của sự cố mình báo, theo dõi (báo trùng) hoặc được giao; mới hoạt động lên trước
+  const isTech = role === "TECHNICIAN";
   const mine = incidents.filter((i) => i.reporterId === userId || i.assigneeId === userId || i.followerIds?.includes(userId) || role === "MANAGER");
   const incidentChats = mine.map((i) => chatOf(i, userId, read)).sort((a, b) => b.unread - a.unread);
-  // Hội thoại lớp/khoa/sự kiện là màn trình diễn ngoài phạm vi (D07) – chỉ hiện ở chế độ demo
-  const others: Chat[] = apiMode ? [] : CHATS.filter((c) => c.tag !== "Sự cố");
+  // Hội thoại lớp/khoa/sự kiện là màn trình diễn ngoài phạm vi (D07) – chỉ hiện ở chế độ demo cho SV/GV
+  const others: Chat[] = apiMode || isTech ? [] : CHATS.filter((c) => c.tag !== "Sự cố");
   const list = [...incidentChats, ...others].filter((c) => {
     const k = c.href ?? c.title;
     if (apiMode && c.incidentId) {
@@ -269,9 +270,14 @@ export function MessagesView() {
 
   return (
     <MobileShell
-      nav={<TabBar active="chat" />}
+      nav={isTech ? <TechNav active="chat" /> : <TabBar active="chat" />}
       className="bg-white lg:bg-canvas"
-      web={{ active: "chat", title: "Tin nhắn", sub: "Mỗi sự cố có một luồng trao đổi giữa người báo, kỹ thuật viên và điều phối." }}
+      web={{
+        active: "chat",
+        techActive: "chat",
+        title: "Tin nhắn",
+        sub: isTech ? "Trao đổi trực tiếp về các sự cố được giao cho bạn." : "Mỗi sự cố có một luồng trao đổi giữa người báo, kỹ thuật viên và điều phối.",
+      }}
     >
       {/* Từ 1024 px: danh sách bên trái, khung xem bên phải (canvas WebMessages) */}
       <div className="flex flex-1 flex-col lg:flex-none lg:flex-row lg:gap-4">
@@ -280,9 +286,11 @@ export function MessagesView() {
         <div className="flex items-center justify-between lg:hidden">
           <h1 className="text-2xl font-bold tracking-[-0.02em]">Tin nhắn</h1>
           {/* Mỗi luồng trao đổi gắn với một sự cố: bắt đầu bằng báo sự cố (quét QR phòng/thiết bị) */}
-          <Link href="/scan" aria-label="Báo sự cố mới để mở luồng trao đổi" className="flex h-11 w-11 items-center justify-center rounded-control bg-brand-soft text-brand">
-            <PenSquare size={20} aria-hidden />
-          </Link>
+          {!isTech && (
+            <Link href="/scan" aria-label="Báo sự cố mới để mở luồng trao đổi" className="flex h-11 w-11 items-center justify-center rounded-control bg-brand-soft text-brand">
+              <PenSquare size={20} aria-hidden />
+            </Link>
+          )}
         </div>
         <label className="flex h-11 items-center gap-2 rounded-control bg-[#f1f3f6] px-3 text-muted">
           <Search size={18} aria-hidden />
@@ -294,7 +302,7 @@ export function MessagesView() {
             className="h-full flex-1 bg-transparent text-[13.5px] text-ink outline-none placeholder:text-muted"
           />
         </label>
-        <ChipGroup options={TABS} value={tab} onChange={setTab} />
+        {!isTech && <ChipGroup options={TABS} value={tab} onChange={setTab} />}
         {lastDeleted && (
           <div role="status" className="flex items-center justify-between gap-2 rounded-control border border-line bg-canvas px-3 py-2 text-[12.5px]">
             <span className="truncate text-muted">Đã xoá {lastDeleted.title}</span>
@@ -370,8 +378,8 @@ export function MessagesView() {
             <p className="max-w-[380px] text-[13.5px] leading-relaxed text-muted">
               Chọn một sự cố ở danh sách bên trái để xem và trao đổi trực tiếp tại đây.
             </p>
-            <Link href="/incidents" className="mt-1 flex min-h-11 items-center rounded-control bg-brand px-4 text-[14px] font-semibold text-white hover:bg-brand-ink">
-              Xem sự cố đang theo dõi
+            <Link href={role === "TECHNICIAN" ? "/tech" : "/incidents"} className="mt-1 flex min-h-11 items-center rounded-control bg-brand px-4 text-[14px] font-semibold text-white hover:bg-brand-ink">
+              {role === "TECHNICIAN" ? "Xem việc của tôi" : "Xem sự cố đang theo dõi"}
             </Link>
           </>
         )}

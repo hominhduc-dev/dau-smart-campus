@@ -44,7 +44,9 @@ const IN_CLASS = new Set(["3:P.302", "3:P.304", "3:P.306", "3:P.305", "2:P.204",
  * Lật theo trục dọc để khi đi từ cổng vào, Hội trường P.101 nằm bên tay trái (nửa trên).
  */
 export function FloorPlan() {
+  const role = useApp((s) => s.role);
   const incidents = useApp((s) => s.incidents);
+  const isTech = role === "TECHNICIAN";
   const [floor, setFloor] = useState(3);
   /** Mã phòng đang chọn – ô WC dùng mã đánh số `WC <tầng>.<thứ tự>` như bảng rooms */
   const [sel, setSel] = useState<string>("P.302");
@@ -150,8 +152,17 @@ export function FloorPlan() {
   const alertFloors = new Set(statusRows.map((r) => locate(r.roomCode)?.floor));
 
   return (
-    <MobileShell web={{ active: "home", title: "Sơ đồ mặt bằng", sub: "Toà nhà chính · 566 Núi Thành · 8 tầng", back: "/home", backLabel: "Trang chủ" }}>
-      <PageHeader back="/home" title="Sơ đồ mặt bằng" subtitle="Toà nhà chính · 566 Núi Thành · 8 tầng" />
+    <MobileShell
+      web={{
+        active: "home",
+        techActive: "map",
+        title: "Sơ đồ mặt bằng",
+        sub: "Toà nhà chính · 566 Núi Thành · 8 tầng",
+        back: isTech ? "/tech" : "/home",
+        backLabel: isTech ? "Việc của tôi" : "Trang chủ",
+      }}
+    >
+      <PageHeader back={isTech ? "/tech" : "/home"} title="Sơ đồ mặt bằng" subtitle="Toà nhà chính · 566 Núi Thành · 8 tầng" />
       <div className="flex flex-1 flex-col px-4 pt-2.5 lg:w-full lg:max-w-[640px] lg:flex-none lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5">
         <div role="tablist" aria-label="Chọn tầng" className="flex gap-1.5">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
@@ -252,8 +263,8 @@ export function FloorPlan() {
         {info && (
           <div className="flex gap-2">
             {selInc ? (
-              <Link href={`/incidents/${selInc.id}`} className={buttonVariants({ variant: "danger", className: "flex-1" })}>
-                Xem sự cố
+              <Link href={isTech ? `/tech/${selInc.id}` : `/incidents/${selInc.id}`} className={buttonVariants({ variant: "danger", className: "flex-1" })}>
+                {isTech ? "Xem công việc" : "Xem sự cố"}
               </Link>
             ) : (
               <Link href={selRoom ? `/report/${selRoom.slug}` : "/scan"} className={buttonVariants({ className: "flex-1" })}>

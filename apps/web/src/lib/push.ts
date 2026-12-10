@@ -1,4 +1,5 @@
 import { api, apiMode } from "./api";
+import { emitPermChange } from "./platform";
 
 function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   const pad = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -13,33 +14,41 @@ export async function subscribeWebPush(): Promise<{ ok: boolean; reason?: string
     return { ok: false, reason: "Trình duyệt không hỗ trợ Web Push." };
   }
   const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  emitPermChange();
   if (perm !== "granted") {
     return { ok: false, reason: "Bạn chưa cấp quyền thông báo cho trình duyệt." };
   }
   if (!apiMode) return { ok: true };
 
-  const { publicKey } = await api<{ publicKey: string | null }>("/push/vapid-public-key");
-  if (!publicKey) return { ok: false, reason: "Máy chủ chưa cấu hình VAPID key." };
+  try {
+    const { publicKey } = await api<{ publicKey: string | null }>("/push/vapid-public-key");
+    if (!publicKey) return { ok: false, reason: "Máy chủ chưa cấu hình VAPID key." };
 
-  const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-  await navigator.serviceWorker.ready;
-  const existing = await reg.pushManager.getSubscription();
-  const sub =
-    existing ??
-    (await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey),
-    }));
+    const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    await navigator.serviceWorker.ready;
+    const existing = await reg.pushManager.getSubscription();
+    const sub =
+      existing ??
+      (await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey),
+      }));
 
-  const json = sub.toJSON();
-  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-    return { ok: false, reason: "Không lấy được khoá đăng ký Push từ trình duyệt." };
+    const json = sub.toJSON();
+    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+      return { ok: false, reason: "Không lấy được khoá đăng ký Push từ trình duyệt." };
+    }
+    await api("/push/subscribe", {
+      method: "POST",
+      body: { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } },
+    });
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err instanceof Error && err.message ? err.message : "Không đăng ký được thông báo đẩy trên trình duyệt này.",
+    };
   }
-  await api("/push/subscribe", {
-    method: "POST",
-    body: { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } },
-  });
-  return { ok: true };
 }
 
 export async function unsubscribeWebPush(): Promise<void> {

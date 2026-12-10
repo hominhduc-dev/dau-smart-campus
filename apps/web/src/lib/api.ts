@@ -14,10 +14,10 @@ export const resolveMediaUrl = (url: string) =>
 
 /** Tài khoản demo do apps/api/src/db/seed.ts tạo – dùng cho các nút "Đăng nhập nhanh khi demo" */
 export const DEMO_ACCOUNTS: Record<Role, string> = {
-  STUDENT: "minhanh_230001@dau.edu.vn",
-  LECTURER: "tung_gv01@dau.edu.vn",
-  TECHNICIAN: "b_ktv01@dau.edu.vn",
-  MANAGER: "quantri_ql01@dau.edu.vn",
+  STUDENT: "sv1@dau.edu.vn",
+  LECTURER: "gv@dau.edu.vn",
+  TECHNICIAN: "ktv1@dau.edu.vn",
+  MANAGER: "ql1@dau.edu.vn",
 };
 export const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "demo1234";
 

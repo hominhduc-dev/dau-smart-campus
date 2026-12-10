@@ -27,7 +27,7 @@ export function PushToggleButton({ className }: { className?: string }) {
         if (!alive) return;
         if (sub) {
           setSubscribed(true);
-          if (apiMode) void subscribeWebPush();
+          if (apiMode) void subscribeWebPush().catch(() => {});
         }
       })
       .catch(() => {});

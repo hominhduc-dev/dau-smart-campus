@@ -74,8 +74,8 @@ export function CheckInSheet({ id, roomCode, onClose }: { id: string; roomCode: 
           : "Chạm khung để bật camera";
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="checkin-title" className="fixed inset-0 z-50 bg-[#0b1220]">
-      <div className="mx-auto flex h-full max-w-(--app-w) flex-col text-white">
+    <div role="dialog" aria-modal="true" aria-labelledby="checkin-title" className="fixed inset-0 z-50 bg-[#0b1220] lg:flex lg:items-center lg:justify-center lg:bg-[#0b1220]/75 lg:p-6 lg:backdrop-blur-xs">
+      <div className="mx-auto flex h-full max-w-(--app-w) flex-col text-white lg:h-auto lg:max-h-[90dvh] lg:w-full lg:max-w-[540px] lg:overflow-y-auto lg:rounded-[20px] lg:border lg:border-white/10 lg:bg-[#0b1220] lg:shadow-2xl">
         <div className="flex items-center justify-between p-4">
           <button
             type="button"

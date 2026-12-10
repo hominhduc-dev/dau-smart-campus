@@ -19,7 +19,7 @@ export function NavigateView({ id }: { id: string }) {
 
   if (!incident) {
     return (
-      <MobileShell>
+      <MobileShell web={{ variant: "tech", techActive: "tasks", title: "Dẫn đường", back: "/tech", backLabel: "Việc của tôi" }}>
         <div className="p-4">
           <EmptyState title={`Không có công việc #${id}`} />
         </div>
@@ -83,11 +83,21 @@ export function NavigateView({ id }: { id: string }) {
   const svgPoints = route ? route.waypoints.map(([x, y]) => `${x},${y}`).join(" ") : "";
 
   return (
-    <MobileShell className="bg-canvas">
+    <MobileShell
+      className="bg-canvas"
+      web={{
+        variant: "tech",
+        techActive: "tasks",
+        title: `Dẫn đường tới ${incident.roomCode}`,
+        sub: `${route?.block ?? room?.block ?? "Khối nhà số 1"} · Tầng ${floor} · #${incident.id}`,
+        back: `/tech/${incident.id}`,
+        backLabel: `Công việc #${incident.id}`,
+      }}
+    >
       <EnsureRole role="TECHNICIAN" />
-      <div className="relative flex flex-1 flex-col justify-between p-4">
+      <div className="relative flex flex-1 flex-col justify-between p-4 lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:p-0">
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 rounded-full border border-line bg-white px-2 py-1.5 shadow-xs">
+          <div className="flex items-center gap-2 rounded-full border border-line bg-white px-2 py-1.5 shadow-xs lg:hidden">
             <Link
               href={`/tech/${incident.id}`}
               aria-label="Quay lại"
@@ -109,7 +119,7 @@ export function NavigateView({ id }: { id: string }) {
             </div>
           )}
 
-          <Card className="p-3">
+          <Card className="p-3 lg:p-5">
             <div className="mb-2 flex items-center justify-between text-[11.5px] text-muted">
               <span>Sơ đồ thực tế tầng {floor} · 566 Núi Thành</span>
               <span className="flex items-center gap-2.5">
@@ -121,7 +131,7 @@ export function NavigateView({ id }: { id: string }) {
                 </span>
               </span>
             </div>
-            <div className="relative h-[300px] w-full overflow-hidden rounded-control border border-line bg-canvas/70">
+            <div className="relative h-[300px] w-full overflow-hidden rounded-control border border-line bg-canvas/70 lg:h-[520px]">
               <div
                 style={corr}
                 className="absolute inset-y-0 border-x border-dashed border-line-strong bg-white/50"
@@ -147,7 +157,7 @@ export function NavigateView({ id }: { id: string }) {
           </Card>
         </div>
 
-        <Card className="mt-3 flex flex-col gap-3 rounded-[22px] p-4 shadow-[0_-4px_20px_rgba(14,23,38,.08)]">
+        <Card className="mt-3 flex flex-col gap-3 rounded-[22px] p-4 shadow-[0_-4px_20px_rgba(14,23,38,.08)] lg:sticky lg:top-6 lg:mt-0 lg:rounded-card lg:p-5 lg:shadow-none">
           <div className="flex items-baseline justify-between gap-2">
             <div>
               <div className="text-xl font-bold tabular-nums">

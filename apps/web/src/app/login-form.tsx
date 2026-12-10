@@ -15,21 +15,30 @@ import { useApp } from "@/lib/store";
 
 const SCHOOL_EMAIL_RE = /^[^\s@]+@(st\.)?dau\.edu\.vn$/i;
 
+function normalizeLoginEmail(raw: string): string {
+  const e = raw.trim().toLowerCase();
+  return e && !e.includes("@") ? `${e}@dau.edu.vn` : e;
+}
+
 const schema = z.object({
   email: z
     .string()
-    .trim()
-    .email("Email không hợp lệ")
-    .refine((v) => SCHOOL_EMAIL_RE.test(v), "Dùng email trường (@dau.edu.vn)"),
+    .transform(normalizeLoginEmail)
+    .pipe(
+      z
+        .string()
+        .email("Email không hợp lệ")
+        .refine((v) => SCHOOL_EMAIL_RE.test(v), "Dùng email trường (@dau.edu.vn)"),
+    ),
   password: z.string().min(6, "Mật khẩu tối thiểu 6 ký tự"),
 });
 type Form = z.infer<typeof schema>;
 
 function mockRoleOf(email: string): Role {
-  const e = email.trim().toLowerCase();
-  if (e.startsWith("quantri_")) return "MANAGER";
-  if (e.includes("_ktv")) return "TECHNICIAN";
-  if (e.includes("_gv")) return "LECTURER";
+  const local = normalizeLoginEmail(email).split("@")[0] ?? "";
+  if (local.startsWith("ql") || local.startsWith("quantri")) return "MANAGER";
+  if (local.startsWith("ktv") || local.includes("_ktv")) return "TECHNICIAN";
+  if (local === "gv" || local.startsWith("gv") || local.includes("_gv")) return "LECTURER";
   return "STUDENT";
 }
 
@@ -37,6 +46,7 @@ export function LoginForm() {
   const router = useRouter();
   const setRole = useApp((s) => s.setRole);
   const signIn = useApp((s) => s.signIn);
+  const requestNotifyPrompt = useApp((s) => s.requestNotifyPrompt);
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState(false);
   /** Lỗi khác 401 (mất mạng, API chưa chạy) */
@@ -55,7 +65,9 @@ export function LoginForm() {
     setAuthError(false);
     setNetError(null);
     try {
-      router.push(await run());
+      const next = await run();
+      requestNotifyPrompt();
+      router.push(next);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setAuthError(true);
       else setNetError(e instanceof ApiError ? e.message : "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
@@ -63,10 +75,12 @@ export function LoginForm() {
   };
 
   const onSubmit = async (v: Form) => {
-    if (apiMode) return enter(() => signIn(v.email.trim().toLowerCase(), v.password));
+    const email = normalizeLoginEmail(v.email);
+    if (apiMode) return enter(() => signIn(email, v.password));
     if (v.password === "sai123") return setAuthError(true);
-    const role = mockRoleOf(v.email);
+    const role = mockRoleOf(email);
     setRole(role);
+    requestNotifyPrompt();
     router.push(homeOf(role));
   };
 
@@ -77,9 +91,10 @@ export function LoginForm() {
           <Label htmlFor="email">Email trường</Label>
           <Input
             id="email"
-            type="email"
+            type="text"
+            inputMode="email"
             autoComplete="username"
-            placeholder="ten_mssv@dau.edu.vn"
+            placeholder="sv1, gv, ktv1, ql1 hoặc email@dau.edu.vn"
             aria-invalid={!!errors.email}
             {...register("email")}
           />

@@ -192,17 +192,18 @@ Kiểm thử giao diện E2E (6 kịch bản Playwright, chạy trên bản buil
 
 Tạo bởi `pnpm db:seed` ([`apps/api/src/db/seed.ts`](apps/api/src/db/seed.ts)), **mật khẩu chung `demo1234`** (đổi bằng `DEMO_PASSWORD` trong `apps/api/.env`):
 
-| Vai trò | Họ tên | Email | Đơn vị |
+| Vai trò | Họ tên | Email (nhập nhanh) | Đơn vị |
 | --- | --- | --- | --- |
+| Sinh viên | Nguyễn Bảo Minh | `sv1@dau.edu.vn` (`sv1`) | Lớp 23CNTT1 · Khoa Công nghệ thông tin |
 | Sinh viên | Nguyễn Minh Anh | `minhanh_230001@dau.edu.vn` | Lớp 23KT2 · Khoa Kiến trúc |
-| Giảng viên | TS. Đỗ Thanh Tùng | `tung_gv01@dau.edu.vn` | Khoa Kiến trúc |
-| Kỹ thuật viên | Trần Văn B | `b_ktv01@dau.edu.vn` | KTV âm thanh – hình ảnh |
-| Kỹ thuật viên | Hoàng Văn F | `f_ktv02@dau.edu.vn` | Tổ điện nước |
-| Kỹ thuật viên | Lê Văn D | `d_ktv03@dau.edu.vn` | Tổ điện |
-| Kỹ thuật viên | Ngô Văn C | `c_ktv04@dau.edu.vn` | Tổ điện lạnh |
-| Kỹ thuật viên | Võ Văn G | `g_ktv05@dau.edu.vn` | Tổ CNTT |
-| Kỹ thuật viên | Phạm Văn E | `e_ktv06@dau.edu.vn` | KTV xưởng |
-| Quản trị viên | Phòng Quản trị | `quantri_ql01@dau.edu.vn` | Phòng Quản trị |
+| Giảng viên | TS. Đỗ Thanh Tùng | `gv@dau.edu.vn` (`gv`) | Khoa Kiến trúc |
+| Kỹ thuật viên | Trần Văn B | `ktv1@dau.edu.vn` (`ktv1`) | KTV âm thanh – hình ảnh |
+| Kỹ thuật viên | Hoàng Văn F | `ktv2@dau.edu.vn` (`ktv2`) | Tổ điện nước |
+| Kỹ thuật viên | Lê Văn D | `ktv3@dau.edu.vn` (`ktv3`) | Tổ điện |
+| Kỹ thuật viên | Ngô Văn C | `ktv4@dau.edu.vn` (`ktv4`) | Tổ điện lạnh |
+| Kỹ thuật viên | Võ Văn G | `ktv5@dau.edu.vn` (`ktv5`) | Tổ CNTT |
+| Kỹ thuật viên | Phạm Văn E | `ktv6@dau.edu.vn` (`ktv6`) | KTV xưởng |
+| Quản trị viên | Phòng Quản trị | `ql1@dau.edu.vn` (`ql1`) | Phòng Quản trị |
 
 Dữ liệu seed là dữ liệu giả, không phải người thật.
 

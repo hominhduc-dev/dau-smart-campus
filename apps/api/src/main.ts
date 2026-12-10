@@ -1,4 +1,6 @@
 import "reflect-metadata";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { StandardSchemaValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -17,7 +19,11 @@ export async function createApp() {
   return app;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const entry = process.argv[1] ? resolve(process.argv[1]) : "";
+const self = resolve(fileURLToPath(import.meta.url));
+const isMain = Boolean(entry) && (process.platform === "win32" ? self.toLowerCase() === entry.toLowerCase() : self === entry);
+
+if (isMain) {
   const app = await createApp();
   const port = Number(process.env.PORT ?? 4000);
   await app.listen(port);

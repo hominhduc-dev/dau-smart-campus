@@ -25,11 +25,12 @@ const ROLE_TONE: Record<RoleLabel, "brand" | "violet" | "success" | "dark"> = {
 /** Tài khoản demo – cùng dạng dữ liệu với GET /users */
 const DEMO_USERS: ApiUser[] = [
   { id: "u-sv1", name: "Nguyễn Minh Anh", email: "minhanh_230001@dau.edu.vn", role: "STUDENT", unit: "Lớp 23KT2", active: true, team: null, openTasks: 0 },
+  { id: "u-sv-demo", name: "Nguyễn Bảo Minh", email: "sv1@dau.edu.vn", role: "STUDENT", unit: "Lớp 23CNTT1", active: true, team: null, openTasks: 0 },
   { id: "u-sv2", name: "Lê Hoàng Phúc", email: "phuc_230002@dau.edu.vn", role: "STUDENT", unit: "Lớp 23KT2", active: true, team: null, openTasks: 0 },
-  { id: "u-gv1", name: "TS. Đỗ Thanh Tùng", email: "tung_gv01@dau.edu.vn", role: "LECTURER", unit: "Khoa Kiến trúc", active: true, team: null, openTasks: 0 },
-  { id: "u-ktv1", name: "Trần Văn B", email: "b_ktv01@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ kỹ thuật AV", active: true, team: "Tổ kỹ thuật AV", openTasks: 2 },
-  { id: "u-ktv2", name: "Hoàng Văn F", email: "f_ktv02@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện nước", active: true, team: "Tổ điện nước", openTasks: 0 },
-  { id: "u-ql1", name: "Phòng Quản trị", email: "quantri_ql01@dau.edu.vn", role: "MANAGER", unit: "Phòng Quản trị", active: true, team: null, openTasks: 0 },
+  { id: "u-gv1", name: "TS. Đỗ Thanh Tùng", email: "gv@dau.edu.vn", role: "LECTURER", unit: "Khoa Kiến trúc", active: true, team: null, openTasks: 0 },
+  { id: "u-ktv1", name: "Trần Văn B", email: "ktv1@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ kỹ thuật AV", active: true, team: "Tổ kỹ thuật AV", openTasks: 2 },
+  { id: "u-ktv2", name: "Hoàng Văn F", email: "ktv2@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện nước", active: true, team: "Tổ điện nước", openTasks: 0 },
+  { id: "u-ql1", name: "Phòng Quản trị", email: "ql1@dau.edu.vn", role: "MANAGER", unit: "Phòng Quản trị", active: true, team: null, openTasks: 0 },
   { id: "u-sv3", name: "Phạm Thu Hà", email: "ha_230003@dau.edu.vn", role: "STUDENT", unit: "Lớp 23KT1", active: false, team: null, openTasks: 0 },
 ];
 

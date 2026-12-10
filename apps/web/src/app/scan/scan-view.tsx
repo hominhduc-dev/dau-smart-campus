@@ -10,6 +10,7 @@ import { api, apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { ALL_ROOMS, EQUIPMENT } from "@/lib/mock-data";
 import { parseQr } from "@/lib/qr";
+import { useApp } from "@/lib/store";
 
 /**
  * Nội dung mã QR in tại trường (lib/qr.ts):
@@ -53,6 +54,8 @@ export async function resolveCode(raw: string): Promise<string | null> {
 
 export function ScanView() {
   const router = useRouter();
+  const role = useApp((s) => s.role);
+  const isTech = role === "TECHNICIAN";
   const [torch, setTorch] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState(false);
@@ -77,17 +80,26 @@ export function ScanView() {
     else setFileError(true);
   }
 
+  const recent = isTech ? RECENT.filter((r) => r.code !== "SK") : RECENT;
+
   return (
     <MobileShell
       className="bg-[#0b1220] text-white lg:text-ink"
-      web={{ active: "scan", title: "Quét QR phòng", sub: "Quét mã trên phòng học, thiết bị hoặc sự kiện – hoặc gõ mã nếu máy không có camera." }}
+      web={{
+        active: "scan",
+        techActive: "scan",
+        title: "Quét QR phòng",
+        sub: isTech
+          ? "Quét mã QR dán ở cửa phòng hoặc trên thiết bị – hoặc gõ mã in dưới QR."
+          : "Quét mã trên phòng học, thiết bị hoặc sự kiện – hoặc gõ mã nếu máy không có camera.",
+      }}
     >
       {/* Từ 1024 px: khung camera tối bên trái, nhập mã + quét gần đây bên phải */}
       <div className="relative flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
       <div className="contents lg:relative lg:flex lg:min-h-[560px] lg:flex-col lg:overflow-hidden lg:rounded-[20px] lg:bg-[#0b1220] lg:pb-10 lg:text-white">
         <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,.025)_0_1px,transparent_1px_32px),repeating-linear-gradient(90deg,rgba(255,255,255,.025)_0_1px,transparent_1px_32px)]" />
         <div className="relative flex items-center justify-between p-4 lg:hidden">
-          <Link href="/home" aria-label="Đóng" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/10">
+          <Link href={role === "TECHNICIAN" ? "/tech" : "/home"} aria-label="Đóng" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/10">
             <X className="h-5 w-5" />
           </Link>
           <h1 className="text-base font-semibold">Quét mã QR</h1>
@@ -117,9 +129,11 @@ export function ScanView() {
             </span>
           </div>
         </div>
-        <p className="relative mx-8 mt-14 text-center text-sm leading-normal text-[#d6deea]">Đưa mã QR trên phòng học, thiết bị hoặc sự kiện vào khung hình</p>
+        <p className="relative mx-8 mt-14 text-center text-sm leading-normal text-[#d6deea]">
+          {isTech ? "Đưa mã QR trên cửa phòng hoặc thiết bị vào khung hình" : "Đưa mã QR trên phòng học, thiết bị hoặc sự kiện vào khung hình"}
+        </p>
         <div className="relative mt-5 flex justify-center gap-2">
-          {["Phòng học", "Thiết bị", "Sự kiện", "Điểm danh"].map((k) => (
+          {(isTech ? ["Phòng học", "Thiết bị"] : ["Phòng học", "Thiết bị", "Sự kiện", "Điểm danh"]).map((k) => (
             <span key={k} className="rounded-full border border-white/[.18] px-2.5 py-1 text-[11.5px] text-[#d6deea]">
               {k}
             </span>
@@ -174,8 +188,8 @@ export function ScanView() {
             <div id="qr-file" className="hidden" />
           </div>
           {fileError && <p role="alert" className="mb-1 text-xs text-[#fca5a5]">Không đọc được mã QR của trường trong ảnh này.</p>}
-          {RECENT.map((r, idx) => (
-            <Link key={r.href} href={r.href} className={cn("flex items-center gap-3 py-2.5", idx < RECENT.length - 1 && "border-b border-white/[.08]")}>
+          {recent.map((r, idx) => (
+            <Link key={r.href} href={r.href} className={cn("flex items-center gap-3 py-2.5", idx < recent.length - 1 && "border-b border-white/[.08]")}>
               <span className={cn("flex h-[38px] w-[38px] items-center justify-center rounded-[10px] text-[11px] font-bold", r.cls)}>{r.code}</span>
               <span className="flex-1">
                 <span className="block text-[13.5px] font-semibold">{r.title}</span>

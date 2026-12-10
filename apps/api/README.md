@@ -24,11 +24,13 @@ Không có Supabase: chạy PostgreSQL bằng Docker và tạo DB `dau_campus`, 
 
 | Email | Vai trò |
 | --- | --- |
-| `minhanh_230001@dau.edu.vn` | Sinh viên |
-| `tung_gv01@dau.edu.vn` | Giảng viên |
-| `b_ktv01@dau.edu.vn` | Kỹ thuật viên AV (được giao #SC-0128) |
-| `f_ktv02@dau.edu.vn` | Kỹ thuật viên điện nước |
-| `quantri_ql01@dau.edu.vn` | Quản lý (Phòng Quản trị) |
+| `sv1@dau.edu.vn` (`sv1`) | Sinh viên (demo nhanh) |
+| `minhanh_230001@dau.edu.vn` | Sinh viên (tài khoản kịch bản SC-0128) |
+| `gv@dau.edu.vn` (`gv`) | Giảng viên |
+| `ktv1@dau.edu.vn` (`ktv1`) | Kỹ thuật viên AV (được giao #SC-0128) |
+| `ktv2@dau.edu.vn` (`ktv2`) | Kỹ thuật viên điện nước |
+| `ktv3@dau.edu.vn` .. `ktv6@dau.edu.vn` | Kỹ thuật viên (Điện, Điện lạnh, CNTT, Xưởng) |
+| `ql1@dau.edu.vn` (`ql1`) | Quản lý (Phòng Quản trị) |
 
 ## API
 

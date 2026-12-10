@@ -76,8 +76,14 @@ export interface AppState {
   /** Chế độ API: thông báo gần đây từ GET /alerts */
   alerts: ApiAlert[];
   roomChange: Record<string, string>; // incidentId -> phòng mới
+  techOnShift: boolean;
+  /** Tăng mỗi khi đăng nhập/đăng ký thành công để kiểm tra và nhắc bật thông báo */
+  notifyPromptNonce: number;
 
   setRole: (r: Role) => void;
+  setTechOnShift: (on: boolean) => void;
+  requestNotifyPrompt: () => void;
+  clearNotifyPrompt: () => void;
   /** POST /auth/login → bắt đầu phiên: tải sự cố, mở Socket.IO. Trả về trang chủ theo vai trò */
   signIn: (email: string, password: string) => Promise<string>;
   /** POST /auth/register (Idempotency-Key + OTP) → user.created; bắt đầu phiên Sinh viên ngay sau khi đăng ký */
@@ -162,8 +168,13 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
   emergency: EMERGENCY,
   alerts: [],
   roomChange: {},
+  techOnShift: true,
+  notifyPromptNonce: 0,
 
   setRole: (r) => set({ role: r, userId: ROLE_USER[r] }),
+  setTechOnShift: (on) => set({ techOnShift: on }),
+  requestNotifyPrompt: () => set((s) => ({ notifyPromptNonce: s.notifyPromptNonce + 1 })),
+  clearNotifyPrompt: () => set({ notifyPromptNonce: 0 }),
 
   signIn: async (email, password) => {
     const s = await login(email, password);
@@ -197,11 +208,14 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
   },
 
   signOut: () => {
-    if (!apiMode) return; // demo: không có phiên, giữ nguyên dữ liệu giả lập
+    if (!apiMode) {
+      set({ notifyPromptNonce: 0 });
+      return; // demo: không có phiên, giữ nguyên dữ liệu giả lập
+    }
     disconnectRealtime();
     saveSession(null);
     void saveSwConfig(null).catch(() => {});
-    set({ session: null, incidents: [], loaded: false, queue: [], alerts: [], notifications: [], emergencyActive: false });
+    set({ session: null, incidents: [], loaded: false, queue: [], alerts: [], notifications: [], emergencyActive: false, notifyPromptNonce: 0 });
   },
 
   submitReport: async (r) => {

@@ -15,6 +15,33 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-10 17:02 · antigravity · thiết kế lại PWA Kỹ thuật viên kế thừa từ SV/GV & tài khoản demo
+**Đã làm:** (nhánh `main`)
+- Nâng cấp `TechNav` (`components/mobile/shell.tsx`) theo bố cục 5 ô chuẩn của `TabBar` (`Việc`, `Chat`, nút nổi `Quét QR`, `Thông báo`, `Cá nhân` với màu `success` + badge chưa đọc) và bổ sung mục `Cá nhân` vào `TechSideNav` (`components/web/tech-web-nav.tsx`).
+- Thiết kế lại `/tech` (`app/tech/tech-tasks.tsx`) kế thừa bố cục PWA của `HomeView` (thanh đầu sáng với logo DAU, công tắc ca trực, chuông thông báo, lời chào, banner cảnh báo đóng được, `NotifyPrompt`, thẻ 3 chỉ số, lưới 4 lối tắt riêng cho KTV: `Bảo trì`, `Quét QR`, `Tin nhắn`, `Bản đồ`).
+- Cập nhật `/profile` (`app/profile/profile-view.tsx`) phân tách theo vai trò (KTV thấy ca trực, chỉ số việc và lối tắt KTV, ẩn Đặt phòng/Sự kiện/Điểm danh); lọc bớt phần thừa của SV/GV trên `/messages`, `/notifications`, `/scan` khi đăng nhập `TECHNICIAN`.
+- Bắt lỗi an toàn trong `subscribeWebPush()` (`lib/push.ts`, `profile-view.tsx`, `push-toggle.tsx`); đổi email demo (`sv1`, `gv`, `ktv1`–`ktv6`, `ql1` @ `dau.edu.vn`, giữ nguyên mật khẩu `demo1234`) kèm nhập ngắn ở `login-form.tsx`.
+
+**Kiểm tra:** `next typegen` → `tsc --noEmit` → `eslint src` (0 lỗi) → `next build` (528 trang tĩnh); Playwright trên `http://localhost:3000` kiểm tra PWA KTV (`360×780`, `390×844`), desktop web KTV (`1440×900`) và SV (`390×844`): `OVERFLOW: NONE | PAGE_ERRORS: NONE`.
+
+**Dở dang:** không.
+
+**Tiếp theo:** mở `http://localhost:3000` đăng nhập `ktv1` / `demo1234` trên giao diện mobile và desktop để trải nghiệm luồng PWA KTV mới.
+
+## 2026-12-09 16:15 · antigravity · D41 · bản web responsive Kỹ thuật viên
+**Đã làm:** (nhánh `main`) tạo bản responsive website (`≥ 1024 px`) cho vai trò Kỹ thuật viên dùng chung route PWA:
+- Thêm `techOnShift`/`setTechOnShift` vào `apps/web/src/lib/store.ts` để đồng bộ trạng thái ca trực giữa mobile và desktop.
+- Tạo `apps/web/src/components/web/tech-web-nav.tsx` (`TechSideNav`, `TechTopBar`, màu `success`, tìm kiếm `WebSearch tech`, bật/tắt ca trực, thông báo đẩy, đăng xuất) và mở rộng `MobileShell` (`WebFrame.variant = "tech"`, `techActive`, `right`) trong `components/mobile/shell.tsx`.
+- Cập nhật 5 màn KTV + sheet quét QR (`/tech`, `/tech/[id]`, `check-in.tsx`, `/tech/[id]/complete`, `/tech/[id]/navigate`, `/tech/maintenance`) sang bố cục 2 cột `lg:`, dải KPI 4 ô + lọc mức ưu tiên trên `/tech`, giữ nguyên PWA mobile `< 1024 px` và không nhân đôi nút thao tác.
+- Đồng bộ điều hướng KTV trên các màn dùng chung (`/incidents`, `/incidents/[id]`, `/messages`, `/notifications`, `/scan`, `/map`); cập nhật `scripts/check-responsive.mjs`, `docs/srs.md` (NFR-14), `docs/design/ui-spec.md`, `.agents/DECISIONS.md` (`D41`).
+- Thêm `PostLoginNotifyModal` (`components/notify-prompt.tsx`, gắn ở `app/providers.tsx`, kích hoạt qua `notifyPromptNonce` ở `login-form.tsx`/`register-form.tsx`) kiểm tra quyền thông báo ngay sau đăng nhập/đăng ký cho cả 4 vai trò; tự đóng/đồng bộ âm thầm nếu đã cấp quyền, hiện popup yêu cầu bật (hoặc hướng dẫn cài iOS / bỏ chặn) nếu chưa bật.
+
+**Kiểm tra:** `next typegen` → `tsc --noEmit` → `eslint src` (0 lỗi, 2 cảnh báo `<img>` có từ trước) → `next build` (528 trang tĩnh); Playwright trên toàn bộ 38 route ở 360 / 768 / 1024 / 1440 px (`OVERFLOW_REPORT: NONE`, `PAGE_ERRORS: NONE`), kiểm tra mobile PWA KTV (390×844), desktop web KTV (1440×900), desktop SV/GV (1440×900) và kiểm thử trực tiếp popup thông báo sau đăng nhập trên Web (`:3000`) + API (`:4000`) đều đạt.
+
+**Dở dang:** không.
+
+**Tiếp theo:** mở `pnpm dev:web` đăng nhập tài khoản KTV (`b_ktv01@dau.edu.vn`) để xem trực tiếp giao diện web KTV trên trình duyệt.
+
 ## 2026-12-08 · claude · hướng dẫn viết báo cáo, bộ công cụ PL03_B
 
 **Đã làm:** (nhánh `minhduc-dev/eloquent-clarke-umoezd`) viết `.agents/rules/report-writing.md`: nguồn chuẩn là bản Word, quy chuẩn PL03_B (lề, trang ngang, chữ, header/footer, đánh số trang, thứ tự phần đầu, chú thích, công thức, trích dẫn), văn phong, quy trình sửa → xuất PDF → kiểm tra → in. Đưa script từ thư mục tạm vào repo: `scripts/report/{lo_export,landscape_margin,docx_layout,color_pages}.py` (chạy lại được) và `scripts/report/pl03/` (chuyển đổi một lần, chỉ để truy vết). `word_post.ps1` thêm bước bỏ số trang dòng TÓM TẮT trong mục lục. `build_docx.py` ghi chú là quy trình cũ (D40). AGENTS.md mục 3 và vai documentation-lead trỏ về hướng dẫn mới.

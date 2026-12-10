@@ -47,7 +47,7 @@ async function qrPng(text) {
   return { name: "qr.png", mimeType: "image/png", buffer: Buffer.from(dataUrl.split(",")[1], "base64") };
 }
 
-const ktv = await login("b_ktv01@dau.edu.vn", "/tech", true);
+const ktv = await login("ktv1@dau.edu.vn", "/tech", true);
 await ktv.goto(W + "/tech/SC-0128");
 await ktv.getByRole("button", { name: "Nhận việc" }).click();
 await ktv.getByRole("button", { name: "Quét QR xác nhận có mặt" }).click();
@@ -105,7 +105,7 @@ await card.getByRole("group", { name: "Đánh giá" }).waitFor();
 step("SV thấy kết quả xử lý (vật tư, ghi chú) rồi xác nhận hoàn thành");
 
 // Trả việc: QL giao SC-0127 cho KTV qua API, KTV nhận rồi trả
-const ql = await token("quantri_ql01@dau.edu.vn");
+const ql = await token("ql1@dau.edu.vn");
 const assigned = await fetch(`${API}/incidents/SC-0127/assign`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${ql}` }, body: JSON.stringify({ staffId: "u-ktv1" }) });
 if (!assigned.ok) throw new Error(`Phân công SC-0127 lỗi ${assigned.status}`);
 await ktv.goto(W + "/tech/SC-0127");
@@ -124,7 +124,7 @@ step("KTV trả việc SC-0127 (chỉ có lựa chọn trả việc trước khi
 
 const inc = await (await fetch(`${API}/incidents/SC-0127`, { headers: { Authorization: `Bearer ${ql}` } })).json();
 if (inc.status !== "NEW" || inc.assigneeId !== null || inc.reports.at(-1)?.outcome !== "RETURNED") throw new Error("SC-0127 chưa về NEW / chưa có báo cáo trả việc");
-const admin = await login("quantri_ql01@dau.edu.vn", "/admin", false);
+const admin = await login("ql1@dau.edu.vn", "/admin", false);
 await admin.goto(W + "/admin/audit");
 await admin.getByText("Trả việc").first().waitFor();
 await admin.getByText("Báo đã khắc phục").first().waitFor();

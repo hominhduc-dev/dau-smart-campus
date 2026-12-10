@@ -8,9 +8,9 @@ import { z } from "zod";
 import { Camera, Check, Plus, Trash2, X } from "lucide-react";
 import { EnsureRole } from "@/components/ensure-role";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
-import { PhotoPlaceholder } from "@/components/incident-bits";
+import { PhotoPlaceholder, SlaCountdown } from "@/components/incident-bits";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { EmptyState, Input, Label, Textarea } from "@/components/ui/primitives";
+import { Card, EmptyState, Input, Label, Textarea } from "@/components/ui/primitives";
 import { apiMode, resolveMediaUrl, uploadImage } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/store";
@@ -110,14 +110,14 @@ export function CompleteForm({ id }: { id: string }) {
 
   if (done) {
     return (
-      <MobileShell>
-        <div className="flex flex-1 flex-col items-center gap-3 px-5 py-10 text-center">
+      <MobileShell web={{ variant: "tech", techActive: "tasks", title: done === "RETURNED" ? "Đã trả việc" : "Đã gửi kết quả", back: `/tech/${id}`, backLabel: `Công việc #${id}` }}>
+        <div className="flex flex-1 flex-col items-center gap-3 px-5 py-10 text-center lg:mx-auto lg:mt-8 lg:w-full lg:max-w-[520px] lg:flex-none lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-8">
           <div className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-success-soft text-success">
             <Check className="h-9 w-9" strokeWidth={2.4} />
           </div>
           <h1 className="text-xl font-bold">{done === "RETURNED" ? "Đã trả việc" : "Đã gửi kết quả"}</h1>
-          <p className="max-w-[300px] text-[13.5px] leading-relaxed text-muted">{DONE_TEXT[done]}</p>
-          <Link href={done === "RETURNED" ? "/tech" : `/tech/${id}`} className={buttonVariants({ variant: "dark", size: "lg", className: "mt-auto w-full" })}>
+          <p className="max-w-[300px] text-[13.5px] leading-relaxed text-muted lg:max-w-[400px]">{DONE_TEXT[done]}</p>
+          <Link href={done === "RETURNED" ? "/tech" : `/tech/${id}`} className={buttonVariants({ variant: "dark", size: "lg", className: "mt-auto w-full lg:mt-4" })}>
             {done === "RETURNED" ? "Về danh sách việc" : "Xem công việc"}
           </Link>
         </div>
@@ -127,7 +127,7 @@ export function CompleteForm({ id }: { id: string }) {
 
   if (!incident) {
     return (
-      <MobileShell>
+      <MobileShell web={{ variant: "tech", techActive: "tasks", title: "Báo kết quả xử lý", back: "/tech", backLabel: "Việc của tôi" }}>
         <PageHeader back="/tech" title="Báo kết quả xử lý" />
         <EmptyState title={loaded ? `Không có công việc #${id}` : "Đang tải…"} />
       </MobileShell>
@@ -136,7 +136,7 @@ export function CompleteForm({ id }: { id: string }) {
 
   if (options.length === 0) {
     return (
-      <MobileShell>
+      <MobileShell web={{ variant: "tech", techActive: "tasks", title: "Báo kết quả xử lý", sub: `#${id} · ${incident.roomCode}`, back: `/tech/${id}`, backLabel: `Công việc #${id}` }}>
         <EnsureRole role="TECHNICIAN" />
         <PageHeader back={`/tech/${id}`} subtitle={`#${id} · ${incident.roomCode}`} title="Báo kết quả xử lý" />
         <EmptyState title="Chưa thể báo kết quả" hint="Nhận việc và quét QR tại phòng trước khi báo kết quả." />
@@ -165,10 +165,11 @@ export function CompleteForm({ id }: { id: string }) {
   const note = NOTE_LABEL[outcome];
 
   return (
-    <MobileShell>
+    <MobileShell web={{ variant: "tech", techActive: "tasks", title: "Báo kết quả xử lý", sub: `#${id} · ${incident.roomCode} · ${incident.title}`, back: `/tech/${id}`, backLabel: `Công việc #${id}` }}>
       <EnsureRole role="TECHNICIAN" />
       <PageHeader back={`/tech/${id}`} subtitle={`#${id} · ${incident.roomCode}`} title="Báo kết quả xử lý" />
-      <form id="work-form" onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-4 p-4">
+      <div className="flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
+        <form id="work-form" onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-4 p-4 lg:flex-none lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-6">
         <fieldset>
           <legend className="mb-2 text-[12.5px] font-semibold text-[#334155]">Kết quả</legend>
           <div role="radiogroup" className="flex flex-col gap-2">
@@ -308,15 +309,34 @@ export function CompleteForm({ id }: { id: string }) {
           )}
         </div>
       </form>
-      <div className="sticky bottom-0 border-t border-line bg-white px-4 pb-6 pt-3">
-        {error && (
-          <p role="alert" className="mb-2 text-[13px] text-danger">
-            {error}
-          </p>
-        )}
-        <Button type="submit" form="work-form" variant={outcome === "RETURNED" ? "accent" : "success"} size="lg" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? "Đang gửi…" : outcome === "RETURNED" ? "Trả việc về điều phối" : "Gửi kết quả"}
-        </Button>
+        <div className="lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-4">
+          <Card className="hidden p-5 lg:block">
+            <div className="text-xs font-medium text-muted">
+              #{incident.id} · {incident.roomCode}
+            </div>
+            <div className="mt-1 text-[15px] font-bold">{incident.title}</div>
+            <div className="mt-2 flex items-center justify-between border-t border-line pt-2.5 text-xs text-muted">
+              <span>Hạn SLA: {incident.slaDeadline}</span>
+              <SlaCountdown minutes={incident.slaRemainingMin} deadlineAt={incident.slaDeadlineAt} live={!incident.slaPaused} />
+            </div>
+            <ul className="mt-3 flex flex-col gap-1.5 border-t border-line pt-3 text-xs leading-relaxed text-muted">
+              <li>• <b>Đã khắc phục:</b> bắt buộc ghi chú (≥ 5 ký tự) và ít nhất 1 ảnh sau xử lý.</li>
+              <li>• <b>Tạm hoãn:</b> dừng đồng hồ SLA, quét QR phòng khi quay lại.</li>
+              <li>• <b>Trả việc:</b> ghi rõ lý do để điều phối phân công lại.</li>
+            </ul>
+          </Card>
+
+          <div className="sticky bottom-0 border-t border-line bg-white px-4 pb-6 pt-3 lg:static lg:rounded-card lg:border lg:p-5">
+            {error && (
+              <p role="alert" className="mb-2 text-[13px] text-danger">
+                {error}
+              </p>
+            )}
+            <Button type="submit" form="work-form" variant={outcome === "RETURNED" ? "accent" : "success"} size="lg" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? "Đang gửi…" : outcome === "RETURNED" ? "Trả việc về điều phối" : "Gửi kết quả"}
+            </Button>
+          </div>
+        </div>
       </div>
     </MobileShell>
   );

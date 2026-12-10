@@ -31,8 +31,8 @@ beforeAll(async () => {
   relay = app.get(OutboxRelay);
   const emails = {
     student: "minhanh_230001@dau.edu.vn",
-    lecturer: "tung_gv01@dau.edu.vn",
-    manager: "quantri_ql01@dau.edu.vn",
+    lecturer: "gv@dau.edu.vn",
+    manager: "ql1@dau.edu.vn",
   };
   for (const [k, email] of Object.entries(emails)) {
     const res = await http().post("/auth/login").send({ email, password: "demo1234" }).expect(200);

@@ -86,6 +86,8 @@ Co giãn trên canvas: dưới 860 px menu thành thanh ngang, ẩn tìm kiếm;
 
 Vòng đời phía KTV: ĐÃ PHÂN CÔNG → (Nhận việc) ĐÃ NHẬN → (Quét QR tại chỗ) ĐANG XỬ LÝ → (Báo kết quả) CHỜ XÁC NHẬN → (Người báo xác nhận) HOÀN THÀNH. SLA đếm từ lúc phân công; mỗi bước phát một domain event.
 
+**Bổ sung bản web responsive (D41):** Dưới 1024 px giữ nguyên PWA mobile (`TechNav`); từ 1024 px trở lên dùng chung route qua `MobileShell` (`variant: "tech"`), hiển thị `TechSideNav` + `TechTopBar` (màu nhận diện `success`) và bố cục 2 cột.
+
 ## Web Admin
 
 Mọi màn dùng `AdminNav`.

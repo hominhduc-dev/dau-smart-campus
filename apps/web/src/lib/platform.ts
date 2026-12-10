@@ -7,6 +7,17 @@ export type Platform = "ios" | "android" | "desktop";
 /** Dùng cho useSyncExternalStore khi giá trị không đổi trong phiên (đọc lại mỗi lần render) */
 export const subscribeNever = () => () => {};
 
+const permListeners = new Set<() => void>();
+export function subscribePerm(fn: () => void) {
+  permListeners.add(fn);
+  return () => {
+    permListeners.delete(fn);
+  };
+}
+export function emitPermChange() {
+  permListeners.forEach((fn) => fn());
+}
+
 export function detectPlatform(): Platform {
   const ua = navigator.userAgent;
   // iPadOS 13+ tự nhận là Mac: phân biệt bằng màn hình cảm ứng

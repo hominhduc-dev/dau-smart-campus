@@ -44,9 +44,10 @@ export function IncidentThread({ id, embedded = false }: { id: string; embedded?
 
   if (!incident && !loaded) {
     if (embedded) return <EmptyState title="Đang tải…" />;
+    const isTech = role === "TECHNICIAN";
     return (
-      <MobileShell>
-        <PageHeader back="/incidents" title={`#${id}`} />
+      <MobileShell web={isTech ? { variant: "tech", techActive: "chat", title: `Sự cố #${id}`, back: `/tech/${id}`, backLabel: `Công việc #${id}` } : undefined}>
+        <PageHeader back={isTech ? `/tech/${id}` : "/incidents"} title={`#${id}`} />
         <EmptyState title="Đang tải…" />
       </MobileShell>
     );
@@ -54,9 +55,10 @@ export function IncidentThread({ id, embedded = false }: { id: string; embedded?
 
   if (!incident) {
     if (embedded) return <EmptyState title={`Không có sự cố #${id}`} hint="Sự cố có thể đã bị gộp vào một báo cáo khác." />;
+    const isTech = role === "TECHNICIAN";
     return (
-      <MobileShell>
-        <PageHeader back="/incidents" title="Không tìm thấy sự cố" />
+      <MobileShell web={isTech ? { variant: "tech", techActive: "chat", title: "Không tìm thấy sự cố", back: "/tech", backLabel: "Việc của tôi" } : undefined}>
+        <PageHeader back={isTech ? "/tech" : "/incidents"} title="Không tìm thấy sự cố" />
         <EmptyState title={`Không có sự cố #${id}`} hint="Sự cố có thể đã bị gộp vào một báo cáo khác." />
       </MobileShell>
     );
@@ -299,7 +301,11 @@ export function IncidentThread({ id, embedded = false }: { id: string; embedded?
   return (
     <MobileShell
       className="h-dvh"
-      web={role === "TECHNICIAN" ? undefined : { active: "requests", title: `Sự cố #${incident.id}`, sub: incident.title, back: "/incidents", backLabel: "Yêu cầu của tôi" }}
+      web={
+        role === "TECHNICIAN"
+          ? { variant: "tech", techActive: "chat", title: `Sự cố #${incident.id}`, sub: incident.title, back: `/tech/${incident.id}`, backLabel: `Công việc #${incident.id}` }
+          : { active: "requests", title: `Sự cố #${incident.id}`, sub: incident.title, back: "/incidents", backLabel: "Yêu cầu của tôi" }
+      }
     >
       {/* Từ 1024 px: luồng chat bên trái + Timeline tiến trình theo dõi bên phải */}
       <div className="contents lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-4">

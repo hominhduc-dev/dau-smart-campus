@@ -100,7 +100,11 @@ export function IncidentsView() {
   return (
     <MobileShell
       nav={isTech ? <TechNav active="chat" /> : undefined}
-      web={isTech ? undefined : { active: "requests", title: "Báo cáo & yêu cầu của tôi", sub: "Theo dõi tiến độ các sự cố và yêu cầu anh/chị đã gửi." }}
+      web={
+        isTech
+          ? { variant: "tech", techActive: "chat", title: "Tin nhắn theo việc", sub: "Theo dõi và mở trao đổi các sự cố được phân công cho bạn." }
+          : { active: "requests", title: "Báo cáo & yêu cầu của tôi", sub: "Theo dõi tiến độ các sự cố và yêu cầu anh/chị đã gửi." }
+      }
     >
       <div className="border-b border-line bg-white lg:rounded-card lg:border lg:px-2">
         <PageHeader title={isTech ? "Tin nhắn theo việc" : "Báo cáo & yêu cầu của tôi"} back={isTech ? undefined : "/home"} className="static border-b-0 pb-0 pt-4" />

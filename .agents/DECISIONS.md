@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D41 · 2026-12-09 · Bản web responsive cho Kỹ thuật viên dùng chung route PWA · antigravity
+**Bối cảnh:** Giao diện KTV trước đây chỉ có khung mobile (`430–640 px`) và `TechNav` đáy màn; cần trải nghiệm responsive website đầy đủ trên máy tính (`≥ 1024 px`) dựa trên cùng các route PWA hiện có.
+**Quyết định:** Mở rộng `MobileShell` (`web.variant = "tech"` hoặc `role === "TECHNICIAN"`): dưới `1024 px` giữ nguyên PWA mobile (`TechNav`), từ `1024 px` trở lên hiện `TechSideNav` + `TechTopBar` (màu nhận diện `success`), đồng bộ trạng thái ca trực (`techOnShift` trong `lib/store.ts`), nâng cấp bố cục lưới 2 cột cho `/tech`, `/tech/[id]`, `/tech/[id]/complete`, `/tech/[id]/navigate`, `/tech/maintenance` và các màn dùng chung (`/incidents`, `/incidents/[id]`, `/messages`, `/notifications`, `/scan`, `/map`) mà không nhân đôi nút thao tác trong DOM.
+**Hệ quả:** Màn mới dành cho KTV truyền `web={{ variant: "tech", ... }}` cho `MobileShell`; kiểm thử E2E mobile (`scripts/e2e-tech.mjs`) và `scripts/check-responsive.mjs` tiếp tục chạy trên cùng bộ route.
+
 ## D40 · 2026-12-08 · Bản Word là nguồn chuẩn của báo cáo, bỏ dựng lại từ report.md · claude
 **Bối cảnh:** báo cáo đã chuyển sang mẫu PL02_A/PL03_B bằng các bước sửa trực tiếp trên docx (bìa, trang nhận xét, section, đánh số); `build_docx.py` vẫn sinh định dạng cũ nên dựng lại từ `report.md` sẽ xoá hết.
 **Quyết định:** sửa nội dung trên `docs/bao-cao-do-an-tot-nghiep.docx`, đồng bộ chữ sang `report.md`, xuất PDF bằng `word_post.ps1` (Word) hoặc `lo_export.py` (LibreOffice). Quy chuẩn và quy trình ghi ở `.agents/rules/report-writing.md`; script chuyển đổi một lần để ở `scripts/report/pl03/`.

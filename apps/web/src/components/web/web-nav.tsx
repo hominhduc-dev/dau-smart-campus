@@ -105,21 +105,28 @@ const fold = (v: string) =>
     .replace(/[\s.]/g, "");
 
 /** Ô tìm kiếm của WebTopBar: lọc ngay trên máy trong sự cố của tôi, phòng và thiết bị – không gọi API */
-function WebSearch() {
+export function WebSearch({ tech = false }: { tech?: boolean }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const listId = useId();
   const userId = useApp((s) => s.userId);
   const role = useApp((s) => s.role);
   const incidents = useApp((s) => s.incidents);
+  const isTech = tech || role === "TECHNICIAN";
 
   const term = fold(q);
   const hits: Hit[] = [];
   if (term) {
     for (const i of incidents) {
-      const mine = role === "TECHNICIAN" ? i.assigneeId === userId : i.reporterId === userId;
+      const mine = isTech ? i.assigneeId === userId : i.reporterId === userId;
       if (mine && (fold(i.id).includes(term) || fold(i.title).includes(term) || fold(i.roomCode).includes(term)))
-        hits.push({ key: `i-${i.id}`, href: `/incidents/${i.id}`, label: `#${i.id} · ${i.title}`, sub: `Sự cố · ${i.roomCode}`, Icon: FileText });
+        hits.push({
+          key: `i-${i.id}`,
+          href: isTech ? `/tech/${i.id}` : `/incidents/${i.id}`,
+          label: `#${i.id} · ${i.title}`,
+          sub: `Sự cố · ${i.roomCode}`,
+          Icon: FileText,
+        });
     }
     for (const r of ROOMS)
       if (fold(r.code).includes(term) || fold(r.kind).includes(term))
@@ -153,7 +160,7 @@ function WebSearch() {
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          placeholder="Tìm sự cố, phòng, thiết bị…"
+          placeholder={isTech ? "Tìm sự cố được giao, phòng, thiết bị…" : "Tìm sự cố, phòng, thiết bị…"}
           aria-expanded={open && !!term}
           aria-controls={listId}
           className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-subtle"

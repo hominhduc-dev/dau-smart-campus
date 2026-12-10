@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { ChevronLeft, Home, ListChecks, MessageCircle, Bell, QrCode, User, WifiOff, RefreshCw } from "lucide-react";
+import { TechSideNav, TechTopBar, type TechNavKey } from "@/components/web/tech-web-nav";
 import { WebSideNav, WebTopBar, type WebNavKey } from "@/components/web/web-nav";
 import { apiMode } from "@/lib/api";
 import { chatReadServer, chatReadSnapshot, parseChatRead, subscribeChatRead, unreadOf } from "@/lib/chat-read";
@@ -10,14 +11,25 @@ import { cn } from "@/lib/cn";
 import { CHATS } from "@/lib/future-data";
 import { useApp } from "@/lib/store";
 
-/** Thông tin bản web (≥ 1024 px) của một trang SV/GV – xem canvas "Web – Sinh viên & Giảng viên" */
+/** Thông tin bản web (≥ 1024 px) của một trang SV/GV hoặc KTV */
 export interface WebFrame {
   active?: WebNavKey;
+  variant?: "default" | "tech";
+  techActive?: TechNavKey;
   title: React.ReactNode;
   sub?: React.ReactNode;
   back?: string;
   backLabel?: string;
+  right?: React.ReactNode;
 }
+
+const DEFAULT_TECH_TAB: Partial<Record<WebNavKey, TechNavKey>> = {
+  scan: "scan",
+  chat: "chat",
+  requests: "chat",
+  notif: "notif",
+  me: "me",
+};
 
 /** true khi trang đang dùng bản web: PageHeader tự ẩn từ 1024 px vì WebTopBar đã có tiêu đề */
 const WebContext = createContext(false);
@@ -40,6 +52,7 @@ export function MobileShell({
   banner?: boolean;
   web?: WebFrame;
 }) {
+  const role = useApp((s) => s.role);
   if (!web) {
     return (
       <div className="min-h-dvh bg-[#e9edf2]">
@@ -51,10 +64,12 @@ export function MobileShell({
       </div>
     );
   }
+  const isTechWeb = web.variant === "tech" || role === "TECHNICIAN";
+  const resolvedTechActive = web.techActive ?? (web.active ? DEFAULT_TECH_TAB[web.active] : undefined) ?? "tasks";
   return (
     <WebContext value={true}>
       <div className="min-h-dvh bg-[#e9edf2] lg:flex lg:bg-canvas">
-        <WebSideNav active={web.active} />
+        {isTechWeb ? <TechSideNav active={resolvedTechActive} /> : <WebSideNav active={web.active} />}
         <div
           className={cn(
             "relative mx-auto flex min-h-dvh max-w-(--app-w) flex-col bg-canvas lg:mx-0 lg:min-w-0 lg:max-w-none lg:flex-1 lg:bg-canvas lg:pb-0",
@@ -64,7 +79,11 @@ export function MobileShell({
         >
           {banner && <ConnectionBanner />}
           <div className="flex min-h-0 flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-[1240px] lg:px-8 lg:pb-10">
-            <WebTopBar title={web.title} sub={web.sub} back={web.back} backLabel={web.backLabel} />
+            {isTechWeb ? (
+              <TechTopBar title={web.title} sub={web.sub} back={web.back} backLabel={web.backLabel} right={web.right} />
+            ) : (
+              <WebTopBar title={web.title} sub={web.sub} back={web.back} backLabel={web.backLabel} />
+            )}
             {children}
           </div>
           {nav && <div className="lg:hidden">{nav}</div>}
@@ -156,24 +175,48 @@ export function TabBar({ active }: { active?: "home" | "chat" | "notif" | "me" }
   );
 }
 
-/** Thanh điều hướng kỹ thuật viên */
-export function TechNav({ active }: { active: "tasks" | "chat" }) {
+/** Thanh điều hướng kỹ thuật viên (kế thừa bố cục 5 ô của TabBar, dùng màu nhận diện KTV) */
+export function TechNav({ active }: { active?: "tasks" | "chat" | "notif" | "me" }) {
+  const userId = useApp((s) => s.userId);
+  const incidents = useApp((s) => s.incidents);
+  const notifications = useApp((s) => s.notifications);
+  const read = parseChatRead(useSyncExternalStore(subscribeChatRead, chatReadSnapshot(userId), chatReadServer));
+  const chatUnread = incidents.filter((i) => i.assigneeId === userId && unreadOf(i, userId, read) > 0).length;
+  const notifUnread = notifications.filter((n) => n.unread).length;
+
+  const item = (key: NonNullable<typeof active>, href: string, label: string, Icon: typeof ListChecks, badge?: number) => (
+    <Link
+      href={href}
+      className={cn("relative flex min-w-14 flex-col items-center gap-1 py-1.5 text-[11px]", active === key ? "font-semibold text-success" : "text-muted")}
+      aria-current={active === key ? "page" : undefined}
+    >
+      <Icon className="h-[22px] w-[22px]" strokeWidth={1.8} aria-hidden />
+      {label}
+      {!!badge && (
+        <span className="absolute right-3 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+          <span className="sr-only">Chưa đọc: </span>
+          {badge}
+        </span>
+      )}
+    </Link>
+  );
+
   return (
     <nav
       aria-label="Điều hướng kỹ thuật viên"
       className="fixed bottom-0 left-1/2 z-30 flex h-20 w-full max-w-(--app-w) -translate-x-1/2 items-start justify-around border-t border-line bg-white pt-2"
     >
-      <Link href="/tech" className={cn("flex min-w-[64px] flex-col items-center gap-1 py-1.5 text-[11px]", active === "tasks" ? "font-semibold text-success" : "text-muted")}>
-        <ListChecks className="h-[22px] w-[22px]" strokeWidth={1.8} />
-        Việc của tôi
+      {item("tasks", "/tech", "Việc", ListChecks)}
+      {item("chat", "/messages", "Chat", MessageCircle, chatUnread)}
+      <Link
+        href="/scan"
+        aria-label="Quét QR"
+        className="-mt-[26px] flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-success text-white shadow-[0_8px_20px_rgba(4,120,87,.3)]"
+      >
+        <QrCode className="h-[26px] w-[26px]" strokeWidth={1.8} aria-hidden />
       </Link>
-      <Link href="/scan" aria-label="Quét QR" className="-mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-success text-white shadow-[0_8px_20px_rgba(4,120,87,.3)]">
-        <QrCode className="h-[26px] w-[26px]" strokeWidth={1.8} />
-      </Link>
-      <Link href="/incidents" className={cn("flex min-w-[64px] flex-col items-center gap-1 py-1.5 text-[11px]", active === "chat" ? "font-semibold text-success" : "text-muted")}>
-        <MessageCircle className="h-[22px] w-[22px]" strokeWidth={1.8} />
-        Tin nhắn
-      </Link>
+      {item("notif", "/notifications", "Thông báo", Bell, notifUnread)}
+      {item("me", "/profile", "Cá nhân", User)}
     </nav>
   );
 }
