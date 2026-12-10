@@ -21,7 +21,7 @@ import { z } from "zod";
 import { type AuthUser, CurrentUser } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
 import { auditLogs, idempotencyKeys, lostFoundItems, outboxEvents, users } from "../db/schema.js";
-import { IdempotencyKey } from "../incidents/incidents.schemas.js";
+import { IdempotencyKey, PhotoUrl } from "../incidents/incidents.schemas.js";
 
 export const ListLostFoundQuery = z.object({
   kind: z.enum(["FOUND", "SEEKING"]).optional(),
@@ -33,6 +33,7 @@ export const CreateLostFoundBody = z.object({
   title: z.string().trim().min(2).max(120),
   place: z.string().trim().min(2).max(120),
   description: z.string().trim().max(400).optional(),
+  photoUrls: z.array(PhotoUrl).max(3).default([]),
 });
 
 const LostFoundId = z.string().regex(/^LF-\d{4,}$/, "Mã tin dạng LF-0001");
@@ -55,6 +56,7 @@ export class LostFoundService {
         title: lostFoundItems.title,
         place: lostFoundItems.place,
         description: lostFoundItems.description,
+        photoUrls: lostFoundItems.photoUrls,
         status: lostFoundItems.status,
         reporterId: lostFoundItems.reporterId,
         reporterName: users.name,
@@ -92,6 +94,7 @@ export class LostFoundService {
           title: body.title,
           place: body.place,
           description: body.description ?? null,
+          photoUrls: body.photoUrls,
           status: body.kind === "FOUND" ? "KEEPING" : "SEEKING",
           reporterId: user.id,
         })
@@ -104,7 +107,7 @@ export class LostFoundService {
         action: "lost_found.create",
         objectType: "lost_found",
         objectId: id,
-        diff: { kind: body.kind, title: body.title },
+        diff: { kind: body.kind, title: body.title, photos: body.photoUrls.length },
       });
       await tx.insert(outboxEvents).values({
         type: "lost_found.created",

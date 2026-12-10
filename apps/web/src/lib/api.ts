@@ -742,6 +742,7 @@ export interface ApiLostFoundItem {
   title: string;
   place: string;
   description: string | null;
+  photoUrls?: string[];
   status: "KEEPING" | "SEEKING" | "RETURNED";
   reporterId: string;
   reporterName: string;
@@ -755,7 +756,10 @@ export const fetchLostFound = (params?: { kind?: "FOUND" | "SEEKING"; q?: string
   const q = qs.toString();
   return api<ApiLostFoundItem[]>(`/lost-found${q ? `?${q}` : ""}`);
 };
-export const createLostFound = (body: { kind: "FOUND" | "SEEKING"; title: string; place: string; description?: string }, idemKey: string) =>
+export const createLostFound = (
+  body: { kind: "FOUND" | "SEEKING"; title: string; place: string; description?: string; photoUrls?: string[] },
+  idemKey: string,
+) =>
   api<{ item: ApiLostFoundItem; duplicate: boolean }>("/lost-found", { body, headers: { "Idempotency-Key": idemKey } });
 export const resolveLostFound = (id: string) => api<ApiLostFoundItem>(`/lost-found/${encodeURIComponent(id)}/resolve`, { method: "PATCH" });
 

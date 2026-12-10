@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { aiSourceEnum, categoryEnum, priorityEnum, statusEnum } from "../db/schema.js";
 
-const PhotoUrl = z
+export const PhotoUrl = z
   .string()
   .trim()
   .min(1)

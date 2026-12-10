@@ -487,6 +487,7 @@ export const lostFoundItems = pgTable(
     title: text("title").notNull(),
     place: text("place").notNull(),
     description: text("description"),
+    photoUrls: jsonb("photo_urls").$type<string[]>().notNull().default([]),
     status: lostFoundStatusEnum("status").notNull(),
     reporterId: text("reporter_id")
       .notNull()

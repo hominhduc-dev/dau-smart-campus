@@ -228,7 +228,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | FR-OUT-02 | Sự kiện (`/events`, `/events/[slug]`, `/admin/events`) | ✅ | `apps/api/src/events/events.module.ts`, đăng ký, danh sách chờ tự thăng hạng, check-in, xuất CSV | `out-of-scope.e2e.test.ts` |
 | FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ✅ | `apps/api/src/bookings/bookings.module.ts`, chống trùng lịch bằng transaction, khoá phòng/thiết bị có sự cố; sự kiện `booking.created/approved/rejected` tới QL và người đặt (`audienceIds`) | `out-of-scope.e2e.test.ts` |
 | FR-OUT-04 | Trợ lý AI (`/assistant`) | ✅ | `apps/api/src/assistant/assistant.module.ts`, Gemini kèm ngữ cảnh DB thật + fallback luật + đặt phòng trực tiếp | `out-of-scope.e2e.test.ts` |
-| FR-OUT-05 | Đồ thất lạc (`/lost-found`) | ✅ | `apps/api/src/lost-found/lost-found.module.ts`, đăng tin nhặt được / tìm đồ, xác nhận đã trả | `out-of-scope.e2e.test.ts` |
+| FR-OUT-05 | Đồ thất lạc (`/lost-found`, `/admin/lost-found`) | ✅ | `apps/api/src/lost-found/lost-found.module.ts`, đăng tin nhặt được / tìm đồ kèm chụp/chọn ảnh (`photo_urls`), xác nhận đã trả | `out-of-scope.e2e.test.ts` |
 | FR-OUT-06 | Bảo trì định kỳ (`/admin/maintenance`) | ✅ | `apps/api/src/maintenance/maintenance.module.ts`, lịch tuần, chu kỳ nhóm thiết bị, đề xuất AI từ thống kê sự cố | `out-of-scope.e2e.test.ts` |
 
 ---

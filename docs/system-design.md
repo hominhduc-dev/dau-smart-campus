@@ -382,6 +382,7 @@ Nguồn chuẩn: `apps/api/src/db/schema.ts`. Migration ở `apps/api/drizzle/`:
 | 0012_device_loans | Bảng `device_loans` (mượn thiết bị giảng dạy) |
 | 0013_attendance_gps | Cột tọa độ GPS neo (`anchor_lat`, `anchor_lng`, `radius_m`) cho phiên điểm danh |
 | 0014_hidden_chats | Bảng `hidden_chats(user_id, incident_id, hidden_at)` – ẩn/xóa cuộc trò chuyện theo từng user |
+| 0015_lost_found_photos | Cột `photo_urls` (`jsonb`) trên `lost_found_items` để lưu ảnh đồ thất lạc/nhặt được |
 
 **Phòng cố định (D20):** bảng `rooms` nạp từ `apps/api/src/db/rooms.data.ts` (135 phòng/khu chức năng theo sơ đồ mặt bằng thật, kể cả `WC <tầng>.<thứ tự>`). Danh sách này phải khớp `ROOM_CELLS` trong `apps/web/src/lib/floorplan.ts` (mã, slug, tầng, khối, dãy) – test `rooms-data.test.ts` kiểm tra. Không có API thêm/sửa/xoá phòng. Thiết bị do Phòng Quản trị quản lý qua API.
 

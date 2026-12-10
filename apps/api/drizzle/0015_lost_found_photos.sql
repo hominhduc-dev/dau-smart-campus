@@ -1,0 +1,1 @@
+ALTER TABLE "lost_found_items" ADD COLUMN "photo_urls" jsonb DEFAULT '[]'::jsonb NOT NULL;

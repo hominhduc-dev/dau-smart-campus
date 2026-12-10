@@ -302,6 +302,37 @@ describe("Đồ thất lạc & Trợ lý AI", () => {
     expect(aiBook.body.source).toBe("ACTION");
     expect(aiBook.body.booking.id).toMatch(/^BK-\d{4,}$/);
   });
+
+  it("đăng tin nhặt được đồ kèm ảnh thật và từ chối URL ảnh không hợp lệ", async () => {
+    const pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const up = await http()
+      .post("/uploads")
+      .set(as("student"))
+      .send({ dataUrl: `data:image/png;base64,${pngBase64}` })
+      .expect(201);
+
+    await http()
+      .post("/lost-found")
+      .set(as("student"))
+      .set("Idempotency-Key", randomUUID())
+      .send({ kind: "FOUND", title: "Thẻ sinh viên bị rơi", place: "P.302", photoUrls: ["javascript:alert(1)"] })
+      .expect(400);
+
+    const created = await http()
+      .post("/lost-found")
+      .set(as("student"))
+      .set("Idempotency-Key", randomUUID())
+      .send({ kind: "FOUND", title: "Chìa khoá xe", place: "Sảnh tầng 1", photoUrls: [up.body.url] })
+      .expect(201);
+    expect(created.body.item.photoUrls).toEqual([up.body.url]);
+
+    const list = await http().get("/lost-found?kind=FOUND").set(as("student")).expect(200);
+    const found = (list.body as { id: string; photoUrls: string[] }[]).find((i) => i.id === created.body.item.id);
+    expect(found?.photoUrls).toEqual([up.body.url]);
+
+    const dbRow = await pool.query<{ photo_urls: string[] }>("SELECT photo_urls FROM lost_found_items WHERE id = $1", [created.body.item.id]);
+    expect(dbRow.rows[0]?.photo_urls).toEqual([up.body.url]);
+  });
 });
 
 describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {

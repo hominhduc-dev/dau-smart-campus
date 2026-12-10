@@ -5,27 +5,86 @@ import { useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { AdminShell, Kpi, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
+import { PhotoPicker } from "@/components/photo-picker";
 import { Button } from "@/components/ui/button";
-import { Badge, ChipGroup } from "@/components/ui/primitives";
-import { apiMode, fetchLostFound, resolveLostFound } from "@/lib/api";
+import { Modal } from "@/components/ui/modal";
+import { Badge, ChipGroup, Input, Label, Textarea } from "@/components/ui/primitives";
+import { apiMode, createLostFound, fetchLostFound, resolveLostFound, resolveMediaUrl } from "@/lib/api";
 import { ADMIN_LOST_AI_MATCHES, ADMIN_LOST_ITEMS } from "@/lib/future-data";
 
 const FILTERS = ["Tất cả", "Nhặt được", "Báo mất"] as const;
+
+interface AdminLostRow {
+  id: string;
+  item: string;
+  place: string;
+  date: string;
+  poster: string;
+  kind: "Nhặt được" | "Báo mất";
+  status: "Đang giữ" | "Báo mất" | "Đã trả";
+  tone: "brand" | "warn" | "success";
+  action: string;
+  canResolve: boolean;
+  photoUrls: string[];
+  description: string | null;
+}
 
 export function AdminLostFoundView() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Tất cả");
   const [matched, setMatched] = useState<Record<string, boolean>>({});
+  const [createOpen, setCreateOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [place, setPlace] = useState("");
+  const [description, setDescription] = useState("");
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [demoAdded, setDemoAdded] = useState<AdminLostRow[]>([]);
+  const [previewRow, setPreviewRow] = useState<AdminLostRow | null>(null);
+
   const { data: remoteItems } = useQuery({
     queryKey: ["lost-found"],
     queryFn: () => fetchLostFound(),
     enabled: apiMode,
   });
+
+  const resetCreateForm = () => {
+    setTitle("");
+    setPlace("");
+    setDescription("");
+    setPhotoUrls([]);
+    setFormError(null);
+  };
+
+  const createMut = useMutation({
+    mutationFn: () =>
+      createLostFound(
+        {
+          kind: "FOUND",
+          title: title.trim(),
+          place: place.trim(),
+          description: description.trim() || undefined,
+          photoUrls,
+        },
+        crypto.randomUUID(),
+      ),
+    onSuccess: () => {
+      setCreateOpen(false);
+      resetCreateForm();
+      void qc.invalidateQueries({ queryKey: ["lost-found"] });
+    },
+    onError: (err) => {
+      setFormError(err instanceof Error ? err.message : "Chưa nhập được đồ nhặt được.");
+    },
+  });
+
   const resolveMut = useMutation({
     mutationFn: (id: string) => resolveLostFound(id),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["lost-found"] }),
   });
-  const source =
+
+  const source: AdminLostRow[] =
     apiMode && remoteItems
       ? remoteItems.map((i) => ({
           id: i.id,
@@ -38,9 +97,56 @@ export function AdminLostFoundView() {
           tone: i.status === "KEEPING" ? ("brand" as const) : i.status === "RETURNED" ? ("success" as const) : ("warn" as const),
           action: i.status === "KEEPING" ? "Hẹn trả" : i.status === "SEEKING" ? "Đánh dấu trả" : "Đã trả",
           canResolve: i.status !== "RETURNED",
+          photoUrls: i.photoUrls ?? [],
+          description: i.description,
         }))
-      : ADMIN_LOST_ITEMS.map((r) => ({ ...r, canResolve: false }));
+      : [
+          ...demoAdded,
+          ...ADMIN_LOST_ITEMS.map((r) => ({
+            ...r,
+            tone: r.tone === "success" ? ("success" as const) : r.tone === "warn" ? ("warn" as const) : ("brand" as const),
+            canResolve: false,
+            photoUrls: [],
+            description: null,
+          })),
+        ];
+
   const rows = source.filter((r) => filter === "Tất cả" || r.kind === filter);
+
+  const handleAdminCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (uploadingPhoto) return;
+    const cleanTitle = title.trim();
+    const cleanPlace = place.trim();
+    if (cleanTitle.length < 2 || cleanPlace.length < 2) {
+      setFormError("Vui lòng nhập tên đồ vật và nơi nhặt được (tối thiểu 2 ký tự).");
+      return;
+    }
+    setFormError(null);
+    if (!apiMode) {
+      setDemoAdded((prev) => [
+        {
+          id: `TL-NEW-${prev.length + 1}`,
+          item: cleanTitle,
+          place: cleanPlace,
+          date: "Vừa nhập",
+          poster: "Phòng Công tác SV",
+          kind: "Nhặt được",
+          status: "Đang giữ",
+          tone: "brand",
+          action: "Hẹn trả",
+          canResolve: false,
+          photoUrls,
+          description: description.trim() || null,
+        },
+        ...prev,
+      ]);
+      setCreateOpen(false);
+      resetCreateForm();
+      return;
+    }
+    createMut.mutate();
+  };
 
   return (
     <AdminShell
@@ -48,7 +154,7 @@ export function AdminLostFoundView() {
       title="Đồ thất lạc"
       subtitle="Tin do sinh viên, giảng viên đăng · đồ đang giữ tại Phòng Công tác SV"
       actions={
-        <Button>
+        <Button onClick={() => setCreateOpen(true)}>
           <Plus size={16} aria-hidden />
           Nhập đồ nhặt được
         </Button>
@@ -70,7 +176,21 @@ export function AdminLostFoundView() {
             {rows.map((r) => (
               <tr key={r.id}>
                 <Td className="whitespace-nowrap font-mono text-xs text-muted">{r.id}</Td>
-                <Td className="font-semibold">{r.item}</Td>
+                <Td className="font-semibold">
+                  <div className="flex items-center gap-2.5">
+                    {r.photoUrls[0] && (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewRow(r)}
+                        aria-label={`Xem ảnh ${r.item}`}
+                        className="shrink-0 overflow-hidden rounded-lg border border-line"
+                      >
+                        <img src={resolveMediaUrl(r.photoUrls[0])} alt={r.item} className="h-10 w-10 object-cover" />
+                      </button>
+                    )}
+                    <span>{r.item}</span>
+                  </div>
+                </Td>
                 <Td className="text-muted">{r.place}</Td>
                 <Td className="whitespace-nowrap tabular-nums text-muted">{r.date}</Td>
                 <Td className="text-muted">{r.poster}</Td>
@@ -124,6 +244,102 @@ export function AdminLostFoundView() {
           </div>
         </Panel>
       </div>
+
+      <Modal
+        open={createOpen}
+        onClose={() => {
+          setCreateOpen(false);
+          resetCreateForm();
+        }}
+        label="Nhập đồ nhặt được"
+        title="Nhập đồ nhặt được"
+      >
+        <form onSubmit={handleAdminCreate} className="flex flex-col gap-3">
+          <div>
+            <Label htmlFor="admin-lf-title">Tên đồ vật</Label>
+            <Input
+              id="admin-lf-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="VD: Thẻ sinh viên, Chìa khoá, Tai nghe…"
+              maxLength={120}
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="admin-lf-place">Nơi nhặt được</Label>
+            <Input
+              id="admin-lf-place"
+              value={place}
+              onChange={(e) => setPlace(e.target.value)}
+              placeholder="VD: P.302, Thư viện tầng 8…"
+              maxLength={120}
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="admin-lf-desc">Mô tả thêm (không bắt buộc)</Label>
+            <Textarea
+              id="admin-lf-desc"
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Đặc điểm nhận dạng hoặc nơi đang giữ…"
+              maxLength={400}
+            />
+          </div>
+          <PhotoPicker
+            photos={photoUrls}
+            onChange={setPhotoUrls}
+            onUploadingChange={setUploadingPhoto}
+            max={3}
+            label="Ảnh đồ nhặt được"
+            hint="Chụp trực tiếp bằng camera hoặc chọn tối đa 3 ảnh."
+            disabled={createMut.isPending}
+          />
+          {formError && (
+            <p role="alert" className="text-xs text-danger">
+              {formError}
+            </p>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setCreateOpen(false);
+                resetCreateForm();
+              }}
+            >
+              Huỷ
+            </Button>
+            <Button type="submit" disabled={createMut.isPending || uploadingPhoto}>
+              {uploadingPhoto ? "Đang tải ảnh..." : createMut.isPending ? "Đang lưu..." : "Lưu đồ nhặt được"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={!!previewRow} onClose={() => setPreviewRow(null)} label={previewRow?.item ?? "Ảnh đồ vật"} title={previewRow?.item}>
+        {previewRow && (
+          <div className="flex flex-col gap-3">
+            <div className="grid gap-2 sm:grid-cols-2">
+              {previewRow.photoUrls.map((url, idx) => (
+                <img
+                  key={`${url}-${idx}`}
+                  src={resolveMediaUrl(url)}
+                  alt={`${previewRow.item} ${idx + 1}`}
+                  className={previewRow.photoUrls.length === 1 ? "max-h-[340px] w-full rounded-control border border-line object-cover sm:col-span-2" : "h-[180px] w-full rounded-control border border-line object-cover"}
+                />
+              ))}
+            </div>
+            <div className="text-xs text-muted">
+              {previewRow.place} · {previewRow.date} · {previewRow.poster}
+            </div>
+            {previewRow.description && <p className="text-sm text-ink">{previewRow.description}</p>}
+          </div>
+        )}
+      </Modal>
     </AdminShell>
   );
 }
