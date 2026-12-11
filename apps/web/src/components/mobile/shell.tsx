@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import { ChevronLeft, Home, ListChecks, MessageCircle, Bell, QrCode, User, WifiOff, RefreshCw } from "lucide-react";
 import { TechSideNav, TechTopBar, type TechNavKey } from "@/components/web/tech-web-nav";
 import { WebSideNav, WebTopBar, type WebNavKey } from "@/components/web/web-nav";
@@ -9,6 +10,7 @@ import { apiMode } from "@/lib/api";
 import { chatReadServer, chatReadSnapshot, parseChatRead, subscribeChatRead, unreadOf } from "@/lib/chat-read";
 import { cn } from "@/lib/cn";
 import { CHATS } from "@/lib/future-data";
+import { roleRedirect } from "@/lib/role-routes";
 import { useApp } from "@/lib/store";
 
 /** Thông tin bản web (≥ 1024 px) của một trang SV/GV hoặc KTV */
@@ -35,6 +37,23 @@ const DEFAULT_TECH_TAB: Partial<Record<WebNavKey, TechNavKey>> = {
 const WebContext = createContext(false);
 
 /**
+ * Chế độ API: trang PWA không thuộc vai trò đang đăng nhập (Quản lý mở trang SV, KTV mở Trang chủ SV) → chuyển về trang đúng vai trò.
+ * Chế độ demo không chặn: vai trò đổi theo URL (`EnsureRole`), người xem demo phải đi được mọi trang.
+ * Đọc window.location trong useEffect (không dùng usePathname ở component dùng chung – AGENTS.md mục 4).
+ */
+function RoleGuard() {
+  const router = useRouter();
+  const role = useApp((s) => s.role);
+  const signedIn = useApp((s) => s.session !== null);
+  useEffect(() => {
+    if (!apiMode || !signedIn) return;
+    const target = roleRedirect(role, window.location.pathname);
+    if (target) router.replace(target);
+  }, [role, signedIn, router]);
+  return null;
+}
+
+/**
  * Khung mobile: căn giữa, rộng tối đa --app-w (430 px trên điện thoại, 640 px từ máy tính bảng trở lên).
  * Truyền `web` để từ 1024 px trở lên trang thành bản web: menu bên + thanh trên + nội dung rộng tối đa 1240 px.
  */
@@ -57,6 +76,7 @@ export function MobileShell({
     return (
       <div className="min-h-dvh bg-[#e9edf2]">
         <div className={cn("relative mx-auto flex min-h-dvh max-w-(--app-w) flex-col bg-canvas", nav && "pb-24", className)}>
+          <RoleGuard />
           {banner && <ConnectionBanner />}
           {children}
           {nav}
@@ -77,6 +97,7 @@ export function MobileShell({
             className,
           )}
         >
+          <RoleGuard />
           {banner && <ConnectionBanner />}
           <div className="flex min-h-0 flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-[1240px] lg:px-8 lg:pb-10">
             {isTechWeb ? (

@@ -15,6 +15,17 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-12 · claude · T39 · Quản lý lạc sang giao diện SV
+**Đã làm:** (nhánh `claude/fix/manager-routing`)
+- `lib/role-routes.ts` (`adminPathFor`, `roleRedirect`) + `RoleGuard` trong `components/mobile/shell.tsx` (chỉ chế độ API, đã đăng nhập): Quản lý mở trang PWA SV/GV → trang Quản trị tương ứng (thông báo → `/admin/alerts`, sự cố → `/admin/incidents`, còn lại → `/admin`; được ở lại `/emergency`, `/map`, `/install`, `/offline`, `/profile`); KTV mở `/home` → `/tech`.
+- Chuông thông báo Quản trị (`admin/top-bar.tsx`) mở trang Quản trị tương ứng; màn `/emergency` của Quản lý quay về `/admin/alerts`; API `adminUrlFor` (`push.module.ts`) đổi đường dẫn push gửi tới thiết bị Quản lý.
+- Cập nhật FR-AUTH-04, FR-ALERT-07, system-design §phân quyền.
+**Kiểm tra:** web typegen, tsc, eslint (0 lỗi, 7 cảnh báo `<img>` có sẵn), build đạt; API typecheck, build đạt. Trình duyệt (ql1, localhost): `/home` → `/admin`, `/notifications` → `/admin/alerts`, `/incidents` → `/admin/incidents`, `/emergency` ở lại, nút quay lại → `/admin/alerts`. Chưa chạy `test:api` (máy không có PostgreSQL); chưa thử push tới máy Quản lý.
+**Dở dang:** không.
+**Tiếp theo:** mở PR vào `main`. Còn treo: relay ở máy dev và VPS tranh nhau outbox trên Supabase dùng chung (đề xuất cột `origin`); `pg.Pool` thiếu hàm xử lý lỗi nên API sập khi Supabase ngắt kết nối; form Phát thông báo dễ nhầm loại "Khẩn cấp" với mức "Nghiêm trọng – sơ tán". Máy dev đã dùng cùng khoá VAPID với VPS (12/12).
+
+---
+
 ## 2026-12-11 · claude · T38 · cảnh báo khẩn toàn màn hình + Web Push sai khoá VAPID
 **Đã làm:** (nhánh `claude/fix/emergency-push`, commit `e284bac`, chưa push)
 - `components/emergency-takeover.tsx` gắn ở `app/providers.tsx`: chế độ API, SV/GV/KTV có cảnh báo khẩn chưa phản hồi → tự `router.push("/emergency")` một lần cho mỗi id (nhớ trong `sessionStorage`); gọi `syncWebPush()` khi đã đăng nhập. `emergency-view.tsx` thêm `role="alertdialog"`.

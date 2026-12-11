@@ -30,6 +30,18 @@ export interface PushPayload {
   urgent?: boolean;
 }
 
+/**
+ * Đường dẫn trong khu Quản trị cho thông báo gửi tới Quản lý – khớp `adminPathFor` ở apps/web/src/lib/role-routes.ts.
+ * Thông báo, cảnh báo khẩn → /admin/alerts; sự cố → /admin/incidents; đường dẫn /admin giữ nguyên.
+ */
+export function adminUrlFor(url: string): string {
+  const under = (base: string) => url === base || url.startsWith(`${base}/`);
+  if (under("/admin")) return url;
+  if (under("/notifications") || under("/emergency")) return "/admin/alerts";
+  if (under("/incidents") || under("/tech")) return "/admin/incidents";
+  return "/admin";
+}
+
 /** Thời gian dịch vụ push giữ cảnh báo khẩn khi máy đang ngoại tuyến (giây) – quá 30 phút thì không còn ý nghĩa. */
 const URGENT_TTL_SECONDS = 30 * 60;
 
@@ -336,22 +348,28 @@ export class PushService implements OnModuleInit {
 
   /** Gửi tới mọi thiết bị của các người dùng (null = mọi thiết bị); trả số đã gửi và số đăng ký hỏng đã xoá */
   async sendToUsers(userIds: string[] | null, payload: PushPayload): Promise<{ sent: number; removed: number }> {
-    const rows =
-      userIds === null
-        ? await this.db.select().from(pushSubscriptions)
-        : userIds.length
-          ? await this.db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.userId, userIds))
-          : [];
+    if (userIds !== null && !userIds.length) return { sent: 0, removed: 0 };
+    const rows = await this.db
+      .select({ sub: pushSubscriptions, role: users.role })
+      .from(pushSubscriptions)
+      .innerJoin(users, eq(users.id, pushSubscriptions.userId))
+      .where(userIds === null ? undefined : inArray(pushSubscriptions.userId, userIds));
     if (!rows.length) return { sent: 0, removed: 0 };
 
     let sent = 0;
     let removed = 0;
     const data = JSON.stringify(payload);
+    // Quản lý bấm thông báo phải mở khu Quản trị, không mở trang PWA SV (/notifications, /emergency, /incidents/...)
+    const managerData = JSON.stringify({ ...payload, url: adminUrlFor(payload.url ?? "/notifications") });
     const options: webpushNs.RequestOptions | undefined = payload.urgent ? { urgency: "high", TTL: URGENT_TTL_SECONDS } : undefined;
     await Promise.allSettled(
-      rows.map(async (sub) => {
+      rows.map(async ({ sub, role }) => {
         try {
-          await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, data, options);
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            role === "MANAGER" ? managerData : data,
+            options,
+          );
           sent += 1;
         } catch (e) {
           const { statusCode: status, body } = e as { statusCode?: number; body?: unknown };

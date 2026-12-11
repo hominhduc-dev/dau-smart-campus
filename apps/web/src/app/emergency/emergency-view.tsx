@@ -14,6 +14,10 @@ export function EmergencyView() {
   const EMERGENCY = useApp((s) => s.emergency);
   // Chế độ API: mở màn này = đã xem cảnh báo (Phòng Quản trị thấy số "Đã xem" tăng)
   const active = useApp((s) => s.emergencyActive);
+  // Quản lý mở màn này để xem trước (từ trang Phát thông báo) → quay về khu Quản trị, không lạc sang PWA SV
+  const manager = useApp((s) => s.role) === "MANAGER";
+  const back = manager ? "/admin/alerts" : "/notifications";
+  const backLabel = manager ? "Thông báo & cảnh báo khẩn" : "Thông báo";
   useEffect(() => {
     if (active) seenEmergency();
   }, [active, seenEmergency, EMERGENCY.id]);
@@ -21,8 +25,8 @@ export function EmergencyView() {
   // Chế độ API: không có cảnh báo đang hiệu lực (hoặc đã kết thúc) thì không hiện nội dung cũ / giả lập
   if (!active)
     return (
-      <MobileShell web={{ active: "notif", title: "Cảnh báo khẩn cấp", back: "/notifications", backLabel: "Thông báo" }}>
-        <PageHeader back="/notifications" title="Cảnh báo khẩn cấp" />
+      <MobileShell web={{ active: "notif", title: "Cảnh báo khẩn cấp", back, backLabel }}>
+        <PageHeader back={back} title="Cảnh báo khẩn cấp" />
         <EmptyState title="Không có cảnh báo khẩn đang hiệu lực" hint="Khi Phòng Quản trị phát cảnh báo cho khu vực của bạn, màn này hiện hướng dẫn và nút báo an toàn." />
       </MobileShell>
     );
@@ -31,7 +35,7 @@ export function EmergencyView() {
     <div className="min-h-dvh bg-[#991b1b]">
       <main role="alertdialog" aria-labelledby="emergency-title" aria-describedby="emergency-desc" className="mx-auto flex min-h-dvh max-w-(--app-w) flex-col px-5 pb-7 pt-5 text-white lg:grid lg:max-w-[1120px] lg:grid-cols-2 lg:content-start lg:gap-x-14 lg:px-10 lg:pt-8">
         <div className="flex items-center justify-between lg:col-span-2">
-          <Link href="/notifications" aria-label="Thu nhỏ, quay lại thông báo" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/15">
+          <Link href={back} aria-label={`Thu nhỏ, quay lại ${backLabel.toLowerCase()}`} className="flex h-11 w-11 items-center justify-center rounded-control bg-white/15">
             <ChevronDown className="h-5 w-5" />
           </Link>
           <span className="rounded-full bg-black/25 px-2.5 py-1 text-xs font-semibold">Cập nhật {EMERGENCY.at}</span>
