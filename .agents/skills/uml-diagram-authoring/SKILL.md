@@ -45,9 +45,9 @@ Quy trình chuẩn hóa để vẽ đúng ngữ nghĩa UML/ERD, đồng bộ gi�
    - Với **Sequence**: nếu có `drawio-skill` (`seqlayout.py`), tận dụng để tính tọa độ lifeline/activation bar tự động rồi thu gọn kích thước đầu lifeline về tỉ lệ chuẩn (tránh bị kéo bẹt ngang).
    - Đặt nền trắng `#FFFFFF`, giãn khoảng cách ngang `≥ 220–320 px`, dọc `≥ 160–240 px`; tránh đường cắt chéo và không đặt chữ đè lên đường nối.
 5. **Kiểm tra cấu trúc & quy tắc tự động:**
-   - Chạy kiểm tra XML (thêm `--bce` nếu là sơ đồ cộng tác BCE):
+   - Chạy kiểm tra XML (thêm `--bce`, `--erd` hoặc `--mono` tùy loại sơ đồ):
      ```bash
-     python .agents/skills/uml-diagram-authoring/scripts/validate_drawio.py <duong_dan_file.drawio> [--bce]
+     python .agents/skills/uml-diagram-authoring/scripts/validate_drawio.py <duong_dan_file.drawio> [--bce] [--erd] [--mono]
      ```
    - Xuất ảnh PNG kiểm tra (dùng Chromium/Edge để hiển thị chuẩn nét đứt, tiếng Việt có dấu và hộp chữ nền trắng):
      ```bash
