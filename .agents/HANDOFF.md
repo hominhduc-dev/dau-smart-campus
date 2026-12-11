@@ -23,7 +23,7 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 **Kiểm tra:** web `next typegen` → `tsc --noEmit` → `eslint src` (0 lỗi, 7 cảnh báo `<img>` có từ trước) → `next build` đạt; API `typecheck` → `build` đạt. **Chưa chạy** `test:api` (máy không có PostgreSQL `dau_campus_test`, Docker chưa bật) – test sửa trong `out-of-scope.e2e.test.ts` chưa được kiểm chứng. Chạy thử trên trình duyệt (API + web cục bộ, DB Supabase dùng chung): cảnh báo thử `ALERT-0046` làm `sv1` tự chuyển `/home` → `/emergency`, thu nhỏ rồi tải lại không bị kéo về; đã kết thúc cảnh báo. Chưa xác nhận máy nhận push (trình duyệt trong app chặn quyền thông báo).
 **Sửa thêm (commit sau):** `POST /push/test` trả số trần nhưng web đọc `res.sent` → luôn báo "chưa tạo được push subscription" dù đã gửi; nay API trả `{ sent, removed }`, xoá thêm đăng ký Apple 400 `VapidPkHashMismatch`, câu báo lỗi ở `/profile` nói đúng nguyên nhân.
-**Cảnh báo:** API cục bộ dùng khoá VAPID khác VPS mà cùng DB → lúc chạy thử đã xoá 4 đăng ký (có thể còn hợp lệ với VPS). Mọi instance dùng chung DB phải dùng cùng cặp khoá VAPID. Popup `PostLoginNotifyModal` đè lên màn `/emergency` – chưa sửa.
+**Cảnh báo:** API cục bộ dùng khoá VAPID khác VPS mà cùng DB → lúc chạy thử đã xoá 4 đăng ký (có thể còn hợp lệ với VPS). Mọi instance dùng chung DB phải dùng cùng cặp khoá VAPID. Popup `PostLoginNotifyModal` đè lên màn `/emergency` – đã sửa ở `96ac4bc` (nhường chỗ khi cảnh báo khẩn chưa phản hồi), chưa thử trên trình duyệt.
 
 **Dở dang:** máy chủ deploy (VPS) phải đặt `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` cố định, nếu không push vẫn hỏng sau mỗi lần deploy.
 
