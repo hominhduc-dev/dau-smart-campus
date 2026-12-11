@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { EmergencyTakeover } from "@/components/emergency-takeover";
 import { PostLoginNotifyModal } from "@/components/notify-prompt";
 import { Pwa } from "@/components/pwa";
 
@@ -14,6 +15,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={client}>
       <Pwa />
       <PostLoginNotifyModal />
+      <EmergencyTakeover />
       {children}
     </QueryClientProvider>
   );

@@ -411,7 +411,7 @@ describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {
   it("thông báo (alert.sent) và cảnh báo khẩn (alert.emergency) kích hoạt Web Push đúng người nhận", async () => {
     await relay.tick(1000); // xả các sự kiện từ test trước
     const push = app.get(PushService);
-    const spy = vi.spyOn(push, "sendToUsers").mockResolvedValue(0);
+    const spy = vi.spyOn(push, "sendToUsers").mockResolvedValue({ sent: 0, removed: 0 });
     try {
       const post = (body: Record<string, unknown>) =>
         http().post("/alerts").set(as("manager")).set("Idempotency-Key", randomUUID()).send({ level: "INFO", body: "Nội dung thông báo thử", ...body });
@@ -428,11 +428,12 @@ describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {
       expect(ids).toContain("u-sv1");
       expect(ids).not.toContain("u-gv1");
       expect(payload).toMatchObject({ title: "Nhắc lịch bảo vệ", body: "Nội dung thông báo thử", url: "/notifications" });
+      expect(payload.urgent).toBeUndefined(); // thông báo thường không bật chế độ khẩn trên service worker
 
       await post({ kind: "EMERGENCY", level: "CRITICAL", area: "Toà nhà chính", title: "Sơ tán khẩn cấp", target: { zone: "MAIN" }, confirm: true }).expect(201);
       await relay.tick();
       await vi.waitFor(() => expect(callWith("Sơ tán khẩn cấp")).toBeDefined());
-      expect(callWith("Sơ tán khẩn cấp")).toEqual([null, expect.objectContaining({ title: "Sơ tán khẩn cấp", url: "/emergency" })]);
+      expect(callWith("Sơ tán khẩn cấp")).toEqual([null, expect.objectContaining({ title: "Sơ tán khẩn cấp", url: "/emergency", urgent: true })]);
     } finally {
       spy.mockRestore();
     }

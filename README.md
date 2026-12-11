@@ -167,7 +167,7 @@ API đọc `apps/api/.env` (mẫu có chú thích ở [`apps/api/.env.example`](
 | `WEB_ORIGIN` | Nên đặt ở production | Cho phép mọi nguồn gọi API |
 | `REDIS_URL` | Không | SLA chỉ dùng vòng quét định kỳ, giới hạn tần suất đếm trong bộ nhớ |
 | `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` | Không | Chỉ phân loại bằng luật từ khoá |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Không | Tắt thông báo đẩy Web Push |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Có nếu cần Web Push | API sinh khoá tạm mỗi lần khởi động: đăng ký push của trình duyệt hỏng sau mỗi lần chạy lại. Sinh khoá cố định một lần: `npx web-push generate-vapid-keys` |
 | `SMTP_*` hoặc `RESEND_API_KEY` | Không | Không gửi được mã OTP, tự đăng ký không hoạt động (tài khoản seed vẫn đăng nhập được) |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET` | Không | Ảnh lưu trên ổ đĩa `apps/api/uploads/` |
 | `SLA_HOLIDAYS`, `RATE_*`, `OTP_*`, `TRUST_PROXY` | Không | Dùng giá trị mặc định trong code |
