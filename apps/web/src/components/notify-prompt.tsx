@@ -183,6 +183,10 @@ export function PostLoginNotifyModal() {
   const notifyPromptNonce = useApp((s) => s.notifyPromptNonce);
   const clearNotifyPrompt = useApp((s) => s.clearNotifyPrompt);
   const role = useApp((s) => s.role);
+  // Cảnh báo khẩn chưa phản hồi đang chiếm màn hình (EmergencyTakeover): popup nhường chỗ, hiện lại sau khi báo an toàn / cần hỗ trợ
+  const emergencyActive = useApp((s) => s.emergencyActive);
+  const emergencyAck = useApp((s) => s.emergencyAck);
+  const emergencyUp = apiMode && role !== "MANAGER" && emergencyActive && emergencyAck === "none";
   const { perm, platform, iosNeedsInstall } = useNotifyState();
 
   const [open, setOpen] = useState(false);
@@ -258,7 +262,7 @@ export function PostLoginNotifyModal() {
   const blocked = perm === "denied";
 
   return (
-    <Modal open={open && notifyPromptNonce > 0} onClose={close} label="Bật thông báo ứng dụng" panelClassName="max-w-[440px] p-6">
+    <Modal open={open && notifyPromptNonce > 0 && !emergencyUp} onClose={close} label="Bật thông báo ứng dụng" panelClassName="max-w-[440px] p-6">
       {promptOutcome?.ok ? (
         <div className="flex flex-col items-center gap-3 pt-1 text-center">
           <span
