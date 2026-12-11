@@ -108,6 +108,7 @@ export async function unsubscribeWebPush(): Promise<void> {
   }
 }
 
+/** POST /push/test → gửi thông báo thử tới mọi thiết bị của chính mình; trả số đã gửi và số đăng ký hỏng đã xoá */
 export function sendTestPush() {
   return api<{ sent: number; removed: number }>("/push/test", { method: "POST" });
 }

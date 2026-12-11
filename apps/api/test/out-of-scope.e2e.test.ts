@@ -411,7 +411,7 @@ describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {
   it("thông báo (alert.sent) và cảnh báo khẩn (alert.emergency) kích hoạt Web Push đúng người nhận", async () => {
     await relay.tick(1000); // xả các sự kiện từ test trước
     const push = app.get(PushService);
-    const spy = vi.spyOn(push, "sendToUsers").mockResolvedValue(0);
+    const spy = vi.spyOn(push, "sendToUsers").mockResolvedValue({ sent: 0, removed: 0 });
     try {
       const post = (body: Record<string, unknown>) =>
         http().post("/alerts").set(as("manager")).set("Idempotency-Key", randomUUID()).send({ level: "INFO", body: "Nội dung thông báo thử", ...body });

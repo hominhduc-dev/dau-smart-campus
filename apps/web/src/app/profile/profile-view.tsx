@@ -199,7 +199,11 @@ export function ProfileView() {
                         }
                         res = await sendTestPush();
                       }
-                      setPushMsg(res.sent > 0 ? "Đã gửi thông báo đẩy thử nghiệm tới thiết bị." : "Trình duyệt chưa tạo được push subscription (kiểm tra Service Worker).");
+                      setPushMsg(
+                        res.sent > 0
+                          ? "Đã gửi thông báo đẩy thử nghiệm tới thiết bị."
+                          : "Máy chủ chưa gửi được tới thiết bị này. Tắt rồi bật lại thông báo; trên iPhone cần mở ứng dụng từ màn hình chính.",
+                      );
                     } catch (e) {
                       setPushMsg(e instanceof Error ? e.message : "Gửi thử thất bại.");
                     }
