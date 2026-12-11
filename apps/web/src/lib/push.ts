@@ -9,8 +9,61 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+function hasPushSupport(): boolean {
+  return typeof window !== "undefined" && "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+}
+
+/**
+ * So khoá máy chủ mà đăng ký hiện có đang gắn với khoá VAPID hiện tại của API (so từng byte).
+ * `undefined` nghĩa là trình duyệt không cung cấp `options` – không kiểm tra được thì giữ đăng ký để tránh đăng ký lại mỗi lần mở app.
+ */
+function sameServerKey(current: ArrayBuffer | null | undefined, expected: Uint8Array): boolean {
+  if (current === undefined) return true;
+  if (!current) return false;
+  const got = new Uint8Array(current);
+  if (got.length !== expected.length) return false;
+  for (let i = 0; i < got.length; i += 1) {
+    if (got[i] !== expected[i]) return false;
+  }
+  return true;
+}
+
+/**
+ * Đăng ký Web Push với khoá VAPID hiện tại của API rồi gửi đăng ký lên máy chủ.
+ * Đăng ký cũ gắn với khoá khác (API đổi khoá) được huỷ và tạo lại, nếu không dịch vụ push sẽ từ chối mọi thông báo.
+ * Gọi khi đã có quyền thông báo và đang ở chế độ API thật. Ném lỗi nếu thất bại.
+ */
+async function registerPushSubscription(): Promise<{ ok: boolean; reason?: string }> {
+  const { publicKey } = await api<{ publicKey: string | null }>("/push/vapid-public-key");
+  if (!publicKey) return { ok: false, reason: "Máy chủ chưa cấu hình VAPID key." };
+  const serverKey = urlBase64ToUint8Array(publicKey);
+
+  const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameServerKey(sub.options?.applicationServerKey, serverKey)) {
+    const staleEndpoint = sub.endpoint;
+    await sub.unsubscribe();
+    if (staleEndpoint) {
+      await api("/push/unsubscribe", { method: "POST", body: { endpoint: staleEndpoint } }).catch(() => {});
+    }
+    sub = null;
+  }
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: serverKey });
+
+  const json = sub.toJSON();
+  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+    return { ok: false, reason: "Không lấy được khoá đăng ký Push từ trình duyệt." };
+  }
+  await api("/push/subscribe", {
+    method: "POST",
+    body: { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } },
+  });
+  return { ok: true };
+}
+
 export async function subscribeWebPush(): Promise<{ ok: boolean; reason?: string }> {
-  if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+  if (!hasPushSupport()) {
     return { ok: false, reason: "Trình duyệt không hỗ trợ Web Push." };
   }
   const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
@@ -21,33 +74,25 @@ export async function subscribeWebPush(): Promise<{ ok: boolean; reason?: string
   if (!apiMode) return { ok: true };
 
   try {
-    const { publicKey } = await api<{ publicKey: string | null }>("/push/vapid-public-key");
-    if (!publicKey) return { ok: false, reason: "Máy chủ chưa cấu hình VAPID key." };
-
-    const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-    await navigator.serviceWorker.ready;
-    const existing = await reg.pushManager.getSubscription();
-    const sub =
-      existing ??
-      (await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
-      }));
-
-    const json = sub.toJSON();
-    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-      return { ok: false, reason: "Không lấy được khoá đăng ký Push từ trình duyệt." };
-    }
-    await api("/push/subscribe", {
-      method: "POST",
-      body: { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } },
-    });
-    return { ok: true };
+    return await registerPushSubscription();
   } catch (err) {
     return {
       ok: false,
       reason: err instanceof Error && err.message ? err.message : "Không đăng ký được thông báo đẩy trên trình duyệt này.",
     };
+  }
+}
+
+/**
+ * Đồng bộ đăng ký Web Push khi mở app (đã đăng nhập): làm mới đăng ký nếu khoá VAPID của máy chủ đã đổi
+ * và gửi lại đăng ký lên API. Chỉ chạy khi người dùng đã cấp quyền – không bao giờ hỏi quyền. Không ném lỗi.
+ */
+export async function syncWebPush(): Promise<void> {
+  if (!apiMode || !hasPushSupport() || Notification.permission !== "granted") return;
+  try {
+    await registerPushSubscription();
+  } catch {
+    // Bỏ qua: lần mở app sau hoặc khi người dùng bật lại thông báo sẽ thử lại.
   }
 }
 

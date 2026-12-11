@@ -196,15 +196,20 @@ self.addEventListener("push", (event) => {
   } catch {
     if (event.data) data.body = event.data.text();
   }
-  event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: "/dau-logo.png",
-      badge: "/dau-logo.png",
-      tag: data.tag || "dau-push",
-      data: { url: data.url || "/notifications" },
-    }),
-  );
+  const options = {
+    body: data.body,
+    icon: "/dau-logo.png",
+    badge: "/dau-logo.png",
+    tag: data.tag || "dau-push",
+    data: { url: data.url || "/notifications" },
+  };
+  if (data.urgent) {
+    // Cảnh báo khẩn: giữ trên màn hình tới khi người dùng thao tác, báo lại dù trùng tag, rung mạnh.
+    options.requireInteraction = true;
+    options.renotify = true;
+    options.vibrate = [300, 100, 300, 100, 300];
+  }
+  event.waitUntil(self.registration.showNotification(data.title, options));
 });
 
 self.addEventListener("notificationclick", (event) => {

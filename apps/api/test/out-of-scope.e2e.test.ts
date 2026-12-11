@@ -428,11 +428,12 @@ describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {
       expect(ids).toContain("u-sv1");
       expect(ids).not.toContain("u-gv1");
       expect(payload).toMatchObject({ title: "Nhắc lịch bảo vệ", body: "Nội dung thông báo thử", url: "/notifications" });
+      expect(payload.urgent).toBeUndefined(); // thông báo thường không bật chế độ khẩn trên service worker
 
       await post({ kind: "EMERGENCY", level: "CRITICAL", area: "Toà nhà chính", title: "Sơ tán khẩn cấp", target: { zone: "MAIN" }, confirm: true }).expect(201);
       await relay.tick();
       await vi.waitFor(() => expect(callWith("Sơ tán khẩn cấp")).toBeDefined());
-      expect(callWith("Sơ tán khẩn cấp")).toEqual([null, expect.objectContaining({ title: "Sơ tán khẩn cấp", url: "/emergency" })]);
+      expect(callWith("Sơ tán khẩn cấp")).toEqual([null, expect.objectContaining({ title: "Sơ tán khẩn cấp", url: "/emergency", urgent: true })]);
     } finally {
       spy.mockRestore();
     }

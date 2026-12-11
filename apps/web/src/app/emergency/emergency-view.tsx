@@ -29,7 +29,7 @@ export function EmergencyView() {
 
   return (
     <div className="min-h-dvh bg-[#991b1b]">
-      <main className="mx-auto flex min-h-dvh max-w-(--app-w) flex-col px-5 pb-7 pt-5 text-white lg:grid lg:max-w-[1120px] lg:grid-cols-2 lg:content-start lg:gap-x-14 lg:px-10 lg:pt-8">
+      <main role="alertdialog" aria-labelledby="emergency-title" aria-describedby="emergency-desc" className="mx-auto flex min-h-dvh max-w-(--app-w) flex-col px-5 pb-7 pt-5 text-white lg:grid lg:max-w-[1120px] lg:grid-cols-2 lg:content-start lg:gap-x-14 lg:px-10 lg:pt-8">
         <div className="flex items-center justify-between lg:col-span-2">
           <Link href="/notifications" aria-label="Thu nhỏ, quay lại thông báo" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/15">
             <ChevronDown className="h-5 w-5" />
@@ -49,8 +49,8 @@ export function EmergencyView() {
             <div className="mt-0.5 text-xs font-medium tracking-normal text-[#fecaca]">Khu vực: {EMERGENCY.zone}</div>
           </div>
         </div>
-        <h1 className="mt-4 text-[28px] font-extrabold leading-tight lg:text-[40px]">{EMERGENCY.title}</h1>
-        <p className="mt-2.5 text-[12.5px] text-[#fecaca]">
+        <h1 id="emergency-title" className="mt-4 text-[28px] font-extrabold leading-tight lg:text-[40px]">{EMERGENCY.title}</h1>
+        <p id="emergency-desc" className="mt-2.5 text-[12.5px] text-[#fecaca]">
           Đã xác nhận bởi {EMERGENCY.confirmedBy} lúc {EMERGENCY.at} · Đội PCCC nội bộ đang xử lý
         </p>
         </div>

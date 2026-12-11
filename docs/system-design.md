@@ -240,7 +240,8 @@ sequenceDiagram
   QL->>API: POST /alerts {kind: EMERGENCY, confirm: true} + Idempotency-Key
   API->>DB: alerts(confirmed_by, audience_ids) + outbox(alert.emergency, broadcast | audienceIds) + audit
   R-->>U: event alert.emergency (cả toà nhà: mọi vai trò; theo khu vực: người trong khu vực + mọi KTV + QL)
-  U->>API: GET /alerts → banner đỏ, màn /emergency
+  U->>API: GET /alerts → banner đỏ, EmergencyTakeover tự mở màn /emergency (chưa phản hồi)
+  R-->>U: Web Push urgent (app đóng) → bấm thông báo mở /emergency
   U->>API: POST /alerts/:id/ack {SEEN}
   U->>API: POST /alerts/:id/ack {SAFE | HELP}
   API->>DB: upsert alert_acks + outbox(alert.ack → chỉ quản lý)
