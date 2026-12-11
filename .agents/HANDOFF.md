@@ -15,6 +15,20 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-11 · claude · T38 · cảnh báo khẩn toàn màn hình + Web Push sai khoá VAPID
+**Đã làm:** (nhánh `claude/fix/emergency-push`, commit `e284bac`, chưa push)
+- `components/emergency-takeover.tsx` gắn ở `app/providers.tsx`: chế độ API, SV/GV/KTV có cảnh báo khẩn chưa phản hồi → tự `router.push("/emergency")` một lần cho mỗi id (nhớ trong `sessionStorage`); gọi `syncWebPush()` khi đã đăng nhập. `emergency-view.tsx` thêm `role="alertdialog"`.
+- `lib/push.ts`: so khoá của đăng ký cũ với khoá máy chủ, khác thì huỷ và đăng ký lại; thêm `syncWebPush()`. `push.module.ts`: cảnh báo khi thiếu VAPID, xoá đăng ký bị 401/403, cảnh báo khẩn gửi `urgent` + `urgency: high`. `sw.js`: thông báo khẩn `requireInteraction`, `renotify`, rung.
+- Sinh khoá VAPID cố định vào `apps/api/.env` cục bộ (không commit). Tài liệu: FR-ALERT-08, FR-ALERT-07, sơ đồ cảnh báo khẩn, README, D42.
+
+**Kiểm tra:** web `next typegen` → `tsc --noEmit` → `eslint src` (0 lỗi, 7 cảnh báo `<img>` có từ trước) → `next build` đạt; API `typecheck` → `build` đạt. **Chưa chạy** `test:api` (máy không có PostgreSQL `dau_campus_test`, Docker chưa bật) – test sửa trong `out-of-scope.e2e.test.ts` chưa được kiểm chứng. Chưa thử trên trình duyệt.
+
+**Dở dang:** máy chủ deploy (VPS) phải đặt `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` cố định, nếu không push vẫn hỏng sau mỗi lần deploy.
+
+**Tiếp theo:** bật PostgreSQL rồi `pnpm test:api`; chạy `pnpm dev:api` + `pnpm dev:web`, đăng nhập `ql1` phát cảnh báo khẩn, máy `sv1` phải tự mở `/emergency` và nhận push khi đóng tab.
+
+**Câu hỏi cho chủ dự án:** API local và VPS cùng trỏ một DB Supabase, Socket.IO không có Redis adapter → sự kiện chỉ tới client của instance lấy được outbox trước. Có nên tắt relay ở máy dev (`OUTBOX_POLL_MS=0`) khi dùng chung DB?
+
 ## 2026-12-10 17:02 · antigravity · thiết kế lại PWA Kỹ thuật viên kế thừa từ SV/GV & tài khoản demo
 **Đã làm:** (nhánh `main`)
 - Nâng cấp `TechNav` (`components/mobile/shell.tsx`) theo bố cục 5 ô chuẩn của `TabBar` (`Việc`, `Chat`, nút nổi `Quét QR`, `Thông báo`, `Cá nhân` với màu `success` + badge chưa đọc) và bổ sung mục `Cá nhân` vào `TechSideNav` (`components/web/tech-web-nav.tsx`).

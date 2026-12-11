@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D42 · 2026-12-11 · Cảnh báo khẩn tự mở toàn màn hình, khoá VAPID cố định · claude
+**Bối cảnh:** cảnh báo khẩn chỉ hiện băng đỏ ở Thông báo; Web Push hỏng vì API sinh khoá VAPID mới mỗi lần khởi động và trình duyệt giữ đăng ký gắn khoá cũ.
+**Quyết định:** `EmergencyTakeover` (gắn ở `providers.tsx`) tự chuyển SV/GV/KTV sang `/emergency` một lần cho mỗi cảnh báo chưa phản hồi (nhớ trong `sessionStorage`), chỉ ở chế độ API, không áp dụng cho Quản lý. Khoá VAPID bắt buộc cố định ở mọi môi trường có Web Push; đăng ký bị từ chối 401/403 bị xoá; web tự đăng ký lại khi khoá máy chủ đổi.
+**Hệ quả:** đổi khoá VAPID trên máy chủ sẽ làm mọi đăng ký cũ hỏng tới khi người dùng mở lại app. Không tự chuyển trang trong chế độ giả lập.
+
 ## D41 · 2026-12-09 · Bản web responsive cho Kỹ thuật viên dùng chung route PWA · antigravity
 **Bối cảnh:** Giao diện KTV trước đây chỉ có khung mobile (`430–640 px`) và `TechNav` đáy màn; cần trải nghiệm responsive website đầy đủ trên máy tính (`≥ 1024 px`) dựa trên cùng các route PWA hiện có.
 **Quyết định:** Mở rộng `MobileShell` (`web.variant = "tech"` hoặc `role === "TECHNICIAN"`): dưới `1024 px` giữ nguyên PWA mobile (`TechNav`), từ `1024 px` trở lên hiện `TechSideNav` + `TechTopBar` (màu nhận diện `success`), đồng bộ trạng thái ca trực (`techOnShift` trong `lib/store.ts`), nâng cấp bố cục lưới 2 cột cho `/tech`, `/tech/[id]`, `/tech/[id]/complete`, `/tech/[id]/navigate`, `/tech/maintenance` và các màn dùng chung (`/incidents`, `/incidents/[id]`, `/messages`, `/notifications`, `/scan`, `/map`) mà không nhân đôi nút thao tác trong DOM.
