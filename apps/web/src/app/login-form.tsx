@@ -9,6 +9,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/primitives";
+import { useSignedInRedirect } from "@/components/use-signed-in-redirect";
 import { ApiError, apiMode, homeOf } from "@/lib/api";
 import type { Role } from "@/lib/types";
 import { useApp } from "@/lib/store";
@@ -44,6 +45,8 @@ function mockRoleOf(email: string): Role {
 
 export function LoginForm() {
   const router = useRouter();
+  // Đã đăng nhập mà mở lại trang này → về trang của vai trò, không hiện form
+  const redirecting = useSignedInRedirect();
   const setRole = useApp((s) => s.setRole);
   const signIn = useApp((s) => s.signIn);
   const requestNotifyPrompt = useApp((s) => s.requestNotifyPrompt);
@@ -83,6 +86,8 @@ export function LoginForm() {
     requestNotifyPrompt();
     router.push(homeOf(role));
   };
+
+  if (redirecting) return null;
 
   return (
     <>

@@ -15,6 +15,14 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-12 · claude · T44 · đã đăng nhập vẫn mở được form đăng nhập
+**Đã làm:** (commit riêng trên nhánh `claude/feat/emergency-lock`) `components/use-signed-in-redirect.ts`: chế độ API có phiên thì `router.replace(homeOf(role))` và form trả về `null`; gắn vào `LoginForm` và `RegisterForm`. Bắt cả tải lại trang (phiên khôi phục sau khi trang gắn) lẫn điều hướng trong app về `/`.
+**Kiểm tra:** web tsc, eslint, build. Trình duyệt (ql1): mở `/` → `/admin`, mở `/register` → `/admin`, `router.push("/")` → `/admin`; đăng xuất → form đăng nhập hiện, đăng nhập lại → `/admin`.
+**Dở dang:** không.
+**Tiếp theo:** gộp cùng T43 khi chủ dự án duyệt.
+
+---
+
 ## 2026-12-12 · claude · T43 · khoá app ở màn cảnh báo khẩn tới khi báo an toàn (D44)
 **Đã làm:** (nhánh `claude/feat/emergency-lock`) `useEmergencyLock` + `EmergencyTakeover` khoá điều hướng (chỉ cho `/emergency`, `/map`, `/offline`); màn khẩn bỏ nút thu nhỏ khi khoá, thêm dòng "Bấm “Tôi đã an toàn” để dùng các chức năng khác"; sau "Tôi cần hỗ trợ" vẫn hiện nút "Tôi đã an toàn"; sơ đồ quay lại `/emergency` khi khoá; popup bật thông báo dùng chung điều kiện khoá.
 **Kiểm tra:** web tsc, eslint, typegen, build. Trình duyệt (sv1, ALERT-0056 của mình, đã kết thúc): gõ `/home` → về `/emergency`; `/map` mở được; bấm link "Báo sự cố" trong sơ đồ → về `/emergency`; nút quay lại trình duyệt → `/emergency`; "Tôi cần hỗ trợ" vẫn khoá; "Tôi đã an toàn" → `/home` mở được.
