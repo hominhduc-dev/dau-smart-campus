@@ -11,6 +11,13 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D43 · 2026-12-12 · Mức "Nghiêm trọng – sơ tán" là cảnh báo khẩn ở mọi loại thông báo · claude
+**Bối cảnh:** chủ dự án nhiều lần phát thông báo loại "Toàn trường"/"Theo khu vực" mức "Nghiêm trọng – sơ tán" và mong người nhận thấy toàn màn hình; trước đây chỉ loại `EMERGENCY` mới là cảnh báo khẩn.
+**Quyết định:** cảnh báo khẩn = loại `EMERGENCY` **hoặc** mức `CRITICAL` (`isEmergencyAlert` ở `alerts.module.ts` và `lib/api.ts`): bắt buộc `confirm`, `requireAck`, lưu `confirmedBy`, phát `alert.emergency` (toàn màn hình, Web Push khẩn). Phạm vi người nhận vẫn theo loại (toàn trường, khu vực, cá nhân…). Web chỉ coi CRITICAL là khẩn khi có người xác nhận – thông báo CRITICAL phát trước D43 không bật lại toàn màn hình.
+**Hệ quả:** client gửi `level: "CRITICAL"` thiếu `confirm: true` bị 400. Muốn thông báo thường thì chọn mức "Cảnh báo" hoặc "Thông tin".
+
+---
+
 ## D42 · 2026-12-11 · Cảnh báo khẩn tự mở toàn màn hình, khoá VAPID cố định · claude
 **Bối cảnh:** cảnh báo khẩn chỉ hiện băng đỏ ở Thông báo; Web Push hỏng vì API sinh khoá VAPID mới mỗi lần khởi động và trình duyệt giữ đăng ký gắn khoá cũ.
 **Quyết định:** `EmergencyTakeover` (gắn ở `providers.tsx`) tự chuyển SV/GV/KTV sang `/emergency` một lần cho mỗi cảnh báo chưa phản hồi (nhớ trong `sessionStorage`), chỉ ở chế độ API, không áp dụng cho Quản lý. Khoá VAPID bắt buộc cố định ở mọi môi trường có Web Push; đăng ký bị từ chối 401/403 bị xoá; web tự đăng ký lại khi khoá máy chủ đổi.

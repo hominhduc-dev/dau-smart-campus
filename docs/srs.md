@@ -201,7 +201,7 @@ Kiến trúc chi tiết ở `system-design.md`.
 | Mã | Yêu cầu | Ưu tiên | Trạng thái | Hiện thực | Kiểm chứng |
 | --- | --- | --- | --- | --- | --- |
 | FR-ALERT-01 | Quản lý gửi thông báo theo phạm vi (toàn trường, khoa, lớp, khu vực, cá nhân) và mức độ; bắt buộc `Idempotency-Key`. | M | ✅ | `POST /alerts`, `admin/alerts` | e2e |
-| FR-ALERT-02 | Cảnh báo khẩn (`EMERGENCY`) **bắt buộc** người phát xác nhận (`confirm: true`); lưu người xác nhận. | M | ✅ | `CreateAlertBody` | e2e |
+| FR-ALERT-02 | Cảnh báo khẩn – loại `EMERGENCY` hoặc mức `CRITICAL` ("Nghiêm trọng – sơ tán") ở bất kỳ loại nào (D43) – **bắt buộc** người phát xác nhận (`confirm: true`); lưu người xác nhận, yêu cầu báo an toàn, phát `alert.emergency`. | M | ✅ | `CreateAlertBody`, `isEmergencyAlert` (API + `lib/api.ts`), `admin/alerts` (mặc định loại "Khẩn cấp", chế độ API mặc định cả toà nhà chính; mức Nghiêm trọng đổi nút thành "Tôi xác nhận & phát cảnh báo") | e2e |
 | FR-ALERT-03 | Mọi người dùng đang kết nối nhận thông báo/cảnh báo ngay; người mất kết nối nhận bù khi kết nối lại. | M | ✅ | outbox `broadcast: true`, `sync` | e2e + `scripts/e2e-admin.mjs` |
 | FR-ALERT-04 | Người nhận báo "an toàn" hoặc "cần hỗ trợ"; mở cảnh báo hoặc đánh dấu đã đọc ghi "đã xem". "Đã xem" không ghi đè hai trạng thái kia. | M | ✅ | `POST /alerts/:id/ack` | e2e |
 | FR-ALERT-05 | Quản lý theo dõi số đã gửi / đã xem / an toàn / cần hỗ trợ gần thời gian thực và kết thúc cảnh báo. | M | ✅ | `GET /alerts/:id/stats`, `POST /alerts/:id/resolve` | e2e |

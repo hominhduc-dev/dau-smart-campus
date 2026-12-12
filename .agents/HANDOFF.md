@@ -15,6 +15,14 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-12 · claude · T42 · mức Nghiêm trọng là cảnh báo khẩn (D43)
+**Đã làm:** (nhánh `claude/fix/critical-alert-fullscreen`) API: `isEmergencyAlert` (loại `EMERGENCY` hoặc mức `CRITICAL`) quyết định bắt buộc `confirm`, `requireAck`, `confirmedBy`, sự kiện `alert.emergency`. Web: `isEmergencyAlert` ở `lib/api.ts` (CRITICAL chỉ tính khi có người xác nhận) cho cảnh báo đang hiệu lực (`remote.ts`), đường dẫn thông báo, khung theo dõi ở `admin/alerts`; form: chọn mức "Nghiêm trọng – sơ tán" thì thành cảnh báo khẩn (nút đỏ "Tôi xác nhận & phát cảnh báo"); form mặc định loại "Khẩn cấp", chế độ API mặc định khu vực "Toà nhà chính" (khu xưởng thường chỉ có người phát nhận).
+**Kiểm tra:** API typecheck; `test:api` 161/161 (thêm test CAMPUS + CRITICAL: thiếu confirm 400, có confirm → `alert.emergency`, requireAck; WARNING vẫn `alert.sent`). Web tsc, eslint. Trình duyệt: gửi PERSONAL + CRITICAL cho sv1 (ALERT-0054, đã kết thúc) → tải lại thì tự mở `/emergency`; thông báo CRITICAL cũ (ALERT-0053…) không bật lại. Lúc phát, tab không bật ngay: không có sự kiện realtime tới API ở máy – nhiều khả năng API trên VPS giành sự kiện ở outbox dùng chung.
+**Dở dang:** không (web typegen, build và API build đạt).
+**Tiếp theo:** sau khi deploy, API trên VPS mới phát `alert.emergency` cho mức CRITICAL; trước đó thông báo CRITICAL phát qua bản thật vẫn là thông báo thường.
+
+---
+
 ## 2026-12-12 · claude · T41 · bỏ N+1 khi tải danh sách sự cố
 **Đã làm:** (nhánh `claude/perf/incident-list-n1`)
 - API: `GET /incidents?detail=true` (`listDetailed`) trả mỗi sự cố kèm `history`, `messages`, `reports` đúng dạng `GET /incidents/:id`; tách `extrasOf(ids)` dùng chung cho `detail` (4 truy vấn cho cả danh sách, nhóm theo mã sự cố).
