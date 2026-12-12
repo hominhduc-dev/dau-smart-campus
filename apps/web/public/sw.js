@@ -3,7 +3,12 @@
  * 2. Background Sync "report-queue": gửi lại báo cáo trong IndexedDB kể cả khi đã đóng tab.
  * Schema IndexedDB phải khớp src/lib/offline-queue.ts.
  */
-const VERSION = "v6";
+const VERSION = "v7";
+/**
+ * Đăng ký từ bản dev (`/sw.js?dev=1`, xem src/lib/push.ts): file JS của `next dev` giữ nguyên tên khi sửa mã,
+ * cache-first sẽ chạy mã cũ mãi (D45) → dev dùng network-first, cache chỉ để dự phòng khi mất mạng.
+ */
+const DEV = new URL(self.location.href).searchParams.has("dev");
 const SHELL = `dau-shell-${VERSION}`;
 const STATIC = `dau-static-${VERSION}`;
 const SHELL_URLS = ["/", "/home", "/scan", "/offline", "/incidents", "/notifications", "/map", "/emergency", "/dau-logo.png"];
@@ -46,7 +51,23 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
-  // Tài nguyên build có hash trong tên: cache-first
+  // Bản dev: network-first, mất mạng mới lấy cache
+  if (DEV && url.pathname.startsWith("/_next/")) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && url.pathname.startsWith("/_next/static/")) {
+            const copy = res.clone();
+            caches.open(STATIC).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || Response.error())),
+    );
+    return;
+  }
+
+  // Bản build: tài nguyên có hash trong tên → cache-first
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/_next/image")) {
     event.respondWith(
       caches.match(req).then(
