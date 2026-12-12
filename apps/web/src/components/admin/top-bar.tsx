@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Bell, ChevronRight, Clock, LayoutDashboard, Megaphone, Menu, Users, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { adminPathFor } from "@/lib/role-routes";
 import { useApp } from "@/lib/store";
 import { AdminNavLinks, AdminUser } from "./nav-links";
 import { NAV, type AdminSection } from "./shell";
@@ -164,7 +165,8 @@ function AdminBell({ variant = "dark" }: { variant?: "dark" | "light" }) {
               {unreadNotifs.map((n) => (
                 <Link
                   key={n.id}
-                  href={n.href}
+                  // Đường dẫn thông báo trỏ vào PWA SV (/notifications, /incidents/...) → mở trang Quản trị tương ứng
+                  href={adminPathFor(n.href)}
                   onClick={() => {
                     markAllRead();
                     setBellOpen(false);

@@ -120,6 +120,8 @@ flowchart LR
 
 "Người liên quan" là người báo hoặc người được giao sự cố đó. Người không liên quan gọi chi tiết sự cố nhận 404.
 
+Điều hướng theo vai trò ở web (chế độ API): `lib/role-routes.ts` quy định trang thuộc vai trò nào. Quản lý mở trang PWA SV/GV thì `RoleGuard` (trong `MobileShell`) chuyển sang trang Quản trị tương ứng; chuông thông báo Quản trị và push gửi tới thiết bị của Quản lý (`adminUrlFor` ở `push.module.ts`) dùng cùng phép ánh xạ. Màn `/emergency` vẫn mở được cho Quản lý xem trước, nút quay lại về `/admin/alerts`.
+
 ## 4. Luồng nghiệp vụ chính
 
 ### 4.1 Báo sự cố khi mạng chập chờn (UC-01, RQ1)
