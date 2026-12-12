@@ -17,7 +17,7 @@ Không có Supabase: chạy PostgreSQL bằng Docker và tạo DB `dau_campus`, 
 | --- | --- |
 | `pnpm db:generate` | Sinh migration SQL sau khi sửa `src/db/schema.ts` |
 | `pnpm db:studio` | Xem dữ liệu bằng Drizzle Studio |
-| `pnpm test` | 158 ca kiểm thử (7 tệp): domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
+| `pnpm test` | 161 ca kiểm thử (7 tệp): domain + e2e trên DB `dau_campus_test` (`TEST_DATABASE_URL` để đổi) |
 | `pnpm typecheck` / `pnpm build` | Kiểm tra kiểu / build ra `dist/` |
 
 ## Tài khoản demo

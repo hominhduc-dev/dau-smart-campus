@@ -6,6 +6,8 @@
 import bcrypt from "bcryptjs";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { createPool } from "./db.module.js";
 import { ROOMS } from "./rooms.data.js";
 import * as s from "./schema.js";
@@ -562,7 +564,8 @@ export async function seed(url?: string, opts: { history?: boolean } = {}) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// So sánh qua pathToFileURL như migrate.ts: chuỗi `file://${argv[1]}` sai trên Windows (C:\… → file:///C:/…) nên seed không chạy
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const history = process.env.SEED_HISTORY !== "0";
   await seed(undefined, { history });
   console.log(`Đã nạp dữ liệu demo${history ? " + lịch sử 120 ngày" : ""} · mật khẩu chung: ${DEMO_PASSWORD}`);

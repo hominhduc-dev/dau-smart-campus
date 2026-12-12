@@ -15,6 +15,14 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-12 · claude · T46 · `pnpm db:seed` chạy được trên Windows
+**Đã làm:** (nhánh `claude/fix/seed-windows`) `seed.ts` so sánh điểm vào bằng `pathToFileURL` như `migrate.ts` – trước đây chuỗi `file://${argv[1]}` sai trên Windows nên `pnpm db:seed` thoát im lặng, không nạp gì. README: bỏ ghi chú "Windows không chạy được migrate/seed", thêm lệnh PowerShell tạo file `.env`, ghi chú `corepack pnpm` và khoá VAPID, số ca kiểm thử 161. `bench/rq1/README.md`: tạo DB trong container `dau-pg` (compose chỉ còn Redis), nạp bằng `pnpm db:migrate` / `pnpm db:seed` với `DATABASE_URL` của phiên.
+**Kiểm tra:** API typecheck, build. Trên Windows với DB `dau_campus_test` (container `dau-pg-test`, đã tắt): xoá hết tài khoản → `pnpm db:seed` in "Đã nạp dữ liệu demo", 10 tài khoản; `pnpm db:migrate` vẫn chạy.
+**Dở dang:** không.
+**Tiếp theo:** chờ duyệt, gộp vào main.
+
+---
+
 ## 2026-12-12 · claude · T45 · chưa báo an toàn vẫn về được trang chủ (SW giữ mã cũ, D45)
 **Đã làm:** (nhánh `claude/fix/sw-dev-cache`) Chủ dự án thấy sv1 bấm "Tôi cần hỗ trợ" ở ALERT-0063 rồi về trang chủ được. Nguyên nhân: Chrome có SW (đăng ký khi bật Web Push) cache-first `/_next/static`, file `next dev` không đổi tên → chạy mã trước D44. Sửa: `push.ts` bản dev đăng ký `/sw.js?dev=1`, `sw.js` nhánh `DEV` network-first cho `/_next/`, `VERSION` v7.
 **Kiểm tra:** web tsc, eslint, build; `node --check public/sw.js`. Chrome (sv1, chỉ tải lại thường 2 lần): SW thành `/sw.js?dev=1`, cache v7, màn khẩn có nút "Tôi đã an toàn" sau khi cần hỗ trợ, không có nút thu nhỏ, mở `/home` → `/emergency`.
