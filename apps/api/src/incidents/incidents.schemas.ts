@@ -76,6 +76,11 @@ export const ListQuery = z.object({
     .optional()
     .transform((v) => (v ? v.split(",") : undefined))
     .pipe(z.array(z.enum(statusEnum.enumValues)).optional()),
+  /** detail=true: trả kèm history, messages, reports cho từng sự cố (thay cho N lần GET /incidents/:id) */
+  detail: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
 });
 
 /** Khoá idempotency: 8–64 ký tự ASCII an toàn (UUID là phù hợp nhất) */

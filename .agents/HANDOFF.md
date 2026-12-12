@@ -15,6 +15,16 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-12 · claude · T41 · bỏ N+1 khi tải danh sách sự cố
+**Đã làm:** (nhánh `claude/perf/incident-list-n1`)
+- API: `GET /incidents?detail=true` (`listDetailed`) trả mỗi sự cố kèm `history`, `messages`, `reports` đúng dạng `GET /incidents/:id`; tách `extrasOf(ids)` dùng chung cho `detail` (4 truy vấn cho cả danh sách, nhóm theo mã sự cố).
+- Web: `loadIncidents` gọi một yêu cầu `?detail=true` thay cho 1 + N lần `GET /incidents/:id`; API cũ chưa hỗ trợ (không có `history`) thì quay về cách cũ – deploy web trước API vẫn chạy.
+**Kiểm tra:** API typecheck đạt; `test:api` **chạy được lần đầu trên máy này** bằng container `dau-pg-test` (postgres:17-alpine, cổng 5433, `TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5433/dau_campus_test`): 7 file, 160/160 đạt, gồm test mới so từng sự cố của `?detail=true` với `GET /incidents/:id` cho quản lý, KTV, SV. Web tsc, eslint đạt. Trình duyệt (ql1): đăng nhập chỉ còn 1 yêu cầu `/incidents?detail=true` (trước 126), danh sách và khung chi tiết (vòng đời, chuyển cấp, AI) hiện đủ.
+**Dở dang:** không.
+**Tiếp theo:** chạy lại test: `docker start dau-pg-test` rồi đặt `TEST_DATABASE_URL` như trên và `corepack pnpm --filter api exec vitest run`.
+
+---
+
 ## 2026-12-12 · claude · T40 · một lệnh chạy cả hệ thống
 **Đã làm:** (nhánh `claude/chore/dev-one-command`) `scripts/dev.mjs` + `pnpm dev` / `pnpm demo` (mở trình duyệt): kiểm tra thư viện, `.env`, cổng 3000/4000 → `docker compose up -d redis` (khi `REDIS_URL` trỏ localhost) → build API → tsc watch + API (`node --watch`) + web (`next dev`) với log có tiền tố màu → chờ `/health` (db ok) và web rồi in địa chỉ + tài khoản demo. Gọi thẳng `node`, không lồng `pnpm`, nên chạy được trên Windows khi pnpm chỉ có qua corepack. AGENTS mục 2 và README cập nhật.
 **Kiểm tra:** `node scripts/dev.mjs` khi cổng 4000 bận → báo lỗi, thoát 1. `corepack pnpm dev` → Redis Running, tsc 0 lỗi, API "DB ok", web 200, in khung "đã sẵn sàng". Chưa thử Ctrl+C trong cửa sổ terminal thật (tắt cả cây bằng `taskkill /T`) và chưa thử `--open`.

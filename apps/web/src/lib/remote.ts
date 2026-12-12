@@ -18,10 +18,14 @@ function upsert(app: App, inc: Incident) {
   });
 }
 
-/** GET /incidents rồi GET /incidents/:id cho từng sự cố (quy mô một trường: vài chục sự cố đang mở) */
+/**
+ * GET /incidents?detail=true – một yêu cầu trả cả danh sách kèm lịch sử, tin nhắn, báo cáo (trước đây 1 + N yêu cầu).
+ * API cũ chưa hỗ trợ detail (bỏ qua tham số, không có `history`) → quay về GET /incidents/:id cho từng sự cố.
+ */
 export async function loadIncidents(app: App) {
-  const rows = await api<ApiIncident[]>("/incidents");
-  const details = await Promise.all(rows.map((r) => api<ApiIncidentDetail>(`/incidents/${r.id}`).catch(() => r)));
+  const rows = await api<(ApiIncident | ApiIncidentDetail)[]>("/incidents?detail=true");
+  const batched = rows.length === 0 || "history" in rows[0];
+  const details = batched ? rows : await Promise.all(rows.map((r) => api<ApiIncidentDetail>(`/incidents/${r.id}`).catch(() => r)));
   const now = Date.now();
   app.setState({ incidents: details.map((d) => toIncident(d, undefined, now)), loaded: true });
 }

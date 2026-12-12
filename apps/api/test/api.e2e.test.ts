@@ -200,6 +200,26 @@ describe("Xác thực & phân quyền", () => {
     expect(assigned).toMatchObject({ assigneeName: "Trần Văn B", reporterName: expect.any(String) });
     expect(d.body.reporterName).toEqual(expect.any(String));
   });
+
+  it("GET /incidents?detail=true trả mỗi sự cố đúng như GET /incidents/:id, cùng phạm vi theo vai trò (bỏ N+1)", async () => {
+    for (const who of ["manager", "techAv", "student"] as const) {
+      const list = await http().get("/incidents").set(as(who)).expect(200);
+      const batch = await http().get("/incidents?detail=true").set(as(who)).expect(200);
+      expect(batch.body.map((i: { id: string }) => i.id)).toEqual(list.body.map((i: { id: string }) => i.id));
+      // So từng sự cố với API chi tiết – cùng dạng nên web dùng chung toIncident
+      for (const row of batch.body.slice(0, 15)) {
+        const one = await http().get(`/incidents/${row.id}`).set(as(who)).expect(200);
+        expect(row).toEqual(one.body);
+      }
+    }
+    const withChat = await http().get("/incidents?detail=true").set(as("manager")).expect(200);
+    expect(withChat.body.some((i: { messages: unknown[] }) => i.messages.length > 0)).toBe(true);
+    expect(withChat.body.every((i: { history: unknown[] }) => i.history.length > 0)).toBe(true);
+    // Lọc trạng thái vẫn áp dụng; detail sai giá trị → 400
+    const open = await http().get("/incidents?detail=true&status=RESOLVED").set(as("manager")).expect(200);
+    expect(open.body.every((i: { status: string }) => i.status === "RESOLVED")).toBe(true);
+    await http().get("/incidents?detail=yes").set(as("manager")).expect(400);
+  });
 });
 
 describe("Idempotency khi tạo sự cố (RQ1)", () => {
