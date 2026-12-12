@@ -149,9 +149,8 @@ docker exec dau-pg createdb -U postgres dau_campus_test
 docker compose up -d                          # Redis
 cp apps/api/.env.example apps/api/.env        # giá trị mặc định đã trỏ tới PostgreSQL ở trên
 pnpm db:migrate && pnpm db:seed
-pnpm dev:api                                  # http://localhost:4000
 echo "NEXT_PUBLIC_API_URL=http://localhost:4000" > apps/web/.env.local
-pnpm dev:web                                  # http://localhost:3000
+pnpm dev                                      # Redis + API (4000) + web (3000) trong một lệnh
 ```
 
 Trên Windows, `pnpm db:migrate` / `pnpm db:seed` không chạy được: build API rồi gọi thẳng hàm migrate/seed như trong [`bench/rq1/README.md`](bench/rq1/README.md).
@@ -178,6 +177,7 @@ Web đọc `apps/web/.env.local`: `NEXT_PUBLIC_API_URL` (địa chỉ API; bỏ 
 
 | Lệnh | Mô tả |
 | --- | --- |
+| `pnpm dev` / `pnpm demo` | Bật cả hệ thống bằng một lệnh: Redis (Docker) → build API → tsc watch + API + web, chờ sẵn sàng rồi in địa chỉ; `demo` mở thêm trình duyệt. Ctrl+C tắt API, tsc, web (Redis vẫn chạy nền). Cần `apps/api/.env` và `apps/web/.env.local` đã cấu hình |
 | `pnpm dev:web` / `pnpm build:web` | Chạy giao diện chế độ phát triển / build production |
 | `pnpm dev:api` / `pnpm build:api` | Chạy API (tự build lại khi sửa) / build ra `dist/` |
 | `pnpm db:migrate` | Tạo/cập nhật bảng theo migration trong `apps/api/drizzle/` |
