@@ -8,14 +8,14 @@ Ba kịch bản trên API và web thật, đối chiếu trực tiếp trong Pos
 
 ## Chuẩn bị
 
-Docker đang chạy (`docker compose up -d`). Tạo database riêng và nạp schema + seed. Các script `pnpm db:migrate` / `pnpm db:seed` hiện không chạy trên Windows (điều kiện `import.meta.url === file://…`), nên gọi thẳng hàm từ bản build:
+PostgreSQL chạy trong container `dau-pg` như phần "Bắt đầu" của README gốc, Redis bật bằng `docker compose up -d`. Tạo database riêng rồi nạp schema + seed (không kèm lịch sử 120 ngày, `SEED_HISTORY=0`). Biến `DATABASE_URL` đặt trong phiên được ưu tiên hơn `apps/api/.env`:
 
 ```powershell
-docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE dau_bench_rq"
-corepack pnpm --filter api build
-cd apps/api
-node --input-type=module -e "import { runMigrations } from './dist/db/migrate.js'; import { seed } from './dist/db/seed.js'; await runMigrations(process.argv[1]); await seed(process.argv[1]);" postgresql://postgres:postgres@localhost:5432/dau_bench_rq
-cd ../..
+docker exec dau-pg createdb -U postgres dau_bench_rq
+$env:DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/dau_bench_rq'; $env:SEED_HISTORY = '0'
+corepack pnpm db:migrate
+corepack pnpm db:seed
+Remove-Item Env:DATABASE_URL, Env:SEED_HISTORY
 corepack pnpm --filter web exec playwright install chromium
 ```
 

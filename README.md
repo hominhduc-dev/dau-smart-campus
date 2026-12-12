@@ -146,14 +146,20 @@ pnpm dev:web                                  # http://localhost:3000
 docker run -d --name dau-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16-alpine
 docker exec dau-pg createdb -U postgres dau_campus
 docker exec dau-pg createdb -U postgres dau_campus_test
-docker compose up -d                          # Redis
 cp apps/api/.env.example apps/api/.env        # giá trị mặc định đã trỏ tới PostgreSQL ở trên
 pnpm db:migrate && pnpm db:seed
 echo "NEXT_PUBLIC_API_URL=http://localhost:4000" > apps/web/.env.local
-pnpm dev                                      # Redis + API (4000) + web (3000) trong một lệnh
+pnpm dev                                      # Redis (tự bật bằng Docker) + API (4000) + web (3000) trong một lệnh
 ```
 
-Trên Windows, `pnpm db:migrate` / `pnpm db:seed` không chạy được: build API rồi gọi thẳng hàm migrate/seed như trong [`bench/rq1/README.md`](bench/rq1/README.md).
+Trên Windows (PowerShell) mọi lệnh trên chạy như nhau, trừ hai lệnh tạo file:
+
+```powershell
+Copy-Item apps/api/.env.example apps/api/.env
+Set-Content apps/web/.env.local "NEXT_PUBLIC_API_URL=http://localhost:4000"
+```
+
+Nếu gõ `pnpm` không nhận sau `corepack enable` thì dùng `corepack pnpm …`. Muốn có Web Push ổn định thì sinh khoá VAPID một lần (`pnpm --filter api exec web-push generate-vapid-keys`) và điền vào `apps/api/.env` – xem bảng biến môi trường dưới đây.
 
 ### Biến môi trường
 
@@ -182,7 +188,7 @@ Web đọc `apps/web/.env.local`: `NEXT_PUBLIC_API_URL` (địa chỉ API; bỏ 
 | `pnpm dev:api` / `pnpm build:api` | Chạy API (tự build lại khi sửa) / build ra `dist/` |
 | `pnpm db:migrate` | Tạo/cập nhật bảng theo migration trong `apps/api/drizzle/` |
 | `pnpm db:seed` | **Xoá toàn bộ dữ liệu** rồi nạp dữ liệu demo (mật khẩu chung `demo1234`) và 109 sự cố đã đóng trong 120 ngày (`SEED_HISTORY=0` để bỏ phần lịch sử). Không chạy trên production |
-| `pnpm test:api` | 158 ca kiểm thử API trong 7 tệp, trên DB `dau_campus_test` (cần PostgreSQL và Redis đang chạy) |
+| `pnpm test:api` | 161 ca kiểm thử API trong 7 tệp, trên DB `dau_campus_test` ở `localhost:5432` (đổi bằng `TEST_DATABASE_URL`; cần PostgreSQL và Redis đang chạy) |
 | `pnpm bench:rq3` / `pnpm test:rq3` | Chạy mô phỏng RQ3 (ghi `bench/rq3/results/`) / kiểm thử bộ mô phỏng |
 | `pnpm lint` | ESLint toàn bộ workspace |
 
@@ -306,7 +312,7 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 
 ## Trạng thái và hạn chế đã biết
 
-- Đã hoàn thành: giao diện, PWA ngoại tuyến, backend lõi, SLA engine, AI phân loại, phân hệ mở rộng, kiểm thử (158/158 ca Vitest, 6/6 kịch bản Playwright), ba thực nghiệm RQ1–RQ3, triển khai production và CI/CD.
+- Đã hoàn thành: giao diện, PWA ngoại tuyến, backend lõi, SLA engine, AI phân loại, phân hệ mở rộng, kiểm thử (161/161 ca Vitest, 6/6 kịch bản Playwright), ba thực nghiệm RQ1–RQ3, triển khai production và CI/CD.
 - RQ2 đo trên loopback (máy dev), chưa đo trên máy chủ thật nhiều người dùng.
 - RQ3 là mô phỏng, chưa phải số liệu vận hành thật tại trường.
 - Danh sách sự cố giới hạn 200 bản ghi mới nhất, chưa phân trang theo con trỏ.
