@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { AlertTriangle, Check, ChevronDown, Map as MapIcon, Phone } from "lucide-react";
+import { useEmergencyLock } from "@/components/emergency-takeover";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { EmptyState } from "@/components/ui/primitives";
 import { useApp } from "@/lib/store";
@@ -14,6 +15,12 @@ export function EmergencyView() {
   const EMERGENCY = useApp((s) => s.emergency);
   // Chế độ API: mở màn này = đã xem cảnh báo (Phòng Quản trị thấy số "Đã xem" tăng)
   const active = useApp((s) => s.emergencyActive);
+  // Quản lý mở màn này để xem trước (từ trang Phát thông báo) → quay về khu Quản trị, không lạc sang PWA SV
+  const manager = useApp((s) => s.role) === "MANAGER";
+  const back = manager ? "/admin/alerts" : "/notifications";
+  const backLabel = manager ? "Thông báo & cảnh báo khẩn" : "Thông báo";
+  // Chưa báo an toàn: không có nút thu nhỏ, mọi trang khác bị khoá (D44)
+  const locked = useEmergencyLock();
   useEffect(() => {
     if (active) seenEmergency();
   }, [active, seenEmergency, EMERGENCY.id]);
@@ -21,8 +28,8 @@ export function EmergencyView() {
   // Chế độ API: không có cảnh báo đang hiệu lực (hoặc đã kết thúc) thì không hiện nội dung cũ / giả lập
   if (!active)
     return (
-      <MobileShell web={{ active: "notif", title: "Cảnh báo khẩn cấp", back: "/notifications", backLabel: "Thông báo" }}>
-        <PageHeader back="/notifications" title="Cảnh báo khẩn cấp" />
+      <MobileShell web={{ active: "notif", title: "Cảnh báo khẩn cấp", back, backLabel }}>
+        <PageHeader back={back} title="Cảnh báo khẩn cấp" />
         <EmptyState title="Không có cảnh báo khẩn đang hiệu lực" hint="Khi Phòng Quản trị phát cảnh báo cho khu vực của bạn, màn này hiện hướng dẫn và nút báo an toàn." />
       </MobileShell>
     );
@@ -31,9 +38,13 @@ export function EmergencyView() {
     <div className="min-h-dvh bg-[#991b1b]">
       <main role="alertdialog" aria-labelledby="emergency-title" aria-describedby="emergency-desc" className="mx-auto flex min-h-dvh max-w-(--app-w) flex-col px-5 pb-7 pt-5 text-white lg:grid lg:max-w-[1120px] lg:grid-cols-2 lg:content-start lg:gap-x-14 lg:px-10 lg:pt-8">
         <div className="flex items-center justify-between lg:col-span-2">
-          <Link href="/notifications" aria-label="Thu nhỏ, quay lại thông báo" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/15">
-            <ChevronDown className="h-5 w-5" />
-          </Link>
+          {locked ? (
+            <span className="text-[12.5px] font-semibold text-[#fecaca]">Bấm “Tôi đã an toàn” để dùng các chức năng khác</span>
+          ) : (
+            <Link href={back} aria-label={`Thu nhỏ, quay lại ${backLabel.toLowerCase()}`} className="flex h-11 w-11 items-center justify-center rounded-control bg-white/15">
+              <ChevronDown className="h-5 w-5" />
+            </Link>
+          )}
           <span className="rounded-full bg-black/25 px-2.5 py-1 text-xs font-semibold">Cập nhật {EMERGENCY.at}</span>
         </div>
 
@@ -70,17 +81,24 @@ export function EmergencyView() {
         </Link>
 
         <div className="mt-auto flex flex-col gap-2.5 pt-6 lg:mt-4">
-          {ack === "none" ? (
+          {ack === "help" && (
+            <div role="status" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-warn-soft px-3 py-2 text-center text-[13.5px] font-bold text-accent-ink">
+              <Check className="h-5 w-5 shrink-0" strokeWidth={2.4} />
+              Đã gửi yêu cầu hỗ trợ – đội PCCC sẽ liên hệ
+            </div>
+          )}
+          {ack !== "safe" ? (
+            // Sau "Tôi cần hỗ trợ" vẫn phải báo an toàn khi đã an toàn mới mở khoá ứng dụng
             <button type="button" onClick={() => ackEmergency("safe")} className="h-14 rounded-2xl bg-white text-base font-extrabold text-[#991b1b]">
               Tôi đã an toàn
             </button>
           ) : (
             <div
               role="status"
-              className={`flex h-14 items-center justify-center gap-2 rounded-2xl text-[15px] font-bold ${ack === "safe" ? "bg-success-soft text-success-ink" : "bg-warn-soft text-accent-ink"}`}
+              className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-success-soft text-[15px] font-bold text-success-ink"
             >
               <Check className="h-5 w-5" strokeWidth={2.4} />
-              {ack === "safe" ? "Đã báo an toàn" : "Đã gửi yêu cầu hỗ trợ – đội PCCC sẽ liên hệ"}
+              Đã báo an toàn
             </div>
           )}
           <div className="flex gap-2.5">

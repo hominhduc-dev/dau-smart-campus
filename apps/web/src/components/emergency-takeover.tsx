@@ -6,55 +6,53 @@ import { apiMode } from "@/lib/api";
 import { syncWebPush } from "@/lib/push";
 import { useApp } from "@/lib/store";
 
-/** Danh sách id cảnh báo khẩn đã tự mở trong phiên trình duyệt này */
-const SHOWN_KEY = "dau-emergency-shown";
 const EMERGENCY_PATH = "/emergency";
+/** Trang vẫn mở được khi đang bị khoá: màn khẩn, sơ đồ lối thoát, trang mất mạng */
+const ALLOWED_WHILE_LOCKED = [EMERGENCY_PATH, "/map", "/offline"];
+/** Chu kỳ kiểm tra đường dẫn khi đang khoá (chỉ chạy trong lúc có cảnh báo chưa báo an toàn) */
+const WATCH_MS = 300;
 
-function readShown(): string[] {
-  try {
-    const raw = sessionStorage.getItem(SHOWN_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function markShown(id: string) {
-  try {
-    sessionStorage.setItem(SHOWN_KEY, JSON.stringify([...readShown(), id]));
-  } catch {
-    // Trình duyệt chặn sessionStorage (chế độ riêng tư): vẫn mở màn khẩn, chỉ mất khả năng nhớ
-  }
-}
+const allowed = (path: string) => ALLOWED_WHILE_LOCKED.some((p) => path === p || path.startsWith(`${p}/`));
 
 /**
- * Cảnh báo khẩn chiếm màn hình (FR-ALERT): khi Phòng Quản trị phát cảnh báo EMERGENCY,
- * máy người dùng tự chuyển sang /emergency thay vì chỉ đổi cờ trong store.
- * - Chỉ chế độ API: chế độ giả lập khởi tạo emergencyActive = true để trình diễn, không được tự chuyển trang.
- * - Người phát (MANAGER) không bị chiếm màn.
- * - Mỗi id cảnh báo chỉ tự mở một lần trong phiên (sessionStorage): người dùng thu nhỏ về /notifications
- *   thì không bị kéo lại; cảnh báo mới (id khác) thì mở lại. Mở app khi đang có cảnh báo chưa phản hồi cũng tự mở.
- * - Không dùng usePathname (quy tắc repo): đọc window.location trong useEffect.
+ * Khoá ứng dụng ở màn cảnh báo khẩn (D44): có cảnh báo khẩn đang hiệu lực mà người nhận chưa bấm
+ * "Tôi đã an toàn" thì chỉ được ở /emergency (và xem sơ đồ lối thoát /map). "Tôi cần hỗ trợ" chưa mở khoá.
+ * - Chỉ chế độ API: chế độ giả lập khởi tạo emergencyActive = true để trình diễn, không được khoá.
+ * - Người phát (MANAGER) không bị khoá.
+ * - Cảnh báo kết thúc (resolve) → emergencyActive = false → mở khoá.
  */
-export function EmergencyTakeover() {
-  const router = useRouter();
-  const session = useApp((s) => s.session);
+export function useEmergencyLock(): boolean {
+  const signedIn = useApp((s) => s.session !== null);
   const role = useApp((s) => s.role);
   const emergencyActive = useApp((s) => s.emergencyActive);
   const emergencyAck = useApp((s) => s.emergencyAck);
-  const emergencyId = useApp((s) => s.emergency.id);
+  return apiMode && signedIn && role !== "MANAGER" && emergencyActive && emergencyAck !== "safe";
+}
 
-  const signedIn = session !== null;
-  const enabled = apiMode && signedIn && role !== "MANAGER";
+/**
+ * Cảnh báo khẩn chiếm màn hình (FR-ALERT-08): khi đang khoá, mọi đường đi sang trang khác (bấm link,
+ * nút quay lại của trình duyệt, gõ địa chỉ) đều bị đưa về /emergency.
+ * Không dùng usePathname (quy tắc repo – component gắn ở providers): đọc window.location định kỳ trong lúc khoá
+ * và khi có popstate.
+ */
+export function EmergencyTakeover() {
+  const router = useRouter();
+  const locked = useEmergencyLock();
+  const signedIn = useApp((s) => s.session !== null);
 
   useEffect(() => {
-    if (!enabled || !emergencyActive || emergencyAck !== "none") return;
-    if (readShown().includes(emergencyId)) return;
-    markShown(emergencyId);
-    // Đã ở màn khẩn (ví dụ bấm thông báo đẩy): chỉ ghi nhớ, để thu nhỏ rồi tải lại không bị kéo về
-    if (window.location.pathname !== EMERGENCY_PATH) router.push(EMERGENCY_PATH);
-  }, [enabled, emergencyActive, emergencyAck, emergencyId, router]);
+    if (!locked) return;
+    const check = () => {
+      if (!allowed(window.location.pathname)) router.replace(EMERGENCY_PATH);
+    };
+    check();
+    const timer = setInterval(check, WATCH_MS);
+    window.addEventListener("popstate", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("popstate", check);
+    };
+  }, [locked, router]);
 
   // Đăng nhập xong (hoặc khôi phục phiên): đồng bộ đăng ký Web Push để cảnh báo tới được cả khi app đóng
   useEffect(() => {

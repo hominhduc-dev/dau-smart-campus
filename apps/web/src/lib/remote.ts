@@ -3,7 +3,7 @@
  * Store vẫn là bộ nhớ đệm duy nhất phía client nên các màn hình không phải đổi cách đọc dữ liệu.
  */
 import type { StoreApi } from "zustand";
-import { alertNotification, api, ApiError, clockOf, remainingMin, toEmergency, toIncident, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
+import { alertNotification, api, ApiError, clockOf, isEmergencyAlert, remainingMin, toEmergency, toIncident, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
 import { PRIORITY, STATUS } from "./labels";
 import type { AppNotification, CategoryCode, Incident, IncidentStatus, Priority } from "./types";
 import type { AppState, NewReport } from "./store";
@@ -18,10 +18,14 @@ function upsert(app: App, inc: Incident) {
   });
 }
 
-/** GET /incidents rồi GET /incidents/:id cho từng sự cố (quy mô một trường: vài chục sự cố đang mở) */
+/**
+ * GET /incidents?detail=true – một yêu cầu trả cả danh sách kèm lịch sử, tin nhắn, báo cáo (trước đây 1 + N yêu cầu).
+ * API cũ chưa hỗ trợ detail (bỏ qua tham số, không có `history`) → quay về GET /incidents/:id cho từng sự cố.
+ */
 export async function loadIncidents(app: App) {
-  const rows = await api<ApiIncident[]>("/incidents");
-  const details = await Promise.all(rows.map((r) => api<ApiIncidentDetail>(`/incidents/${r.id}`).catch(() => r)));
+  const rows = await api<(ApiIncident | ApiIncidentDetail)[]>("/incidents?detail=true");
+  const batched = rows.length === 0 || "history" in rows[0];
+  const details = batched ? rows : await Promise.all(rows.map((r) => api<ApiIncidentDetail>(`/incidents/${r.id}`).catch(() => r)));
   const now = Date.now();
   app.setState({ incidents: details.map((d) => toIncident(d, undefined, now)), loaded: true });
 }
@@ -214,7 +218,7 @@ const byTime = (a: AppNotification, b: AppNotification) => (a.day === b.day ? b.
 export async function loadAlerts(app: App) {
   const rows = await api<ApiAlert[]>("/alerts");
   const now = Date.now();
-  const active = rows.find((a) => a.kind === "EMERGENCY" && !a.resolvedAt);
+  const active = rows.find((a) => isEmergencyAlert(a) && !a.resolvedAt);
   app.setState((s) => ({
     alerts: rows,
     notifications: [...s.notifications.filter((n) => !n.id.startsWith("a-")), ...rows.map((a) => alertNotification(a, now))].sort(byTime),

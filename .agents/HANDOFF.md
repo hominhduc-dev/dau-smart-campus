@@ -15,6 +15,68 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-12 · claude · T45 · chưa báo an toàn vẫn về được trang chủ (SW giữ mã cũ, D45)
+**Đã làm:** (nhánh `claude/fix/sw-dev-cache`) Chủ dự án thấy sv1 bấm "Tôi cần hỗ trợ" ở ALERT-0063 rồi về trang chủ được. Nguyên nhân: Chrome có SW (đăng ký khi bật Web Push) cache-first `/_next/static`, file `next dev` không đổi tên → chạy mã trước D44. Sửa: `push.ts` bản dev đăng ký `/sw.js?dev=1`, `sw.js` nhánh `DEV` network-first cho `/_next/`, `VERSION` v7.
+**Kiểm tra:** web tsc, eslint, build; `node --check public/sw.js`. Chrome (sv1, chỉ tải lại thường 2 lần): SW thành `/sw.js?dev=1`, cache v7, màn khẩn có nút "Tôi đã an toàn" sau khi cần hỗ trợ, không có nút thu nhỏ, mở `/home` → `/emergency`.
+**Dở dang:** ALERT-0063 ("[THỬ NGHIỆM] Nút Khẩn cấp", Toà nhà chính, 12 người) chủ dự án phát còn hiệu lực – mọi tài khoản chưa báo an toàn bị khoá tới khi kết thúc.
+**Tiếp theo:** chờ duyệt, gộp vào main.
+
+---
+
+## 2026-12-12 · claude · T44 · đã đăng nhập vẫn mở được form đăng nhập
+**Đã làm:** (commit riêng trên nhánh `claude/feat/emergency-lock`) `components/use-signed-in-redirect.ts`: chế độ API có phiên thì `router.replace(homeOf(role))` và form trả về `null`; gắn vào `LoginForm` và `RegisterForm`. Bắt cả tải lại trang (phiên khôi phục sau khi trang gắn) lẫn điều hướng trong app về `/`.
+**Kiểm tra:** web tsc, eslint, build. Trình duyệt (ql1): mở `/` → `/admin`, mở `/register` → `/admin`, `router.push("/")` → `/admin`; đăng xuất → form đăng nhập hiện, đăng nhập lại → `/admin`.
+**Dở dang:** không.
+**Tiếp theo:** gộp cùng T43 khi chủ dự án duyệt.
+
+---
+
+## 2026-12-12 · claude · T43 · khoá app ở màn cảnh báo khẩn tới khi báo an toàn (D44)
+**Đã làm:** (nhánh `claude/feat/emergency-lock`) `useEmergencyLock` + `EmergencyTakeover` khoá điều hướng (chỉ cho `/emergency`, `/map`, `/offline`); màn khẩn bỏ nút thu nhỏ khi khoá, thêm dòng "Bấm “Tôi đã an toàn” để dùng các chức năng khác"; sau "Tôi cần hỗ trợ" vẫn hiện nút "Tôi đã an toàn"; sơ đồ quay lại `/emergency` khi khoá; popup bật thông báo dùng chung điều kiện khoá.
+**Kiểm tra:** web tsc, eslint, typegen, build. Trình duyệt (sv1, ALERT-0056 của mình, đã kết thúc): gõ `/home` → về `/emergency`; `/map` mở được; bấm link "Báo sự cố" trong sơ đồ → về `/emergency`; nút quay lại trình duyệt → `/emergency`; "Tôi cần hỗ trợ" vẫn khoá; "Tôi đã an toàn" → `/home` mở được.
+**Dở dang:** không. Cảnh báo "test" (Toà nhà chính, 21:28) do chủ dự án phát vẫn hiệu lực nên sv1 sẽ bị khoá tới khi báo an toàn hoặc cảnh báo được kết thúc.
+**Tiếp theo:** chờ chủ dự án duyệt, gộp vào main.
+
+---
+
+## 2026-12-12 · claude · T42 · mức Nghiêm trọng là cảnh báo khẩn (D43)
+**Đã làm:** (nhánh `claude/fix/critical-alert-fullscreen`) API: `isEmergencyAlert` (loại `EMERGENCY` hoặc mức `CRITICAL`) quyết định bắt buộc `confirm`, `requireAck`, `confirmedBy`, sự kiện `alert.emergency`. Web: `isEmergencyAlert` ở `lib/api.ts` (CRITICAL chỉ tính khi có người xác nhận) cho cảnh báo đang hiệu lực (`remote.ts`), đường dẫn thông báo, khung theo dõi ở `admin/alerts`; form: chọn mức "Nghiêm trọng – sơ tán" thì thành cảnh báo khẩn (nút đỏ "Tôi xác nhận & phát cảnh báo"); form mặc định loại "Khẩn cấp", chế độ API mặc định khu vực "Toà nhà chính" (khu xưởng thường chỉ có người phát nhận).
+**Kiểm tra:** API typecheck; `test:api` 161/161 (thêm test CAMPUS + CRITICAL: thiếu confirm 400, có confirm → `alert.emergency`, requireAck; WARNING vẫn `alert.sent`). Web tsc, eslint. Trình duyệt: gửi PERSONAL + CRITICAL cho sv1 (ALERT-0054, đã kết thúc) → tải lại thì tự mở `/emergency`; thông báo CRITICAL cũ (ALERT-0053…) không bật lại. Lúc phát, tab không bật ngay: không có sự kiện realtime tới API ở máy – nhiều khả năng API trên VPS giành sự kiện ở outbox dùng chung.
+**Dở dang:** không (web typegen, build và API build đạt).
+**Tiếp theo:** sau khi deploy, API trên VPS mới phát `alert.emergency` cho mức CRITICAL; trước đó thông báo CRITICAL phát qua bản thật vẫn là thông báo thường.
+
+---
+
+## 2026-12-12 · claude · T41 · bỏ N+1 khi tải danh sách sự cố
+**Đã làm:** (nhánh `claude/perf/incident-list-n1`)
+- API: `GET /incidents?detail=true` (`listDetailed`) trả mỗi sự cố kèm `history`, `messages`, `reports` đúng dạng `GET /incidents/:id`; tách `extrasOf(ids)` dùng chung cho `detail` (4 truy vấn cho cả danh sách, nhóm theo mã sự cố).
+- Web: `loadIncidents` gọi một yêu cầu `?detail=true` thay cho 1 + N lần `GET /incidents/:id`; API cũ chưa hỗ trợ (không có `history`) thì quay về cách cũ – deploy web trước API vẫn chạy.
+**Kiểm tra:** API typecheck đạt; `test:api` **chạy được lần đầu trên máy này** bằng container `dau-pg-test` (postgres:17-alpine, cổng 5433, `TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5433/dau_campus_test`): 7 file, 160/160 đạt, gồm test mới so từng sự cố của `?detail=true` với `GET /incidents/:id` cho quản lý, KTV, SV. Web tsc, eslint đạt. Trình duyệt (ql1): đăng nhập chỉ còn 1 yêu cầu `/incidents?detail=true` (trước 126), danh sách và khung chi tiết (vòng đời, chuyển cấp, AI) hiện đủ.
+**Dở dang:** không.
+**Tiếp theo:** chạy lại test: `docker start dau-pg-test` rồi đặt `TEST_DATABASE_URL` như trên và `corepack pnpm --filter api exec vitest run`.
+
+---
+
+## 2026-12-12 · claude · T40 · một lệnh chạy cả hệ thống
+**Đã làm:** (nhánh `claude/chore/dev-one-command`) `scripts/dev.mjs` + `pnpm dev` / `pnpm demo` (mở trình duyệt): kiểm tra thư viện, `.env`, cổng 3000/4000 → `docker compose up -d redis` (khi `REDIS_URL` trỏ localhost) → build API → tsc watch + API (`node --watch`) + web (`next dev`) với log có tiền tố màu → chờ `/health` (db ok) và web rồi in địa chỉ + tài khoản demo. Gọi thẳng `node`, không lồng `pnpm`, nên chạy được trên Windows khi pnpm chỉ có qua corepack. AGENTS mục 2 và README cập nhật.
+**Kiểm tra:** `node scripts/dev.mjs` khi cổng 4000 bận → báo lỗi, thoát 1. `corepack pnpm dev` → Redis Running, tsc 0 lỗi, API "DB ok", web 200, in khung "đã sẵn sàng". Chưa thử Ctrl+C trong cửa sổ terminal thật (tắt cả cây bằng `taskkill /T`) và chưa thử `--open`.
+**Dở dang:** không.
+**Sửa sau chạy thử:** bản đầu bật API song song với `tsc --watch` → lần biên dịch đầu ghi lại `dist/`, `node --watch` khởi động lại API ngay sau khi in "sẵn sàng" (thêm vài lần do tsc báo "File change detected" dù không có file nguồn đổi) → web báo "Không kết nối được máy chủ". Nay: dev chờ tsc biên dịch xong lần đầu mới bật API (đo 0 lần khởi động lại trong 75 giây); `pnpm demo` (`--demo`) build một lần, chạy `node dist/main.js` không `--watch`.
+**Tiếp theo:** `pnpm dev:api` vẫn không chạy được trên Windows (script `tsc --watch & node ...` chạy tuần tự trong cmd) – dùng `pnpm dev` thay thế.
+
+---
+
+## 2026-12-12 · claude · T39 · Quản lý lạc sang giao diện SV
+**Đã làm:** (nhánh `claude/fix/manager-routing`)
+- `lib/role-routes.ts` (`adminPathFor`, `roleRedirect`) + `RoleGuard` trong `components/mobile/shell.tsx` (chỉ chế độ API, đã đăng nhập): Quản lý mở trang PWA SV/GV → trang Quản trị tương ứng (thông báo → `/admin/alerts`, sự cố → `/admin/incidents`, còn lại → `/admin`; được ở lại `/emergency`, `/map`, `/install`, `/offline`, `/profile`); KTV mở `/home` → `/tech`.
+- Chuông thông báo Quản trị (`admin/top-bar.tsx`) mở trang Quản trị tương ứng; màn `/emergency` của Quản lý quay về `/admin/alerts`; API `adminUrlFor` (`push.module.ts`) đổi đường dẫn push gửi tới thiết bị Quản lý.
+- Cập nhật FR-AUTH-04, FR-ALERT-07, system-design §phân quyền.
+**Kiểm tra:** web typegen, tsc, eslint (0 lỗi, 7 cảnh báo `<img>` có sẵn), build đạt; API typecheck, build đạt. Trình duyệt (ql1, localhost): `/home` → `/admin`, `/notifications` → `/admin/alerts`, `/incidents` → `/admin/incidents`, `/emergency` ở lại, nút quay lại → `/admin/alerts`. Chưa chạy `test:api` (máy không có PostgreSQL); chưa thử push tới máy Quản lý.
+**Dở dang:** không.
+**Tiếp theo:** mở PR vào `main`. Còn treo: relay ở máy dev và VPS tranh nhau outbox trên Supabase dùng chung (đề xuất cột `origin`); `pg.Pool` thiếu hàm xử lý lỗi nên API sập khi Supabase ngắt kết nối; form Phát thông báo dễ nhầm loại "Khẩn cấp" với mức "Nghiêm trọng – sơ tán". Máy dev đã dùng cùng khoá VAPID với VPS (12/12).
+
+---
+
 ## 2026-12-11 · claude · T38 · cảnh báo khẩn toàn màn hình + Web Push sai khoá VAPID
 **Đã làm:** (nhánh `claude/fix/emergency-push`, commit `e284bac`, chưa push)
 - `components/emergency-takeover.tsx` gắn ở `app/providers.tsx`: chế độ API, SV/GV/KTV có cảnh báo khẩn chưa phản hồi → tự `router.push("/emergency")` một lần cho mỗi id (nhớ trong `sessionStorage`); gọi `syncWebPush()` khi đã đăng nhập. `emergency-view.tsx` thêm `role="alertdialog"`.

@@ -11,6 +11,27 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D45 · 2026-12-12 · Service Worker bản dev không cache-first mã của `next dev` · claude
+**Bối cảnh:** bật Web Push ở bản dev là `lib/push.ts` đăng ký `sw.js`; SW cache-first `/_next/static`, mà `next dev` giữ nguyên tên file khi sửa mã → Chrome chạy mã cũ (người dùng chưa báo an toàn vẫn về được trang chủ vì mã trước D44).
+**Quyết định:** bản dev đăng ký `/sw.js?dev=1`; SW thấy `dev` thì network-first cho `/_next/` (vẫn lưu cache để dùng khi mất mạng). Bản build giữ cache-first. Nâng `VERSION` lên v7 để xoá cache cũ.
+**Hệ quả:** máy đã cài SW cũ tự sửa sau 1–2 lần tải lại. Sửa chiến lược cache trong `sw.js` phải giữ nhánh `DEV`.
+
+---
+
+## D44 · 2026-12-12 · Khoá ứng dụng ở màn cảnh báo khẩn tới khi báo an toàn · claude
+**Bối cảnh:** D42 chỉ tự mở `/emergency` một lần, người nhận thu nhỏ là dùng app bình thường mà chưa báo an toàn; chủ dự án muốn bắt buộc xác nhận.
+**Quyết định:** `useEmergencyLock` = chế độ API + đã đăng nhập + không phải Quản lý + có cảnh báo khẩn hiệu lực + chưa `SAFE`. Khi khoá, `EmergencyTakeover` kiểm tra `window.location` mỗi 300 ms và khi `popstate`, ngoài `/emergency`, `/map`, `/offline` thì `router.replace("/emergency")` (không dùng `usePathname` theo quy tắc repo). Bỏ nút thu nhỏ; "Tôi cần hỗ trợ" không mở khoá, nút "Tôi đã an toàn" vẫn còn sau đó.
+**Hệ quả:** thay cơ chế "mỗi cảnh báo tự mở một lần" của D42 (bỏ `sessionStorage`). Web chỉ theo dõi một cảnh báo khẩn hiệu lực mới nhất: báo an toàn cảnh báo mới nhất là mở khoá dù cảnh báo cũ hơn còn hiệu lực chưa phản hồi.
+
+---
+
+## D43 · 2026-12-12 · Mức "Nghiêm trọng – sơ tán" là cảnh báo khẩn ở mọi loại thông báo · claude
+**Bối cảnh:** chủ dự án nhiều lần phát thông báo loại "Toàn trường"/"Theo khu vực" mức "Nghiêm trọng – sơ tán" và mong người nhận thấy toàn màn hình; trước đây chỉ loại `EMERGENCY` mới là cảnh báo khẩn.
+**Quyết định:** cảnh báo khẩn = loại `EMERGENCY` **hoặc** mức `CRITICAL` (`isEmergencyAlert` ở `alerts.module.ts` và `lib/api.ts`): bắt buộc `confirm`, `requireAck`, lưu `confirmedBy`, phát `alert.emergency` (toàn màn hình, Web Push khẩn). Phạm vi người nhận vẫn theo loại (toàn trường, khu vực, cá nhân…). Web chỉ coi CRITICAL là khẩn khi có người xác nhận – thông báo CRITICAL phát trước D43 không bật lại toàn màn hình.
+**Hệ quả:** client gửi `level: "CRITICAL"` thiếu `confirm: true` bị 400. Muốn thông báo thường thì chọn mức "Cảnh báo" hoặc "Thông tin".
+
+---
+
 ## D42 · 2026-12-11 · Cảnh báo khẩn tự mở toàn màn hình, khoá VAPID cố định · claude
 **Bối cảnh:** cảnh báo khẩn chỉ hiện băng đỏ ở Thông báo; Web Push hỏng vì API sinh khoá VAPID mới mỗi lần khởi động và trình duyệt giữ đăng ký gắn khoá cũ.
 **Quyết định:** `EmergencyTakeover` (gắn ở `providers.tsx`) tự chuyển SV/GV/KTV sang `/emergency` một lần cho mỗi cảnh báo chưa phản hồi (nhớ trong `sessionStorage`), chỉ ở chế độ API, không áp dụng cho Quản lý. Khoá VAPID bắt buộc cố định ở mọi môi trường có Web Push; đăng ký bị từ chối 401/403 bị xoá; web tự đăng ký lại khi khoá máy chủ đổi.

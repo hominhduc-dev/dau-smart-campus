@@ -230,20 +230,40 @@ export class IncidentsService {
       .limit(200);
   }
 
+  /**
+   * GET /incidents?detail=true – như list, kèm lịch sử, tin nhắn, báo cáo của từng sự cố (cùng dạng GET /incidents/:id).
+   * 4 truy vấn cho cả danh sách thay vì web gọi GET /incidents/:id cho từng sự cố (1 + N yêu cầu, ~4N truy vấn).
+   */
+  async listDetailed(user: AuthUser, status?: IncidentStatus[]) {
+    const rows = await this.list(user, status);
+    if (!rows.length) return [];
+    const { history, chat, reports } = await this.extrasOf(rows.map((r) => r.id));
+    return rows.map((r) => ({ ...r, history: history.get(r.id) ?? [], messages: chat.get(r.id) ?? [], reports: reports.get(r.id) ?? [] }));
+  }
+
   /** GET /incidents/:id – kèm lịch sử trạng thái và tin nhắn */
   async detail(user: AuthUser, id: string) {
     const inc = await this.getVisible(this.db, user, id);
-    const [[people], history, chat, reports] = await Promise.all([
+    const [[people], extras] = await Promise.all([
       this.db.select(IncidentsService.PEOPLE).from(incidents).where(eq(incidents.id, id)),
-      this.db.select().from(incidentStatusEvents).where(eq(incidentStatusEvents.incidentId, id)).orderBy(asc(incidentStatusEvents.at), asc(incidentStatusEvents.id)),
+      this.extrasOf([id]),
+    ]);
+    return { ...inc, ...people, history: extras.history.get(id) ?? [], messages: extras.chat.get(id) ?? [], reports: extras.reports.get(id) ?? [] };
+  }
+
+  /** Lịch sử trạng thái, tin nhắn, báo cáo xử lý của các sự cố – mỗi loại một truy vấn, nhóm theo mã sự cố */
+  private async extrasOf(ids: string[]) {
+    const [history, chat, reports] = await Promise.all([
+      this.db.select().from(incidentStatusEvents).where(inArray(incidentStatusEvents.incidentId, ids)).orderBy(asc(incidentStatusEvents.at), asc(incidentStatusEvents.id)),
       this.db
-        .select({ id: messages.id, kind: messages.kind, text: messages.text, at: messages.at, authorId: messages.authorId, authorName: users.name })
+        .select({ incidentId: messages.incidentId, id: messages.id, kind: messages.kind, text: messages.text, at: messages.at, authorId: messages.authorId, authorName: users.name })
         .from(messages)
         .leftJoin(users, eq(users.id, messages.authorId))
-        .where(eq(messages.incidentId, id))
+        .where(inArray(messages.incidentId, ids))
         .orderBy(asc(messages.at), asc(messages.id)),
       this.db
         .select({
+          incidentId: workReports.incidentId,
           id: workReports.id,
           outcome: workReports.outcome,
           note: workReports.note,
@@ -257,10 +277,15 @@ export class IncidentsService {
         })
         .from(workReports)
         .innerJoin(users, eq(users.id, workReports.technicianId))
-        .where(eq(workReports.incidentId, id))
+        .where(inArray(workReports.incidentId, ids))
         .orderBy(asc(workReports.createdAt), asc(workReports.id)),
     ]);
-    return { ...inc, ...people, history, messages: chat, reports };
+    // Tin nhắn và báo cáo giữ đúng dạng GET /incidents/:id (không kèm incidentId); lịch sử vốn có incidentId
+    return {
+      history: groupBy(history, (h) => h.incidentId, (h) => h),
+      chat: groupBy(chat, (m) => m.incidentId, ({ incidentId: _, ...m }) => m),
+      reports: groupBy(reports, (r) => r.incidentId, ({ incidentId: _, ...r }) => r),
+    };
   }
 
   /**
@@ -713,4 +738,16 @@ function relationOf(inc: IncidentRow, user: AuthUser): Relation {
   if (inc.assigneeId === user.id) return "assignee";
   if (inc.reporterId === user.id) return "reporter";
   return "other";
+}
+
+/** Nhóm các dòng theo khoá, giữ thứ tự gốc trong từng nhóm */
+function groupBy<T, R>(rows: T[], key: (row: T) => string, map: (row: T) => R): Map<string, R[]> {
+  const out = new Map<string, R[]>();
+  for (const row of rows) {
+    const k = key(row);
+    const list = out.get(k);
+    if (list) list.push(map(row));
+    else out.set(k, [map(row)]);
+  }
+  return out;
 }

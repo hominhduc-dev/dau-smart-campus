@@ -38,7 +38,9 @@ async function registerPushSubscription(): Promise<{ ok: boolean; reason?: strin
   if (!publicKey) return { ok: false, reason: "Máy chủ chưa cấu hình VAPID key." };
   const serverKey = urlBase64ToUint8Array(publicKey);
 
-  const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  // Bản dev đăng ký `/sw.js?dev=1` để SW không cache-first mã của `next dev` (D45); bản build cùng URL với pwa.tsx
+  const swUrl = process.env.NODE_ENV === "production" ? "/sw.js" : "/sw.js?dev=1";
+  const reg = await navigator.serviceWorker.register(swUrl, { scope: "/", updateViaCache: "none" });
   await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (sub && !sameServerKey(sub.options?.applicationServerKey, serverKey)) {

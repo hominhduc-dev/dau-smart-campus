@@ -120,6 +120,8 @@ flowchart LR
 
 "Người liên quan" là người báo hoặc người được giao sự cố đó. Người không liên quan gọi chi tiết sự cố nhận 404.
 
+Điều hướng theo vai trò ở web (chế độ API): `lib/role-routes.ts` quy định trang thuộc vai trò nào. Quản lý mở trang PWA SV/GV thì `RoleGuard` (trong `MobileShell`) chuyển sang trang Quản trị tương ứng; chuông thông báo Quản trị và push gửi tới thiết bị của Quản lý (`adminUrlFor` ở `push.module.ts`) dùng cùng phép ánh xạ. Màn `/emergency` vẫn mở được cho Quản lý xem trước, nút quay lại về `/admin/alerts`.
+
 ## 4. Luồng nghiệp vụ chính
 
 ### 4.1 Báo sự cố khi mạng chập chờn (UC-01, RQ1)
@@ -240,7 +242,7 @@ sequenceDiagram
   QL->>API: POST /alerts {kind: EMERGENCY, confirm: true} + Idempotency-Key
   API->>DB: alerts(confirmed_by, audience_ids) + outbox(alert.emergency, broadcast | audienceIds) + audit
   R-->>U: event alert.emergency (cả toà nhà: mọi vai trò; theo khu vực: người trong khu vực + mọi KTV + QL)
-  U->>API: GET /alerts → banner đỏ, EmergencyTakeover tự mở màn /emergency (chưa phản hồi)
+  U->>API: GET /alerts → banner đỏ, EmergencyTakeover khoá ở màn /emergency tới khi báo an toàn (D44)
   R-->>U: Web Push urgent (app đóng) → bấm thông báo mở /emergency
   U->>API: POST /alerts/:id/ack {SEEN}
   U->>API: POST /alerts/:id/ack {SAFE | HELP}
@@ -637,6 +639,7 @@ erDiagram
 | PATCH | `/equipment/:code` `{name?, roomCode?, status?, expected{name,status,roomCode}, acknowledgeOpenIncidents?}` | QL | FR-ROOM-04 – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
 | POST | `/incidents` | đăng nhập + Idempotency-Key | FR-REP-01..07 – `201` tạo mới · `200 + merged: true` gộp vào sự cố trùng đang mở · `200 + duplicate: true` gửi lại cùng khoá |
 | GET | `/incidents?status=A,B` | theo vai trò | FR-ADM-02 – kèm `reporterName`, `assigneeName` |
+| GET | `/incidents?detail=true` | theo vai trò | Như trên, mỗi sự cố kèm `history`, `messages`, `reports` đúng dạng `GET /incidents/:id`; 4 truy vấn cho cả danh sách. Web tải danh sách lúc đăng nhập bằng một yêu cầu này (trước đây 1 + N lần `GET /incidents/:id`); API cũ không trả `history` thì web quay về cách cũ |
 | GET | `/incidents/:id` | người liên quan, QL | FR-CHAT-01 – kèm `history[].meta`, `reports[]`, `reporterName`, `assigneeName` |
 | PATCH | `/incidents/:id/status` `{to, note?, version?, presence?: {qr}, report?: {materials, photos, workMin}}` | theo máy trạng thái | FR-LIFE-01..05, 07, 08 – 422 `PRESENCE_REQUIRED` / `QR_INVALID` / `WRONG_ROOM` / `REPORT_INCOMPLETE` |
 | GET | `/incidents/:id/candidates` | QL | FR-DIS-01 |
@@ -691,7 +694,7 @@ erDiagram
 | `incident.duplicate_merged` | báo cáo trùng được gộp (FR-REP-07) | reporterId, assigneeId, followerId, duplicates, photos |
 | `incident.rated` | chấm sao | rating, reporterId, assigneeId |
 | `chat.message_sent` | tin nhắn | messageId, authorId, authorName, text, reporterId, assigneeId |
-| `alert.sent` / `alert.emergency` | phát thông báo | broadcast (mọi người) hoặc audienceIds (theo đối tượng), kind, level, area, title, body, requireAck – `PushService` đẩy Web Push cho cùng người nhận (khẩn mở `/emergency`) |
+| `alert.sent` / `alert.emergency` | phát thông báo (`alert.emergency` khi loại `EMERGENCY` hoặc mức `CRITICAL`, D43) | broadcast (mọi người) hoặc audienceIds (theo đối tượng), kind, level, area, title, body, requireAck – `PushService` đẩy Web Push cho cùng người nhận (khẩn mở `/emergency`) |
 | `alert.ack` | người nhận phản hồi | status, userId (chỉ QL) |
 | `alert.resolved` | kết thúc cảnh báo | broadcast hoặc audienceIds như lúc phát, kind |
 | `sla.policy_updated` | sửa SLA | diff (chỉ QL) |
@@ -717,7 +720,7 @@ apps/web/src/
     offline-queue.ts   IndexedDB (queue · sent · meta) + Background Sync
     mock-data.ts       dữ liệu chế độ demo  ·  future-data.ts: màn ngoài phạm vi
     types.ts · labels.ts · dispatch.ts · ai.ts · floorplan.ts
-public/sw.js           Service Worker viết tay (VERSION v4)
+public/sw.js           Service Worker viết tay (VERSION v7)
 ```
 
 ### 10.2 Hai chế độ (D14)
@@ -751,7 +754,7 @@ flowchart TB
 ### 10.4 Offline và Service Worker
 
 - Precache khi cài: các trang `/`, `/home`, `/scan`, `/offline`, `/incidents`, `/notifications`, `/map`, `/emergency` và mọi `_next/static` chúng tham chiếu.
-- `_next/static` dùng cache-first. Điều hướng dùng network-first; lỗi mạng thì lấy cache, không có cache thì trả `/offline`.
+- `_next/static` dùng cache-first ở bản build (tên file có hash). Bản dev đăng ký `/sw.js?dev=1` và dùng network-first cho `/_next/` vì `next dev` giữ nguyên tên file khi sửa mã (D45). Điều hướng dùng network-first; lỗi mạng thì lấy cache, không có cache thì trả `/offline`.
 - Background Sync tag `report-queue`: đọc `queue`, gửi `POST /incidents` (API thật nếu `meta.config` có `apiUrl` + `token`, ngược lại dùng endpoint giả lập `/api/incidents`), chuyển sang `sent`, báo trang bằng `postMessage` `QUEUE_SYNCED` `{ results, failed }`.
 - Chính sách mã lỗi khi gửi lại (D33, dùng chung cho Service Worker và vòng gửi của trang):
 
@@ -760,7 +763,7 @@ flowchart TB
   | 2xx | Đã gửi, chuyển sang `sent` |
   | Lỗi mạng, 401, 408, 429, 5xx | Giữ, dừng vòng gửi, thử lại lần sau (cùng `Idempotency-Key` nên không trùng) |
   | 4xx còn lại | Ghi `failed` = thông báo của server, bỏ qua, gửi tiếp bản sau; màn Hàng đợi hiện lý do và nút "Xoá khỏi hàng đợi" |
-- Service Worker chỉ đăng ký ở bản production.
+- `pwa.tsx` chỉ đăng ký Service Worker ở bản production; Web Push (`lib/push.ts`) đăng ký ở mọi bản – bản dev dùng `/sw.js?dev=1`.
 
 ### 10.5 Responsive (D17)
 

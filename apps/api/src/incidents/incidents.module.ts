@@ -46,7 +46,7 @@ export class IncidentsController {
 
   @Get()
   list(@CurrentUser() user: AuthUser, @Query({ schema: ListQuery }) q: z.infer<typeof ListQuery>) {
-    return this.incidents.list(user, q.status);
+    return q.detail ? this.incidents.listDetailed(user, q.status) : this.incidents.list(user, q.status);
   }
 
   @Get("hidden-chats")

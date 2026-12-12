@@ -328,6 +328,14 @@ const KIND_SCOPE: Record<AlertKind, NotificationScope> = {
   EMERGENCY: "Khu vực",
 };
 
+/**
+ * Cảnh báo khẩn = loại EMERGENCY hoặc mức CRITICAL ("Nghiêm trọng – sơ tán") đã được người có thẩm quyền xác nhận (D43).
+ * Thông báo CRITICAL phát trước D43 không có người xác nhận → giữ là thông báo thường, không bật lại toàn màn hình.
+ */
+export function isEmergencyAlert(a: Pick<ApiAlert, "kind" | "level" | "confirmedByName">): boolean {
+  return a.kind === "EMERGENCY" || (a.level === "CRITICAL" && a.confirmedByName !== null);
+}
+
 /** Thông báo từ API → mục trong màn Thông báo (id "a-ALERT-0043") */
 export function alertNotification(a: ApiAlert, now = Date.now()): AppNotification {
   const day = whenLabel(a.createdAt, now);
@@ -337,7 +345,7 @@ export function alertNotification(a: ApiAlert, now = Date.now()): AppNotificatio
     title: a.title,
     day: day === "Hôm qua" ? "Hôm qua" : "Hôm nay",
     time: clockOf(a.createdAt),
-    href: a.kind === "EMERGENCY" && !a.resolvedAt ? "/emergency" : a.incidentId ? `/incidents/${a.incidentId}` : "/notifications",
+    href: isEmergencyAlert(a) && !a.resolvedAt ? "/emergency" : a.incidentId ? `/incidents/${a.incidentId}` : "/notifications",
     unread: a.myAck === null,
   };
 }

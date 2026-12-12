@@ -8,7 +8,7 @@ import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { api, apiMode, clockOf, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights, type ApiUser } from "@/lib/api";
+import { api, apiMode, clockOf, isEmergencyAlert, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights, type ApiUser } from "@/lib/api";
 import { PRIORITY } from "@/lib/labels";
 import { categoryByCode, USERS } from "@/lib/mock-data";
 import { EMERGENCY } from "@/lib/mock-data";
@@ -101,15 +101,18 @@ const parseDraft = (raw: string | null): Draft | null => {
 };
 
 export function AlertsView() {
-  // Demo: điền sẵn kịch bản cháy xưởng theo thiết kế. Chế độ API: form trống, mặc định theo khu vực –
-  // không để một cú bấm phát nhầm lệnh sơ tán với nội dung mẫu
-  const [type, setType] = useState<AlertType>(apiMode ? "Theo khu vực" : "Khẩn cấp");
+  // Mặc định loại "Khẩn cấp" (nút "Phát thông báo khẩn" và trang /admin/alerts đều mở form này).
+  // Demo: điền sẵn kịch bản cháy xưởng theo thiết kế. Chế độ API: form trống – vẫn phải nhập nội dung
+  // và bấm "Tôi xác nhận & phát cảnh báo" nên không thể phát nhầm bằng một cú bấm.
+  const [type, setType] = useState<AlertType>("Khẩn cấp");
   const [title, setTitle] = useState(apiMode ? "" : EMERGENCY.title);
   const [body, setBody] = useState(apiMode ? "" : EMERGENCY.steps.join(" "));
   const [channels, setChannels] = useState<Record<string, boolean>>({ "Push (FCM)": true, "Realtime trong ứng dụng": true, Email: true, "Yêu cầu xác nhận an toàn": true });
   const [sent, setSent] = useState(false);
   /** Tiêu chí người nhận (FR-ALERT-06): khu vực / khoa-lớp / người */
-  const [zone, setZone] = useState<ZoneCode>("WORKSHOP");
+  // Chế độ API: cảnh báo khẩn mặc định cho cả toà nhà chính (mọi người nhận). Khu xưởng thường không có ai
+  // hoạt động gần đây nên chỉ người phát nhận. Demo giữ kịch bản cháy xưởng.
+  const [zone, setZone] = useState<ZoneCode>(apiMode ? "MAIN" : "WORKSHOP");
   const [unit, setUnit] = useState("Khoa Kiến trúc");
   const [userId, setUserId] = useState("");
   const [level, setLevel] = useState(LEVELS[0]);
@@ -118,7 +121,8 @@ export function AlertsView() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const alerts = useApp((s) => s.alerts);
-  const emergency = type === "Khẩn cấp";
+  // Loại "Khẩn cấp" hoặc mức "Nghiêm trọng – sơ tán" đều là cảnh báo khẩn (D43): nút xác nhận, toàn màn hình, báo an toàn
+  const emergency = type === "Khẩn cấp" || level === LEVELS[0];
   const kind = TYPE_KIND[type];
   const byZone = kind === "AREA" || kind === "EMERGENCY";
   const byUnit = kind === "FACULTY" || kind === "CLASS";
@@ -391,7 +395,7 @@ export function AlertsView() {
                   <div className="text-xs text-[#b8c2d3]">{l}</div>
                 </div>
               ))}
-              {sentAlert?.kind === "EMERGENCY" && !stats.data?.resolvedAt && (
+              {sentAlert && isEmergencyAlert(sentAlert) && !stats.data?.resolvedAt && (
                 <button
                   type="button"
                   onClick={() => void api(`/alerts/${sentAlert.id}/resolve`, { body: {} }).then(() => stats.refetch())}
