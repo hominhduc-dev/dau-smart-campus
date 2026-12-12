@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { BellOff, BellRing, CircleCheck, Smartphone, X } from "lucide-react";
+import { useEmergencyLock } from "@/components/emergency-takeover";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { apiMode } from "@/lib/api";
@@ -183,10 +184,8 @@ export function PostLoginNotifyModal() {
   const notifyPromptNonce = useApp((s) => s.notifyPromptNonce);
   const clearNotifyPrompt = useApp((s) => s.clearNotifyPrompt);
   const role = useApp((s) => s.role);
-  // Cảnh báo khẩn chưa phản hồi đang chiếm màn hình (EmergencyTakeover): popup nhường chỗ, hiện lại sau khi báo an toàn / cần hỗ trợ
-  const emergencyActive = useApp((s) => s.emergencyActive);
-  const emergencyAck = useApp((s) => s.emergencyAck);
-  const emergencyUp = apiMode && role !== "MANAGER" && emergencyActive && emergencyAck === "none";
+  // Cảnh báo khẩn chưa báo an toàn đang khoá màn hình (EmergencyTakeover): popup nhường chỗ, hiện lại sau khi báo an toàn
+  const emergencyUp = useEmergencyLock();
   const { perm, platform, iosNeedsInstall } = useNotifyState();
 
   const [open, setOpen] = useState(false);

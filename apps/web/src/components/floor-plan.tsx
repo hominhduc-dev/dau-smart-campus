@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useEmergencyLock } from "@/components/emergency-takeover";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -47,6 +48,10 @@ export function FloorPlan() {
   const role = useApp((s) => s.role);
   const incidents = useApp((s) => s.incidents);
   const isTech = role === "TECHNICIAN";
+  // Đang khoá vì cảnh báo khẩn (D44): xem sơ đồ lối thoát xong thì quay về màn khẩn
+  const locked = useEmergencyLock();
+  const back = locked ? "/emergency" : isTech ? "/tech" : "/home";
+  const backLabel = locked ? "Cảnh báo khẩn cấp" : isTech ? "Việc của tôi" : "Trang chủ";
   const [floor, setFloor] = useState(3);
   /** Mã phòng đang chọn – ô WC dùng mã đánh số `WC <tầng>.<thứ tự>` như bảng rooms */
   const [sel, setSel] = useState<string>("P.302");
@@ -158,11 +163,11 @@ export function FloorPlan() {
         techActive: "map",
         title: "Sơ đồ mặt bằng",
         sub: "Toà nhà chính · 566 Núi Thành · 8 tầng",
-        back: isTech ? "/tech" : "/home",
-        backLabel: isTech ? "Việc của tôi" : "Trang chủ",
+        back,
+        backLabel,
       }}
     >
-      <PageHeader back={isTech ? "/tech" : "/home"} title="Sơ đồ mặt bằng" subtitle="Toà nhà chính · 566 Núi Thành · 8 tầng" />
+      <PageHeader back={back} title="Sơ đồ mặt bằng" subtitle="Toà nhà chính · 566 Núi Thành · 8 tầng" />
       <div className="flex flex-1 flex-col px-4 pt-2.5 lg:w-full lg:max-w-[640px] lg:flex-none lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5">
         <div role="tablist" aria-label="Chọn tầng" className="flex gap-1.5">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (

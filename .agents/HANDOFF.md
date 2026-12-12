@@ -15,6 +15,14 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-12 · claude · T43 · khoá app ở màn cảnh báo khẩn tới khi báo an toàn (D44)
+**Đã làm:** (nhánh `claude/feat/emergency-lock`) `useEmergencyLock` + `EmergencyTakeover` khoá điều hướng (chỉ cho `/emergency`, `/map`, `/offline`); màn khẩn bỏ nút thu nhỏ khi khoá, thêm dòng "Bấm “Tôi đã an toàn” để dùng các chức năng khác"; sau "Tôi cần hỗ trợ" vẫn hiện nút "Tôi đã an toàn"; sơ đồ quay lại `/emergency` khi khoá; popup bật thông báo dùng chung điều kiện khoá.
+**Kiểm tra:** web tsc, eslint, typegen, build. Trình duyệt (sv1, ALERT-0056 của mình, đã kết thúc): gõ `/home` → về `/emergency`; `/map` mở được; bấm link "Báo sự cố" trong sơ đồ → về `/emergency`; nút quay lại trình duyệt → `/emergency`; "Tôi cần hỗ trợ" vẫn khoá; "Tôi đã an toàn" → `/home` mở được.
+**Dở dang:** không. Cảnh báo "test" (Toà nhà chính, 21:28) do chủ dự án phát vẫn hiệu lực nên sv1 sẽ bị khoá tới khi báo an toàn hoặc cảnh báo được kết thúc.
+**Tiếp theo:** chờ chủ dự án duyệt, gộp vào main.
+
+---
+
 ## 2026-12-12 · claude · T42 · mức Nghiêm trọng là cảnh báo khẩn (D43)
 **Đã làm:** (nhánh `claude/fix/critical-alert-fullscreen`) API: `isEmergencyAlert` (loại `EMERGENCY` hoặc mức `CRITICAL`) quyết định bắt buộc `confirm`, `requireAck`, `confirmedBy`, sự kiện `alert.emergency`. Web: `isEmergencyAlert` ở `lib/api.ts` (CRITICAL chỉ tính khi có người xác nhận) cho cảnh báo đang hiệu lực (`remote.ts`), đường dẫn thông báo, khung theo dõi ở `admin/alerts`; form: chọn mức "Nghiêm trọng – sơ tán" thì thành cảnh báo khẩn (nút đỏ "Tôi xác nhận & phát cảnh báo"); form mặc định loại "Khẩn cấp", chế độ API mặc định khu vực "Toà nhà chính" (khu xưởng thường chỉ có người phát nhận).
 **Kiểm tra:** API typecheck; `test:api` 161/161 (thêm test CAMPUS + CRITICAL: thiếu confirm 400, có confirm → `alert.emergency`, requireAck; WARNING vẫn `alert.sent`). Web tsc, eslint. Trình duyệt: gửi PERSONAL + CRITICAL cho sv1 (ALERT-0054, đã kết thúc) → tải lại thì tự mở `/emergency`; thông báo CRITICAL cũ (ALERT-0053…) không bật lại. Lúc phát, tab không bật ngay: không có sự kiện realtime tới API ở máy – nhiều khả năng API trên VPS giành sự kiện ở outbox dùng chung.
