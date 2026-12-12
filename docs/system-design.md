@@ -720,7 +720,7 @@ apps/web/src/
     offline-queue.ts   IndexedDB (queue · sent · meta) + Background Sync
     mock-data.ts       dữ liệu chế độ demo  ·  future-data.ts: màn ngoài phạm vi
     types.ts · labels.ts · dispatch.ts · ai.ts · floorplan.ts
-public/sw.js           Service Worker viết tay (VERSION v4)
+public/sw.js           Service Worker viết tay (VERSION v7)
 ```
 
 ### 10.2 Hai chế độ (D14)
@@ -754,7 +754,7 @@ flowchart TB
 ### 10.4 Offline và Service Worker
 
 - Precache khi cài: các trang `/`, `/home`, `/scan`, `/offline`, `/incidents`, `/notifications`, `/map`, `/emergency` và mọi `_next/static` chúng tham chiếu.
-- `_next/static` dùng cache-first. Điều hướng dùng network-first; lỗi mạng thì lấy cache, không có cache thì trả `/offline`.
+- `_next/static` dùng cache-first ở bản build (tên file có hash). Bản dev đăng ký `/sw.js?dev=1` và dùng network-first cho `/_next/` vì `next dev` giữ nguyên tên file khi sửa mã (D45). Điều hướng dùng network-first; lỗi mạng thì lấy cache, không có cache thì trả `/offline`.
 - Background Sync tag `report-queue`: đọc `queue`, gửi `POST /incidents` (API thật nếu `meta.config` có `apiUrl` + `token`, ngược lại dùng endpoint giả lập `/api/incidents`), chuyển sang `sent`, báo trang bằng `postMessage` `QUEUE_SYNCED` `{ results, failed }`.
 - Chính sách mã lỗi khi gửi lại (D33, dùng chung cho Service Worker và vòng gửi của trang):
 
@@ -763,7 +763,7 @@ flowchart TB
   | 2xx | Đã gửi, chuyển sang `sent` |
   | Lỗi mạng, 401, 408, 429, 5xx | Giữ, dừng vòng gửi, thử lại lần sau (cùng `Idempotency-Key` nên không trùng) |
   | 4xx còn lại | Ghi `failed` = thông báo của server, bỏ qua, gửi tiếp bản sau; màn Hàng đợi hiện lý do và nút "Xoá khỏi hàng đợi" |
-- Service Worker chỉ đăng ký ở bản production.
+- `pwa.tsx` chỉ đăng ký Service Worker ở bản production; Web Push (`lib/push.ts`) đăng ký ở mọi bản – bản dev dùng `/sw.js?dev=1`.
 
 ### 10.5 Responsive (D17)
 

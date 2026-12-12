@@ -15,6 +15,14 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-12 · claude · T45 · chưa báo an toàn vẫn về được trang chủ (SW giữ mã cũ, D45)
+**Đã làm:** (nhánh `claude/fix/sw-dev-cache`) Chủ dự án thấy sv1 bấm "Tôi cần hỗ trợ" ở ALERT-0063 rồi về trang chủ được. Nguyên nhân: Chrome có SW (đăng ký khi bật Web Push) cache-first `/_next/static`, file `next dev` không đổi tên → chạy mã trước D44. Sửa: `push.ts` bản dev đăng ký `/sw.js?dev=1`, `sw.js` nhánh `DEV` network-first cho `/_next/`, `VERSION` v7.
+**Kiểm tra:** web tsc, eslint, build; `node --check public/sw.js`. Chrome (sv1, chỉ tải lại thường 2 lần): SW thành `/sw.js?dev=1`, cache v7, màn khẩn có nút "Tôi đã an toàn" sau khi cần hỗ trợ, không có nút thu nhỏ, mở `/home` → `/emergency`.
+**Dở dang:** ALERT-0063 ("[THỬ NGHIỆM] Nút Khẩn cấp", Toà nhà chính, 12 người) chủ dự án phát còn hiệu lực – mọi tài khoản chưa báo an toàn bị khoá tới khi kết thúc.
+**Tiếp theo:** chờ duyệt, gộp vào main.
+
+---
+
 ## 2026-12-12 · claude · T44 · đã đăng nhập vẫn mở được form đăng nhập
 **Đã làm:** (commit riêng trên nhánh `claude/feat/emergency-lock`) `components/use-signed-in-redirect.ts`: chế độ API có phiên thì `router.replace(homeOf(role))` và form trả về `null`; gắn vào `LoginForm` và `RegisterForm`. Bắt cả tải lại trang (phiên khôi phục sau khi trang gắn) lẫn điều hướng trong app về `/`.
 **Kiểm tra:** web tsc, eslint, build. Trình duyệt (ql1): mở `/` → `/admin`, mở `/register` → `/admin`, `router.push("/")` → `/admin`; đăng xuất → form đăng nhập hiện, đăng nhập lại → `/admin`.
