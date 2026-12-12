@@ -15,6 +15,14 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-12 · claude · T40 · một lệnh chạy cả hệ thống
+**Đã làm:** (nhánh `claude/chore/dev-one-command`) `scripts/dev.mjs` + `pnpm dev` / `pnpm demo` (mở trình duyệt): kiểm tra thư viện, `.env`, cổng 3000/4000 → `docker compose up -d redis` (khi `REDIS_URL` trỏ localhost) → build API → tsc watch + API (`node --watch`) + web (`next dev`) với log có tiền tố màu → chờ `/health` (db ok) và web rồi in địa chỉ + tài khoản demo. Gọi thẳng `node`, không lồng `pnpm`, nên chạy được trên Windows khi pnpm chỉ có qua corepack. AGENTS mục 2 và README cập nhật.
+**Kiểm tra:** `node scripts/dev.mjs` khi cổng 4000 bận → báo lỗi, thoát 1. `corepack pnpm dev` → Redis Running, tsc 0 lỗi, API "DB ok", web 200, in khung "đã sẵn sàng". Chưa thử Ctrl+C trong cửa sổ terminal thật (tắt cả cây bằng `taskkill /T`) và chưa thử `--open`.
+**Dở dang:** không.
+**Tiếp theo:** `pnpm dev:api` vẫn không chạy được trên Windows (script `tsc --watch & node ...` chạy tuần tự trong cmd) – dùng `pnpm dev` thay thế.
+
+---
+
 ## 2026-12-12 · claude · T39 · Quản lý lạc sang giao diện SV
 **Đã làm:** (nhánh `claude/fix/manager-routing`)
 - `lib/role-routes.ts` (`adminPathFor`, `roleRedirect`) + `RoleGuard` trong `components/mobile/shell.tsx` (chỉ chế độ API, đã đăng nhập): Quản lý mở trang PWA SV/GV → trang Quản trị tương ứng (thông báo → `/admin/alerts`, sự cố → `/admin/incidents`, còn lại → `/admin`; được ở lại `/emergency`, `/map`, `/install`, `/offline`, `/profile`); KTV mở `/home` → `/tech`.
