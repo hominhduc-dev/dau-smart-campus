@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { ArrowLeft, Eye, EyeOff, MailCheck } from "lucide-react";
 import { z } from "zod";
+import { useSignedInRedirect } from "@/components/use-signed-in-redirect";
 import { Button } from "@/components/ui/button";
 import { OtpInput } from "@/components/ui/otp-input";
 import { Input, Label } from "@/components/ui/primitives";
@@ -38,6 +39,8 @@ type PendingDraft = { name: string; email: string; unit: string; password: strin
 
 export function RegisterForm() {
   const router = useRouter();
+  // Đã đăng nhập mà mở lại trang này → về trang của vai trò, không hiện form
+  const redirecting = useSignedInRedirect();
   const setRole = useApp((s) => s.setRole);
   const signUp = useApp((s) => s.signUp);
   const requestNotifyPrompt = useApp((s) => s.requestNotifyPrompt);
@@ -215,6 +218,8 @@ export function RegisterForm() {
       </form>
     );
   }
+
+  if (redirecting) return null;
 
   return (
     <>
