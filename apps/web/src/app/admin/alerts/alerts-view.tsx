@@ -8,7 +8,7 @@ import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { api, apiMode, clockOf, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights, type ApiUser } from "@/lib/api";
+import { api, apiMode, clockOf, isEmergencyAlert, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights, type ApiUser } from "@/lib/api";
 import { PRIORITY } from "@/lib/labels";
 import { categoryByCode, USERS } from "@/lib/mock-data";
 import { EMERGENCY } from "@/lib/mock-data";
@@ -118,7 +118,8 @@ export function AlertsView() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const alerts = useApp((s) => s.alerts);
-  const emergency = type === "Khẩn cấp";
+  // Loại "Khẩn cấp" hoặc mức "Nghiêm trọng – sơ tán" đều là cảnh báo khẩn (D43): nút xác nhận, toàn màn hình, báo an toàn
+  const emergency = type === "Khẩn cấp" || level === LEVELS[0];
   const kind = TYPE_KIND[type];
   const byZone = kind === "AREA" || kind === "EMERGENCY";
   const byUnit = kind === "FACULTY" || kind === "CLASS";
@@ -391,7 +392,7 @@ export function AlertsView() {
                   <div className="text-xs text-[#b8c2d3]">{l}</div>
                 </div>
               ))}
-              {sentAlert?.kind === "EMERGENCY" && !stats.data?.resolvedAt && (
+              {sentAlert && isEmergencyAlert(sentAlert) && !stats.data?.resolvedAt && (
                 <button
                   type="button"
                   onClick={() => void api(`/alerts/${sentAlert.id}/resolve`, { body: {} }).then(() => stats.refetch())}

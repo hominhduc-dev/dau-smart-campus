@@ -53,8 +53,16 @@ export const CreateAlertBody = z
     /** Người phát tick "Tôi xác nhận" – bắt buộc với cảnh báo khẩn (AI chỉ đề xuất) */
     confirm: z.boolean().default(false),
   })
-  .refine((b) => b.kind !== "EMERGENCY" || b.confirm, { message: "Cảnh báo khẩn cần người có thẩm quyền xác nhận", path: ["confirm"] })
+  .refine((b) => !isEmergencyAlert(b) || b.confirm, { message: "Cảnh báo khẩn cần người có thẩm quyền xác nhận", path: ["confirm"] })
   .refine((b) => targetOk(b.kind, b.target), { message: TARGET_MSG, path: ["target"] });
+/**
+ * Cảnh báo khẩn = loại EMERGENCY hoặc mức CRITICAL ("Nghiêm trọng – sơ tán") ở bất kỳ loại nào (D43):
+ * bắt buộc xác nhận, yêu cầu báo an toàn, phát `alert.emergency` (web mở toàn màn hình, Web Push khẩn).
+ */
+export function isEmergencyAlert(b: { kind: string; level: string }): boolean {
+  return b.kind === "EMERGENCY" || b.level === "CRITICAL";
+}
+
 export const AckBody = z.object({ status: z.enum(["SEEN", "SAFE", "HELP"]) });
 const AlertId = z.string().regex(/^ALERT-\d{4,}$/, "Mã cảnh báo dạng ALERT-0043");
 
@@ -119,7 +127,7 @@ export class AlertsService {
 
       const { ids, count: n } = await this.audience(tx, b.kind, b.target);
       if (b.kind === "PERSONAL" && !ids?.includes(b.target.userId!)) throw new UnprocessableEntityException("Không có người nhận này (hoặc tài khoản đã khoá)");
-      const emergency = b.kind === "EMERGENCY";
+      const emergency = isEmergencyAlert(b);
       const [alert] = await tx
         .insert(alerts)
         .values({

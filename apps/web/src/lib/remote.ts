@@ -3,7 +3,7 @@
  * Store vẫn là bộ nhớ đệm duy nhất phía client nên các màn hình không phải đổi cách đọc dữ liệu.
  */
 import type { StoreApi } from "zustand";
-import { alertNotification, api, ApiError, clockOf, remainingMin, toEmergency, toIncident, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
+import { alertNotification, api, ApiError, clockOf, isEmergencyAlert, remainingMin, toEmergency, toIncident, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
 import { PRIORITY, STATUS } from "./labels";
 import type { AppNotification, CategoryCode, Incident, IncidentStatus, Priority } from "./types";
 import type { AppState, NewReport } from "./store";
@@ -218,7 +218,7 @@ const byTime = (a: AppNotification, b: AppNotification) => (a.day === b.day ? b.
 export async function loadAlerts(app: App) {
   const rows = await api<ApiAlert[]>("/alerts");
   const now = Date.now();
-  const active = rows.find((a) => a.kind === "EMERGENCY" && !a.resolvedAt);
+  const active = rows.find((a) => isEmergencyAlert(a) && !a.resolvedAt);
   app.setState((s) => ({
     alerts: rows,
     notifications: [...s.notifications.filter((n) => !n.id.startsWith("a-")), ...rows.map((a) => alertNotification(a, now))].sort(byTime),

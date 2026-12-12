@@ -694,7 +694,7 @@ erDiagram
 | `incident.duplicate_merged` | báo cáo trùng được gộp (FR-REP-07) | reporterId, assigneeId, followerId, duplicates, photos |
 | `incident.rated` | chấm sao | rating, reporterId, assigneeId |
 | `chat.message_sent` | tin nhắn | messageId, authorId, authorName, text, reporterId, assigneeId |
-| `alert.sent` / `alert.emergency` | phát thông báo | broadcast (mọi người) hoặc audienceIds (theo đối tượng), kind, level, area, title, body, requireAck – `PushService` đẩy Web Push cho cùng người nhận (khẩn mở `/emergency`) |
+| `alert.sent` / `alert.emergency` | phát thông báo (`alert.emergency` khi loại `EMERGENCY` hoặc mức `CRITICAL`, D43) | broadcast (mọi người) hoặc audienceIds (theo đối tượng), kind, level, area, title, body, requireAck – `PushService` đẩy Web Push cho cùng người nhận (khẩn mở `/emergency`) |
 | `alert.ack` | người nhận phản hồi | status, userId (chỉ QL) |
 | `alert.resolved` | kết thúc cảnh báo | broadcast hoặc audienceIds như lúc phát, kind |
 | `sla.policy_updated` | sửa SLA | diff (chỉ QL) |
