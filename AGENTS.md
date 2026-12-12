@@ -22,7 +22,7 @@ Chạy từ gốc repo. Yêu cầu Node 20+, pnpm 10.
 | Việc | Lệnh |
 | --- | --- |
 | Cài đặt | `pnpm install` |
-| Chạy cả hệ thống (demo) | `pnpm dev` – Redis + build API + tsc watch + API + web, Ctrl+C tắt; `pnpm demo` mở thêm trình duyệt (`scripts/dev.mjs`) |
+| Chạy cả hệ thống | `pnpm dev` – Redis + tsc watch + API (tự khởi động lại khi sửa) + web, Ctrl+C tắt. `pnpm demo` – build API một lần, API không tự khởi động lại, mở trình duyệt; dùng khi trình diễn (`scripts/dev.mjs`) |
 | Chạy dev | `pnpm dev:web` (http://localhost:3000) |
 | Sinh type route | `pnpm --filter web exec next typegen` |
 | Kiểm tra kiểu | `pnpm --filter web exec tsc --noEmit` |

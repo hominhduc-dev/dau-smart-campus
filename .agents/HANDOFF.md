@@ -19,6 +19,7 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 **Đã làm:** (nhánh `claude/chore/dev-one-command`) `scripts/dev.mjs` + `pnpm dev` / `pnpm demo` (mở trình duyệt): kiểm tra thư viện, `.env`, cổng 3000/4000 → `docker compose up -d redis` (khi `REDIS_URL` trỏ localhost) → build API → tsc watch + API (`node --watch`) + web (`next dev`) với log có tiền tố màu → chờ `/health` (db ok) và web rồi in địa chỉ + tài khoản demo. Gọi thẳng `node`, không lồng `pnpm`, nên chạy được trên Windows khi pnpm chỉ có qua corepack. AGENTS mục 2 và README cập nhật.
 **Kiểm tra:** `node scripts/dev.mjs` khi cổng 4000 bận → báo lỗi, thoát 1. `corepack pnpm dev` → Redis Running, tsc 0 lỗi, API "DB ok", web 200, in khung "đã sẵn sàng". Chưa thử Ctrl+C trong cửa sổ terminal thật (tắt cả cây bằng `taskkill /T`) và chưa thử `--open`.
 **Dở dang:** không.
+**Sửa sau chạy thử:** bản đầu bật API song song với `tsc --watch` → lần biên dịch đầu ghi lại `dist/`, `node --watch` khởi động lại API ngay sau khi in "sẵn sàng" (thêm vài lần do tsc báo "File change detected" dù không có file nguồn đổi) → web báo "Không kết nối được máy chủ". Nay: dev chờ tsc biên dịch xong lần đầu mới bật API (đo 0 lần khởi động lại trong 75 giây); `pnpm demo` (`--demo`) build một lần, chạy `node dist/main.js` không `--watch`.
 **Tiếp theo:** `pnpm dev:api` vẫn không chạy được trên Windows (script `tsc --watch & node ...` chạy tuần tự trong cmd) – dùng `pnpm dev` thay thế.
 
 ---

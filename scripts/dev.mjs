@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * Bật cả hệ thống bằng một lệnh để chạy thử / demo:
- *   Redis (Docker) → build API một lần → tsc --watch + API (node --watch) + Web (next dev).
+ *   Redis (Docker) → Web (next dev) + API: dev dùng tsc --watch + node --watch, demo build một lần và chạy node thường.
  *
- *   pnpm dev            (hoặc: node scripts/dev.mjs)
- *   pnpm demo           như trên, sẵn sàng thì mở trình duyệt
+ *   pnpm dev            phát triển: tsc --watch + API tự khởi động lại khi sửa code (node scripts/dev.mjs)
+ *   pnpm demo           trình diễn: build API một lần, API không theo dõi file nên không bao giờ tự khởi động lại
+ *                       giữa buổi demo; sẵn sàng thì mở trình duyệt (node scripts/dev.mjs --demo --open)
  *
  * Gọi thẳng node, không lồng `pnpm` trong script: chạy được trên Windows kể cả khi pnpm chỉ có qua corepack.
  * Ctrl+C tắt tsc, API và web; Redis vẫn chạy nền trong Docker (`docker compose stop redis` để tắt).
@@ -23,6 +24,7 @@ const apiDir = path.join(root, "apps", "api");
 const webDir = path.join(root, "apps", "web");
 const isWin = process.platform === "win32";
 const openBrowser = process.argv.includes("--open");
+const demoMode = process.argv.includes("--demo");
 
 const COLORS = { dev: 36, redis: 31, tsc: 34, api: 32, web: 35 };
 const tag = (name) => `\x1b[${COLORS[name]}m[${name}]\x1b[0m`;
@@ -89,19 +91,17 @@ if (/localhost|127\.0\.0\.1/.test(redisUrl)) {
   log("redis", "REDIS_URL trống – API chạy không cần Redis (SLA dùng vòng quét).");
 }
 
-// ---- 2. Build API một lần để dist/ mới nhất trước khi chạy ----
-log("tsc", "build API…");
-const build = spawnSync(process.execPath, [tscBin, "-p", "tsconfig.build.json"], { cwd: apiDir, stdio: "inherit" });
-if (build.status !== 0) fail("Build API lỗi – xem lỗi TypeScript ở trên.");
-
-// ---- 3. Ba tiến trình chạy song song ----
+// ---- 2. Tiến trình ----
 const children = [];
 let stopping = false;
 
-function run(name, args, cwd) {
+function run(name, args, cwd, onLine) {
   const child = spawn(process.execPath, args, { cwd, env: { ...process.env, FORCE_COLOR: "1" }, stdio: ["ignore", "pipe", "pipe"] });
   for (const stream of [child.stdout, child.stderr]) {
-    readline.createInterface({ input: stream }).on("line", (line) => console.log(`${tag(name)} ${line}`));
+    readline.createInterface({ input: stream }).on("line", (line) => {
+      console.log(`${tag(name)} ${line}`);
+      onLine?.(line);
+    });
   }
   child.on("exit", (code) => {
     if (stopping) return;
@@ -114,7 +114,7 @@ function run(name, args, cwd) {
 function shutdown(code = 0) {
   if (stopping) return;
   stopping = true;
-  log("dev", "đang tắt tsc, API, web…");
+  log("dev", demoMode ? "đang tắt API, web…" : "đang tắt tsc, API, web…");
   for (const child of children) {
     if (child.exitCode !== null || !child.pid) continue;
     // Windows: kill() chỉ tắt tiến trình cha, next dev còn tiến trình con → tắt cả cây
@@ -126,11 +126,35 @@ function shutdown(code = 0) {
 process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
 
-run("tsc", [tscBin, "-p", "tsconfig.build.json", "--watch", "--preserveWatchOutput"], apiDir);
-run("api", ["--env-file-if-exists=.env", "--watch", "dist/main.js"], apiDir);
+// Web không phụ thuộc API khi khởi động – bật trước để next dev biên dịch song song
 run("web", [nextBin, "dev", "--port", String(WEB_PORT)], webDir);
 
-// ---- 4. Chờ sẵn sàng rồi in hướng dẫn ----
+if (demoMode) {
+  // Demo: build một lần rồi chạy API thường (không --watch) – không có gì làm API tự khởi động lại
+  log("tsc", "build API…");
+  const build = spawnSync(process.execPath, [tscBin, "-p", "tsconfig.build.json"], { cwd: apiDir, stdio: "inherit" });
+  if (build.status !== 0) {
+    log("dev", "\x1b[31mBuild API lỗi – xem lỗi TypeScript ở trên.\x1b[0m");
+    shutdown(1);
+  }
+  run("api", ["--env-file-if-exists=.env", "dist/main.js"], apiDir);
+} else {
+  // Dev: chỉ bật API sau lần biên dịch đầu của tsc --watch. Bật sớm hơn thì lần biên dịch đầu ghi lại dist/
+  // và node --watch khởi động lại API ngay sau khi vừa sẵn sàng (web báo mất kết nối).
+  await new Promise((resolve) => {
+    let started = false;
+    run("tsc", [tscBin, "-p", "tsconfig.build.json", "--watch", "--preserveWatchOutput"], apiDir, (line) => {
+      const m = /Found (\d+) errors?\. Watching/.exec(line);
+      if (!m || started) return;
+      started = true;
+      if (m[1] !== "0") log("dev", "\x1b[33mAPI còn lỗi TypeScript – vẫn chạy bản dist/ vừa biên dịch.\x1b[0m");
+      run("api", ["--env-file-if-exists=.env", "--watch", "dist/main.js"], apiDir);
+      resolve();
+    });
+  });
+}
+
+// ---- 3. Chờ sẵn sàng rồi in hướng dẫn ----
 async function waitFor(url, check, timeoutMs = 180_000) {
   const until = Date.now() + timeoutMs;
   while (Date.now() < until && !stopping) {
@@ -159,6 +183,7 @@ console.log(`  DAU Smart Campus ${apiOk && webOk ? "\x1b[32mđã sẵn sàng\x1b
 console.log(`  Web : ${webUrl}${webOk ? "" : "  (chưa phản hồi)"}`);
 console.log(`  API : ${apiUrl}${apiOk ? "  (DB ok)" : "  (chưa kết nối được DB)"}`);
 console.log("  Tài khoản demo: sv1, gv, ktv1, ql1 – mật khẩu demo1234");
+console.log(demoMode ? "  Chế độ demo: API không tự khởi động lại khi sửa code" : "  Chế độ dev: sửa code API thì API tự khởi động lại");
 console.log("  Ctrl+C để tắt");
 console.log(`\x1b[36m${line}\x1b[0m\n`);
 

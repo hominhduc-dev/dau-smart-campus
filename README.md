@@ -177,7 +177,7 @@ Web đọc `apps/web/.env.local`: `NEXT_PUBLIC_API_URL` (địa chỉ API; bỏ 
 
 | Lệnh | Mô tả |
 | --- | --- |
-| `pnpm dev` / `pnpm demo` | Bật cả hệ thống bằng một lệnh: Redis (Docker) → build API → tsc watch + API + web, chờ sẵn sàng rồi in địa chỉ; `demo` mở thêm trình duyệt. Ctrl+C tắt API, tsc, web (Redis vẫn chạy nền). Cần `apps/api/.env` và `apps/web/.env.local` đã cấu hình |
+| `pnpm dev` / `pnpm demo` | Bật cả hệ thống bằng một lệnh, chờ sẵn sàng rồi in địa chỉ. `dev`: Redis (Docker) + tsc watch + API tự khởi động lại khi sửa code + web. `demo`: build API một lần, API chạy không theo dõi file nên không tự khởi động lại giữa buổi trình diễn, mở thêm trình duyệt. Ctrl+C tắt API, tsc, web (Redis vẫn chạy nền). Cần `apps/api/.env` và `apps/web/.env.local` đã cấu hình |
 | `pnpm dev:web` / `pnpm build:web` | Chạy giao diện chế độ phát triển / build production |
 | `pnpm dev:api` / `pnpm build:api` | Chạy API (tự build lại khi sửa) / build ra `dist/` |
 | `pnpm db:migrate` | Tạo/cập nhật bảng theo migration trong `apps/api/drizzle/` |
