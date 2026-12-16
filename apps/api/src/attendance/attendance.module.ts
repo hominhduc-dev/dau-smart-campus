@@ -193,7 +193,7 @@ export class AttendanceService {
       await tx.insert(outboxEvents).values({
         type: "attendance.session_updated",
         aggregateId: id,
-        payload: { sessionId: id, action: "created", broadcast: true },
+        payload: { sessionId: id, action: "created", subject: body.subject, roomCode: body.roomCode, broadcast: true },
       });
       return session;
     });

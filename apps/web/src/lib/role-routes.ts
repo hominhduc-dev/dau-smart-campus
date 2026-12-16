@@ -13,6 +13,10 @@ export function adminPathFor(path: string): string {
   if (under(path, "/admin")) return path;
   if (under(path, "/notifications") || under(path, "/emergency")) return "/admin/alerts";
   if (under(path, "/incidents") || under(path, "/tech")) return "/admin/incidents";
+  if (under(path, "/booking")) return "/admin/bookings";
+  if (under(path, "/events")) return "/admin/events";
+  if (under(path, "/lost-found")) return "/admin/lost-found";
+  if (under(path, "/attendance")) return "/admin/attendance";
   return "/admin";
 }
 

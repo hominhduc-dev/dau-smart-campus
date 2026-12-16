@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { TriangleAlert } from "lucide-react";
+import { Trash2, TriangleAlert } from "lucide-react";
 import { MobileShell, TabBar, TechNav } from "@/components/mobile/shell";
 import { ChipGroup, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -24,7 +24,11 @@ export function NotificationsView() {
   const role = useApp((s) => s.role);
   const items = useApp((s) => s.notifications);
   const markAllRead = useApp((s) => s.markAllRead);
+  const markNotificationRead = useApp((s) => s.markNotificationRead);
+  const deleteNotification = useApp((s) => s.deleteNotification);
+  const clearNotifications = useApp((s) => s.clearNotifications);
   const emergency = useApp((s) => s.emergencyActive);
+  const emergencyAck = useApp((s) => s.emergencyAck);
   const alert = useApp((s) => s.emergency);
   const [f, setF] = useState<(typeof FILTERS)[number]>("Tất cả");
   const isTech = role === "TECHNICIAN";
@@ -40,15 +44,22 @@ export function NotificationsView() {
       <div className="flex flex-col gap-3 border-b border-line bg-white px-5 pb-3 pt-5 lg:flex-row-reverse lg:items-center lg:justify-between lg:py-3">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold tracking-tight lg:sr-only">Thông báo</h1>
-          <button type="button" onClick={markAllRead} className={cn("min-h-11 text-[13px] font-semibold", isTech ? "text-success" : "text-brand")}>
-            Đánh dấu đã đọc
-          </button>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={markAllRead} className={cn("min-h-11 text-[13px] font-semibold", isTech ? "text-success" : "text-brand")}>
+              Đánh dấu đã đọc
+            </button>
+            {items.length > 0 && (
+              <button type="button" onClick={clearNotifications} className="min-h-11 text-[13px] font-semibold text-danger hover:underline">
+                Xoá tất cả
+              </button>
+            )}
+          </div>
         </div>
         <ChipGroup options={isTech ? TECH_FILTERS : FILTERS} value={f} onChange={setF} />
       </div>
 
       <div className="flex flex-col gap-2 p-4 lg:p-3">
-        {emergency && (
+        {emergency && emergencyAck !== "safe" && (
           <Link href="/emergency" className="flex items-center gap-3 rounded-[14px] bg-danger px-3.5 py-3 text-white">
             <TriangleAlert className="h-6 w-6 shrink-0" strokeWidth={1.8} aria-hidden />
             <span className="flex-1">
@@ -62,19 +73,30 @@ export function NotificationsView() {
         {list.map((n, idx) => (
           <div key={n.id}>
             {(idx === 0 || list[idx - 1].day !== n.day) && <div className="mx-1 mb-2 mt-1.5 text-xs font-semibold text-muted">{n.day}</div>}
-            <Link
-              href={n.href}
-              className={cn("flex items-start gap-3 rounded-[14px] border bg-white px-3 py-3", n.unread ? "border-[#c7d2fe]" : "border-line")}
-            >
-              <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[10.5px] font-bold", SCOPE[n.scope].cls)}>{SCOPE[n.scope].code}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-semibold leading-snug">{n.title}</span>
-                <span className="mt-0.5 block text-xs text-muted">
-                  {n.scope} · {n.time}
+            <div className={cn("flex items-center gap-1 rounded-[14px] border bg-white pr-1.5", n.unread ? "border-[#c7d2fe]" : "border-line")}>
+              <Link
+                href={n.href}
+                onClick={() => markNotificationRead(n.id)}
+                className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 pr-1"
+              >
+                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[10.5px] font-bold", SCOPE[n.scope].cls)}>{SCOPE[n.scope].code}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-semibold leading-snug">{n.title}</span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    {n.scope} · {n.time}
+                  </span>
                 </span>
-              </span>
-              {n.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Chưa đọc" />}
-            </Link>
+                {n.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Chưa đọc" />}
+              </Link>
+              <button
+                type="button"
+                aria-label={`Xoá thông báo: ${n.title}`}
+                onClick={() => deleteNotification(n.id)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-muted hover:bg-danger-soft hover:text-danger"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
           </div>
         ))}
       </div>

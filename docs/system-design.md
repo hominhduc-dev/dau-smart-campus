@@ -120,7 +120,7 @@ flowchart LR
 
 "Người liên quan" là người báo hoặc người được giao sự cố đó. Người không liên quan gọi chi tiết sự cố nhận 404.
 
-Điều hướng theo vai trò ở web (chế độ API): `lib/role-routes.ts` quy định trang thuộc vai trò nào. Quản lý mở trang PWA SV/GV thì `RoleGuard` (trong `MobileShell`) chuyển sang trang Quản trị tương ứng; chuông thông báo Quản trị và push gửi tới thiết bị của Quản lý (`adminUrlFor` ở `push.module.ts`) dùng cùng phép ánh xạ. Màn `/emergency` vẫn mở được cho Quản lý xem trước, nút quay lại về `/admin/alerts`.
+Điều hướng theo vai trò ở web (chế độ API): `lib/role-routes.ts` quy định trang thuộc vai trò nào. Quản lý mở trang PWA SV/GV thì `RoleGuard` (trong `MobileShell`) chuyển sang trang Quản trị tương ứng; chuông thông báo Quản trị và push gửi tới thiết bị của Quản lý (`adminUrlFor` ở `push.module.ts`, bao gồm cả `/booking`, `/events`, `/lost-found`, `/attendance`) dùng cùng phép ánh xạ. Màn `/emergency` vẫn mở được cho Quản lý xem trước, nút quay lại về `/admin/alerts`. Web Push (`PushService`) bao phủ toàn bộ 4 vai trò: sự cố & trả việc, cảnh báo khẩn & báo cần hỗ trợ (`HELP`), chat, đặt phòng, mượn thiết bị, bảo trì định kỳ, sự kiện, đồ thất lạc và mở phiên điểm danh QR.
 
 ## 4. Luồng nghiệp vụ chính
 

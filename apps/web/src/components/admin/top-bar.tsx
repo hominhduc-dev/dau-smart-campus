@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Bell, ChevronRight, Clock, LayoutDashboard, Megaphone, Menu, Users, X } from "lucide-react";
+import { AlertTriangle, Bell, ChevronRight, Clock, LayoutDashboard, Megaphone, Menu, Trash2, Users, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { adminPathFor } from "@/lib/role-routes";
 import { useApp } from "@/lib/store";
@@ -23,6 +23,9 @@ function AdminBell({ variant = "dark" }: { variant?: "dark" | "light" }) {
   const emergencyActive = useApp((s) => s.emergencyActive);
   const emergency = useApp((s) => s.emergency);
   const markAllRead = useApp((s) => s.markAllRead);
+  const markNotificationRead = useApp((s) => s.markNotificationRead);
+  const deleteNotification = useApp((s) => s.deleteNotification);
+  const clearNotifications = useApp((s) => s.clearNotifications);
 
   const pendingDispatch = incidents.filter((i) => i.status === "NEW" || (i.status === "OVERDUE" && !i.assigneeId));
   const overdueAssigned = incidents.filter((i) => i.status === "OVERDUE" && !!i.assigneeId);
@@ -158,28 +161,44 @@ function AdminBell({ variant = "dark" }: { variant?: "dark" | "light" }) {
               ))}
 
               {unreadNotifs.length > 0 && (
-                <div className="bg-canvas px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  Thông báo chưa đọc ({unreadNotifs.length})
+                <div className="flex items-center justify-between gap-2 bg-canvas px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  <span>Thông báo chưa đọc ({unreadNotifs.length})</span>
+                  <div className="flex items-center gap-2 normal-case tracking-normal">
+                    <button type="button" onClick={markAllRead} className="text-brand hover:underline">
+                      Đọc tất cả
+                    </button>
+                    <button type="button" onClick={clearNotifications} className="text-danger hover:underline">
+                      Xoá tất cả
+                    </button>
+                  </div>
                 </div>
               )}
               {unreadNotifs.map((n) => (
-                <Link
-                  key={n.id}
-                  // Đường dẫn thông báo trỏ vào PWA SV (/notifications, /incidents/...) → mở trang Quản trị tương ứng
-                  href={adminPathFor(n.href)}
-                  onClick={() => {
-                    markAllRead();
-                    setBellOpen(false);
-                  }}
-                  className="flex items-start gap-3 px-4 py-3 hover:bg-canvas"
-                >
-                  <Bell className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <div className="line-clamp-2 text-[12.5px] font-semibold">{n.title}</div>
-                    <div className="text-[11.5px] text-muted">{n.scope} · {n.day} {n.time}</div>
-                  </div>
-                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
-                </Link>
+                <div key={n.id} className="flex items-center gap-1 pr-2 hover:bg-canvas">
+                  <Link
+                    // Đường dẫn thông báo trỏ vào PWA SV (/notifications, /incidents/...) → mở trang Quản trị tương ứng
+                    href={adminPathFor(n.href)}
+                    onClick={() => {
+                      markNotificationRead(n.id);
+                      setBellOpen(false);
+                    }}
+                    className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 pr-1"
+                  >
+                    <Bell className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 text-[12.5px] font-semibold">{n.title}</div>
+                      <div className="text-[11.5px] text-muted">{n.scope} · {n.day} {n.time}</div>
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={`Xoá thông báo: ${n.title}`}
+                    onClick={() => deleteNotification(n.id)}
+                    className="hit-44 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                </div>
               ))}
 
               {totalAlerts === 0 && (

@@ -7,7 +7,7 @@ import { alertNotification, api, ApiError, clockOf, isEmergencyAlert, remainingM
 import { PRIORITY, STATUS } from "./labels";
 import { invalidateForEvents } from "./query-bridge";
 import type { AppNotification, CategoryCode, Incident, IncidentStatus, Priority, Role } from "./types";
-import type { AppState, NewReport } from "./store";
+import type { AppState, AppToast, NewReport } from "./store";
 import { OUTCOME_TO, type WorkSubmission } from "./work";
 
 type App = Pick<StoreApi<AppState>, "getState" | "setState">;
@@ -151,6 +151,12 @@ function notificationOf(e: RealtimeEvent, me: string, role: Role): AppNotificati
     assigneeId?: string;
     authorId?: string;
     userId?: string;
+    userName?: string;
+    room?: string;
+    subject?: string;
+    kind?: string;
+    action?: string;
+    status?: string;
     slug?: string;
     title?: string;
     to?: IncidentStatus;
@@ -225,9 +231,69 @@ function notificationOf(e: RealtimeEvent, me: string, role: Role): AppNotificati
       return role === "TECHNICIAN"
         ? { ...base, href: "/tech/maintenance", title: `Lịch bảo trì mới${p.title ? `: ${p.title}` : ""}` }
         : null;
+    case "alert.ack":
+      return manager && p.status === "HELP"
+        ? { ...base, scope: "Khu vực", href: "/admin/alerts", title: `${p.userName ?? "Một người dùng"} báo cần hỗ trợ khẩn (#${e.incidentId})` }
+        : null;
+    case "booking.cancelled":
+      return manager ? { ...base, scope: "Khu vực", href: "/admin/bookings", title: `Huỷ yêu cầu đặt phòng #${e.incidentId}` } : null;
+    case "campus.loan_created":
+      return manager ? { ...base, scope: "Khu vực", href: "/admin/bookings", title: `Phiếu mượn thiết bị mới${p.room ? ` tại ${p.room}` : ""}` } : null;
+    case "lost_found.created":
+      return {
+        ...base,
+        scope: "Toàn trường",
+        href: "/lost-found",
+        title: `${p.kind === "FOUND" ? "Nhặt được đồ" : "Tìm đồ thất lạc"}: ${p.title ?? e.incidentId}`,
+      };
+    case "event.created":
+      return {
+        ...base,
+        scope: "Toàn trường",
+        href: p.slug ? `/events/${p.slug}` : "/events",
+        title: `Sự kiện mới: ${p.title ?? e.incidentId}`,
+      };
+    case "attendance.session_updated":
+      return role === "STUDENT" && p.action === "created"
+        ? { ...base, scope: "Lớp", href: "/attendance", title: `Mở phiên điểm danh QR: ${p.subject ?? "Lớp học"}` }
+        : null;
     default:
       return null;
   }
+}
+
+function toastToneOf(e: RealtimeEvent): AppToast["tone"] {
+  const p = e.payload as { to?: IncidentStatus; outcome?: string; priority?: Priority; status?: string; level?: string };
+  if (
+    (e.type === "alert.ack" && p.status === "HELP") ||
+    e.type === "incident.escalated" ||
+    (e.type === "incident.status_changed" && p.to === "OVERDUE") ||
+    (e.type === "incident.created" && p.priority === "EMERGENCY")
+  ) {
+    return "danger";
+  }
+  if (
+    e.type === "incident.created" ||
+    e.type === "incident.sla_warning" ||
+    (e.type === "incident.status_changed" && (p.outcome === "RETURNED" || p.to === "ON_HOLD"))
+  ) {
+    return "accent";
+  }
+  if (
+    e.type === "incident.assigned" ||
+    (e.type === "incident.status_changed" && p.to === "RESOLVED") ||
+    e.type === "booking.approved" ||
+    e.type === "event.waitlist_promoted"
+  ) {
+    return "success";
+  }
+  if (e.type === "incident.classified" || e.type === "incident.reclassified") {
+    return "violet";
+  }
+  if ((e.type === "alert.sent" || e.type === "alert.created") && p.level === "WARNING") {
+    return "accent";
+  }
+  return "brand";
 }
 
 /** Thứ tự hiển thị: hôm nay trước hôm qua, mới trước cũ */
@@ -238,14 +304,18 @@ export async function loadAlerts(app: App) {
   const rows = await api<ApiAlert[]>("/alerts");
   const now = Date.now();
   const active = rows.find((a) => isEmergencyAlert(a) && !a.resolvedAt);
-  app.setState((s) => ({
-    alerts: rows,
-    notifications: [...s.notifications.filter((n) => !n.id.startsWith("a-")), ...rows.map((a) => alertNotification(a, now))].sort(byTime),
-    emergencyActive: !!active,
-    ...(active
-      ? { emergency: toEmergency(active), emergencyAck: active.myAck === "SAFE" ? "safe" : active.myAck === "HELP" ? "help" : "none" }
-      : {}),
-  }));
+  app.setState((s) => {
+    const dismissed = new Set(s.dismissedNotificationIds);
+    const alertNotifs = rows.map((a) => alertNotification(a, now)).filter((n) => !dismissed.has(n.id));
+    return {
+      alerts: rows,
+      notifications: [...s.notifications.filter((n) => !n.id.startsWith("a-") && !dismissed.has(n.id)), ...alertNotifs].sort(byTime),
+      emergencyActive: !!active,
+      ...(active
+        ? { emergency: toEmergency(active), emergencyAck: active.myAck === "SAFE" ? "safe" : active.myAck === "HELP" ? "help" : "none" }
+        : {}),
+    };
+  });
 }
 
 /** POST /alerts/:id/ack → alert.ack (chỉ điều phối nhận) */
@@ -267,12 +337,53 @@ export async function applyEvents(app: App, events: RealtimeEvent[], silent: boo
   if (silent) return; // lần đầu thiết bị này kết nối: dữ liệu vừa tải đủ, chỉ ghi mốc sự kiện
   invalidateForEvents(events);
   const { userId: me, role } = app.getState();
-  const fresh = events.map((e) => notificationOf(e, me, role)).filter((n): n is AppNotification => n !== null);
-  if (fresh.length) {
+  const pairs = events
+    .map((e) => ({ event: e, notif: notificationOf(e, me, role) }))
+    .filter((x): x is { event: RealtimeEvent; notif: AppNotification } => x.notif !== null);
+
+  const dismissed = new Set(app.getState().dismissedNotificationIds);
+  const existingIds = new Set(app.getState().notifications.map((n) => n.id));
+  const addedPairs = pairs.filter((x) => !existingIds.has(x.notif.id) && !dismissed.has(x.notif.id));
+
+  if (addedPairs.length) {
     app.setState((s) => {
       const known = new Set(s.notifications.map((n) => n.id));
-      return { notifications: [...fresh.filter((n) => !known.has(n.id)).reverse(), ...s.notifications].sort(byTime) };
+      const dis = new Set(s.dismissedNotificationIds);
+      const nextNotifs = addedPairs.map((x) => x.notif).filter((n) => !known.has(n.id) && !dis.has(n.id));
+      return nextNotifs.length ? { notifications: [...nextNotifs.reverse(), ...s.notifications].sort(byTime) } : {};
     });
+  }
+
+  // Tạo pop-up (toast) cho thông báo mới từ sự kiện realtime (tối đa 3 pop-up/lô)
+  const nextToasts: AppToast[] = [];
+  for (const { event: e, notif } of addedPairs) {
+    nextToasts.push({
+      id: notif.id,
+      title: notif.title,
+      scope: notif.scope,
+      time: notif.time,
+      href: notif.href,
+      tone: toastToneOf(e),
+    });
+  }
+  for (const e of events) {
+    if (e.type !== "alert.sent" && e.type !== "alert.created") continue;
+    const ap = e.payload as { kind?: string; level?: string; title?: string; body?: string; area?: string };
+    if (ap.kind === "EMERGENCY" || ap.level === "CRITICAL") continue;
+    const toastId = `a-${e.incidentId}`;
+    if (dismissed.has(toastId)) continue;
+    nextToasts.push({
+      id: toastId,
+      title: ap.title ?? "Thông báo mới",
+      body: ap.body ?? (ap.area ? `Khu vực: ${ap.area}` : undefined),
+      scope: "Khu vực",
+      time: clockOf(e.createdAt),
+      href: "/notifications",
+      tone: toastToneOf(e),
+    });
+  }
+  for (const t of nextToasts.slice(-3)) {
+    app.getState().pushToast(t);
   }
   const incidentIds = new Set(events.filter((e) => e.type.startsWith("incident.") || e.type.startsWith("chat.")).map((e) => e.incidentId));
   await Promise.all([...incidentIds].map((id) => refresh(app, id).catch(() => {})));

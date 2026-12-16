@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { EmergencyTakeover } from "@/components/emergency-takeover";
+import { NotificationToasts } from "@/components/notification-toasts";
 import { PostLoginNotifyModal } from "@/components/notify-prompt";
 import { Pwa } from "@/components/pwa";
 import { registerQueryClient } from "@/lib/query-bridge";
@@ -18,6 +19,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <Pwa />
       <PostLoginNotifyModal />
       <EmergencyTakeover />
+      <NotificationToasts />
       {children}
     </QueryClientProvider>
   );

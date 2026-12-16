@@ -4,7 +4,7 @@ import * as webpushNs from "web-push";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Public } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { incidents, pushSubscriptions, users } from "../db/schema.js";
+import { incidents, pushSubscriptions, type Role, users } from "../db/schema.js";
 import { OutboxRelay, RealtimeModule } from "../realtime/realtime.module.js";
 
 const webpush = (webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs;
@@ -39,8 +39,19 @@ export function adminUrlFor(url: string): string {
   if (under("/admin")) return url;
   if (under("/notifications") || under("/emergency")) return "/admin/alerts";
   if (under("/incidents") || under("/tech")) return "/admin/incidents";
+  if (under("/booking")) return "/admin/bookings";
+  if (under("/events")) return "/admin/events";
+  if (under("/lost-found")) return "/admin/lost-found";
+  if (under("/attendance")) return "/admin/attendance";
   return "/admin";
 }
+
+const MAINT_STATUS_VI: Record<string, string> = {
+  SCHEDULED: "Đã lên lịch",
+  IN_PROGRESS: "Đang thực hiện",
+  DONE: "Hoàn thành",
+  SKIPPED: "Đã bỏ qua",
+};
 
 /** Thời gian dịch vụ push giữ cảnh báo khẩn khi máy đang ngoại tuyến (giây) – quá 30 phút thì không còn ý nghĩa. */
 const URGENT_TTL_SECONDS = 30 * 60;
@@ -75,7 +86,7 @@ export class PushService implements OnModuleInit {
     this.relay.onPublished((ev) => this.dispatchEvent(ev));
   }
 
-  private async dispatchEvent(ev: { incidentId: string; type: string; payload: Record<string, unknown> }) {
+  async dispatchEvent(ev: { incidentId: string; type: string; payload: Record<string, unknown> }) {
     const p = ev.payload;
     if (ev.type === "alert.created" || ev.type === "alert.sent" || ev.type === "alert.emergency") {
       const title = typeof p.title === "string" ? p.title : "Thông báo từ DAU Smart Campus";
@@ -93,6 +104,21 @@ export class PushService implements OnModuleInit {
       return;
     }
 
+    if (ev.type === "alert.ack") {
+      if (p.status === "HELP") {
+        const userName = typeof p.userName === "string" && p.userName ? p.userName : "Một người dùng";
+        const uid = typeof p.userId === "string" ? p.userId : "";
+        await this.sendToManagers({
+          title: "Cần hỗ trợ khẩn cấp",
+          body: `${userName} vừa báo cần hỗ trợ trong cảnh báo #${ev.incidentId}.`,
+          url: "/admin/alerts",
+          tag: `alert-help-${ev.incidentId}-${uid}`,
+          urgent: true,
+        });
+      }
+      return;
+    }
+
     if (ev.type === "incident.created" && p.priority === "EMERGENCY") {
       const room = typeof p.roomCode === "string" ? ` tại ${p.roomCode}` : "";
       await this.sendToManagers({
@@ -105,20 +131,37 @@ export class PushService implements OnModuleInit {
     }
 
     if (ev.type === "incident.assigned") {
-      if (typeof p.assigneeId === "string") {
-        await this.sendToUsers([p.assigneeId], {
+      const assigneeId = typeof p.assigneeId === "string" ? p.assigneeId : null;
+      if (assigneeId) {
+        await this.sendToUsers([assigneeId], {
           title: `Phân công xử lý #${ev.incidentId}`,
           body: "Bạn vừa được giao một sự cố mới.",
           url: `/tech/${ev.incidentId}`,
           tag: `inc-${ev.incidentId}`,
         });
       }
-      if (typeof p.previousAssigneeId === "string" && p.previousAssigneeId !== p.assigneeId) {
+      if (typeof p.previousAssigneeId === "string" && p.previousAssigneeId !== assigneeId) {
         await this.sendToUsers([p.previousAssigneeId], {
           title: `Chuyển giao sự cố #${ev.incidentId}`,
           body: "Sự cố đã được điều phối sang kỹ thuật viên khác.",
           url: "/tech",
           tag: `inc-reassigned-${ev.incidentId}`,
+        });
+      }
+      const followers = await this.incidentFollowers(ev.incidentId);
+      const notifyIds = [
+        ...new Set(
+          [typeof p.reporterId === "string" ? p.reporterId : null, ...followers].filter(
+            (x): x is string => !!x && x !== assigneeId,
+          ),
+        ),
+      ];
+      if (notifyIds.length) {
+        await this.sendToUsers(notifyIds, {
+          title: `Đã phân công KTV #${ev.incidentId}`,
+          body: "Sự cố của bạn đã được phân công kỹ thuật viên tiếp nhận.",
+          url: `/incidents/${ev.incidentId}`,
+          tag: `inc-${ev.incidentId}`,
         });
       }
       return;
@@ -193,6 +236,13 @@ export class PushService implements OnModuleInit {
           body: "Kỹ thuật viên đã tạm hoãn sự cố, cần kiểm tra hoặc hỗ trợ.",
           url: "/admin/incidents",
           tag: `on-hold-${ev.incidentId}`,
+        });
+      } else if (p.outcome === "RETURNED") {
+        await this.sendToManagers({
+          title: `KTV trả việc #${ev.incidentId}`,
+          body: "Kỹ thuật viên đã trả sự cố về điều phối, cần phân công lại.",
+          url: "/admin/dispatch",
+          tag: `returned-${ev.incidentId}`,
         });
       } else if (typeof p.assigneeId === "string") {
         if (p.to === "RESOLVED") {
@@ -307,6 +357,113 @@ export class PushService implements OnModuleInit {
         url: "/booking",
         tag: `booking-${ev.incidentId}`,
       });
+      return;
+    }
+
+    if (ev.type === "booking.cancelled") {
+      await this.sendToManagers({
+        title: `Huỷ đặt phòng #${ev.incidentId}`,
+        body: "Người đặt đã huỷ yêu cầu đặt phòng/mượn thiết bị.",
+        url: "/admin/bookings",
+        tag: `booking-${ev.incidentId}`,
+      });
+      return;
+    }
+
+    if (ev.type === "maintenance.scheduled") {
+      const title = typeof p.title === "string" && p.title ? p.title : `Công việc #${ev.incidentId}`;
+      const scheduledDate = typeof p.scheduledDate === "string" && p.scheduledDate ? ` (${p.scheduledDate})` : "";
+      await this.sendToRoles(["TECHNICIAN"], {
+        title: "Lịch bảo trì định kỳ mới",
+        body: `${title}${scheduledDate}`,
+        url: "/tech/maintenance",
+        tag: `maint-${ev.incidentId}`,
+      });
+      return;
+    }
+
+    if (ev.type === "maintenance.updated") {
+      if (typeof p.taskId === "string" && typeof p.status === "string") {
+        await this.sendToManagers({
+          title: `Cập nhật bảo trì #${ev.incidentId}`,
+          body: `Công việc bảo trì chuyển sang trạng thái ${MAINT_STATUS_VI[p.status] ?? p.status}.`,
+          url: "/admin/maintenance",
+          tag: `maint-${ev.incidentId}`,
+        });
+      }
+      return;
+    }
+
+    if (ev.type === "event.waitlist_promoted") {
+      if (typeof p.userId === "string") {
+        const slug = typeof p.slug === "string" && p.slug ? p.slug : "";
+        await this.sendToUsers([p.userId], {
+          title: "Đã có chỗ tham gia sự kiện",
+          body: "Bạn đã được chuyển từ danh sách chờ sang đăng ký chính thức.",
+          url: slug ? `/events/${slug}` : "/events",
+          tag: `event-promote-${ev.incidentId}`,
+        });
+      }
+      return;
+    }
+
+    if (ev.type === "event.created") {
+      const title = typeof p.title === "string" ? p.title : "";
+      const slug = typeof p.slug === "string" && p.slug ? p.slug : "";
+      await this.sendToUsers(null, {
+        title: "Sự kiện mới tại DAU",
+        body: title || "Mở ứng dụng để xem chi tiết và đăng ký.",
+        url: slug ? `/events/${slug}` : "/events",
+        tag: `event-new-${ev.incidentId}`,
+      });
+      return;
+    }
+
+    if (ev.type === "campus.loan_created") {
+      const requesterName = typeof p.requesterName === "string" && p.requesterName ? p.requesterName : "Giảng viên";
+      const room = typeof p.room === "string" && p.room ? p.room : "phòng học";
+      await this.sendToManagers({
+        title: "Phiếu mượn thiết bị mới",
+        body: `${requesterName} đăng ký mượn thiết bị tại ${room}.`,
+        url: "/admin/bookings",
+        tag: `loan-${ev.incidentId}`,
+      });
+      return;
+    }
+
+    if (ev.type === "lost_found.created") {
+      const title = typeof p.title === "string" ? p.title : "";
+      await this.sendToUsers(null, {
+        title: p.kind === "FOUND" ? "Tin nhặt được đồ mới" : "Tin tìm đồ thất lạc",
+        body: title || "Mở mục Đồ thất lạc để xem chi tiết.",
+        url: "/lost-found",
+        tag: `lf-${ev.incidentId}`,
+      });
+      return;
+    }
+
+    if (ev.type === "lost_found.resolved") {
+      if (typeof p.reporterId === "string" && p.reporterId !== p.resolvedBy) {
+        const title = typeof p.title === "string" && p.title ? p.title : ev.incidentId;
+        await this.sendToUsers([p.reporterId], {
+          title: "Đã xác nhận trao trả đồ",
+          body: `Tin "${title}" đã được đánh dấu đã trao trả.`,
+          url: "/lost-found",
+          tag: `lf-resolved-${ev.incidentId}`,
+        });
+      }
+      return;
+    }
+
+    if (ev.type === "attendance.session_updated" && p.action === "created") {
+      const subject = typeof p.subject === "string" && p.subject ? p.subject : "Lớp học";
+      const roomCode = typeof p.roomCode === "string" && p.roomCode ? ` · ${p.roomCode}` : "";
+      await this.sendToRoles(["STUDENT"], {
+        title: "Mở phiên điểm danh QR",
+        body: `${subject}${roomCode} đang mở điểm danh.`,
+        url: "/attendance",
+        tag: `att-${ev.incidentId}`,
+      });
     }
   }
 
@@ -335,15 +492,20 @@ export class PushService implements OnModuleInit {
     return row?.followerIds ?? [];
   }
 
-  private async sendToManagers(payload: PushPayload) {
+  private async sendToRoles(roles: Role[], payload: PushPayload) {
+    if (!roles.length) return { sent: 0, removed: 0 };
     const rows = await this.db
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.role, "MANAGER"), eq(users.active, true)));
+      .where(and(inArray(users.role, roles), eq(users.active, true)));
     return this.sendToUsers(
       rows.map((r) => r.id),
       payload,
     );
+  }
+
+  private async sendToManagers(payload: PushPayload) {
+    return this.sendToRoles(["MANAGER"], payload);
   }
 
   /** Gửi tới mọi thiết bị của các người dùng (null = mọi thiết bị); trả số đã gửi và số đăng ký hỏng đã xoá */

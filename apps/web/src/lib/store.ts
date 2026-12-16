@@ -17,6 +17,7 @@ import type {
   EmergencyAlert,
   Incident,
   IncidentStatus,
+  NotificationScope,
   Priority,
   QueuedReport,
   Role,
@@ -57,6 +58,16 @@ export interface NewReport {
 
 export type RealtimeState = "connected" | "reconnecting" | "offline";
 
+export interface AppToast {
+  id: string;
+  title: string;
+  body?: string;
+  scope: NotificationScope;
+  time: string;
+  href: string;
+  tone?: "brand" | "accent" | "danger" | "success" | "violet";
+}
+
 export interface AppState {
   role: Role;
   userId: string;
@@ -66,6 +77,8 @@ export interface AppState {
   loaded: boolean;
   incidents: Incident[];
   notifications: AppNotification[];
+  dismissedNotificationIds: string[];
+  toasts: AppToast[];
   queue: QueuedReport[];
   online: boolean;
   realtime: RealtimeState;
@@ -143,10 +156,20 @@ export interface AppState {
   escalate: (id: string, reason: string) => Promise<void>;
   /** Chế độ API: POST /alerts/:id/ack { SEEN } cho từng thông báo chưa xem → alert.ack */
   markAllRead: () => void;
+  /** Đánh dấu 1 thông báo đã đọc */
+  markNotificationRead: (id: string) => void;
+  /** Xoá 1 thông báo khỏi danh sách (và lưu danh sách đã xoá để không nạp lại) */
+  deleteNotification: (id: string) => void;
+  /** Xoá toàn bộ thông báo đang hiển thị */
+  clearNotifications: () => void;
+  /** Hiện pop-up thông báo mới trong ứng dụng */
+  pushToast: (t: AppToast) => void;
+  /** Đóng pop-up thông báo */
+  dismissToast: (id: string) => void;
   /** POST /alerts/:id/ack { SEEN } → alert.ack – đánh dấu đã xem và ẩn banner thông báo */
   dismissAlert: (alertId: string) => void;
   /** POST /alerts/:id/ack { SAFE | HELP } → alert.ack */
-  ackEmergency: (v: "safe" | "help") => void;
+  ackEmergency: (v: "safe" | "help") => Promise<void>;
   /** Mở màn cảnh báo khẩn → POST /alerts/:id/ack { SEEN } */
   seenEmergency: () => void;
   /** Đếm ngược SLA theo đồng hồ thật (chế độ API) */
@@ -160,6 +183,8 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
   loaded: !apiMode,
   incidents: apiMode ? [] : INCIDENTS,
   notifications: NOTIFICATIONS,
+  dismissedNotificationIds: [],
+  toasts: [],
   queue: apiMode ? [] : SEED_QUEUE,
   online: true,
   realtime: "connected",
@@ -196,7 +221,16 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
   signInAs: (r) => get().signIn(DEMO_ACCOUNTS[r], DEMO_PASSWORD),
 
   startSession: (session) => {
-    set({ session, role: session.user.role, userId: session.user.id, notifications: loadNotifications(session.user.id) });
+    const dismissed = loadDismissedNotifications(session.user.id);
+    const dismissedSet = new Set(dismissed);
+    set({
+      session,
+      role: session.user.role,
+      userId: session.user.id,
+      dismissedNotificationIds: dismissed,
+      notifications: loadNotifications(session.user.id).filter((n) => !dismissedSet.has(n.id)),
+      toasts: [],
+    });
     void saveSwConfig({ apiUrl: API_URL, token: session.token }).catch(() => {});
     void remote.loadIncidents(useApp).catch(() => set({ loaded: true }));
     void remote.loadAlerts(useApp).catch(() => {});
@@ -215,7 +249,18 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     disconnectRealtime();
     saveSession(null);
     void saveSwConfig(null).catch(() => {});
-    set({ session: null, incidents: [], loaded: false, queue: [], alerts: [], notifications: [], emergencyActive: false, notifyPromptNonce: 0 });
+    set({
+      session: null,
+      incidents: [],
+      loaded: false,
+      queue: [],
+      alerts: [],
+      notifications: [],
+      dismissedNotificationIds: [],
+      toasts: [],
+      emergencyActive: false,
+      notifyPromptNonce: 0,
+    });
   },
 
   submitReport: async (r) => {
@@ -516,17 +561,52 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, unread: false })) }));
     if (apiMode) void remote.markAlertsSeen(useApp);
   },
+  markNotificationRead: (id) => {
+    set((s) => ({ notifications: s.notifications.map((n) => (n.id === id ? { ...n, unread: false } : n)) }));
+    if (apiMode && id.startsWith("a-")) {
+      const alertId = id.slice(2);
+      const hit = get().alerts.find((a) => a.id === alertId);
+      if (hit && hit.myAck === null) void remote.ackAlert(useApp, alertId, "SEEN").catch(() => {});
+    }
+  },
+  deleteNotification: (id) => {
+    set((s) => ({
+      notifications: s.notifications.filter((n) => n.id !== id),
+      dismissedNotificationIds: s.dismissedNotificationIds.includes(id) ? s.dismissedNotificationIds : [id, ...s.dismissedNotificationIds].slice(0, 200),
+    }));
+    if (apiMode && id.startsWith("a-")) {
+      const alertId = id.slice(2);
+      const hit = get().alerts.find((a) => a.id === alertId);
+      if (hit && hit.myAck === null) void remote.ackAlert(useApp, alertId, "SEEN").catch(() => {});
+    }
+  },
+  clearNotifications: () => {
+    set((s) => {
+      const ids = s.notifications.map((n) => n.id);
+      const merged = [...new Set([...ids, ...s.dismissedNotificationIds])].slice(0, 200);
+      return { notifications: [], dismissedNotificationIds: merged };
+    });
+    if (apiMode) void remote.markAlertsSeen(useApp);
+  },
+  pushToast: (t) =>
+    set((s) => {
+      if (s.toasts.some((x) => x.id === t.id)) return {};
+      return { toasts: [t, ...s.toasts].slice(0, 4) };
+    }),
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   dismissAlert: (alertId) => {
     set((s) => ({
       alerts: s.alerts.map((a) => (a.id === alertId ? { ...a, myAck: a.myAck ?? "SEEN" } : a)),
-      notifications: s.notifications.map((n) => (n.id === `alert-${alertId}` ? { ...n, unread: false } : n)),
+      notifications: s.notifications.map((n) => (n.id === `a-${alertId}` ? { ...n, unread: false } : n)),
     }));
     if (apiMode) void remote.ackAlert(useApp, alertId, "SEEN").catch(() => {});
   },
 
-  ackEmergency: (v) => {
+  ackEmergency: async (v) => {
     set({ emergencyAck: v });
-    if (apiMode) void remote.ackAlert(useApp, get().emergency.id, v === "safe" ? "SAFE" : "HELP").catch(() => {});
+    if (apiMode) {
+      await remote.ackAlert(useApp, get().emergency.id, v === "safe" ? "SAFE" : "HELP").catch(() => {});
+    }
   },
   seenEmergency: () => {
     const { emergency, alerts } = get();
@@ -542,8 +622,9 @@ function expireSession() {
 }
 setUnauthorizedHandler(expireSession);
 
-/** Chế độ API: thông báo sinh từ sự kiện realtime được giữ qua lần tải lại trang (mỗi tài khoản một danh sách) */
+/** Chế độ API: thông báo sinh từ sự kiện realtime và danh sách ID đã xoá được giữ qua lần tải lại trang */
 const notifKey = (userId: string) => `dau.notifications.${userId}`;
+const dismissedNotifKey = (userId: string) => `dau.dismissedNotifs.${userId}`;
 function loadNotifications(userId: string): AppNotification[] {
   try {
     const raw = localStorage.getItem(notifKey(userId));
@@ -552,11 +633,24 @@ function loadNotifications(userId: string): AppNotification[] {
     return [];
   }
 }
+function loadDismissedNotifications(userId: string): string[] {
+  try {
+    const raw = localStorage.getItem(dismissedNotifKey(userId));
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
 if (apiMode && typeof window !== "undefined") {
   useApp.subscribe((s, prev) => {
-    if (!s.session || s.notifications === prev.notifications) return;
+    if (!s.session) return;
     try {
-      localStorage.setItem(notifKey(s.session.user.id), JSON.stringify(s.notifications.filter((n) => !n.id.startsWith("a-")).slice(0, 50)));
+      if (s.notifications !== prev.notifications) {
+        localStorage.setItem(notifKey(s.session.user.id), JSON.stringify(s.notifications.filter((n) => !n.id.startsWith("a-")).slice(0, 50)));
+      }
+      if (s.dismissedNotificationIds !== prev.dismissedNotificationIds) {
+        localStorage.setItem(dismissedNotifKey(s.session.user.id), JSON.stringify(s.dismissedNotificationIds.slice(0, 200)));
+      }
     } catch {
       // hết dung lượng / chế độ riêng tư – chỉ mất lịch sử thông báo cũ
     }
@@ -638,6 +732,10 @@ function createIncident(
       { id: `n-${id}`, scope: "Cá nhân", title: `Đã tiếp nhận sự cố #${id}`, day: "Hôm nay", time: DEMO_TIME, href: `/incidents/${id}`, unread: true },
       ...s.notifications,
     ],
+    toasts: [
+      { id: `n-${id}`, scope: "Cá nhân" as const, title: `Đã tiếp nhận sự cố #${id}`, body: r.title, time: DEMO_TIME, href: `/incidents/${id}`, tone: "accent" as const },
+      ...s.toasts.filter((t) => t.id !== `n-${id}`),
+    ].slice(0, 4),
   }));
   return id;
 }

@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { AlertTriangle, Check, ChevronDown, Map as MapIcon, Phone } from "lucide-react";
 import { useEmergencyLock } from "@/components/emergency-takeover";
 import { MobileShell, PageHeader } from "@/components/mobile/shell";
 import { EmptyState } from "@/components/ui/primitives";
+import { homeOf } from "@/lib/api";
 import { useApp } from "@/lib/store";
 
 export function EmergencyView() {
+  const router = useRouter();
   const ack = useApp((s) => s.emergencyAck);
   const ackEmergency = useApp((s) => s.ackEmergency);
   const seenEmergency = useApp((s) => s.seenEmergency);
@@ -16,14 +19,27 @@ export function EmergencyView() {
   // Chế độ API: mở màn này = đã xem cảnh báo (Phòng Quản trị thấy số "Đã xem" tăng)
   const active = useApp((s) => s.emergencyActive);
   // Quản lý mở màn này để xem trước (từ trang Phát thông báo) → quay về khu Quản trị, không lạc sang PWA SV
-  const manager = useApp((s) => s.role) === "MANAGER";
+  const role = useApp((s) => s.role);
+  const manager = role === "MANAGER";
   const back = manager ? "/admin/alerts" : "/notifications";
   const backLabel = manager ? "Thông báo & cảnh báo khẩn" : "Thông báo";
+  const [savingSafe, setSavingSafe] = useState(false);
   // Chưa báo an toàn: không có nút thu nhỏ, mọi trang khác bị khoá (D44)
   const locked = useEmergencyLock();
   useEffect(() => {
     if (active) seenEmergency();
   }, [active, seenEmergency, EMERGENCY.id]);
+
+  const onSafe = async () => {
+    if (savingSafe) return;
+    setSavingSafe(true);
+    try {
+      await ackEmergency("safe");
+      router.replace(manager ? "/admin/alerts" : homeOf(role));
+    } finally {
+      setSavingSafe(false);
+    }
+  };
 
   // Chế độ API: không có cảnh báo đang hiệu lực (hoặc đã kết thúc) thì không hiện nội dung cũ / giả lập
   if (!active)
@@ -89,8 +105,8 @@ export function EmergencyView() {
           )}
           {ack !== "safe" ? (
             // Sau "Tôi cần hỗ trợ" vẫn phải báo an toàn khi đã an toàn mới mở khoá ứng dụng
-            <button type="button" onClick={() => ackEmergency("safe")} className="h-14 rounded-2xl bg-white text-base font-extrabold text-[#991b1b]">
-              Tôi đã an toàn
+            <button type="button" disabled={savingSafe} onClick={() => void onSafe()} className="h-14 rounded-2xl bg-white text-base font-extrabold text-[#991b1b] disabled:opacity-70">
+              {savingSafe ? "Đang gửi…" : "Tôi đã an toàn"}
             </button>
           ) : (
             <div

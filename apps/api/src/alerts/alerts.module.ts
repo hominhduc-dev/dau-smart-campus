@@ -208,7 +208,7 @@ export class AlertsService {
         })
         .returning();
       // Chỉ phát cho điều phối (không có cờ broadcast, không có người liên quan)
-      await emit(tx, "alert.ack", id, { status: row.status, userId: user.id });
+      await emit(tx, "alert.ack", id, { status: row.status, userId: user.id, userName: user.name });
       if (row.status === "HELP") {
         await tx.insert(auditLogs).values({ actorId: user.id, actorLabel: user.name, action: "alert.help", objectType: "alert", objectId: id, diff: { status: "HELP" } });
       }

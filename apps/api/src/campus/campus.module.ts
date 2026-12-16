@@ -44,7 +44,7 @@ export class CampusService {
       await tx.insert(outboxEvents).values({
         type: "campus.loan_created",
         aggregateId: String(row.id),
-        payload: { loanId: row.id, audienceRoles: ["LECTURER"] },
+        payload: { loanId: row.id, room: body.room, requesterName: user.name, audienceRoles: ["LECTURER"] },
       });
       return row;
     });
