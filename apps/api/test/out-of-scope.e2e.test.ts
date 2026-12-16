@@ -20,7 +20,7 @@ const pool = createPool();
 const tokens: Record<string, string> = {};
 
 const http = () => request(app.getHttpServer());
-const as = (who: "student" | "lecturer" | "manager") => ({ authorization: `Bearer ${tokens[who]}` });
+const as = (who: "student" | "lecturer" | "technician" | "manager") => ({ authorization: `Bearer ${tokens[who]}` });
 
 beforeAll(async () => {
   await runMigrations();
@@ -32,6 +32,7 @@ beforeAll(async () => {
   const emails = {
     student: "minhanh_230001@dau.edu.vn",
     lecturer: "gv@dau.edu.vn",
+    technician: "ktv1@dau.edu.vn",
     manager: "ql1@dau.edu.vn",
   };
   for (const [k, email] of Object.entries(emails)) {
@@ -232,12 +233,12 @@ describe("Sự kiện & vé QR", () => {
     expect(byUser["u-sv1"]).toBe("CANCELLED");
     expect(byUser["u-gv1"]).toBe("REGISTERED");
 
-    const promoted = await pool.query<{ payload: { eventId: string; userId: string } }>(
+    const promoted = await pool.query<{ payload: { eventId: string; slug: string; userId: string; audienceIds: string[] } }>(
       "SELECT payload FROM outbox_events WHERE aggregate_id = $1 AND type = 'event.waitlist_promoted'",
       [eventId],
     );
     expect(promoted.rows).toHaveLength(1);
-    expect(promoted.rows[0].payload).toEqual({ eventId, userId: "u-gv1" });
+    expect(promoted.rows[0].payload).toMatchObject({ eventId, slug, userId: "u-gv1", audienceIds: ["u-gv1"] });
   });
 });
 
@@ -436,6 +437,121 @@ describe("Upload ảnh thật & Web Push & Thống kê tài nguyên", () => {
       expect(callWith("Sơ tán khẩn cấp")).toEqual([null, expect.objectContaining({ title: "Sơ tán khẩn cấp", url: "/emergency", urgent: true })]);
     } finally {
       spy.mockRestore();
+    }
+  });
+});
+
+describe("Realtime Socket.IO cho các phân hệ mở rộng", () => {
+  it("phát sự kiện realtime đúng đối tượng cho Đặt phòng (huỷ), Bảo trì (KTV), Điểm danh (GV/SV), Sự kiện và Đồ thất lạc; đồng bộ bù qua sync", async () => {
+    await relay.tick(1000);
+    const lastSeen = Number((await pool.query("SELECT coalesce(max(id), 0) AS m FROM outbox_events")).rows[0].m);
+    const connect = (who: "student" | "lecturer" | "technician" | "manager") =>
+      new Promise<Socket>((resolve, reject) => {
+        const s = io(url, { auth: { token: tokens[who] }, transports: ["websocket"], forceNew: true });
+        s.once("ready", () => resolve(s));
+        s.once("connect_error", reject);
+      });
+
+    const [student, lecturer, tech, manager] = await Promise.all([
+      connect("student"),
+      connect("lecturer"),
+      connect("technician"),
+      connect("manager"),
+    ]);
+    const got: Record<"student" | "lecturer" | "technician" | "manager", OutgoingEvent[]> = {
+      student: [],
+      lecturer: [],
+      technician: [],
+      manager: [],
+    };
+    student.on("event", (e: OutgoingEvent) => got.student.push(e));
+    lecturer.on("event", (e: OutgoingEvent) => got.lecturer.push(e));
+    tech.on("event", (e: OutgoingEvent) => got.technician.push(e));
+    manager.on("event", (e: OutgoingEvent) => got.manager.push(e));
+
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+
+      // 1. Huỷ đặt phòng → người đặt + quản lý nhận, giảng viên không nhận
+      const bk = await http()
+        .post("/bookings")
+        .set(as("student"))
+        .set("Idempotency-Key", randomUUID())
+        .send({ targetType: "ROOM", roomCode: "P.205", date: today, startTime: "16:00", endTime: "17:00", purpose: "Test huỷ realtime", attendees: 3 })
+        .expect(201);
+      await http().post(`/bookings/${bk.body.booking.id}/cancel`).set(as("student")).expect(201);
+
+      // 2. Bảo trì định kỳ → KTV (qua audienceRoles) + quản lý nhận, sinh viên không nhận
+      const mt = await http()
+        .post("/maintenance/tasks")
+        .set(as("manager"))
+        .set("Idempotency-Key", randomUUID())
+        .send({ planId: "MP-0001", title: "Bảo trì loa P.304", kind: "av", scheduledDate: today, assigneeTeam: "KTV âm thanh – hình ảnh" })
+        .expect(201);
+      await http().patch(`/maintenance/tasks/${mt.body.task.id}`).set(as("technician")).send({ status: "DONE" }).expect(200);
+
+      // 3. Điểm danh QR → tạo phiên (broadcast), SV điểm danh (GV + SV + QL nhận), kết thúc phiên (broadcast)
+      const sess = await http()
+        .post("/attendance/sessions")
+        .set(as("lecturer"))
+        .send({ subject: "Thiết kế Realtime", roomCode: "P.308", timeLabel: "18:00 – 20:00", totalStudents: 30, requireGps: false })
+        .expect(201);
+      const active = await http().get("/attendance/sessions/active").set(as("lecturer")).expect(200);
+      await http()
+        .post(`/attendance/sessions/${sess.body.id}/check-in`)
+        .set(as("student"))
+        .send({ token: active.body.qrToken })
+        .expect(201);
+      await http().post(`/attendance/sessions/${sess.body.id}/end`).set(as("lecturer")).expect(201);
+
+      // 4. Đồ thất lạc → tạo mới & xác nhận đã trả đều broadcast tới SV + QL
+      const lf = await http()
+        .post("/lost-found")
+        .set(as("student"))
+        .set("Idempotency-Key", randomUUID())
+        .send({ kind: "FOUND", title: "Chìa khoá phòng lab", place: "P.308" })
+        .expect(201);
+      await http().patch(`/lost-found/${lf.body.item.id}/resolve`).set(as("manager")).expect(200);
+
+      await relay.tick(100);
+      await new Promise((r) => setTimeout(r, 250));
+
+      const types = (who: keyof typeof got) => got[who].map((e) => e.type);
+
+      // Đặt phòng (huỷ)
+      expect(types("student")).toContain("booking.cancelled");
+      expect(types("manager")).toContain("booking.cancelled");
+      expect(types("lecturer")).not.toContain("booking.cancelled");
+
+      // Bảo trì (audienceRoles: TECHNICIAN)
+      expect(types("technician")).toContain("maintenance.scheduled");
+      expect(types("technician")).toContain("maintenance.updated");
+      expect(types("manager")).toContain("maintenance.updated");
+      expect(types("student")).not.toContain("maintenance.scheduled");
+      expect(types("student")).not.toContain("maintenance.updated");
+
+      // Điểm danh
+      expect(types("student")).toContain("attendance.session_updated");
+      expect(types("lecturer")).toContain("attendance.checked_in");
+      expect(types("student")).toContain("attendance.checked_in");
+      expect(types("manager")).toContain("attendance.checked_in");
+
+      // Đồ thất lạc
+      expect(types("student")).toContain("lost_found.created");
+      expect(types("student")).toContain("lost_found.resolved");
+      expect(types("manager")).toContain("lost_found.resolved");
+
+      // Đồng bộ bù (sync) cho KTV nhận được bảo trì qua audienceRoles
+      const techSync = await connect("technician");
+      const missedTech: OutgoingEvent[] = await techSync.emitWithAck("sync", { afterId: lastSeen });
+      techSync.close();
+      expect(missedTech.map((e) => e.type)).toContain("maintenance.scheduled");
+      expect(missedTech.map((e) => e.type)).toContain("maintenance.updated");
+    } finally {
+      student.close();
+      lecturer.close();
+      tech.close();
+      manager.close();
     }
   });
 });

@@ -5,7 +5,8 @@
 import type { StoreApi } from "zustand";
 import { alertNotification, api, ApiError, clockOf, isEmergencyAlert, remainingMin, toEmergency, toIncident, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
 import { PRIORITY, STATUS } from "./labels";
-import type { AppNotification, CategoryCode, Incident, IncidentStatus, Priority } from "./types";
+import { invalidateForEvents } from "./query-bridge";
+import type { AppNotification, CategoryCode, Incident, IncidentStatus, Priority, Role } from "./types";
 import type { AppState, NewReport } from "./store";
 import { OUTCOME_TO, type WorkSubmission } from "./work";
 
@@ -143,11 +144,15 @@ export async function rate(app: App, id: string, stars: number) {
 }
 
 /** Thông báo cá nhân sinh từ sự kiện realtime */
-function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNotification | null {
+function notificationOf(e: RealtimeEvent, me: string, role: Role): AppNotification | null {
+  const manager = role === "MANAGER";
   const p = e.payload as {
     reporterId?: string;
     assigneeId?: string;
     authorId?: string;
+    userId?: string;
+    slug?: string;
+    title?: string;
     to?: IncidentStatus;
     outcome?: "FIXED" | "ON_HOLD" | "RETURNED";
     escalationLevel?: number;
@@ -206,6 +211,20 @@ function notificationOf(e: RealtimeEvent, me: string, manager: boolean): AppNoti
         : null;
     case "chat.message_sent":
       return p.authorId !== me ? { ...base, title: `Tin nhắn mới ở sự cố #${e.incidentId}` } : null;
+    case "booking.created":
+      return manager ? { ...base, scope: "Khu vực", href: "/admin/bookings", title: `Yêu cầu đặt phòng mới #${e.incidentId}` } : null;
+    case "booking.approved":
+      return p.userId === me ? { ...base, href: "/booking", title: `Yêu cầu đặt phòng #${e.incidentId} đã được duyệt` } : null;
+    case "booking.rejected":
+      return p.userId === me ? { ...base, href: "/booking", title: `Yêu cầu đặt phòng #${e.incidentId} không được duyệt` } : null;
+    case "event.waitlist_promoted":
+      return p.userId === me
+        ? { ...base, href: p.slug ? `/events/${p.slug}` : "/events", title: "Bạn đã được chuyển từ danh sách chờ sang đăng ký chính thức" }
+        : null;
+    case "maintenance.scheduled":
+      return role === "TECHNICIAN"
+        ? { ...base, href: "/tech/maintenance", title: `Lịch bảo trì mới${p.title ? `: ${p.title}` : ""}` }
+        : null;
     default:
       return null;
   }
@@ -242,12 +261,13 @@ export async function markAlertsSeen(app: App) {
   if (unread.length) await loadAlerts(app);
 }
 
-/** Sự kiện realtime (hoặc bù khi kết nối lại) → thông báo + tải lại các sự cố liên quan */
+/** Sự kiện realtime (hoặc bù khi kết nối lại) → thông báo + tải lại sự cố & query các phân hệ liên quan */
 export async function applyEvents(app: App, events: RealtimeEvent[], silent: boolean) {
   if (events.some((e) => e.type.startsWith("alert.") && e.type !== "alert.ack")) await loadAlerts(app).catch(() => {});
   if (silent) return; // lần đầu thiết bị này kết nối: dữ liệu vừa tải đủ, chỉ ghi mốc sự kiện
+  invalidateForEvents(events);
   const { userId: me, role } = app.getState();
-  const fresh = events.map((e) => notificationOf(e, me, role === "MANAGER")).filter((n): n is AppNotification => n !== null);
+  const fresh = events.map((e) => notificationOf(e, me, role)).filter((n): n is AppNotification => n !== null);
   if (fresh.length) {
     app.setState((s) => {
       const known = new Set(s.notifications.map((n) => n.id));

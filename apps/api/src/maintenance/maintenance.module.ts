@@ -146,6 +146,11 @@ export class MaintenanceService {
         objectId: id,
         diff: { groupName: body.groupName, cycleLabel: body.cycleLabel },
       });
+      await tx.insert(outboxEvents).values({
+        type: "maintenance.updated",
+        aggregateId: id,
+        payload: { planId: id, audienceRoles: ["TECHNICIAN"] },
+      });
       return plan;
     });
   }
@@ -195,7 +200,7 @@ export class MaintenanceService {
       await tx.insert(outboxEvents).values({
         type: "maintenance.scheduled",
         aggregateId: id,
-        payload: { taskId: id, title: body.title, scheduledDate: body.scheduledDate, broadcast: false },
+        payload: { taskId: id, title: body.title, scheduledDate: body.scheduledDate, audienceRoles: ["TECHNICIAN"] },
       });
 
       return { task, duplicate: false };
@@ -237,7 +242,7 @@ export class MaintenanceService {
       await tx.insert(outboxEvents).values({
         type: "maintenance.updated",
         aggregateId: id,
-        payload: { taskId: id, status: body.status },
+        payload: { taskId: id, status: body.status, audienceRoles: ["TECHNICIAN"] },
       });
       return updated;
     });
