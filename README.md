@@ -130,36 +130,172 @@ dau-smart-campus/
 
 `AGENTS.md`, `CLAUDE.md`, `.agents/` và `.claude/` là quy ước và nhật ký làm việc cho công cụ AI coding (danh sách việc, quyết định kỹ thuật `.agents/DECISIONS.md`, bàn giao giữa các phiên). Không ảnh hưởng tới việc build hay chạy; người không dùng các công cụ này có thể bỏ qua, nhưng `.agents/DECISIONS.md` hữu ích để hiểu vì sao code được viết như hiện tại.
 
-## Bắt đầu
+## Cài đặt từ máy trắng & chạy bản build demo
 
-Yêu cầu: **Node.js 22** (tối thiểu 20), **pnpm 10** (`corepack enable`), **Docker** (cho PostgreSQL và Redis trên máy).
+Hướng dẫn từng bước cho máy mới hoàn toàn (chưa cài Git, Node.js, pnpm hay Docker), từ lúc kéo mã nguồn về đến khi chạy **bản build production** mượt mà để trình diễn trước hội đồng hoặc nhiều người dùng cùng lúc.
 
-```bash
-git clone <địa chỉ repo>
-cd dau-smart-campus
-pnpm install
+> **Chỉ muốn xem nhanh giao diện (dữ liệu giả lập, không cần Docker/DB)?** Sau Bước 1 và Bước 2, chỉ cần chạy `pnpm dev:web` và mở `http://localhost:3000`.
 
-# 1. Chỉ xem giao diện (dữ liệu giả lập, không cần backend)
-pnpm dev:web                                  # http://localhost:3000
+### Bước 1: Cài đặt phần mềm nền tảng
 
-# 2. Chạy đủ hệ thống trên máy
-docker run -d --name dau-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16-alpine
-docker exec dau-pg createdb -U postgres dau_campus
-docker exec dau-pg createdb -U postgres dau_campus_test
-cp apps/api/.env.example apps/api/.env        # giá trị mặc định đã trỏ tới PostgreSQL ở trên
-pnpm db:migrate && pnpm db:seed
-echo "NEXT_PUBLIC_API_URL=http://localhost:4000" > apps/web/.env.local
-pnpm dev                                      # Redis (tự bật bằng Docker) + API (4000) + web (3000) trong một lệnh
-```
+Cài đủ 4 công cụ sau (sau khi cài xong **đóng và mở lại cửa sổ terminal** để nhận biến `PATH`):
 
-Trên Windows (PowerShell) mọi lệnh trên chạy như nhau, trừ hai lệnh tạo file:
+1. **Git** – tải tại [git-scm.com](https://git-scm.com/downloads) (Windows có thể cài nhanh bằng `winget install Git.Git`). Kiểm tra: `git --version`.
+2. **Node.js 22 LTS** *(tối thiểu 20.19+, khuyến nghị 22 LTS)* – tải tại [nodejs.org](https://nodejs.org/) (Windows: `winget install OpenJS.NodeJS.LTS`). Kiểm tra: `node -v` và `npm -v`.
+3. **pnpm 10** – cài 1 lần bằng chính `npm` vừa có:
+   ```powershell
+   npm i -g pnpm@10.28.0
+   ```
+   *(Hoặc mở PowerShell quyền Administrator / terminal macOS–Linux rồi chạy `corepack enable`.)* Kiểm tra: `pnpm -v` ra `10.28.0`.
+4. **Docker Desktop** – tải tại [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) (trên Windows cần bật WSL 2 theo hướng dẫn cài đặt). Mở ứng dụng **Docker Desktop** và chờ tới khi trạng thái báo **Engine running**. Kiểm tra: `docker --version`.
+   *(Nếu dùng sẵn PostgreSQL/Supabase bên ngoài và không cần Redis thì có thể bỏ qua Docker.)*
+
+### Bước 2: Clone mã nguồn và cài thư viện
 
 ```powershell
-Copy-Item apps/api/.env.example apps/api/.env
-Set-Content apps/web/.env.local "NEXT_PUBLIC_API_URL=http://localhost:4000"
+git clone https://github.com/hominhduc-dev/dau-smart-campus.git
+cd dau-smart-campus
+pnpm install
 ```
 
-Nếu gõ `pnpm` không nhận sau `corepack enable` thì dùng `corepack pnpm …`. Muốn có Web Push ổn định thì sinh khoá VAPID một lần (`pnpm --filter api exec web-push generate-vapid-keys`) và điền vào `apps/api/.env` – xem bảng biến môi trường dưới đây.
+### Bước 3: Khởi tạo PostgreSQL và Redis
+
+Chạy trong thư mục gốc `dau-smart-campus` (đảm bảo Docker Desktop đang mở):
+
+```powershell
+# 1. Tạo và chạy PostgreSQL 16 (lần đầu tải image mất ~1 phút)
+docker run -d --name dau-pg --restart unless-stopped -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16-alpine
+
+# 2. Chờ ~5 giây cho PostgreSQL sẵn sàng rồi tạo 2 database
+docker exec dau-pg createdb -U postgres dau_campus
+docker exec dau-pg createdb -U postgres dau_campus_test
+
+# 3. Bật Redis 7 (cho SLA engine và giới hạn tần suất)
+docker compose up -d redis
+```
+
+> **Khi khởi động lại máy vào ngày hôm sau:** chỉ cần mở Docker Desktop rồi chạy `docker start dau-pg` và `docker compose up -d redis` (không chạy lại `docker run`).
+
+### Bước 4: Cấu hình file môi trường (`.env`)
+
+#### 4.1. Cấu hình Backend (`apps/api/.env`)
+
+Chép từ file mẫu [`apps/api/.env.example`](apps/api/.env.example):
+
+```powershell
+# Windows (PowerShell)
+Copy-Item apps/api/.env.example apps/api/.env
+
+# macOS / Linux
+cp apps/api/.env.example apps/api/.env
+```
+
+Mở `apps/api/.env` và kiểm tra các biến quan trọng trước khi demo:
+- `DATABASE_URL`: giữ nguyên mặc định (`postgresql://postgres:postgres@localhost:5432/dau_campus?schema=public`) nếu dùng Docker ở Bước 3.
+- `JWT_SECRET`: nên thay bằng chuỗi ngẫu nhiên ≥ 32 ký tự *(bắt buộc nếu bật `NODE_ENV=production`)*; tạo nhanh bằng:
+  ```powershell
+  node -e "console.log(require('crypto').randomBytes(36).toString('base64'))"
+  ```
+- `WEB_ORIGIN`:
+  - Demo trên **1 máy chiếu** (`localhost`): giữ `WEB_ORIGIN="http://localhost:3000"`.
+  - Demo cho **nhiều người dùng qua Wi-Fi/LAN hoặc tunnel**: thêm các địa chỉ cách nhau bằng dấu phẩy, ví dụ `WEB_ORIGIN="http://localhost:3000,http://192.168.1.50:3000"`, hoặc **xoá/chú thích `#` dòng `WEB_ORIGIN`** *(lưu ý: không để `WEB_ORIGIN=""` vì chuỗi rỗng sẽ chặn CORS)*.
+- `RATE_LIMIT="off"` *(khuyến nghị khi demo đông người để tránh bị chặn `429` khi nhiều người đăng nhập sai hoặc gửi nhiều báo cáo thử nghiệm liên tục)*.
+- `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` *(tuỳ chọn, cần nếu trình diễn thông báo đẩy Web Push)*: sinh 1 lần bằng `pnpm --filter api exec web-push generate-vapid-keys` rồi dán vào `.env`.
+- `AI_PROVIDER="gemini"` và `AI_API_KEY="..."` *(tuỳ chọn, bỏ trống thì hệ thống tự dùng luật từ khoá dự phòng)*.
+
+#### 4.2. Cấu hình Frontend (`apps/web/.env.local`)
+
+> **Rất quan trọng:** Next.js đóng gói giá trị `NEXT_PUBLIC_*` vào mã JS **lúc chạy `pnpm build:web`**. Phải tạo/sửa file `apps/web/.env.local` **trước khi build**; nếu đổi địa chỉ API sau đó thì phải chạy lại `pnpm build:web`.
+
+- **Demo trên 1 máy chiếu (`localhost`):**
+  ```powershell
+  # Windows (PowerShell)
+  Set-Content apps/web/.env.local "NEXT_PUBLIC_API_URL=http://localhost:4000"
+
+  # macOS / Linux
+  echo "NEXT_PUBLIC_API_URL=http://localhost:4000" > apps/web/.env.local
+  ```
+- **Demo cho nhiều thiết bị cùng mạng Wi-Fi/LAN** *(thay `192.168.1.50` bằng IPv4 máy bạn từ lệnh `ipconfig` trên Windows hoặc `ifconfig`/`ip a` trên macOS/Linux)*:
+  ```env
+  NEXT_PUBLIC_API_URL=http://192.168.1.50:4000
+  NEXT_PUBLIC_QR_BASE_URL=http://192.168.1.50:3000
+  ```
+
+### Bước 5: Tạo bảng (migration) và nạp dữ liệu mẫu (seed)
+
+```powershell
+pnpm db:migrate
+pnpm db:seed
+```
+
+Lệnh `pnpm db:seed` tạo 135 phòng theo sơ đồ thật, thiết bị, 10 tài khoản mẫu (mật khẩu chung `demo1234`), sự cố đang mở (`SC-0128`…) và 109 sự cố lịch sử 120 ngày cho màn Hiệu quả vận hành. Trước mỗi buổi demo có thể chạy lại `pnpm db:seed` để đưa dữ liệu về trạng thái sạch ban đầu.
+
+### Bước 6: Build bản production (chạy nhanh, không khựng, bật đủ PWA offline)
+
+So với `pnpm dev` (Next.js biên dịch từng trang khi mới bấm vào nên lần đầu bị trễ 1–3 giây và không bật Service Worker bản production), chạy bản **build** giúp chuyển trang tức thì và thử được trọn vẹn hàng đợi ngoại tuyến (RQ1):
+
+```powershell
+pnpm build:api
+pnpm build:web
+```
+
+### Bước 7: Khởi chạy bản build để demo
+
+Mở **2 cửa sổ terminal** tại thư mục gốc `dau-smart-campus`:
+
+```powershell
+# Terminal 1 – Khởi chạy API (cổng 4000)
+pnpm --filter api start
+```
+```powershell
+# Terminal 2 – Khởi chạy Web bản production (cổng 3000)
+pnpm --filter web start
+```
+
+Kiểm tra nhanh trước khi trình diễn:
+- Mở `http://localhost:4000/health` → trả về JSON có `"db": "ok"`.
+- Mở `http://localhost:3000` → hiện trang đăng nhập DAU Smart Campus.
+
+*(Khi đang lập trình cần tự động tải lại lúc sửa code, dùng 1 lệnh `pnpm dev` thay cho Bước 6–7; hoặc `pnpm demo` để bật nhanh bản dev web + API build sẵn.)*
+
+### Bước 8: Hướng dẫn demo trước nhiều người
+
+#### Phương án A – Trình chiếu trên 1 máy tính (khuyên dùng khi bảo vệ trước hội đồng)
+
+Ổn định nhất, không phụ thuộc mạng Wi-Fi hội trường và mọi tính năng trình duyệt (Service Worker, PWA offline, Web Push, Webcam quét QR) đều chạy đầy đủ vì `localhost` được trình duyệt coi là kết nối an toàn (Secure Context).
+
+- Mở sẵn **3 cửa sổ độc lập** (ví dụ Chrome thường + Chrome ẩn danh + Edge/Profile khác) để không bị ghi đè phiên đăng nhập:
+  1. **Quản lý** (`ql1@dau.edu.vn` / `demo1234`) → `/admin/dispatch` (màn hình rộng).
+  2. **Sinh viên** (`sv1@dau.edu.vn` / `demo1234`) → `/home` (thu hẹp ngang cỡ điện thoại ~400 px).
+  3. **Kỹ thuật viên** (`ktv1@dau.edu.vn` / `demo1234`) → `/tech`.
+
+#### Phương án B – Cho nhiều người mở trực tiếp trên điện thoại / laptop cùng Wi-Fi (LAN)
+
+1. Kết nối máy chạy demo và điện thoại người xem vào **cùng một mạng Wi-Fi / điểm phát sóng (hotspot)**.
+2. Lấy IPv4 của máy demo (`ipconfig` trên Windows, ví dụ `192.168.1.50`).
+3. Trên Windows, cho phép cổng `3000` và `4000` qua **Windows Defender Firewall** (bấm *Allow access* khi có hộp thoại, hoặc mở inbound TCP 3000 & 4000).
+4. Cấu hình `WEB_ORIGIN` trong `apps/api/.env` và `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_QR_BASE_URL` trong `apps/web/.env.local` theo IPv4 như Bước 4, sau đó **chạy lại `pnpm build:web`** và khởi chạy lại ở Bước 7.
+5. Mời người xem mở `http://192.168.1.50:3000` và đăng nhập bằng các tài khoản mẫu bên dưới.
+
+> **Lưu ý về Camera quét QR & PWA trên điện thoại:** Trình duyệt di động **chỉ cho phép mở Camera, cài PWA và nhận Web Push trên `https://`** (hoặc `localhost`). Trên `http://192.168.x.x:3000`, báo sự cố, chat, điều phối và cảnh báo khẩn realtime vẫn hoạt động đầy đủ; tại màn `/scan`, người xem có thể **nhập mã phòng (`P.302`) hoặc mã thiết bị (`TB-P302-01`)** thay cho camera. Nếu muốn khán giả quét QR bằng camera điện thoại thật, hãy dùng bản triển khai HTTPS (xem [`docs/deploy.md`](docs/deploy.md)) hoặc mở HTTPS tunnel (như Cloudflare Tunnel `cloudflared`) cho cả cổng `3000` và `4000`, cập nhật `NEXT_PUBLIC_API_URL` / `WEB_ORIGIN` theo URL HTTPS rồi build lại web.
+
+#### Checklist 5 phút trước khi bắt đầu demo
+
+1. Chạy `pnpm db:seed` để làm sạch toàn bộ dữ liệu thử nghiệm cũ.
+2. Kiểm tra `http://localhost:4000/health` trả `"db": "ok"`.
+3. Mở `/home` một lần trên trình duyệt demo (đợi 2 giây) để Service Worker lưu sẵn cache phục vụ kịch bản mất mạng (RQ1).
+4. In sẵn 1–2 nhãn QR mẫu từ `/admin/facilities/print` (ví dụ `P.302`, `TB-P302-01`) hoặc mở sẵn hình QR trên một điện thoại phụ để chiếu trước webcam.
+5. Phương án dự phòng nếu mất mạng/lỗi Docker đột xuất: xoá tạm `apps/web/.env.local` và chạy `pnpm dev:web` để trình diễn toàn bộ luồng giao diện bằng dữ liệu giả lập.
+
+#### Khắc phục nhanh lỗi thường gặp
+
+| Triệu chứng | Nguyên nhân & cách xử lý |
+| --- | --- |
+| `'pnpm' is not recognized` | Chưa có `pnpm` trong `PATH` → chạy `npm i -g pnpm@10.28.0` rồi mở lại terminal (hoặc dùng `corepack pnpm ...`). |
+| `Cổng 3000 / 4000 đang bị chiếm` | Đang có tiến trình Node cũ chạy nền → tắt terminal cũ hoặc chạy `taskkill /IM node.exe /F` (Windows) rồi bật lại. |
+| Đã sửa `apps/web/.env.local` nhưng web vẫn gọi `localhost:4000` | Chưa build lại web sau khi đổi `.env.local` → chạy lại `pnpm build:web` rồi `pnpm --filter web start`. |
+| Điện thoại mở được web nhưng đăng nhập báo lỗi mạng | Kiểm tra `WEB_ORIGIN` trong `apps/api/.env` (đã thêm IP/URL chưa, không để `""`) và tường lửa Windows cho cổng `4000`. |
+| `pnpm dev:api` không khởi động API trên Windows | Script `apps/api` dùng `&` kiểu Linux → trên Windows hãy dùng `pnpm dev` (phát triển) hoặc `pnpm build:api` + `pnpm --filter api start` (bản build). |
 
 ### Biến môi trường
 
@@ -169,7 +305,7 @@ API đọc `apps/api/.env` (mẫu có chú thích ở [`apps/api/.env.example`](
 | --- | --- | --- |
 | `DATABASE_URL` | Có | API không chạy |
 | `JWT_SECRET` | Có ở production (≥ 32 ký tự) | Máy dev dùng khoá mặc định; production từ chối khởi động |
-| `WEB_ORIGIN` | Nên đặt ở production | Cho phép mọi nguồn gọi API |
+| `WEB_ORIGIN` | Nên đặt ở production | Không khai báo (xoá/chú thích `#`) → cho phép mọi nguồn gọi API *(không đặt `""`)* |
 | `REDIS_URL` | Không | SLA chỉ dùng vòng quét định kỳ, giới hạn tần suất đếm trong bộ nhớ |
 | `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` | Không | Chỉ phân loại bằng luật từ khoá |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Có nếu cần Web Push | API sinh khoá tạm mỗi lần khởi động: đăng ký push của trình duyệt hỏng sau mỗi lần chạy lại. Sinh khoá cố định một lần: `npx web-push generate-vapid-keys` |
@@ -184,8 +320,8 @@ Web đọc `apps/web/.env.local`: `NEXT_PUBLIC_API_URL` (địa chỉ API; bỏ 
 | Lệnh | Mô tả |
 | --- | --- |
 | `pnpm dev` / `pnpm demo` | Bật cả hệ thống bằng một lệnh, chờ sẵn sàng rồi in địa chỉ. `dev`: Redis (Docker) + tsc watch + API tự khởi động lại khi sửa code + web. `demo`: build API một lần, API chạy không theo dõi file nên không tự khởi động lại giữa buổi trình diễn, mở thêm trình duyệt. Ctrl+C tắt API, tsc, web (Redis vẫn chạy nền). Cần `apps/api/.env` và `apps/web/.env.local` đã cấu hình |
-| `pnpm dev:web` / `pnpm build:web` | Chạy giao diện chế độ phát triển / build production |
-| `pnpm dev:api` / `pnpm build:api` | Chạy API (tự build lại khi sửa) / build ra `dist/` |
+| `pnpm dev:web` / `pnpm build:web` / `pnpm --filter web start` | Chạy web dev / build production / khởi chạy bản web đã build (cổng 3000) |
+| `pnpm dev:api` / `pnpm build:api` / `pnpm --filter api start` | Chạy API dev *(Linux/macOS)* / build ra `dist/` / khởi chạy bản API đã build (cổng 4000) |
 | `pnpm db:migrate` | Tạo/cập nhật bảng theo migration trong `apps/api/drizzle/` |
 | `pnpm db:seed` | **Xoá toàn bộ dữ liệu** rồi nạp dữ liệu demo (mật khẩu chung `demo1234`) và 109 sự cố đã đóng trong 120 ngày (`SEED_HISTORY=0` để bỏ phần lịch sử). Không chạy trên production |
 | `pnpm test:api` | 161 ca kiểm thử API trong 7 tệp, trên DB `dau_campus_test` ở `localhost:5432` (đổi bằng `TEST_DATABASE_URL`; cần PostgreSQL và Redis đang chạy) |
