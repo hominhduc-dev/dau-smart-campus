@@ -154,7 +154,7 @@ export interface AppNotification {
   id: string;
   scope: NotificationScope;
   title: string;
-  day: "Hôm nay" | "Hôm qua";
+  day: string;
   time: string;
   href: string;
   unread: boolean;

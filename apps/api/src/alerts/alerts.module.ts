@@ -225,10 +225,16 @@ export class AlertsService {
       .from(alertAcks)
       .where(eq(alertAcks.alertId, id))
       .groupBy(alertAcks.status);
+    const helpUsers = await this.db
+      .select({ id: users.id, name: users.name, unit: users.unit, at: alertAcks.at })
+      .from(alertAcks)
+      .innerJoin(users, eq(users.id, alertAcks.userId))
+      .where(and(eq(alertAcks.alertId, id), eq(alertAcks.status, "HELP")))
+      .orderBy(desc(alertAcks.at));
     const by = Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<"SEEN" | "SAFE" | "HELP", number>>;
     const safe = by.SAFE ?? 0;
     const help = by.HELP ?? 0;
-    return { id, recipients: alert.recipients, seen: (by.SEEN ?? 0) + safe + help, safe, help, resolvedAt: alert.resolvedAt };
+    return { id, recipients: alert.recipients, seen: (by.SEEN ?? 0) + safe + help, safe, help, resolvedAt: alert.resolvedAt, helpUsers };
   }
 
   /** POST /alerts/:id/resolve – kết thúc cảnh báo khẩn, ứng dụng người dùng tắt banner */

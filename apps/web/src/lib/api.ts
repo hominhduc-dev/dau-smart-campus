@@ -317,6 +317,7 @@ export interface AlertStats {
   safe: number;
   help: number;
   resolvedAt: string | null;
+  helpUsers?: { id: string; name: string; unit: string; at: string }[];
 }
 
 const KIND_SCOPE: Record<AlertKind, NotificationScope> = {
@@ -338,12 +339,12 @@ export function isEmergencyAlert(a: Pick<ApiAlert, "kind" | "level" | "confirmed
 
 /** Thông báo từ API → mục trong màn Thông báo (id "a-ALERT-0043") */
 export function alertNotification(a: ApiAlert, now = Date.now()): AppNotification {
-  const day = whenLabel(a.createdAt, now);
+  const label = whenLabel(a.createdAt, now);
   return {
     id: `a-${a.id}`,
     scope: KIND_SCOPE[a.kind],
     title: a.title,
-    day: day === "Hôm qua" ? "Hôm qua" : "Hôm nay",
+    day: /^\d{2}:\d{2}$/.test(label) ? "Hôm nay" : label,
     time: clockOf(a.createdAt),
     href: isEmergencyAlert(a) && !a.resolvedAt ? "/emergency" : a.incidentId ? `/incidents/${a.incidentId}` : "/notifications",
     unread: a.myAck === null,

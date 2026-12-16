@@ -166,6 +166,8 @@ export interface AppState {
   pushToast: (t: AppToast) => void;
   /** Đóng pop-up thông báo */
   dismissToast: (id: string) => void;
+  /** Chế độ API: tải lại danh sách thông báo từ GET /alerts */
+  reloadAlerts: () => Promise<void>;
   /** POST /alerts/:id/ack { SEEN } → alert.ack – đánh dấu đã xem và ẩn banner thông báo */
   dismissAlert: (alertId: string) => void;
   /** POST /alerts/:id/ack { SAFE | HELP } → alert.ack */
@@ -594,6 +596,9 @@ export const useApp: UseBoundStore<StoreApi<AppState>> = create<AppState>((set, 
       return { toasts: [t, ...s.toasts].slice(0, 4) };
     }),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+  reloadAlerts: async () => {
+    if (apiMode) await remote.loadAlerts(useApp).catch(() => {});
+  },
   dismissAlert: (alertId) => {
     set((s) => ({
       alerts: s.alerts.map((a) => (a.id === alertId ? { ...a, myAck: a.myAck ?? "SEEN" } : a)),

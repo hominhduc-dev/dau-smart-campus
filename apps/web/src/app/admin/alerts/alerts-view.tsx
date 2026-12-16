@@ -3,15 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Sparkles } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { api, apiMode, clockOf, isEmergencyAlert, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights, type ApiUser } from "@/lib/api";
 import { PRIORITY } from "@/lib/labels";
-import { categoryByCode, USERS } from "@/lib/mock-data";
-import { EMERGENCY } from "@/lib/mock-data";
+import { categoryByCode, EMERGENCY, USERS } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
 const TYPES = ["Toàn trường", "Theo khoa", "Theo lớp", "Theo khu vực", "Cá nhân", "Khẩn cấp"] as const;
@@ -45,20 +44,32 @@ const KIND_BADGE: Record<AlertKind, { k: string; tone: "warn" | "violet" | "succ
   EMERGENCY: { k: "KHẨN CẤP", tone: "danger" },
 };
 const vnNum = (n: number) => n.toLocaleString("vi-VN");
+
+function formatAlertTime(iso: string) {
+  const label = whenLabel(iso);
+  if (label === "Hôm qua") return `Hôm qua ${clockOf(iso)}`;
+  if (/^\d{2}:\d{2}$/.test(label)) return `Hôm nay ${label}`;
+  return `${label} ${clockOf(iso)}`;
+}
+
 /** Lịch sử từ API cùng dạng với dữ liệu giả lập */
 const historyOf = (a: ApiAlert) => ({
   id: a.id,
   ...KIND_BADGE[a.kind],
   t: a.title,
-  meta: `${whenLabel(a.createdAt) === "Hôm qua" ? "Hôm qua" : `Hôm nay ${clockOf(a.createdAt)}`} · ${vnNum(a.recipients)} người`,
+  meta: `${formatAlertTime(a.createdAt)} · ${vnNum(a.recipients)} người`,
+  emergency: isEmergencyAlert(a),
+  resolved: !!a.resolvedAt,
+  raw: a as ApiAlert | null,
 });
-const CHANNELS = ["Push (FCM)", "Realtime trong ứng dụng", "Email", "Yêu cầu xác nhận an toàn"] as const;
+
+const CHANNELS = ["Web Push (PWA)", "Realtime trong ứng dụng", "Yêu cầu xác nhận an toàn"] as const;
 
 const HISTORY = [
-  { id: "h1", k: "KHU VỰC", tone: "warn" as const, t: "Tạm ngắt điện khối nhà số 1, tầng 2–3", meta: "Hôm nay 08:00 · 860 người · 92% đã xem" },
-  { id: "h2", k: "LỚP", tone: "violet" as const, t: "Workshop đổi sang phòng P.308", meta: "Hôm nay 14:25 · 42 người · tự động từ sự cố" },
-  { id: "h3", k: "KHOA", tone: "success" as const, t: "Lịch bảo vệ đồ án đợt 1", meta: "Hôm qua · 1.120 người" },
-  { id: "h4", k: "TOÀN TRƯỜNG", tone: "neutral" as const, t: "Lịch nghỉ Tết Dương lịch 2027", meta: "Hôm qua · 6.480 người" },
+  { id: "h1", k: "KHU VỰC", tone: "warn" as const, t: "Tạm ngắt điện khối nhà số 1, tầng 2–3", meta: "Hôm nay 08:00 · 860 người · 92% đã xem", emergency: false, resolved: false, raw: null as ApiAlert | null },
+  { id: "h2", k: "LỚP", tone: "violet" as const, t: "Workshop đổi sang phòng P.308", meta: "Hôm nay 14:25 · 42 người · tự động từ sự cố", emergency: false, resolved: false, raw: null as ApiAlert | null },
+  { id: "h3", k: "KHOA", tone: "success" as const, t: "Lịch bảo vệ đồ án đợt 1", meta: "Hôm qua · 1.120 người", emergency: false, resolved: false, raw: null as ApiAlert | null },
+  { id: "h4", k: "TOÀN TRƯỜNG", tone: "neutral" as const, t: "Lịch nghỉ Tết Dương lịch 2027", meta: "Hôm qua · 6.480 người", emergency: false, resolved: false, raw: null as ApiAlert | null },
 ];
 
 const selectCls = "h-11 w-full rounded-control border border-line-strong bg-white px-3 text-[13.5px]";
@@ -107,20 +118,24 @@ export function AlertsView() {
   const [type, setType] = useState<AlertType>("Khẩn cấp");
   const [title, setTitle] = useState(apiMode ? "" : EMERGENCY.title);
   const [body, setBody] = useState(apiMode ? "" : EMERGENCY.steps.join(" "));
-  const [channels, setChannels] = useState<Record<string, boolean>>({ "Push (FCM)": true, "Realtime trong ứng dụng": true, Email: true, "Yêu cầu xác nhận an toàn": true });
+  const [channels, setChannels] = useState<Record<string, boolean>>({
+    "Web Push (PWA)": true,
+    "Realtime trong ứng dụng": true,
+    "Yêu cầu xác nhận an toàn": true,
+  });
   const [sent, setSent] = useState(false);
   /** Tiêu chí người nhận (FR-ALERT-06): khu vực / khoa-lớp / người */
-  // Chế độ API: cảnh báo khẩn mặc định cho cả toà nhà chính (mọi người nhận). Khu xưởng thường không có ai
-  // hoạt động gần đây nên chỉ người phát nhận. Demo giữ kịch bản cháy xưởng.
   const [zone, setZone] = useState<ZoneCode>(apiMode ? "MAIN" : "WORKSHOP");
   const [unit, setUnit] = useState("Khoa Kiến trúc");
   const [userId, setUserId] = useState("");
   const [level, setLevel] = useState(LEVELS[0]);
-  /** Chế độ API: thông báo vừa phát + lỗi gửi */
-  const [sentAlert, setSentAlert] = useState<ApiAlert | null>(null);
+  /** Chế độ API: thông báo đang theo dõi realtime + lỗi gửi/kết thúc */
+  const [trackedAlert, setTrackedAlert] = useState<ApiAlert | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
   const alerts = useApp((s) => s.alerts);
+  const reloadAlerts = useApp((s) => s.reloadAlerts);
   // Loại "Khẩn cấp" hoặc mức "Nghiêm trọng – sơ tán" đều là cảnh báo khẩn (D43): nút xác nhận, toàn màn hình, báo an toàn
   const emergency = type === "Khẩn cấp" || level === LEVELS[0];
   const kind = TYPE_KIND[type];
@@ -164,13 +179,25 @@ export function AlertsView() {
     if (d.unit) setUnit(d.unit);
     if (d.userId) setUserId(d.userId);
     setLevel(d.level);
-    setChannels(d.channels);
+    setChannels({
+      "Web Push (PWA)": true,
+      "Realtime trong ứng dụng": true,
+      "Yêu cầu xác nhận an toàn": !!d.channels["Yêu cầu xác nhận an toàn"],
+    });
+  };
+  const selectType = (next: AlertType) => {
+    setType(next);
+    if (next === "Khẩn cấp") {
+      setLevel(LEVELS[0]);
+    } else if (level === LEVELS[0]) {
+      setLevel(LEVELS[2]);
+    }
   };
   // Theo dõi realtime: số đã xem / an toàn / cần hỗ trợ cập nhật mỗi 2 giây
   const stats = useQuery({
-    queryKey: ["alert-stats", sentAlert?.id],
-    queryFn: () => api<AlertStats>(`/alerts/${sentAlert!.id}/stats`),
-    enabled: apiMode && !!sentAlert,
+    queryKey: ["alert-stats", trackedAlert?.id],
+    queryFn: () => api<AlertStats>(`/alerts/${trackedAlert!.id}/stats`),
+    enabled: apiMode && !!trackedAlert,
     refetchInterval: 2000,
   });
   // Phân tích báo cáo khẩn mới nhất (chế độ API): phân loại AI thật của sự cố + số báo cáo cùng khu
@@ -181,7 +208,8 @@ export function AlertsView() {
     refetchInterval: 15_000,
   });
   const report = insights.data?.emergency;
-  const history = apiMode ? alerts.slice(0, 6).map(historyOf) : HISTORY;
+  const activeEmergencies = apiMode ? alerts.filter((a) => isEmergencyAlert(a) && !a.resolvedAt) : [];
+  const history = apiMode ? alerts.slice(0, 15).map(historyOf) : HISTORY;
 
   /** POST /alerts (Idempotency-Key) → alert.sent / alert.emergency */
   const send = async () => {
@@ -205,19 +233,38 @@ export function AlertsView() {
         },
         headers: { "Idempotency-Key": crypto.randomUUID() },
       });
-      setSentAlert({ ...r.alert, confirmedByName: useApp.getState().session?.user.name ?? null, myAck: null });
+      setTrackedAlert({ ...r.alert, confirmedByName: useApp.getState().session?.user.name ?? null, myAck: null });
       writeDraft(null);
       setSent(true);
+      await reloadAlerts();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không gửi được thông báo");
     } finally {
       setBusy(false);
     }
   };
+
+  const resolveAlert = async (id: string) => {
+    setResolvingId(id);
+    setError(null);
+    try {
+      await api(`/alerts/${id}/resolve`, { body: {} });
+      await reloadAlerts();
+      if (trackedAlert?.id === id) {
+        setTrackedAlert((prev) => (prev ? { ...prev, resolvedAt: new Date().toISOString() } : null));
+        await stats.refetch();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không kết thúc được cảnh báo");
+    } finally {
+      setResolvingId(null);
+    }
+  };
+
   const figures: [string, string, string][] =
-    apiMode && sentAlert
+    apiMode && trackedAlert
       ? [
-          [vnNum(stats.data?.recipients ?? sentAlert.recipients), "Đã gửi", ""],
+          [vnNum(stats.data?.recipients ?? trackedAlert.recipients), "Đã gửi", ""],
           [vnNum(stats.data?.seen ?? 0), "Đã xem", ""],
           [vnNum(stats.data?.safe ?? 0), "Báo an toàn", "text-[#86efac]"],
           [vnNum(stats.data?.help ?? 0), "Cần hỗ trợ", "text-[#fca5a5]"],
@@ -229,12 +276,65 @@ export function AlertsView() {
           ["3", "Cần hỗ trợ", "text-[#fca5a5]"],
         ];
 
+  const trackedResolved = !!(trackedAlert?.resolvedAt || stats.data?.resolvedAt);
+
   return (
     <AdminShell
       active="alerts"
       title="Thông báo & cảnh báo khẩn"
       subtitle="Gửi theo đối tượng và khu vực · Cảnh báo an toàn luôn cần người có thẩm quyền xác nhận"
     >
+      {activeEmergencies.length > 0 && (
+        <Panel className="border-danger/40 bg-danger-soft/50">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-danger-strong">
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+              Cảnh báo khẩn đang hiệu lực ({activeEmergencies.length})
+            </div>
+            <span className="text-xs text-danger-strong">Người nhận sẽ bị khoá màn hình tới khi bấm “Tôi đã an toàn” hoặc bạn kết thúc cảnh báo.</span>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {activeEmergencies.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-danger/25 bg-white px-3.5 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 text-[13.5px] font-bold text-ink">
+                    <span className="font-mono text-xs text-danger">{a.id}</span>
+                    <span className="truncate">{a.title}</span>
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted">
+                    {a.area} · {formatAlertTime(a.createdAt)} · {vnNum(a.recipients)} người nhận
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => {
+                      setTrackedAlert(a);
+                      setSent(true);
+                    }}
+                  >
+                    Theo dõi
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="danger"
+                    className="min-h-11"
+                    disabled={resolvingId === a.id}
+                    onClick={() => void resolveAlert(a.id)}
+                  >
+                    {resolvingId === a.id ? "Đang đóng…" : "Kết thúc cảnh báo"}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
       <div className="flex flex-wrap items-start gap-4">
         <Panel className="flex flex-[3_1_520px] flex-col gap-4">
           <div>
@@ -247,7 +347,7 @@ export function AlertsView() {
                     key={t}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => setType(t)}
+                    onClick={() => selectType(t)}
                     className={cn(
                       "hit-44 relative h-9 rounded-full border px-3.5 text-[13px] font-medium",
                       on ? (t === "Khẩn cấp" ? "border-danger bg-danger text-white" : "border-ink bg-ink text-white") : "border-line-strong bg-white",
@@ -319,17 +419,26 @@ export function AlertsView() {
           </div>
           <fieldset className="flex flex-wrap gap-x-5 gap-y-1">
             <legend className="sr-only">Kênh gửi</legend>
-            {CHANNELS.map((c) => (
-              <label key={c} className="flex min-h-11 items-center gap-2 text-[13px]">
-                <input
-                  type="checkbox"
-                  checked={channels[c]}
-                  onChange={(e) => setChannels({ ...channels, [c]: e.target.checked })}
-                  className="h-[18px] w-[18px] accent-brand"
-                />
-                {c}
-              </label>
-            ))}
+            {CHANNELS.map((c) => {
+              const autoChannel = c !== "Yêu cầu xác nhận an toàn";
+              const forcedAck = c === "Yêu cầu xác nhận an toàn" && emergency;
+              const locked = autoChannel || forcedAck;
+              return (
+                <label key={c} className={cn("flex min-h-11 items-center gap-2 text-[13px]", locked && "text-muted")}>
+                  <input
+                    type="checkbox"
+                    checked={locked ? true : !!channels[c]}
+                    disabled={locked}
+                    onChange={(e) => setChannels({ ...channels, [c]: e.target.checked })}
+                    className="h-[18px] w-[18px] accent-brand"
+                  />
+                  <span>
+                    {c}
+                    {forcedAck ? " (bắt buộc)" : autoChannel ? " (tự động)" : ""}
+                  </span>
+                </label>
+              );
+            })}
           </fieldset>
 
           {emergency && (
@@ -359,7 +468,7 @@ export function AlertsView() {
             </div>
           )}
 
-          {!sent ? (
+          {!sent && !trackedAlert ? (
             <div className="flex flex-wrap gap-2.5">
               {error && (
                 <p role="alert" className="basis-full rounded-[10px] bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
@@ -385,34 +494,79 @@ export function AlertsView() {
               )}
             </div>
           ) : (
-            <div role="status" className="flex flex-wrap gap-5 rounded-control bg-ink p-4 text-white">
-              <div className="basis-full text-[13px] text-[#b8c2d3]">
-                Đã phát lúc {sentAlert ? clockOf(sentAlert.createdAt) : EMERGENCY.at} bởi {sentAlert?.confirmedByName ?? EMERGENCY.confirmedBy} · theo dõi realtime
+            <div role="status" className="flex flex-col gap-4 rounded-control bg-ink p-4 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#b8c2d3]">
+                <span>
+                  {trackedAlert ? (
+                    <>
+                      <b className="text-white">{trackedAlert.id}</b> · {trackedAlert.title} · phát {formatAlertTime(trackedAlert.createdAt)} bởi{" "}
+                      {trackedAlert.confirmedByName ?? "Phòng Quản trị"}
+                    </>
+                  ) : (
+                    <>Đã phát lúc {EMERGENCY.at} bởi {EMERGENCY.confirmedBy} · theo dõi realtime</>
+                  )}
+                </span>
+                {trackedResolved && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success-ink">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+                    Đã kết thúc
+                  </span>
+                )}
               </div>
-              {figures.map(([v, l, c]) => (
-                <div key={l}>
-                  <div className={cn("text-2xl font-bold tabular-nums", c)}>{v}</div>
-                  <div className="text-xs text-[#b8c2d3]">{l}</div>
+
+              <div className="flex flex-wrap gap-5">
+                {figures.map(([v, l, c]) => (
+                  <div key={l}>
+                    <div className={cn("text-2xl font-bold tabular-nums", c)}>{v}</div>
+                    <div className="text-xs text-[#b8c2d3]">{l}</div>
+                  </div>
+                ))}
+              </div>
+
+              {stats.data?.helpUsers && stats.data.helpUsers.length > 0 && (
+                <div className="rounded-[10px] border border-danger/40 bg-danger-soft/20 p-3">
+                  <div className="text-xs font-bold text-[#fca5a5]">Người bấm “Tôi cần hỗ trợ” ({stats.data.helpUsers.length})</div>
+                  <ul className="mt-1.5 flex flex-col gap-1 text-xs text-white">
+                    {stats.data.helpUsers.map((u) => (
+                      <li key={u.id} className="flex items-center justify-between gap-2">
+                        <span>
+                          <b>{u.name}</b> · {u.unit}
+                        </span>
+                        <span className="tabular-nums text-[#fecaca]">{clockOf(u.at)}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              ))}
-              {sentAlert && isEmergencyAlert(sentAlert) && !stats.data?.resolvedAt && (
+              )}
+
+              {error && (
+                <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
+                  {error}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-4">
+                {trackedAlert && isEmergencyAlert(trackedAlert) && !trackedResolved && (
+                  <button
+                    type="button"
+                    disabled={resolvingId === trackedAlert.id}
+                    onClick={() => void resolveAlert(trackedAlert.id)}
+                    className="min-h-11 rounded-[10px] bg-danger px-3.5 text-xs font-semibold text-white hover:bg-danger-strong disabled:opacity-60"
+                  >
+                    {resolvingId === trackedAlert.id ? "Đang kết thúc…" : "Kết thúc cảnh báo"}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => void api(`/alerts/${sentAlert.id}/resolve`, { body: {} }).then(() => stats.refetch())}
-                  className="ml-auto self-end text-xs font-semibold text-white underline"
+                  onClick={() => {
+                    setSent(false);
+                    setTrackedAlert(null);
+                  }}
+                  className="min-h-11 text-xs text-[#b8c2d3] underline"
                 >
-                  Kết thúc cảnh báo
+                  Soạn thông báo mới
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSent(false);
-                  setSentAlert(null);
-                }}
-                className="ml-auto self-end text-xs text-[#b8c2d3] underline">
-                Soạn thông báo mới
-              </button>
+              </div>
             </div>
           )}
         </Panel>
@@ -437,16 +591,46 @@ export function AlertsView() {
             </Link>
           </Panel>
           <Panel title="Đã gửi gần đây">
-            <ul className="flex flex-col">
+            <ul className="flex max-h-[420px] flex-col overflow-y-auto">
               {history.map((h) => (
                 <li key={h.id} className="flex items-start gap-2.5 border-b border-[#eef1f4] py-2.5 first:pt-0 last:border-0 last:pb-0">
                   <Badge tone={h.tone} pill={false} className="px-1.5 py-0.5 text-[10.5px]">
                     {h.k}
                   </Badge>
-                  <div className="flex-1 text-[13px]">
-                    {h.t}
+                  <div className="min-w-0 flex-1 text-[13px]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {h.raw ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTrackedAlert(h.raw);
+                            setSent(true);
+                          }}
+                          className="text-left font-medium text-ink hover:text-brand hover:underline"
+                        >
+                          {h.t}
+                        </button>
+                      ) : (
+                        <span>{h.t}</span>
+                      )}
+                      {h.emergency && (
+                        <Badge tone={h.resolved ? "neutral" : "danger"} pill={false} className="px-1.5 py-0 text-[10px]">
+                          {h.resolved ? "Đã kết thúc" : "Đang bật"}
+                        </Badge>
+                      )}
+                    </div>
                     <div className="text-[11.5px] text-muted">{h.meta}</div>
                   </div>
+                  {h.raw && h.emergency && !h.resolved && (
+                    <button
+                      type="button"
+                      disabled={resolvingId === h.id}
+                      onClick={() => void resolveAlert(h.id)}
+                      className="hit-44 shrink-0 text-xs font-semibold text-danger hover:underline disabled:opacity-50"
+                    >
+                      {resolvingId === h.id ? "Đóng…" : "Kết thúc"}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

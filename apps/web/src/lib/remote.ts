@@ -296,8 +296,15 @@ function toastToneOf(e: RealtimeEvent): AppToast["tone"] {
   return "brand";
 }
 
-/** Thứ tự hiển thị: hôm nay trước hôm qua, mới trước cũ */
-const byTime = (a: AppNotification, b: AppNotification) => (a.day === b.day ? b.time.localeCompare(a.time) : a.day === "Hôm nay" ? -1 : 1);
+/** Thứ tự hiển thị: hôm nay trước hôm qua, rồi các ngày cũ hơn (dd/MM), mới trước cũ */
+const dayKeyOf = (d: string) => {
+  if (d === "Hôm nay") return "9999-99-99";
+  if (d === "Hôm qua") return "9999-99-98";
+  const m = d.match(/^(\d{2})\/(\d{2})$/);
+  return m ? `0000-${m[2]}-${m[1]}` : d;
+};
+const byTime = (a: AppNotification, b: AppNotification) =>
+  a.day === b.day ? b.time.localeCompare(a.time) : dayKeyOf(b.day).localeCompare(dayKeyOf(a.day));
 
 /** GET /alerts → thông báo khu vực/toàn trường + cảnh báo khẩn đang hiệu lực */
 export async function loadAlerts(app: App) {

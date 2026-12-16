@@ -18,6 +18,7 @@ const QUICK_TABS: { key: AdminSection; label: string; href: string; Icon: typeof
 /** Nút chuông thông báo & yêu cầu kèm bảng danh sách đầy đủ cho thanh header Admin */
 function AdminBell({ variant = "dark" }: { variant?: "dark" | "light" }) {
   const [bellOpen, setBellOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState<"unread" | "all">("unread");
   const incidents = useApp((s) => s.incidents);
   const notifications = useApp((s) => s.notifications);
   const emergencyActive = useApp((s) => s.emergencyActive);
@@ -30,6 +31,7 @@ function AdminBell({ variant = "dark" }: { variant?: "dark" | "light" }) {
   const pendingDispatch = incidents.filter((i) => i.status === "NEW" || (i.status === "OVERDUE" && !i.assigneeId));
   const overdueAssigned = incidents.filter((i) => i.status === "OVERDUE" && !!i.assigneeId);
   const unreadNotifs = notifications.filter((n) => n.unread);
+  const shownNotifs = notifTab === "unread" ? unreadNotifs : notifications;
   const totalAlerts = pendingDispatch.length + overdueAssigned.length + unreadNotifs.length + (emergencyActive ? 1 : 0);
 
   useEffect(() => {
@@ -160,20 +162,37 @@ function AdminBell({ variant = "dark" }: { variant?: "dark" | "light" }) {
                 </Link>
               ))}
 
-              {unreadNotifs.length > 0 && (
-                <div className="flex items-center justify-between gap-2 bg-canvas px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  <span>Thông báo chưa đọc ({unreadNotifs.length})</span>
-                  <div className="flex items-center gap-2 normal-case tracking-normal">
-                    <button type="button" onClick={markAllRead} className="text-brand hover:underline">
-                      Đọc tất cả
+              {notifications.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-canvas px-4 py-1.5 text-[11px] font-semibold text-muted">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setNotifTab("unread")}
+                      className={cn("rounded-md px-2 py-0.5", notifTab === "unread" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink")}
+                    >
+                      Chưa đọc ({unreadNotifs.length})
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setNotifTab("all")}
+                      className={cn("rounded-md px-2 py-0.5", notifTab === "all" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink")}
+                    >
+                      Tất cả ({notifications.length})
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {unreadNotifs.length > 0 && (
+                      <button type="button" onClick={markAllRead} className="text-brand hover:underline">
+                        Đọc tất cả
+                      </button>
+                    )}
                     <button type="button" onClick={clearNotifications} className="text-danger hover:underline">
                       Xoá tất cả
                     </button>
                   </div>
                 </div>
               )}
-              {unreadNotifs.map((n) => (
+              {shownNotifs.map((n) => (
                 <div key={n.id} className="flex items-center gap-1 pr-2 hover:bg-canvas">
                   <Link
                     // Đường dẫn thông báo trỏ vào PWA SV (/notifications, /incidents/...) → mở trang Quản trị tương ứng
@@ -184,11 +203,12 @@ function AdminBell({ variant = "dark" }: { variant?: "dark" | "light" }) {
                     }}
                     className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 pr-1"
                   >
-                    <Bell className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                    <Bell className={cn("mt-0.5 h-4 w-4 shrink-0", n.unread ? "text-brand" : "text-muted")} aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <div className="line-clamp-2 text-[12.5px] font-semibold">{n.title}</div>
+                      <div className={cn("line-clamp-2 text-[12.5px]", n.unread ? "font-semibold text-ink" : "font-medium text-muted")}>{n.title}</div>
                       <div className="text-[11.5px] text-muted">{n.scope} · {n.day} {n.time}</div>
                     </div>
+                    {n.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Chưa đọc" />}
                   </Link>
                   <button
                     type="button"
@@ -200,8 +220,16 @@ function AdminBell({ variant = "dark" }: { variant?: "dark" | "light" }) {
                   </button>
                 </div>
               ))}
+              {notifTab === "unread" && unreadNotifs.length === 0 && notifications.length > 0 && (
+                <div className="px-4 py-3 text-center text-[12px] text-muted">
+                  Không còn thông báo chưa đọc ·{" "}
+                  <button type="button" onClick={() => setNotifTab("all")} className="font-semibold text-brand hover:underline">
+                    Xem {notifications.length} thông báo cũ
+                  </button>
+                </div>
+              )}
 
-              {totalAlerts === 0 && (
+              {totalAlerts === 0 && notifications.length === 0 && (
                 <div className="px-4 py-8 text-center text-[13px] text-muted">
                   Không có yêu cầu hoặc thông báo mới cần xử lý.
                 </div>
