@@ -225,12 +225,12 @@ Kiến trúc chi tiết ở `system-design.md`.
 
 | Mã | Màn | Trạng thái | Hiện thực | Kiểm chứng |
 | --- | --- | --- | --- | --- |
-| FR-OUT-01 | Điểm danh QR (`/attendance`, `/attendance/session`) | ✅ | `apps/api/src/attendance/attendance.module.ts`, token HMAC 30 giây, tổng hợp chuyên cần | `out-of-scope.e2e.test.ts` |
-| FR-OUT-02 | Sự kiện (`/events`, `/events/[slug]`, `/admin/events`) | ✅ | `apps/api/src/events/events.module.ts`, đăng ký, danh sách chờ tự thăng hạng, check-in, xuất CSV | `out-of-scope.e2e.test.ts` |
-| FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ✅ | `apps/api/src/bookings/bookings.module.ts`, chống trùng lịch bằng transaction, khoá phòng/thiết bị có sự cố; sự kiện `booking.created/approved/rejected` tới QL và người đặt (`audienceIds`) | `out-of-scope.e2e.test.ts` |
+| FR-OUT-01 | Điểm danh QR (`/attendance`, `/attendance/session`) | ✅ | `apps/api/src/attendance/attendance.module.ts`, token HMAC 30 giây, tổng hợp chuyên cần; realtime `attendance.session_updated` & `attendance.checked_in` qua outbox + `query-bridge.ts` | `out-of-scope.e2e.test.ts` |
+| FR-OUT-02 | Sự kiện (`/events`, `/events/[slug]`, `/admin/events`) | ✅ | `apps/api/src/events/events.module.ts`, đăng ký, danh sách chờ tự thăng hạng, check-in, xuất CSV; realtime `event.*` qua outbox + `query-bridge.ts` | `out-of-scope.e2e.test.ts` |
+| FR-OUT-03 | Đặt phòng (`/booking`, `/admin/bookings`) | ✅ | `apps/api/src/bookings/bookings.module.ts`, chống trùng lịch bằng transaction, khoá phòng/thiết bị có sự cố; realtime `booking.created/approved/rejected/cancelled` tới QL và người đặt (`audienceIds`) + `query-bridge.ts` | `out-of-scope.e2e.test.ts` |
 | FR-OUT-04 | Trợ lý AI (`/assistant`) | ✅ | `apps/api/src/assistant/assistant.module.ts`, Gemini kèm ngữ cảnh DB thật + fallback luật + đặt phòng trực tiếp | `out-of-scope.e2e.test.ts` |
-| FR-OUT-05 | Đồ thất lạc (`/lost-found`, `/admin/lost-found`) | ✅ | `apps/api/src/lost-found/lost-found.module.ts`, đăng tin nhặt được / tìm đồ kèm chụp/chọn ảnh (`photo_urls`), xác nhận đã trả | `out-of-scope.e2e.test.ts` |
-| FR-OUT-06 | Bảo trì định kỳ (`/admin/maintenance`) | ✅ | `apps/api/src/maintenance/maintenance.module.ts`, lịch tuần, chu kỳ nhóm thiết bị, đề xuất AI từ thống kê sự cố | `out-of-scope.e2e.test.ts` |
+| FR-OUT-05 | Đồ thất lạc (`/lost-found`, `/admin/lost-found`) | ✅ | `apps/api/src/lost-found/lost-found.module.ts`, đăng tin nhặt được / tìm đồ kèm chụp/chọn ảnh (`photo_urls`), xác nhận đã trả; realtime `lost_found.created/resolved` qua outbox + `query-bridge.ts` | `out-of-scope.e2e.test.ts` |
+| FR-OUT-06 | Bảo trì định kỳ (`/admin/maintenance`, `/tech/maintenance`) | ✅ | `apps/api/src/maintenance/maintenance.module.ts`, lịch tuần, chu kỳ nhóm thiết bị, đề xuất AI từ thống kê sự cố; realtime `maintenance.scheduled/updated` tới QL & KTV (`audienceRoles`) + `query-bridge.ts` | `out-of-scope.e2e.test.ts` |
 
 ---
 

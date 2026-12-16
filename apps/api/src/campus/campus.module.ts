@@ -3,7 +3,7 @@ import { desc } from "drizzle-orm";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { deviceLoans } from "../db/schema.js";
+import { auditLogs, deviceLoans, outboxEvents } from "../db/schema.js";
 
 const CreateLoanBody = z.object({
   room: z.string().min(2).max(120),
@@ -21,18 +21,33 @@ export class CampusService {
   }
 
   async createLoan(body: z.infer<typeof CreateLoanBody>, user: AuthUser) {
-    const [row] = await this.db
-      .insert(deviceLoans)
-      .values({
-        room: body.room,
-        receiveAt: body.receiveAt,
-        returnAt: body.returnAt,
-        items: body.items,
-        requesterName: user.name,
-        status: "pending",
-      })
-      .returning();
-    return row;
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(deviceLoans)
+        .values({
+          room: body.room,
+          receiveAt: body.receiveAt,
+          returnAt: body.returnAt,
+          items: body.items,
+          requesterName: user.name,
+          status: "pending",
+        })
+        .returning();
+      await tx.insert(auditLogs).values({
+        actorId: user.id,
+        actorLabel: user.name,
+        action: "campus.loan_create",
+        objectType: "device_loan",
+        objectId: String(row.id),
+        diff: { room: body.room },
+      });
+      await tx.insert(outboxEvents).values({
+        type: "campus.loan_created",
+        aggregateId: String(row.id),
+        payload: { loanId: row.id, audienceRoles: ["LECTURER"] },
+      });
+      return row;
+    });
   }
 }
 

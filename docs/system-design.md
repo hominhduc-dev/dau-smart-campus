@@ -679,7 +679,7 @@ erDiagram
 - **Kết nối:** `io(API_URL, { auth: { token } })`. Token hợp lệ → vào phòng `user:<id>` và `role:<role>`, server phát `ready`; sai → `auth_error` rồi ngắt.
 - **Sự kiện:** server phát `event` với `{ id, type, incidentId, payload, createdAt }`, trong đó `id` là id outbox, tăng dần.
 - **Bù sự kiện:** client gửi `emitWithAck("sync", { afterId })`, nhận các sự kiện đã phát có `id > afterId` mà người đó được xem (tối đa 500). Web lưu `lastEventId` theo tài khoản trong localStorage.
-- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload, `audienceIds` (thông báo theo đối tượng; người đặt trong sự kiện đặt phòng) và `follower_ids` của sự cố (relay đọc theo lô lúc phát; `sync` cũng xét). `broadcast: true` → mọi vai trò.
+- **Người nhận** (`audienceOf`): `role:MANAGER` luôn nhận; cộng thêm `role:` trong `audienceRoles` (vd. `TECHNICIAN` cho bảo trì định kỳ, `LECTURER` cho mượn thiết bị), `user:` của `reporterId`, `assigneeId`, `previousAssigneeId` trong payload, `audienceIds` (thông báo theo đối tượng; người đặt phòng; GV & SV điểm danh; người được thăng hạng sự kiện) và `follower_ids` của sự cố (relay đọc theo lô lúc phát; `sync` cũng xét). `broadcast: true` → mọi vai trò.
 
 | Sự kiện | Phát khi | Payload chính |
 | --- | --- | --- |
@@ -702,7 +702,14 @@ erDiagram
 | `category.updated` | sửa danh mục | code, diff (chỉ QL) |
 | `equipment.created` | thêm thiết bị | equipmentCode, roomCode, name, status (chỉ QL) |
 | `equipment.updated` | sửa / chuyển phòng / đổi trạng thái | equipmentCode, roomCode, status, changes (chỉ QL) |
-| `booking.created` / `booking.approved` / `booking.rejected` | tạo / duyệt / từ chối đặt phòng | bookingId, userId (người đặt), audienceIds = [userId], status, reason? (QL + người đặt) |
+| `booking.created` / `booking.approved` / `booking.rejected` / `booking.cancelled` | tạo / duyệt / từ chối / huỷ đặt phòng | bookingId, userId (người đặt), audienceIds = [userId], status, reason? (QL + người đặt) |
+| `event.created` / `event.registered` / `event.unregistered` | tạo / đăng ký / huỷ đăng ký sự kiện | eventId, slug, broadcast = true (mọi vai trò) |
+| `event.waitlist_promoted` / `event.checked_in` | thăng hạng từ danh sách chờ / check-in vé | eventId, slug, userId, audienceIds = [userId] (QL + người liên quan) |
+| `attendance.session_updated` | tạo phiên / đổi GPS / kết thúc phiên điểm danh | sessionId, action, broadcast = true (mọi vai trò) |
+| `attendance.checked_in` | SV điểm danh QR hoặc GV điểm danh tay | sessionId, studentId, audienceIds = [lecturerId, studentId] (QL + GV + SV) |
+| `lost_found.created` / `lost_found.resolved` | đăng tin / xác nhận đã trả đồ thất lạc | itemId, broadcast = true (mọi vai trò) |
+| `maintenance.scheduled` / `maintenance.updated` | tạo kế hoạch / lịch / cập nhật tiến độ bảo trì | taskId hoặc planId, status?, audienceRoles = ["TECHNICIAN"] (QL + KTV) |
+| `campus.loan_created` | tạo phiếu mượn thiết bị giảng dạy | loanId, audienceRoles = ["LECTURER"] (QL + GV) |
 
 ## 10. Thiết kế phía web
 
@@ -717,6 +724,7 @@ apps/web/src/
     api.ts             fetch + phiên JWT + chuyển bản ghi API → kiểu giao diện (giờ VN, SLA còn lại)
     remote.ts          thao tác REST ở chế độ API + tải lại sự cố bị ảnh hưởng + thông báo từ sự kiện
     realtime.ts        Socket.IO: kết nối, lastEventId, sync
+    query-bridge.ts    Cầu nối Socket.IO → QueryClient.invalidateQueries cho 6 phân hệ mở rộng & màn quản trị
     offline-queue.ts   IndexedDB (queue · sent · meta) + Background Sync
     mock-data.ts       dữ liệu chế độ demo  ·  future-data.ts: màn ngoài phạm vi
     types.ts · labels.ts · dispatch.ts · ai.ts · floorplan.ts

@@ -190,23 +190,35 @@ export class AttendanceService {
         objectId: id,
         diff: { subject: body.subject, roomCode: body.roomCode },
       });
+      await tx.insert(outboxEvents).values({
+        type: "attendance.session_updated",
+        aggregateId: id,
+        payload: { sessionId: id, action: "created", broadcast: true },
+      });
       return session;
     });
   }
 
   async toggleGps(id: string, body: z.infer<typeof GpsSettingsBody>) {
-    const [updated] = await this.db
-      .update(attendanceSessions)
-      .set({
-        requireGps: body.requireGps,
-        ...(body.anchorLat !== undefined ? { anchorLat: body.anchorLat } : {}),
-        ...(body.anchorLng !== undefined ? { anchorLng: body.anchorLng } : {}),
-        ...(body.radiusM !== undefined ? { radiusM: body.radiusM } : {}),
-      })
-      .where(eq(attendanceSessions.id, id))
-      .returning();
-    if (!updated) throw new NotFoundException("Không có phiên điểm danh này");
-    return updated;
+    return this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(attendanceSessions)
+        .set({
+          requireGps: body.requireGps,
+          ...(body.anchorLat !== undefined ? { anchorLat: body.anchorLat } : {}),
+          ...(body.anchorLng !== undefined ? { anchorLng: body.anchorLng } : {}),
+          ...(body.radiusM !== undefined ? { radiusM: body.radiusM } : {}),
+        })
+        .where(eq(attendanceSessions.id, id))
+        .returning();
+      if (!updated) throw new NotFoundException("Không có phiên điểm danh này");
+      await tx.insert(outboxEvents).values({
+        type: "attendance.session_updated",
+        aggregateId: id,
+        payload: { sessionId: id, action: "gps_updated", requireGps: updated.requireGps, broadcast: true },
+      });
+      return updated;
+    });
   }
 
   async endSession(user: AuthUser, id: string) {
@@ -224,6 +236,11 @@ export class AttendanceService {
         action: "attendance.session_end",
         objectType: "attendance_session",
         objectId: id,
+      });
+      await tx.insert(outboxEvents).values({
+        type: "attendance.session_updated",
+        aggregateId: id,
+        payload: { sessionId: id, action: "ended", broadcast: true },
       });
       return updated;
     });
@@ -290,7 +307,7 @@ export class AttendanceService {
       await tx.insert(outboxEvents).values({
         type: "attendance.checked_in",
         aggregateId: id,
-        payload: { sessionId: id, studentId: targetStudentId },
+        payload: { sessionId: id, studentId: targetStudentId, audienceIds: [...new Set([session.lecturerId, targetStudentId])] },
       });
       return { record, duplicate: false };
     });

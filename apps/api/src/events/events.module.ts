@@ -180,7 +180,7 @@ export class EventsService {
       await tx.insert(outboxEvents).values({
         type: "event.registered",
         aggregateId: ev.id,
-        payload: { eventId: ev.id, userId: user.id, status },
+        payload: { eventId: ev.id, slug: ev.slug, userId: user.id, status, broadcast: true },
       });
       return { status, duplicate: false };
     });
@@ -204,6 +204,12 @@ export class EventsService {
         .set({ status: "CANCELLED" })
         .where(and(eq(eventRegistrations.eventId, ev.id), eq(eventRegistrations.userId, user.id)));
 
+      await tx.insert(outboxEvents).values({
+        type: "event.unregistered",
+        aggregateId: ev.id,
+        payload: { eventId: ev.id, slug: ev.slug, broadcast: true },
+      });
+
       if (wasRegistered) {
         const [nextWait] = await tx
           .select()
@@ -219,7 +225,7 @@ export class EventsService {
           await tx.insert(outboxEvents).values({
             type: "event.waitlist_promoted",
             aggregateId: ev.id,
-            payload: { eventId: ev.id, userId: nextWait.userId },
+            payload: { eventId: ev.id, slug: ev.slug, userId: nextWait.userId, audienceIds: [nextWait.userId] },
           });
         }
       }
@@ -252,6 +258,11 @@ export class EventsService {
         objectType: "event",
         objectId: ev.id,
         diff: { userId },
+      });
+      await tx.insert(outboxEvents).values({
+        type: "event.checked_in",
+        aggregateId: ev.id,
+        payload: { eventId: ev.id, slug: ev.slug, userId, audienceIds: [userId] },
       });
       return updated;
     });

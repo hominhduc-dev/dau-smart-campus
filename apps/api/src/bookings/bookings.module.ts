@@ -381,6 +381,7 @@ export class BookingsService {
         objectId: id,
         diff: { status: ["PENDING", "CANCELLED"] },
       });
+      await emit(tx, "booking.cancelled", id, { userId: row.requesterId, status: "CANCELLED" });
       return updated;
     });
   }

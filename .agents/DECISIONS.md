@@ -11,6 +11,13 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D46 · 2026-12-16 · Cầu nối realtime TanStack Query và `audienceRoles` cho 6 phân hệ mở rộng · antigravity
+**Bối cảnh:** Backend đã có `outbox_events` cho nhiều phân hệ mở rộng nhưng thiếu phân phối theo vai trò (KTV không nhận `maintenance.*`, GV không nhận `attendance.checked_in`), thiếu sự kiện cho thao tác huỷ đặt phòng / giải quyết đồ thất lạc / đóng-mở phiên điểm danh, và `remote.applyEvents` trên Web chưa invalidate cache TanStack Query khiến màn hình thứ 2 phải F5.
+**Quyết định:** Bổ sung `payload.audienceRoles` trong `audienceOf` và `EventsGateway#sync` (`realtime.module.ts`); bổ sung sự kiện outbox còn thiếu (`booking.cancelled`, `event.unregistered`, `event.checked_in`, `attendance.session_updated`, `lost_found.resolved`, `campus.loan_created`) cùng `audienceIds`/`audienceRoles`/`broadcast` phù hợp; tạo `apps/web/src/lib/query-bridge.ts` đăng ký `QueryClient` tại `providers.tsx` và gọi `invalidateForEvents` trong `remote.applyEvents` cho mọi sự kiện realtime / đồng bộ bù.
+**Hệ quả:** Đặt phòng, Sự kiện, Điểm danh QR, Đồ thất lạc, Bảo trì định kỳ và các thẻ thống kê/nhật ký quản trị tự cập nhật tức thì (< 2 giây) không cần F5; giữ nguyên tính riêng tư của `booking.*` (chỉ Quản lý + người đặt nhận). Khi thêm query mới trên Web, đối chiếu tiền tố `PREFIX_KEYS` trong `lib/query-bridge.ts`.
+
+---
+
 ## D45 · 2026-12-12 · Service Worker bản dev không cache-first mã của `next dev` · claude
 **Bối cảnh:** bật Web Push ở bản dev là `lib/push.ts` đăng ký `sw.js`; SW cache-first `/_next/static`, mà `next dev` giữ nguyên tên file khi sửa mã → Chrome chạy mã cũ (người dùng chưa báo an toàn vẫn về được trang chủ vì mã trước D44).
 **Quyết định:** bản dev đăng ký `/sw.js?dev=1`; SW thấy `dev` thì network-first cho `/_next/` (vẫn lưu cache để dùng khi mất mạng). Bản build giữ cache-first. Nâng `VERSION` lên v7 để xoá cache cũ.

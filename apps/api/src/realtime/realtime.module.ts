@@ -37,15 +37,19 @@ const toOutgoing = (e: OutboxRow): OutgoingEvent => ({
   createdAt: e.createdAt.toISOString(),
 });
 
-/** Phòng Socket.IO nhận một sự kiện: quản lý + người báo + người được giao (cả người cũ khi phân công lại) */
+/** Phòng Socket.IO nhận một sự kiện: quản lý + vai trò được nhắm (`audienceRoles`) + người liên quan (`audienceIds`, sự cố) */
 export function audienceOf(payload: Record<string, unknown>, followerIds: string[] = []): string[] {
-  // Thông báo/cảnh báo phát cho mọi vai trò
+  // Thông báo/cảnh báo/sự kiện công khai phát cho mọi vai trò
   if (payload.broadcast === true) return ["role:STUDENT", "role:LECTURER", "role:TECHNICIAN", "role:MANAGER"];
   // followerIds: người báo trùng đã gộp vào sự cố (FR-REP-07) – relay đọc từ bảng incidents lúc phát
-  // audienceIds: thông báo gửi theo khu vực / khoa / lớp / cá nhân (FR-ALERT-06)
+  // audienceIds: thông báo/sự kiện gửi tới từng người dùng cụ thể (FR-ALERT-06, đặt phòng, điểm danh…)
+  // audienceRoles: sự kiện gửi tới nhóm vai trò cụ thể (vd. TECHNICIAN cho bảo trì định kỳ)
   const targeted = Array.isArray(payload.audienceIds) ? payload.audienceIds : [];
+  const roles = Array.isArray(payload.audienceRoles)
+    ? payload.audienceRoles.filter((r): r is string => typeof r === "string").map((r) => `role:${r}`)
+    : [];
   const ids = [payload.reporterId, payload.assigneeId, payload.previousAssigneeId, ...followerIds, ...targeted].filter((x): x is string => typeof x === "string");
-  return ["role:MANAGER", ...new Set(ids.map((id) => `user:${id}`))];
+  return [...new Set(["role:MANAGER", ...roles, ...ids.map((id) => `user:${id}`)])];
 }
 
 /**
@@ -100,6 +104,7 @@ export class EventsGateway implements OnGatewayConnection {
             ),
             sql`(${outboxEvents.payload}->>'broadcast') = 'true'`,
             sql`jsonb_exists(${outboxEvents.payload}->'audienceIds', ${user.id})`,
+            sql`jsonb_exists(${outboxEvents.payload}->'audienceRoles', ${user.role})`,
           );
     const rows = await this.db
       .select()

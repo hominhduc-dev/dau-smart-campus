@@ -141,6 +141,11 @@ export class LostFoundService {
         objectId: id,
         diff: { status: [row.status, "RETURNED"] },
       });
+      await tx.insert(outboxEvents).values({
+        type: "lost_found.resolved",
+        aggregateId: id,
+        payload: { itemId: id, status: "RETURNED", broadcast: true },
+      });
       return updated;
     });
   }

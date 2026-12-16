@@ -15,6 +15,17 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-16 · antigravity · D46 · Cầu nối realtime cho 6 phân hệ mở rộng, bộ Test Case & hướng dẫn setup demo
+**Đã làm:** (nhánh `antigravity/feat/extended-realtime-bridge`)
+- Backend (`apps/api`): bổ sung `payload.audienceRoles` trong `audienceOf` + `EventsGateway#sync` (`realtime.module.ts`); bổ sung outbox & đối tượng nhận cho `booking.cancelled`, `event.registered/unregistered/waitlist_promoted/checked_in`, `attendance.session_updated/checked_in`, `lost_found.resolved`, `maintenance.scheduled/updated` (`audienceRoles: ["TECHNICIAN"]`), `campus.loan_created` (`audienceRoles: ["LECTURER"]`); thêm test Socket.IO E2E trong `apps/api/test/out-of-scope.e2e.test.ts`.
+- Web (`apps/web`): tạo `src/lib/query-bridge.ts`, đăng ký `QueryClient` ở `src/app/providers.tsx`, gọi `invalidateForEvents` và bổ sung thông báo trong `src/lib/remote.ts` để 6 phân hệ mở rộng và các màn quản trị tự làm mới tức thì (< 2 s) khi có sự kiện realtime / `sync`.
+- Tài liệu: cài `pnpm@10.28.0` global trên máy; cập nhật `README.md` (hướng dẫn setup máy trắng → chạy bản build demo), tạo `docs/test-cases.md` (61 TC toàn hệ thống trọng tâm realtime), đồng bộ `docs/system-design.md`, `docs/srs.md`, `.agents/DECISIONS.md` (D46).
+**Kiểm tra:** API: `typecheck` đạt, `test:api` (PostgreSQL `dau-pg-test:5433` + Redis) 7/7 tệp **162/162 đạt**, `build:api` đạt. Web: `next typegen` → `tsc --noEmit` → `eslint src` (0 lỗi) → `build:web` (528 trang) đạt.
+**Dở dang:** không.
+**Tiếp theo:** duyệt và gộp PR `antigravity/feat/extended-realtime-bridge` vào `main`, sau đó deploy lại API + Web lên VPS/Vercel để bản production có cầu nối realtime mới.
+
+---
+
 ## 2026-12-12 · claude · T46 · `pnpm db:seed` chạy được trên Windows
 **Đã làm:** (nhánh `claude/fix/seed-windows`) `seed.ts` so sánh điểm vào bằng `pathToFileURL` như `migrate.ts` – trước đây chuỗi `file://${argv[1]}` sai trên Windows nên `pnpm db:seed` thoát im lặng, không nạp gì. README: bỏ ghi chú "Windows không chạy được migrate/seed", thêm lệnh PowerShell tạo file `.env`, ghi chú `corepack pnpm` và khoá VAPID, số ca kiểm thử 161. `bench/rq1/README.md`: tạo DB trong container `dau-pg` (compose chỉ còn Redis), nạp bằng `pnpm db:migrate` / `pnpm db:seed` với `DATABASE_URL` của phiên.
 **Kiểm tra:** API typecheck, build. Trên Windows với DB `dau_campus_test` (container `dau-pg-test`, đã tắt): xoá hết tài khoản → `pnpm db:seed` in "Đã nạp dữ liệu demo", 10 tài khoản; `pnpm db:migrate` vẫn chạy.
