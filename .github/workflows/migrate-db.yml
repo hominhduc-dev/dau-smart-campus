@@ -104,6 +104,7 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/srv/apps/dau-smart-campus' }}
           RUN_ID: ${{ github.run_id }}
         run: |
           REMOTE_TMP="/tmp/dau-migrate-${RUN_ID}"
@@ -116,7 +117,7 @@ jobs:
             tar -xzf \"$REMOTE_TMP/bundle.tar.gz\" -C \"$REMOTE_TMP\"
             chmod -R a+rX \"$REMOTE_TMP\"
 
-            cd ~/dau-smart-campus
+            cd '$VPS_APP_DIR'
             echo '=== Chạy Drizzle migration lên DB production ==='
             docker compose -f docker-compose.prod.yml run --rm --no-deps -T \
               -v \"$REMOTE_TMP/drizzle:/app/drizzle:ro\" \
