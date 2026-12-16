@@ -56,8 +56,7 @@ export function CategoryForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate aria-label={`Sửa danh mục ${c.name}`} className="mx-2 mt-3 flex flex-col gap-3 rounded-card border border-line p-4">
-      <p className="text-[14px] font-bold">Sửa danh mục “{c.name}”</p>
+    <form onSubmit={submit} noValidate aria-label={`Sửa danh mục ${c.name}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-3">
         <div className="flex-[1_1_220px]">
           <Label htmlFor="cat-team">Tổ phụ trách</Label>

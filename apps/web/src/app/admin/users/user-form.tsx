@@ -71,7 +71,7 @@ export function UserForm({ onSave, onClose }: { onSave: (u: NewUser) => Promise<
 
   if (done) {
     return (
-      <div role="status" className="flex flex-col gap-2 rounded-card border border-line p-4">
+      <div role="status" className="flex flex-col gap-3">
         <p className="text-[14px] font-bold">Đã tạo tài khoản {done.email}</p>
         {done.password ? (
           <p className="text-[13px]">
@@ -90,8 +90,7 @@ export function UserForm({ onSave, onClose }: { onSave: (u: NewUser) => Promise<
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Thêm tài khoản" className="flex flex-col gap-3 rounded-card border border-line p-4">
-      <p className="text-[14px] font-bold">Thêm tài khoản</p>
+    <form onSubmit={submit} noValidate aria-label="Thêm tài khoản" className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-3">
         <div className="flex-[1_1_200px]">
           <Label htmlFor="u-name">Họ tên</Label>

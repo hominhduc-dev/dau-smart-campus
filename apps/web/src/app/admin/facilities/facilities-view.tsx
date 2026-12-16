@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Download, Pencil, Plus, Printer } from "lucide-react";
+import { MobileTabs } from "@/components/admin/mobile-tabs";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { QrCode } from "@/components/qr-code";
@@ -32,6 +33,7 @@ export function FacilitiesView() {
   const [floor, setFloor] = useState<number | null>(null);
   const [room, setRoom] = useState("P.302");
   const [roomPopup, setRoomPopup] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"issues" | "tree">("issues");
   const [form, setForm] = useState<FormState>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const { rows, loading, error, create, update } = useEquipment();
@@ -103,6 +105,7 @@ export function FacilitiesView() {
   const openCreate = () => {
     setForm({ mode: "create" });
     setFlash(null);
+    setRoomPopup(true);
   };
   const done = (message: string) => {
     setForm(null);
@@ -139,46 +142,93 @@ export function FacilitiesView() {
       {eq.length === 0 ? (
         <p className="px-3 pb-3 text-[13px] text-muted">{loading ? "Đang tải thiết bị…" : "Phòng này chưa có thiết bị gắn QR."}</p>
       ) : (
-        <Table head={["Mã", "Thiết bị", "Trạng thái", "Sự cố gần nhất", "Hỏng / 90 ngày", <span key="a" className="sr-only">Thao tác</span>]}>
-          {eq.map((e) => {
-            const st = EQUIPMENT_STATUS[e.status];
-            const url = equipmentQrUrl(qrBase, e.code);
-            return (
-              <tr key={e.code}>
-                <Td className="whitespace-nowrap font-semibold">{e.code}</Td>
-                <Td className="min-w-[160px]">{e.name}</Td>
-                <Td>
-                  <Badge tone={st.tone} pill={false}>
-                    {st.label}
-                  </Badge>
-                  {e.openIncidents > 0 && <div className="mt-1 whitespace-nowrap text-[11.5px] text-muted">{e.openIncidents} sự cố đang mở</div>}
-                </Td>
-                <Td className="whitespace-nowrap text-muted">{e.lastIncidentAt ? dateFmt.format(new Date(e.lastIncidentAt)) : "—"}</Td>
-                <Td className="whitespace-nowrap tabular-nums">
-                  <span className={cn(e.replaceSuggested && "font-bold text-danger")}>{e.failures90d ? `${e.failures90d} lần` : "0"}</span>
-                  {/* Luật cố định (D20): hỏng từ 3 lần / 90 ngày → gợi ý thay thế */}
-                  {e.replaceSuggested && <div className="mt-1 text-[11.5px] font-semibold text-accent-ink">Cân nhắc thay thế</div>}
-                </Td>
-                <Td className="py-1.5">
-                  <div className="flex justify-end">
-                    <button type="button" aria-label={`Sửa ${e.code}`} title="Sửa" onClick={() => setForm({ mode: "edit", code: e.code })} className={iconBtn}>
-                      <Pencil size={16} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Tải QR PNG của ${e.code}`}
-                      title="Tải QR PNG"
-                      onClick={() => downloadQrPng(url, [e.code, e.name], pngName(e.code))}
-                      className={iconBtn}
-                    >
-                      <Download size={16} aria-hidden />
-                    </button>
+        <>
+          {/* Mobile cards trong modal phòng */}
+          <div className="divide-y divide-[#eef1f4] px-2 md:hidden">
+            {eq.map((e) => {
+              const st = EQUIPMENT_STATUS[e.status];
+              const url = equipmentQrUrl(qrBase, e.code);
+              return (
+                <div key={e.code} className="flex flex-col gap-2 py-3 first:pt-1 last:pb-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-muted">{e.code}</div>
+                      <div className="text-[14px] font-semibold text-ink">{e.name}</div>
+                    </div>
+                    <Badge tone={st.tone} pill={false} className="shrink-0">
+                      {st.label}
+                    </Badge>
                   </div>
-                </Td>
-              </tr>
-            );
-          })}
-        </Table>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                    <span>Sự cố gần nhất: {e.lastIncidentAt ? dateFmt.format(new Date(e.lastIncidentAt)) : "—"}</span>
+                    <span className={cn("tabular-nums", e.replaceSuggested && "font-bold text-danger")}>
+                      Hỏng 90 ngày: {e.failures90d ? `${e.failures90d} lần` : "0"}
+                    </span>
+                    {e.openIncidents > 0 && <span className="font-semibold text-accent-ink">{e.openIncidents} đang mở</span>}
+                  </div>
+                  {e.replaceSuggested && <div className="text-xs font-semibold text-accent-ink">Gợi ý cân nhắc thay thế</div>}
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" className="h-11 flex-1" onClick={() => setForm({ mode: "edit", code: e.code })}>
+                      <Pencil size={15} aria-hidden />
+                      Sửa thiết bị
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-11 flex-1"
+                      onClick={() => downloadQrPng(url, [e.code, e.name], pngName(e.code))}
+                    >
+                      <Download size={15} aria-hidden />
+                      Tải QR PNG
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="hidden md:block">
+            <Table head={["Mã", "Thiết bị", "Trạng thái", "Sự cố gần nhất", "Hỏng / 90 ngày", <span key="a" className="sr-only">Thao tác</span>]}>
+              {eq.map((e) => {
+                const st = EQUIPMENT_STATUS[e.status];
+                const url = equipmentQrUrl(qrBase, e.code);
+                return (
+                  <tr key={e.code}>
+                    <Td className="whitespace-nowrap font-semibold">{e.code}</Td>
+                    <Td className="min-w-[160px]">{e.name}</Td>
+                    <Td>
+                      <Badge tone={st.tone} pill={false}>
+                        {st.label}
+                      </Badge>
+                      {e.openIncidents > 0 && <div className="mt-1 whitespace-nowrap text-[11.5px] text-muted">{e.openIncidents} sự cố đang mở</div>}
+                    </Td>
+                    <Td className="whitespace-nowrap text-muted">{e.lastIncidentAt ? dateFmt.format(new Date(e.lastIncidentAt)) : "—"}</Td>
+                    <Td className="whitespace-nowrap tabular-nums">
+                      <span className={cn(e.replaceSuggested && "font-bold text-danger")}>{e.failures90d ? `${e.failures90d} lần` : "0"}</span>
+                      {/* Luật cố định (D20): hỏng từ 3 lần / 90 ngày → gợi ý thay thế */}
+                      {e.replaceSuggested && <div className="mt-1 text-[11.5px] font-semibold text-accent-ink">Cân nhắc thay thế</div>}
+                    </Td>
+                    <Td className="py-1.5">
+                      <div className="flex justify-end">
+                        <button type="button" aria-label={`Sửa ${e.code}`} title="Sửa" onClick={() => setForm({ mode: "edit", code: e.code })} className={iconBtn}>
+                          <Pencil size={16} aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Tải QR PNG của ${e.code}`}
+                          title="Tải QR PNG"
+                          onClick={() => downloadQrPng(url, [e.code, e.name], pngName(e.code))}
+                          className={iconBtn}
+                        >
+                          <Download size={16} aria-hidden />
+                        </button>
+                      </div>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </Table>
+          </div>
+        </>
       )}
     </Panel>
   );
@@ -201,8 +251,17 @@ export function FacilitiesView() {
         </>
       }
     >
+      <MobileTabs
+        value={mobileTab}
+        onChange={setMobileTab}
+        tabs={[
+          { key: "issues", label: "Đang có sự cố", badge: brokenEquipment.length + openFacilityIncidents.length },
+          { key: "tree", label: "Chọn tầng & phòng" },
+        ]}
+      />
+
       <div className="flex flex-wrap items-start gap-4">
-        <nav aria-label="Cây vị trí" className="flex-[1_1_220px] rounded-card border border-line bg-white p-3 text-[13px]">
+        <nav aria-label="Cây vị trí" className={cn("flex-[1_1_220px] rounded-card border border-line bg-white p-3 text-[13px]", mobileTab !== "tree" && "hidden lg:block")}>
           <div className="px-2 py-1.5 font-semibold">Toà nhà chính DAU</div>
           <ul className="pl-2">
             {FLOORS.map((f) => {
@@ -248,7 +307,7 @@ export function FacilitiesView() {
           </ul>
         </nav>
 
-        <section className="flex min-w-0 flex-[4_1_560px] flex-col gap-4">
+        <section className={cn("flex min-w-0 flex-[4_1_560px] flex-col gap-4", mobileTab !== "issues" && "hidden lg:flex")}>
           <Panel
             title={`Thiết bị đang hỏng / có sự cố (${brokenEquipment.length})`}
             className="px-2 pb-2"
@@ -261,36 +320,72 @@ export function FacilitiesView() {
             {brokenEquipment.length === 0 ? (
               <p className="px-3 pb-3 text-[13px] text-muted">{loading ? "Đang tải thiết bị…" : "Hiện chưa có thiết bị nào ở trạng thái hỏng hoặc bảo trì."}</p>
             ) : (
-              <Table head={["Mã", "Thiết bị", "Phòng", "Trạng thái", "Hỏng / 90 ngày"]}>
-                {brokenEquipment.map((e) => {
-                  const st = EQUIPMENT_STATUS[e.status];
-                  return (
-                    <tr key={e.code}>
-                      <Td className="whitespace-nowrap font-semibold">{e.code}</Td>
-                      <Td className="min-w-[160px]">{e.name}</Td>
-                      <Td className="whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => pickRoom(e.roomCode)}
-                          className="font-semibold text-brand hover:underline"
-                        >
-                          {e.roomCode}
-                        </button>
-                      </Td>
-                      <Td>
-                        <Badge tone={st.tone} pill={false}>
-                          {st.label}
-                        </Badge>
-                        {e.openIncidents > 0 && <div className="mt-1 whitespace-nowrap text-[11.5px] text-muted">{e.openIncidents} sự cố đang mở</div>}
-                      </Td>
-                      <Td className="whitespace-nowrap tabular-nums">
-                        <span className={cn(e.replaceSuggested && "font-bold text-danger")}>{e.failures90d ? `${e.failures90d} lần` : "0"}</span>
-                        {e.replaceSuggested && <div className="mt-1 text-[11.5px] font-semibold text-accent-ink">Cân nhắc thay thế</div>}
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </Table>
+              <>
+                <div className="divide-y divide-[#eef1f4] px-2 md:hidden">
+                  {brokenEquipment.map((e) => {
+                    const st = EQUIPMENT_STATUS[e.status];
+                    return (
+                      <button
+                        key={e.code}
+                        type="button"
+                        onClick={() => pickRoom(e.roomCode)}
+                        className="flex min-h-11 w-full flex-col gap-1.5 py-3 text-left first:pt-1 last:pb-1"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-brand">
+                              {e.code} · {e.roomCode}
+                            </div>
+                            <div className="text-[14px] font-semibold text-ink">{e.name}</div>
+                          </div>
+                          <Badge tone={st.tone} pill={false} className="shrink-0">
+                            {st.label}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
+                          {e.openIncidents > 0 && <span>{e.openIncidents} sự cố đang mở</span>}
+                          <span className={cn("tabular-nums", e.replaceSuggested && "font-bold text-danger")}>
+                            Hỏng 90 ngày: {e.failures90d ? `${e.failures90d} lần` : "0"}
+                          </span>
+                          {e.replaceSuggested && <span className="font-semibold text-accent-ink">Cân nhắc thay thế</span>}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="hidden md:block">
+                  <Table head={["Mã", "Thiết bị", "Phòng", "Trạng thái", "Hỏng / 90 ngày"]}>
+                    {brokenEquipment.map((e) => {
+                      const st = EQUIPMENT_STATUS[e.status];
+                      return (
+                        <tr key={e.code}>
+                          <Td className="whitespace-nowrap font-semibold">{e.code}</Td>
+                          <Td className="min-w-[160px]">{e.name}</Td>
+                          <Td className="whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => pickRoom(e.roomCode)}
+                              className="font-semibold text-brand hover:underline"
+                            >
+                              {e.roomCode}
+                            </button>
+                          </Td>
+                          <Td>
+                            <Badge tone={st.tone} pill={false}>
+                              {st.label}
+                            </Badge>
+                            {e.openIncidents > 0 && <div className="mt-1 whitespace-nowrap text-[11.5px] text-muted">{e.openIncidents} sự cố đang mở</div>}
+                          </Td>
+                          <Td className="whitespace-nowrap tabular-nums">
+                            <span className={cn(e.replaceSuggested && "font-bold text-danger")}>{e.failures90d ? `${e.failures90d} lần` : "0"}</span>
+                            {e.replaceSuggested && <div className="mt-1 text-[11.5px] font-semibold text-accent-ink">Cân nhắc thay thế</div>}
+                          </Td>
+                        </tr>
+                      );
+                    })}
+                  </Table>
+                </div>
+              </>
             )}
           </Panel>
 
@@ -298,32 +393,66 @@ export function FacilitiesView() {
             {openFacilityIncidents.length === 0 ? (
               <p className="px-3 pb-3 text-[13px] text-muted">Không có phòng hoặc khu vực nào đang gặp sự cố.</p>
             ) : (
-              <Table head={["Mã sự cố", "Phòng / khu vực", "Mô tả sự cố", "Trạng thái"]}>
-                {openFacilityIncidents.map((inc) => (
-                  <tr key={inc.id}>
-                    <Td className="whitespace-nowrap font-semibold">
-                      <Link href="/admin/incidents" className="text-brand hover:underline">
-                        #{inc.id}
-                      </Link>
-                    </Td>
-                    <Td className="whitespace-nowrap">
+              <>
+                <div className="divide-y divide-[#eef1f4] px-2 md:hidden">
+                  {openFacilityIncidents.map((inc) => (
+                    <div key={inc.id} className="flex flex-col gap-1.5 py-3 first:pt-1 last:pb-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs">
+                          <Link href="/admin/incidents" className="font-semibold text-brand hover:underline">
+                            #{inc.id}
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => pickRoom(inc.roomCode)}
+                            className="font-semibold text-ink hover:text-brand hover:underline"
+                          >
+                            {inc.roomCode}
+                          </button>
+                        </div>
+                        <Badge tone={inc.status === "OVERDUE" ? "danger" : "warn"} pill={false}>
+                          {inc.status === "OVERDUE" ? "Quá hạn" : "Đang mở"}
+                        </Badge>
+                      </div>
                       <button
                         type="button"
                         onClick={() => pickRoom(inc.roomCode)}
-                        className="font-semibold text-ink hover:text-brand hover:underline"
+                        className="min-h-6 text-left text-[14px] font-semibold text-ink"
                       >
-                        {inc.roomCode}
+                        {inc.title}
                       </button>
-                    </Td>
-                    <Td className="min-w-[180px]">{inc.title}</Td>
-                    <Td className="whitespace-nowrap">
-                      <Badge tone={inc.status === "OVERDUE" ? "danger" : "warn"} pill={false}>
-                        {inc.status === "OVERDUE" ? "Quá hạn" : "Đang mở"}
-                      </Badge>
-                    </Td>
-                  </tr>
-                ))}
-              </Table>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block">
+                  <Table head={["Mã sự cố", "Phòng / khu vực", "Mô tả sự cố", "Trạng thái"]}>
+                    {openFacilityIncidents.map((inc) => (
+                      <tr key={inc.id}>
+                        <Td className="whitespace-nowrap font-semibold">
+                          <Link href="/admin/incidents" className="text-brand hover:underline">
+                            #{inc.id}
+                          </Link>
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => pickRoom(inc.roomCode)}
+                            className="font-semibold text-ink hover:text-brand hover:underline"
+                          >
+                            {inc.roomCode}
+                          </button>
+                        </Td>
+                        <Td className="min-w-[180px]">{inc.title}</Td>
+                        <Td className="whitespace-nowrap">
+                          <Badge tone={inc.status === "OVERDUE" ? "danger" : "warn"} pill={false}>
+                            {inc.status === "OVERDUE" ? "Quá hạn" : "Đang mở"}
+                          </Badge>
+                        </Td>
+                      </tr>
+                    ))}
+                  </Table>
+                </div>
+              </>
             )}
           </Panel>
         </section>

@@ -3,9 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check, Lock, LockOpen, Minus, Plus } from "lucide-react";
+import { MobileTabs } from "@/components/admin/mobile-tabs";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/primitives";
 import { api, apiMode, type ApiUser } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -77,6 +79,14 @@ export function UsersView() {
   const [formKey, setFormKey] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<"users" | "matrix">("users");
+  const [q, setQ] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"Tất cả" | RoleLabel>("Tất cả");
+  const filteredRows = rows.filter((u) => {
+    const okRole = roleFilter === "Tất cả" || u.r === roleFilter;
+    const okQ = !q || `${u.n} ${u.e} ${u.dep}`.toLowerCase().includes(q.toLowerCase());
+    return okRole && okQ;
+  });
 
   /** POST /users (Idempotency-Key) → user.created; trả mật khẩu tạm (null khi gửi lại) */
   const addUser = async (u: NewUser) => {
@@ -127,48 +137,129 @@ export function UsersView() {
         </Button>
       }
     >
-      {formKey && <UserForm key={formKey} onSave={addUser} onClose={() => setFormKey(null)} />}
+      <MobileTabs
+        value={mobileTab}
+        onChange={setMobileTab}
+        tabs={[
+          { key: "users", label: "Người dùng", badge: filteredRows.length },
+          { key: "matrix", label: "Ma trận quyền" },
+        ]}
+      />
+
       <div className="flex flex-wrap items-start gap-4">
-        <Panel title="Người dùng" className="flex-[1_1_460px] px-2 pb-2">
+        <Panel title="Người dùng" className={cn("flex-[1_1_460px] px-2 pb-2", mobileTab !== "users" && "hidden lg:block")}>
+          <div className="mb-3 flex flex-col gap-2 px-2">
+            <label htmlFor="user-search" className="sr-only">
+              Tìm người dùng
+            </label>
+            <input
+              id="user-search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Tìm họ tên, email, đơn vị…"
+              className="h-11 w-full rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
+            />
+            <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Lọc theo vai trò">
+              {(["Tất cả", ...ROLES] as const).map((r) => {
+                const active = roleFilter === r;
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setRoleFilter(r)}
+                    className={cn(
+                      "hit-44 relative h-8 shrink-0 rounded-full border px-3 text-xs font-semibold",
+                      active ? "border-ink bg-ink text-white" : "border-line bg-white text-muted hover:text-ink",
+                    )}
+                  >
+                    {r}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {rowError && (
             <p role="alert" className="mx-2 mb-2 rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger-strong">
               {rows.find((r) => r.id === rowError.id)?.n}: {rowError.text}
             </p>
           )}
-          <Table head={["Họ tên", "Vai trò", "Đơn vị", "Trạng thái", ""]}>
-            {rows.map((u) => (
-              <tr key={u.id}>
-                <Td>
-                  <b>{u.n}</b>
-                  <div className="text-[11.5px] text-muted">{u.e}</div>
-                </Td>
-                <Td>
-                  <Badge tone={ROLE_TONE[u.r]} pill={false}>
-                    {u.r}
-                  </Badge>
-                </Td>
-                <Td className="whitespace-nowrap text-muted">{u.dep}</Td>
-                <Td className={cn("whitespace-nowrap", u.s === "Tạm khoá" ? "font-semibold text-danger" : "text-success")}>{u.s}</Td>
-                <Td>
-                  {u.id !== me && (
-                    <button
-                      type="button"
-                      disabled={busy === u.id}
-                      onClick={() => void toggle(u.id, !u.active)}
-                      aria-label={`${u.active ? "Khoá" : "Mở khoá"} tài khoản ${u.n}`}
-                      title={u.active ? "Khoá tài khoản" : "Mở khoá tài khoản"}
-                      className={cn(
-                        "flex size-11 items-center justify-center rounded-control hover:bg-canvas disabled:opacity-60",
-                        u.active ? "text-muted hover:text-danger" : "text-danger hover:text-ink",
-                      )}
-                    >
-                      {u.active ? <Lock size={16} aria-hidden /> : <LockOpen size={16} aria-hidden />}
-                    </button>
-                  )}
-                </Td>
-              </tr>
+
+          {/* Mobile cards người dùng */}
+          <div className="divide-y divide-[#eef1f4] px-2 md:hidden">
+            {filteredRows.map((u) => (
+              <div key={u.id} className="flex items-start justify-between gap-2.5 py-3 first:pt-1 last:pb-1">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <b className="text-[14px] text-ink">{u.n}</b>
+                    <Badge tone={ROLE_TONE[u.r]} pill={false}>
+                      {u.r}
+                    </Badge>
+                  </div>
+                  <div className="truncate text-xs text-muted">{u.e}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                    <span className="text-muted">{u.dep}</span>
+                    <span className="text-muted">·</span>
+                    <span className={cn(u.s === "Tạm khoá" ? "font-semibold text-danger" : "text-success")}>{u.s}</span>
+                  </div>
+                </div>
+                {u.id !== me && (
+                  <button
+                    type="button"
+                    disabled={busy === u.id}
+                    onClick={() => void toggle(u.id, !u.active)}
+                    aria-label={`${u.active ? "Khoá" : "Mở khoá"} tài khoản ${u.n}`}
+                    title={u.active ? "Khoá tài khoản" : "Mở khoá tài khoản"}
+                    className={cn(
+                      "flex size-11 shrink-0 items-center justify-center rounded-control border border-line hover:bg-canvas disabled:opacity-60",
+                      u.active ? "text-muted hover:text-danger" : "text-danger hover:text-ink",
+                    )}
+                  >
+                    {u.active ? <Lock size={16} aria-hidden /> : <LockOpen size={16} aria-hidden />}
+                  </button>
+                )}
+              </div>
             ))}
-          </Table>
+            {filteredRows.length === 0 && <p className="py-6 text-center text-[13px] text-muted">Không có tài khoản khớp bộ lọc.</p>}
+          </div>
+
+          <div className="hidden md:block">
+            <Table head={["Họ tên", "Vai trò", "Đơn vị", "Trạng thái", ""]}>
+              {filteredRows.map((u) => (
+                <tr key={u.id}>
+                  <Td>
+                    <b>{u.n}</b>
+                    <div className="text-[11.5px] text-muted">{u.e}</div>
+                  </Td>
+                  <Td>
+                    <Badge tone={ROLE_TONE[u.r]} pill={false}>
+                      {u.r}
+                    </Badge>
+                  </Td>
+                  <Td className="whitespace-nowrap text-muted">{u.dep}</Td>
+                  <Td className={cn("whitespace-nowrap", u.s === "Tạm khoá" ? "font-semibold text-danger" : "text-success")}>{u.s}</Td>
+                  <Td>
+                    {u.id !== me && (
+                      <button
+                        type="button"
+                        disabled={busy === u.id}
+                        onClick={() => void toggle(u.id, !u.active)}
+                        aria-label={`${u.active ? "Khoá" : "Mở khoá"} tài khoản ${u.n}`}
+                        title={u.active ? "Khoá tài khoản" : "Mở khoá tài khoản"}
+                        className={cn(
+                          "flex size-11 items-center justify-center rounded-control hover:bg-canvas disabled:opacity-60",
+                          u.active ? "text-muted hover:text-danger" : "text-danger hover:text-ink",
+                        )}
+                      >
+                        {u.active ? <Lock size={16} aria-hidden /> : <LockOpen size={16} aria-hidden />}
+                      </button>
+                    )}
+                  </Td>
+                </tr>
+              ))}
+            </Table>
+          </div>
         </Panel>
 
         <Panel
@@ -176,7 +267,7 @@ export function UsersView() {
           action={
             <span className="text-xs text-muted">{apiMode ? "Quyền gắn với vai trò, kiểm tra ở máy chủ" : "Bấm ô để đổi: đầy đủ → không → giới hạn"}</span>
           }
-          className="flex-[1_1_460px] px-2 pb-2"
+          className={cn("flex-[1_1_460px] px-2 pb-2", mobileTab !== "matrix" && "hidden lg:block")}
         >
           <Table head={["Chức năng", ...ROLES.map((r) => <span key={r} className="block text-center">{r}</span>)]}>
             {m.map(([f, vals], ri) => (
@@ -216,6 +307,10 @@ export function UsersView() {
           </div>
         </Panel>
       </div>
+
+      <Modal open={!!formKey} onClose={() => setFormKey(null)} label="Thêm tài khoản" title="Thêm tài khoản">
+        {formKey && <UserForm key={formKey} onSave={addUser} onClose={() => setFormKey(null)} />}
+      </Modal>
     </AdminShell>
   );
 }

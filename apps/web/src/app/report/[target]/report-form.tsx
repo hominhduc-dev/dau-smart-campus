@@ -204,11 +204,14 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
 }
 
 function SubmitResult({ result }: { result: { queued: boolean; id?: string; merged?: boolean } }) {
+  const role = useApp((s) => s.role);
   const incident = useApp((s) => s.incidents.find((i) => i.id === result.id));
+  const homeHref = role === "MANAGER" ? "/admin" : role === "TECHNICIAN" ? "/tech" : "/home";
+  const detailHref = result.id ? (role === "MANAGER" ? "/admin/incidents" : `/incidents/${result.id}`) : "/offline";
 
   return (
     <MobileShell web={{ active: "requests", title: "Báo cáo sự cố", sub: "Theo dõi tiến độ ở mục Yêu cầu của tôi." }}>
-      <PageHeader back="/home" title="Báo cáo sự cố" right={<span className="pr-1 text-xs text-muted">Bước 1/1</span>} className="px-4 pb-3 pt-4" />
+      <PageHeader back={homeHref} title="Báo cáo sự cố" right={<span className="pr-1 text-xs text-muted">Bước 1/1</span>} className="px-4 pb-3 pt-4" />
       <div className="flex flex-1 flex-col gap-5 px-5 py-6 lg:w-full lg:max-w-[640px] lg:flex-none lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-8">
         <div className="flex flex-col items-center gap-2.5 pt-3 text-center">
           <div className={cn("flex h-16 w-16 items-center justify-center rounded-full", result.queued ? "bg-warn-soft text-accent-ink" : "bg-success-soft text-success")}>
@@ -228,13 +231,13 @@ function SubmitResult({ result }: { result: { queued: boolean; id?: string; merg
         <IncidentTimeline incident={incident} queued={result.queued} />
         <div className="flex gap-2.5">
           <Link
-            href={result.id ? `/incidents/${result.id}` : "/offline"}
+            href={detailHref}
             className={buttonVariants({ variant: "outline", size: "lg", className: "h-12 flex-1 rounded-[14px] text-sm" })}
           >
-            {result.id ? "Mở chat sự cố" : "Xem hàng đợi"}
+            {result.id ? (role === "MANAGER" ? "Xem quản lý sự cố" : "Mở chat sự cố") : "Xem hàng đợi"}
           </Link>
-          <Link href="/home" className={buttonVariants({ variant: "dark", size: "lg", className: "h-12 flex-1 rounded-[14px] text-sm" })}>
-            Về trang chủ
+          <Link href={homeHref} className={buttonVariants({ variant: "dark", size: "lg", className: "h-12 flex-1 rounded-[14px] text-sm" })}>
+            {role === "MANAGER" ? "Về quản trị" : "Về trang chủ"}
           </Link>
         </div>
       </div>

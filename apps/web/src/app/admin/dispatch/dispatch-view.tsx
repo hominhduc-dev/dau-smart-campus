@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { AdminShell, Panel } from "@/components/admin/shell";
+import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { api, apiMode, type ApiCandidate } from "@/lib/api";
@@ -21,7 +22,7 @@ const SKILL: Record<CategoryCode, string> = {
   HVAC: "Điện lạnh",
   IT: "Mạng",
   SAFETY: "An toàn",
-  FACILITY: "Nội thất",
+  FACILITY: "Vệ sinh & nội thất",
 };
 const P_TEXT: Record<Priority, string> = { EMERGENCY: "text-danger", HIGH: "text-accent-ink", MEDIUM: "text-[#92400e]", LOW: "text-[#334155]" };
 const shortLoc = (code: string) => {
@@ -42,6 +43,8 @@ export function DispatchView() {
       return rank(a) - rank(b);
     });
   const [selId, setSelId] = useState<string | undefined>(queue[0]?.id);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [teamFilter, setTeamFilter] = useState("Tất cả");
   const sel = incidents.find((i) => i.id === selId) ?? queue[0];
 
   const floor = sel ? (roomByCode(sel.roomCode)?.floor ?? locate(sel.roomCode)?.floor ?? 1) : 1;
@@ -51,8 +54,8 @@ export function DispatchView() {
     queryFn: () => api<{ candidates: ApiCandidate[] }>(`/incidents/${sel!.id}/candidates`),
     enabled: apiMode && !!sel,
   });
-  const rows: ScoreRow[] = apiMode
-    ? (remote.data?.candidates ?? []).slice(0, 4).map((c) => ({
+  const allRows: ScoreRow[] = apiMode
+    ? (remote.data?.candidates ?? []).map((c) => ({
         staff: { id: c.userId, name: c.name, team: c.team, skills: {}, load: c.load, floor: 0, speed: c.speed, onShift: true },
         skill: c.skill,
         load: c.load,
@@ -61,14 +64,17 @@ export function DispatchView() {
         score: c.score,
       }))
     : sel
-      ? scoreCandidates(sel.category, floor).slice(0, 4)
+      ? scoreCandidates(sel.category, floor)
       : [];
+  const teams = [...new Set(allRows.map((r) => r.staff.team))];
+  const activeTeam = teams.includes(teamFilter) ? teamFilter : "Tất cả";
+  const rows = activeTeam === "Tất cả" ? allRows.slice(0, 6) : allRows.filter((r) => r.staff.team === activeTeam);
   // Khối lượng việc: chế độ API lấy tải thật của KTV đang trong ca (cùng danh sách ứng viên server chấm điểm)
   const workload = apiMode
     ? (remote.data?.candidates ?? []).map((c) => ({ id: c.userId, name: c.name, team: c.team, load: c.load, onShift: true }))
     : STAFF;
 
-  const renderAssignButton = (r: ScoreRow, k: number, fullWidth = false) => {
+  const renderAssignButton = (r: ScoreRow, k: number, fullWidth = false, closeOnAssign = false) => {
     const mine = sel?.assigneeId === r.staff.id && sel?.status !== "NEW";
     return (
       <button
@@ -79,6 +85,7 @@ export function DispatchView() {
           if (!sel) return;
           setTouched((t) => [...t, sel.id]);
           assign(sel.id, r.staff.id, r.staff.name, vn(r.score));
+          if (closeOnAssign) setMobileOpen(false);
         }}
         className={cn(
           "hit-44 relative whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold",
@@ -90,6 +97,81 @@ export function DispatchView() {
       </button>
     );
   };
+
+  const renderTeamFilter = () => {
+    if (teams.length <= 1) return null;
+    return (
+      <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Lọc theo tổ phụ trách">
+        {(["Tất cả", ...teams] as const).map((team) => {
+          const on = activeTeam === team;
+          return (
+            <button
+              key={team}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setTeamFilter(team)}
+              className={cn(
+                "hit-44 relative h-8 shrink-0 rounded-full border px-3 text-xs font-semibold",
+                on ? "border-ink bg-ink text-white" : "border-line bg-white text-muted hover:text-ink",
+              )}
+            >
+              {team === "Tất cả" ? "Đề xuất hàng đầu" : team}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderCandidateCards = (closeOnAssign = false) => (
+    <>
+      {renderTeamFilter()}
+      {apiMode && remote.isPending && <p className="px-1 py-4 text-[13px] text-muted">Đang tải danh sách kỹ thuật viên…</p>}
+      {apiMode && !remote.isPending && rows.length === 0 && (
+        <p className="px-1 py-4 text-[13px] text-muted">Không có kỹ thuật viên nào đang trong ca.</p>
+      )}
+      <div className="divide-y divide-[#eef1f4] px-1">
+        {rows.map((r, k) => (
+          <div key={r.staff.id} className="py-3 first:pt-1 last:pb-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <b className="text-[14px]">{r.staff.name}</b>
+                  {k === 0 && <span className="rounded bg-success-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-success-ink">Đề xuất</span>}
+                </div>
+                <div className="text-xs text-muted">{r.staff.team}</div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2 pt-0.5 tabular-nums">
+                <div className="h-2 w-14 rounded-full bg-[#eef1f4]">
+                  <div className={cn("h-2 rounded-full", k === 0 ? "bg-success" : "bg-brand")} style={{ width: `${r.score * 100}%` }} />
+                </div>
+                <b className="text-[14px]">{vn(r.score)}</b>
+              </div>
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg bg-canvas px-2.5 py-2 text-xs tabular-nums">
+              <div className="flex justify-between gap-2">
+                <span className="text-muted">Chuyên môn</span>
+                <span className="font-semibold">{vn(r.skill)}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-muted">Tải việc</span>
+                <span className="font-semibold">{Math.round(r.load * 100)}%</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-muted">Khoảng cách</span>
+                <span className="font-semibold">{vn(r.distance)}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-muted">Tốc độ</span>
+                <span className="font-semibold">{vn(r.speed)}</span>
+              </div>
+            </div>
+            <div className="mt-2.5">{renderAssignButton(r, k, true, closeOnAssign)}</div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
 
   return (
     <AdminShell
@@ -107,7 +189,12 @@ export function DispatchView() {
             <button
               key={q.id}
               type="button"
-              onClick={() => setSelId(q.id)}
+              onClick={() => {
+                setSelId(q.id);
+                if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
+                  setMobileOpen(true);
+                }
+              }}
               aria-pressed={sel?.id === q.id}
               className={cn("rounded-[14px] bg-white p-3.5 text-left", sel?.id === q.id ? "border-2 border-brand" : "border border-line")}
             >
@@ -127,55 +214,17 @@ export function DispatchView() {
 
       {sel && (
         <div className="flex flex-wrap items-start gap-4">
-          <Panel className="min-w-0 flex-[3_1_720px] px-2" title={`Gợi ý phân công cho #${sel.id}`}>
+          <Panel className="hidden min-w-0 flex-[3_1_720px] px-2 lg:block" title={`Gợi ý phân công cho #${sel.id}`}>
             {apiMode && remote.isPending && <p className="px-3 py-4 text-[13px] text-muted">Đang tải danh sách kỹ thuật viên…</p>}
             {apiMode && !remote.isPending && rows.length === 0 && (
               <p className="px-3 py-4 text-[13px] text-muted">Không có kỹ thuật viên nào đang trong ca.</p>
             )}
-            {/* Mobile card list (không scroll ngang) */}
-            <div className="divide-y divide-[#eef1f4] px-1 md:hidden">
-              {rows.map((r, k) => (
-                <div key={r.staff.id} className="py-3 first:pt-1 last:pb-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <b className="text-[14px]">{r.staff.name}</b>
-                        {k === 0 && <span className="rounded bg-success-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-success-ink">Đề xuất</span>}
-                      </div>
-                      <div className="text-xs text-muted">{r.staff.team}</div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2 pt-0.5 tabular-nums">
-                      <div className="h-2 w-14 rounded-full bg-[#eef1f4]">
-                        <div className={cn("h-2 rounded-full", k === 0 ? "bg-success" : "bg-brand")} style={{ width: `${r.score * 100}%` }} />
-                      </div>
-                      <b className="text-[14px]">{vn(r.score)}</b>
-                    </div>
-                  </div>
-                  <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg bg-canvas px-2.5 py-2 text-xs tabular-nums">
-                    <div className="flex justify-between gap-2">
-                      <span className="text-muted">Chuyên môn</span>
-                      <span className="font-semibold">{vn(r.skill)}</span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-muted">Tải việc</span>
-                      <span className="font-semibold">{Math.round(r.load * 100)}%</span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-muted">Khoảng cách</span>
-                      <span className="font-semibold">{vn(r.distance)}</span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-muted">Tốc độ</span>
-                      <span className="font-semibold">{vn(r.speed)}</span>
-                    </div>
-                  </div>
-                  <div className="mt-2.5">{renderAssignButton(r, k, true)}</div>
-                </div>
-              ))}
-            </div>
+            {/* Tablet compact cards (khi màn hình 768–1023px không mở pop-up hoặc dự phòng) */}
+            <div className="md:hidden">{renderCandidateCards(false)}</div>
 
-            {/* Desktop compact table (không scroll ngang) */}
+            {/* Desktop table (không scroll ngang) */}
             <div className="hidden md:block">
+              <div className="px-2">{renderTeamFilter()}</div>
               <table className="w-full border-separate border-spacing-0">
                 <thead>
                   <tr className="text-left text-[11.5px] text-muted">
@@ -257,6 +306,30 @@ export function DispatchView() {
           </div>
         </div>
       )}
+      <Modal
+        open={mobileOpen && !!sel}
+        onClose={() => setMobileOpen(false)}
+        label={sel ? `Phân công kỹ thuật viên cho sự cố #${sel.id}` : "Phân công kỹ thuật viên"}
+        title={sel ? `Phân công #${sel.id}` : "Phân công"}
+        overlayClassName="lg:hidden"
+        panelClassName="max-h-[88dvh]"
+      >
+        {sel && (
+          <>
+            <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-muted">
+                  {shortLoc(sel.roomCode)} · cần: {SKILL[sel.category]}
+                </span>
+                <span className={cn("font-semibold", P_TEXT[sel.priority])}>{PRIORITY[sel.priority].label}</span>
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-ink">{sel.title}</div>
+              {sel.assigneeName && <div className="mt-0.5 text-xs text-muted">Đang giao: {sel.assigneeName}</div>}
+            </div>
+            {renderCandidateCards(true)}
+          </>
+        )}
+      </Modal>
     </AdminShell>
   );
 }

@@ -7,7 +7,7 @@ import { AdminShell } from "@/components/admin/shell";
 import { PhotoPlaceholder } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { apiMode } from "@/lib/api";
+import { apiMode, resolveMediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { escalationLevelOf, PRIORITY } from "@/lib/labels";
 import { categoryByCode, roomByCode, userById } from "@/lib/mock-data";
@@ -110,6 +110,7 @@ export function IncidentsAdmin() {
   const loaded = useApp((s) => s.loaded);
   const [sel, setSel] = useState("SC-0128");
   const [detailOpen, setDetailOpen] = useState(false);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [fs, setFs] = useState(STATUS_FILTERS[0]);
   const [fp, setFp] = useState(PRIORITY_FILTERS[0]);
@@ -143,7 +144,22 @@ export function IncidentsAdmin() {
         <span className={cn("rounded-md px-2 py-[3px] text-[11.5px] font-semibold", S_CLS[dLabel])}>{dLabel}</span>
       </div>
       <h2 className="text-[19px] font-bold leading-[1.3]">{d.title}</h2>
-      {d.photos > 0 ? (
+      {d.photoUrls && d.photoUrls.length > 0 ? (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label={`${d.photoUrls.length} ảnh hiện trường`}>
+          {d.photoUrls.map((url, k) => (
+            <button
+              key={`${url}-${k}`}
+              type="button"
+              onClick={() => setPhotoPreviewUrl(resolveMediaUrl(url))}
+              aria-label={`Phóng to ảnh hiện trường ${k + 1}`}
+              className="overflow-hidden rounded-[10px] border border-line bg-canvas"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={resolveMediaUrl(url)} alt={`Ảnh hiện trường ${k + 1} của #${d.id}`} className="h-[92px] w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      ) : d.photos > 0 ? (
         <div className="flex gap-2" aria-label={`${d.photos} ảnh hiện trường`}>
           {Array.from({ length: Math.min(d.photos, 2) }, (_, k) => (
             <PhotoPlaceholder key={k} className="h-[86px] flex-1 rounded-[10px]" />
@@ -237,6 +253,26 @@ export function IncidentsAdmin() {
               ))}
             </select>
           </div>
+        </div>
+
+        <div className="flex gap-1.5 overflow-x-auto pb-1 md:hidden" role="group" aria-label="Lọc nhanh theo trạng thái">
+          {(["Mọi trạng thái", "Mới", "Quá hạn", "Đang xử lý", "Chờ xác nhận", "Hoàn thành"] as const).map((status) => {
+            const active = fs === status;
+            return (
+              <button
+                key={status}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFs(status)}
+                className={cn(
+                  "hit-44 relative h-9 shrink-0 rounded-full border px-3 text-xs font-semibold",
+                  active ? "border-ink bg-ink text-white" : "border-line bg-white text-muted",
+                )}
+              >
+                {status === "Mọi trạng thái" ? "Tất cả đang mở" : status}
+              </button>
+            );
+          })}
         </div>
 
         {filterOpen && (
@@ -387,6 +423,19 @@ export function IncidentsAdmin() {
         overlayClassName="xl:hidden"
       >
         {detailBody}
+      </Modal>
+
+      <Modal
+        open={!!photoPreviewUrl}
+        onClose={() => setPhotoPreviewUrl(null)}
+        label="Ảnh hiện trường"
+        title={d ? `Ảnh hiện trường #${d.id}` : "Ảnh hiện trường"}
+        panelClassName="max-w-[680px]"
+      >
+        {photoPreviewUrl && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={photoPreviewUrl} alt="Ảnh hiện trường phóng to" className="max-h-[70dvh] w-full rounded-control border border-line object-contain bg-canvas" />
+        )}
       </Modal>
     </AdminShell>
   );

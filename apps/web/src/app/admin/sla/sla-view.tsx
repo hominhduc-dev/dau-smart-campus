@@ -7,6 +7,7 @@ import { AdminShell, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { PriorityBadge } from "@/components/incident-bits";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/primitives";
 import { api, apiMode, type ApiCategory, type ApiSlaPolicy } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -176,35 +177,84 @@ export function SlaView() {
             {catNote}
           </p>
         )}
-        <Table head={["Danh mục", "Tổ phụ trách", "Ưu tiên mặc định", "Từ khoá luật dự phòng (khi AI lỗi)", "Sự cố 30 ngày", ""]}>
+        {/* Mobile cards danh mục */}
+        <div className="divide-y divide-[#eef1f4] px-2 md:hidden">
           {categoryRows.map((c) => (
-            <tr key={c.code}>
-              <Td className="whitespace-nowrap font-semibold">{c.name}</Td>
-              <Td className="whitespace-nowrap">{c.team}</Td>
-              <Td className="whitespace-nowrap">{PRIORITY[c.defaultPriority].label}</Td>
-              <Td className="text-muted">{c.keywords.join(", ")}</Td>
-              <Td className="tabular-nums">{c.count30d}</Td>
-              <Td>
-                <button
+            <div key={c.code} className="flex flex-col gap-2 py-3 first:pt-1 last:pb-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold text-ink">{c.name}</div>
+                  <div className="text-xs text-muted">
+                    {c.team} · Mặc định: {PRIORITY[c.defaultPriority].label} · 30 ngày: {c.count30d}
+                  </div>
+                </div>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-11 shrink-0"
                   onClick={() => {
                     setEditing(c.code);
                     setCatNote(null);
                   }}
-                  aria-label={`Sửa danh mục ${c.name}`}
-                  className="flex size-11 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"
                 >
-                  <Pencil size={16} aria-hidden />
-                </button>
-              </Td>
-            </tr>
+                  <Pencil size={15} aria-hidden />
+                  Sửa
+                </Button>
+              </div>
+              <p className="line-clamp-2 text-xs text-muted">Từ khoá: {c.keywords.join(", ")}</p>
+            </div>
           ))}
-        </Table>
+        </div>
+
+        <div className="hidden md:block">
+          <Table head={["Danh mục", "Tổ phụ trách", "Ưu tiên mặc định", "Từ khoá luật dự phòng (khi AI lỗi)", "Sự cố 30 ngày", ""]}>
+            {categoryRows.map((c) => (
+              <tr key={c.code}>
+                <Td className="whitespace-nowrap font-semibold">{c.name}</Td>
+                <Td className="whitespace-nowrap">{c.team}</Td>
+                <Td className="whitespace-nowrap">{PRIORITY[c.defaultPriority].label}</Td>
+                <Td className="text-muted">{c.keywords.join(", ")}</Td>
+                <Td className="tabular-nums">{c.count30d}</Td>
+                <Td>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(c.code);
+                      setCatNote(null);
+                    }}
+                    aria-label={`Sửa danh mục ${c.name}`}
+                    className="flex size-11 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"
+                  >
+                    <Pencil size={16} aria-hidden />
+                  </button>
+                </Td>
+              </tr>
+            ))}
+          </Table>
+        </div>
+        <p className="mx-2 mt-3 text-[12px] text-muted">Mã danh mục cố định vì gắn với kỹ năng kỹ thuật viên và công thức điều phối; loại sự cố mới thêm bằng từ khoá vào danh mục phù hợp.</p>
+      </Panel>
+
+      {!saved && (
+        <div className="fixed inset-x-0 bottom-[58px] z-20 flex items-center justify-between gap-3 border-t border-line bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur lg:hidden">
+          <span className="text-xs font-semibold text-ink">Có thay đổi thời hạn chưa lưu</span>
+          <Button type="button" onClick={() => void save()} className="min-h-11 shrink-0">
+            Lưu cấu hình
+          </Button>
+        </div>
+      )}
+
+      <Modal
+        open={!!editingRow}
+        onClose={() => setEditing(null)}
+        label={editingRow ? `Sửa danh mục ${editingRow.name}` : "Sửa danh mục"}
+        title={editingRow ? `Sửa danh mục “${editingRow.name}”` : "Sửa danh mục"}
+      >
         {editingRow && (
           <CategoryForm key={editingRow.code} category={editingRow} onSave={(patch) => saveCategory(editingRow.code, patch)} onCancel={() => setEditing(null)} />
         )}
-        <p className="mx-2 mt-3 text-[12px] text-muted">Mã danh mục cố định vì gắn với kỹ năng kỹ thuật viên và công thức điều phối; loại sự cố mới thêm bằng từ khoá vào danh mục phù hợp.</p>
-      </Panel>
+      </Modal>
     </AdminShell>
   );
 }

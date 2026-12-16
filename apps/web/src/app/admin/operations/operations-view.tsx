@@ -96,9 +96,9 @@ function Trend({
   );
 }
 
-function Card({ label, value, sub, children }: { label: string; value: string; sub?: string; children: React.ReactNode }) {
+function Card({ label, value, sub, className, children }: { label: string; value: string; sub?: string; className?: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col justify-between rounded-card border border-line bg-white p-3 sm:p-4">
+    <div className={cn("flex min-w-0 flex-col justify-between rounded-card border border-line bg-white p-3 sm:p-4", className)}>
       <div className="text-[12px] leading-tight text-muted sm:text-[13px]">{label}</div>
       <div className="mt-1.5 text-[22px] font-bold leading-tight tabular-nums sm:text-[28px]">{value}</div>
       {sub && <div className="mt-0.5 text-[12px] text-muted tabular-nums">{sub}</div>}
@@ -174,8 +174,13 @@ function Content({ k, compare }: { k: ApiOperations; compare: boolean }) {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
-        <Card label="Thời gian xử lý (trung vị)" value={k.resolveHours.median === null ? "—" : `${dec(k.resolveHours.median)}h`} sub={k.resolveHours.p90 === null ? undefined : `p90 ${dec(k.resolveHours.p90)}h`}>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
+        <Card
+          label="Thời gian xử lý (trung vị)"
+          value={k.resolveHours.median === null ? "—" : `${dec(k.resolveHours.median)}h`}
+          sub={k.resolveHours.p90 === null ? undefined : `p90 ${dec(k.resolveHours.p90)}h`}
+          className="col-span-2 sm:col-span-1"
+        >
           <Trend cur={k.resolveHours.median} prev={k.prev.resolveHoursMedian} lowerIsBetter fmt={(d) => `${dec(d)}h`} step={0.1} enabled={compare} />
         </Card>
         <Card label="Chờ phân công (trung vị)" value={fmtMin(k.assignMinutes.median)} sub={k.assignMinutes.p90 === null ? undefined : `p90 ${fmtMin(k.assignMinutes.p90)}`}>
@@ -202,27 +207,70 @@ function Content({ k, compare }: { k: ApiOperations; compare: boolean }) {
             <div key={s.stage} className={STAGE[s.stage].bar} style={{ width: `${(s.share ?? 0) * 100}%` }} />
           ))}
         </div>
-        <Table head={["Giai đoạn", "Trung vị", "p90", "Trung bình", "Tỷ trọng"]}>
+        {/* Mobile cards */}
+        <div className="flex flex-col gap-2.5 md:hidden">
           {k.stages.map((s) => (
-            <tr key={s.stage} className={cn(s.stage === k.bottleneck && "bg-accent-soft/60")}>
-              <Td>
-                <div className="flex items-center gap-2">
+            <div
+              key={s.stage}
+              className={cn(
+                "rounded-control border border-line p-3",
+                s.stage === k.bottleneck ? "border-accent/40 bg-accent-soft/60" : "bg-canvas/50",
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", STAGE[s.stage].bar)} aria-hidden />
-                  <span className="font-semibold">{STAGE[s.stage].label}</span>
-                  {s.stage === k.bottleneck && <span className="rounded-md bg-accent px-1.5 py-px text-[11px] font-semibold text-white">Chỗ nghẽn</span>}
+                  <span className="truncate text-[13.5px] font-semibold">{STAGE[s.stage].label}</span>
+                  {s.stage === k.bottleneck && <span className="shrink-0 rounded-md bg-accent px-1.5 py-px text-[10.5px] font-semibold text-white">Chỗ nghẽn</span>}
                 </div>
-                <div className="mt-0.5 pl-[18px] text-[12px] text-muted">{STAGE[s.stage].hint}</div>
-              </Td>
-              <Td className="whitespace-nowrap tabular-nums">{fmtMin(s.median)}</Td>
-              <Td className="whitespace-nowrap tabular-nums">{fmtMin(s.p90)}</Td>
-              <Td className="whitespace-nowrap tabular-nums">{fmtMin(s.mean)}</Td>
-              <Td className="min-w-[120px]">
-                <div className="mb-1 text-[12.5px] font-semibold tabular-nums">{pct(s.share)}</div>
+                <span className="shrink-0 text-[13px] font-bold tabular-nums">{pct(s.share)}</span>
+              </div>
+              <p className="mt-1 text-[11.5px] text-muted">{STAGE[s.stage].hint}</p>
+              <div className="mt-2">
                 <Bar value={s.mean ?? 0} max={stageMax} className={STAGE[s.stage].bar} />
-              </Td>
-            </tr>
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-2 text-xs tabular-nums">
+                <div>
+                  <span className="block text-[11px] text-muted">Trung vị</span>
+                  <b>{fmtMin(s.median)}</b>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-muted">p90</span>
+                  <b>{fmtMin(s.p90)}</b>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-muted">Trung bình</span>
+                  <b>{fmtMin(s.mean)}</b>
+                </div>
+              </div>
+            </div>
           ))}
-        </Table>
+        </div>
+
+        {/* Desktop table */}
+        <div className="hidden md:block">
+          <Table head={["Giai đoạn", "Trung vị", "p90", "Trung bình", "Tỷ trọng"]}>
+            {k.stages.map((s) => (
+              <tr key={s.stage} className={cn(s.stage === k.bottleneck && "bg-accent-soft/60")}>
+                <Td>
+                  <div className="flex items-center gap-2">
+                    <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", STAGE[s.stage].bar)} aria-hidden />
+                    <span className="font-semibold">{STAGE[s.stage].label}</span>
+                    {s.stage === k.bottleneck && <span className="rounded-md bg-accent px-1.5 py-px text-[11px] font-semibold text-white">Chỗ nghẽn</span>}
+                  </div>
+                  <div className="mt-0.5 pl-[18px] text-[12px] text-muted">{STAGE[s.stage].hint}</div>
+                </Td>
+                <Td className="whitespace-nowrap tabular-nums">{fmtMin(s.median)}</Td>
+                <Td className="whitespace-nowrap tabular-nums">{fmtMin(s.p90)}</Td>
+                <Td className="whitespace-nowrap tabular-nums">{fmtMin(s.mean)}</Td>
+                <Td className="min-w-[120px]">
+                  <div className="mb-1 text-[12.5px] font-semibold tabular-nums">{pct(s.share)}</div>
+                  <Bar value={s.mean ?? 0} max={stageMax} className={STAGE[s.stage].bar} />
+                </Td>
+              </tr>
+            ))}
+          </Table>
+        </div>
         {bottleneck && (
           <p className="mt-3 rounded-control bg-accent-soft p-3 text-[13px] leading-normal text-accent-ink">
             <b>
@@ -285,19 +333,41 @@ function Content({ k, compare }: { k: ApiOperations; compare: boolean }) {
         {k.equipment.length === 0 ? (
           <p className="text-[13px] text-muted">Không có thiết bị nào hỏng từ 2 lần trở lên trong kỳ.</p>
         ) : (
-          <Table head={["Thiết bị", "Phòng", "Số lần hỏng", "Thời gian giữa hai lần hỏng"]}>
-            {k.equipment.map((e) => (
-              <tr key={e.code}>
-                <Td>
-                  <span className="font-semibold">{e.name}</span>
-                  <span className="block text-[12px] text-muted">{e.code}</span>
-                </Td>
-                <Td className="whitespace-nowrap text-muted">{e.roomCode ?? "—"}</Td>
-                <Td className="tabular-nums font-semibold">{e.failures}</Td>
-                <Td className="whitespace-nowrap tabular-nums">{e.mtbfDays === null ? "—" : `${dec(e.mtbfDays)} ngày`}</Td>
-              </tr>
-            ))}
-          </Table>
+          <>
+            <div className="divide-y divide-[#eef1f4] md:hidden">
+              {k.equipment.map((e) => (
+                <div key={e.code} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-semibold text-ink">{e.name}</div>
+                      <div className="text-xs text-muted">
+                        {e.code} · {e.roomCode ?? "—"}
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-bold tabular-nums text-accent-ink">{e.failures} lần</span>
+                  </div>
+                  <div className="text-xs text-muted tabular-nums">
+                    Thời gian giữa hai lần hỏng: <b>{e.mtbfDays === null ? "—" : `${dec(e.mtbfDays)} ngày`}</b>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block">
+              <Table head={["Thiết bị", "Phòng", "Số lần hỏng", "Thời gian giữa hai lần hỏng"]}>
+                {k.equipment.map((e) => (
+                  <tr key={e.code}>
+                    <Td>
+                      <span className="font-semibold">{e.name}</span>
+                      <span className="block text-[12px] text-muted">{e.code}</span>
+                    </Td>
+                    <Td className="whitespace-nowrap text-muted">{e.roomCode ?? "—"}</Td>
+                    <Td className="tabular-nums font-semibold">{e.failures}</Td>
+                    <Td className="whitespace-nowrap tabular-nums">{e.mtbfDays === null ? "—" : `${dec(e.mtbfDays)} ngày`}</Td>
+                  </tr>
+                ))}
+              </Table>
+            </div>
+          </>
         )}
         <p className="mt-3 text-[12px] leading-normal text-muted">
           Tái phát: {k.repeat.n}/{k.repeat.total} lần sửa thiết bị ({pct(k.repeat.rate)}) bị báo hỏng lại trong 30 ngày. Thời gian giữa hai lần hỏng là khoảng cách trung bình

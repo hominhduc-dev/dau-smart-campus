@@ -38,14 +38,16 @@ export function AdminAttendanceView() {
             aria-label="Lọc theo khoa"
             value={faculty}
             onChange={(e) => setFaculty(e.target.value)}
-            className="h-10 w-[180px] rounded-control border border-line bg-white px-3 text-[13.5px] text-ink outline-none focus:border-brand"
+            className="h-11 flex-1 rounded-control border border-line bg-white px-3 text-[13.5px] text-ink outline-none focus:border-brand sm:w-[180px] sm:flex-none"
           >
             <option value="all">Tất cả khoa</option>
             <option value="kt">Khoa Kiến trúc</option>
             <option value="xd">Khoa Xây dựng</option>
             <option value="cntt">Khoa CNTT</option>
           </select>
-          <Button variant="outline">Xuất Excel</Button>
+          <Button variant="outline" className="h-11 shrink-0">
+            Xuất Excel
+          </Button>
         </>
       }
     >
@@ -75,19 +77,40 @@ export function AdminAttendanceView() {
         </Panel>
 
         <Panel title="Lớp cần chú ý" className="flex-[1.5_1_480px] px-2 pb-2">
-          <Table head={["Lớp học phần", "Giảng viên", "Chuyên cần", "SV vắng > 20%", "Phiên nghi vấn"]}>
+          <div className="divide-y divide-[#eef1f4] px-2 md:hidden">
             {classes.map((c) => (
-              <tr key={c.cls}>
-                <Td className="font-semibold">{c.cls}</Td>
-                <Td className="text-muted">{c.lecturer}</Td>
-                <Td className={cn("font-bold tabular-nums", c.rate < 85 ? "text-danger" : c.rate < 90 ? "text-accent-ink" : "text-success")}>
-                  {c.rate}%
-                </Td>
-                <Td className="tabular-nums">{c.absent20}</Td>
-                <Td className="tabular-nums">{c.suspect}</Td>
-              </tr>
+              <div key={c.cls} className="flex flex-col gap-1 py-3 first:pt-1 last:pb-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-semibold text-ink">{c.cls}</div>
+                    <div className="text-xs text-muted">{c.lecturer}</div>
+                  </div>
+                  <span className={cn("shrink-0 text-sm font-bold tabular-nums", c.rate < 85 ? "text-danger" : c.rate < 90 ? "text-accent-ink" : "text-success")}>
+                    {c.rate}%
+                  </span>
+                </div>
+                <div className="flex gap-4 text-xs text-muted tabular-nums">
+                  <span>SV vắng &gt; 20%: <b className="text-ink">{c.absent20}</b></span>
+                  <span>Phiên nghi vấn: <b className="text-ink">{c.suspect}</b></span>
+                </div>
+              </div>
             ))}
-          </Table>
+          </div>
+          <div className="hidden md:block">
+            <Table head={["Lớp học phần", "Giảng viên", "Chuyên cần", "SV vắng > 20%", "Phiên nghi vấn"]}>
+              {classes.map((c) => (
+                <tr key={c.cls}>
+                  <Td className="font-semibold">{c.cls}</Td>
+                  <Td className="text-muted">{c.lecturer}</Td>
+                  <Td className={cn("font-bold tabular-nums", c.rate < 85 ? "text-danger" : c.rate < 90 ? "text-accent-ink" : "text-success")}>
+                    {c.rate}%
+                  </Td>
+                  <Td className="tabular-nums">{c.absent20}</Td>
+                  <Td className="tabular-nums">{c.suspect}</Td>
+                </tr>
+              ))}
+            </Table>
+          </div>
           <p className="px-3 pt-2 text-[11.5px] text-muted">
             Phiên nghi vấn: nhiều lượt quét cùng thiết bị hoặc quét ngoài vị trí phòng học.
           </p>

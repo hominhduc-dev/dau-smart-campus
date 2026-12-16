@@ -80,7 +80,8 @@ export function ScanView() {
     else setFileError(true);
   }
 
-  const recent = isTech ? RECENT.filter((r) => r.code !== "SK") : RECENT;
+  const recent = isTech || role === "MANAGER" ? RECENT.filter((r) => r.code !== "SK") : RECENT;
+  const backHref = role === "MANAGER" ? "/admin" : role === "TECHNICIAN" ? "/tech" : "/home";
 
   return (
     <MobileShell
@@ -99,7 +100,7 @@ export function ScanView() {
       <div className="contents lg:relative lg:flex lg:min-h-[560px] lg:flex-col lg:overflow-hidden lg:rounded-[20px] lg:bg-[#0b1220] lg:pb-10 lg:text-white">
         <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,.025)_0_1px,transparent_1px_32px),repeating-linear-gradient(90deg,rgba(255,255,255,.025)_0_1px,transparent_1px_32px)]" />
         <div className="relative flex items-center justify-between p-4 lg:hidden">
-          <Link href={role === "TECHNICIAN" ? "/tech" : "/home"} aria-label="Đóng" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/10">
+          <Link href={backHref} aria-label="Đóng" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/10">
             <X className="h-5 w-5" />
           </Link>
           <h1 className="text-base font-semibold">Quét mã QR</h1>

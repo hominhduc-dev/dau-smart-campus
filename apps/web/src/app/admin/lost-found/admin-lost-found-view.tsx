@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
+import { MobileTabs } from "@/components/admin/mobile-tabs";
 import { AdminShell, Kpi, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Badge, ChipGroup, Input, Label, Textarea } from "@/components/ui/primitives";
 import { apiMode, createLostFound, fetchLostFound, resolveLostFound, resolveMediaUrl } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { ADMIN_LOST_AI_MATCHES, ADMIN_LOST_ITEMS } from "@/lib/future-data";
 
 const FILTERS = ["Tất cả", "Nhặt được", "Báo mất"] as const;
@@ -42,6 +44,7 @@ export function AdminLostFoundView() {
   const [formError, setFormError] = useState<string | null>(null);
   const [demoAdded, setDemoAdded] = useState<AdminLostRow[]>([]);
   const [previewRow, setPreviewRow] = useState<AdminLostRow | null>(null);
+  const [mobileTab, setMobileTab] = useState<"list" | "ai">("list");
 
   const { data: remoteItems } = useQuery({
     queryKey: ["lost-found"],
@@ -167,54 +170,112 @@ export function AdminLostFoundView() {
         <Kpi label="Quá 30 ngày, chờ thanh lý" value="4" hint="Cần xử lý" hintClass="text-danger" />
       </div>
 
+      <MobileTabs
+        value={mobileTab}
+        onChange={setMobileTab}
+        tabs={[
+          { key: "list", label: "Danh sách", badge: rows.length },
+          { key: "ai", label: "Ghép cặp AI", badge: ADMIN_LOST_AI_MATCHES.length },
+        ]}
+      />
+
       <div className="flex flex-wrap items-start gap-4">
-        <Panel className="flex-[2_1_560px] px-2 pb-2 pt-3">
+        <Panel className={cn("flex-[2_1_560px] px-2 pb-2 pt-3", mobileTab !== "list" && "hidden lg:block")}>
           <div className="px-3 pb-3">
             <ChipGroup options={FILTERS} value={filter} onChange={setFilter} />
           </div>
-          <Table head={["Mã", "Đồ vật", "Nơi tìm / mất", "Ngày", "Người đăng", "Trạng thái", ""]}>
+
+          {/* Mobile cards đồ thất lạc */}
+          <div className="divide-y divide-[#eef1f4] px-2 md:hidden">
             {rows.map((r) => (
-              <tr key={r.id}>
-                <Td className="whitespace-nowrap font-mono text-xs text-muted">{r.id}</Td>
-                <Td className="font-semibold">
-                  <div className="flex items-center gap-2.5">
-                    {r.photoUrls[0] && (
-                      <button
-                        type="button"
-                        onClick={() => setPreviewRow(r)}
-                        aria-label={`Xem ảnh ${r.item}`}
-                        className="shrink-0 overflow-hidden rounded-lg border border-line"
-                      >
-                        <img src={resolveMediaUrl(r.photoUrls[0])} alt={r.item} className="h-10 w-10 object-cover" />
-                      </button>
-                    )}
-                    <span>{r.item}</span>
+              <div key={r.id} className="flex flex-col gap-2 py-3 first:pt-1 last:pb-1">
+                <div className="flex items-start gap-3">
+                  {r.photoUrls[0] && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewRow(r)}
+                      aria-label={`Xem ảnh ${r.item}`}
+                      className="shrink-0 overflow-hidden rounded-lg border border-line"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={resolveMediaUrl(r.photoUrls[0])} alt={r.item} className="h-14 w-14 object-cover" />
+                    </button>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono text-xs text-muted">{r.id}</span>
+                      <Badge tone={r.tone} className="shrink-0">
+                        {r.status}
+                      </Badge>
+                    </div>
+                    <div className="mt-0.5 text-[14px] font-semibold text-ink">{r.item}</div>
+                    <div className="mt-0.5 text-xs text-muted">
+                      {r.place} · {r.date} · {r.poster}
+                    </div>
                   </div>
-                </Td>
-                <Td className="text-muted">{r.place}</Td>
-                <Td className="whitespace-nowrap tabular-nums text-muted">{r.date}</Td>
-                <Td className="text-muted">{r.poster}</Td>
-                <Td>
-                  <Badge tone={r.tone}>{r.status}</Badge>
-                </Td>
-                <Td className="text-right">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={apiMode && (!r.canResolve || resolveMut.isPending)}
-                    onClick={() => {
-                      if (apiMode && r.canResolve) resolveMut.mutate(r.id);
-                    }}
-                  >
-                    {r.action}
-                  </Button>
-                </Td>
-              </tr>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11 w-full"
+                  disabled={apiMode && (!r.canResolve || resolveMut.isPending)}
+                  onClick={() => {
+                    if (apiMode && r.canResolve) resolveMut.mutate(r.id);
+                  }}
+                >
+                  {r.action}
+                </Button>
+              </div>
             ))}
-          </Table>
+            {rows.length === 0 && <p className="py-6 text-center text-[13px] text-muted">Chưa có tin phù hợp bộ lọc.</p>}
+          </div>
+
+          <div className="hidden md:block">
+            <Table head={["Mã", "Đồ vật", "Nơi tìm / mất", "Ngày", "Người đăng", "Trạng thái", ""]}>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <Td className="whitespace-nowrap font-mono text-xs text-muted">{r.id}</Td>
+                  <Td className="font-semibold">
+                    <div className="flex items-center gap-2.5">
+                      {r.photoUrls[0] && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewRow(r)}
+                          aria-label={`Xem ảnh ${r.item}`}
+                          className="shrink-0 overflow-hidden rounded-lg border border-line"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={resolveMediaUrl(r.photoUrls[0])} alt={r.item} className="h-10 w-10 object-cover" />
+                        </button>
+                      )}
+                      <span>{r.item}</span>
+                    </div>
+                  </Td>
+                  <Td className="text-muted">{r.place}</Td>
+                  <Td className="whitespace-nowrap tabular-nums text-muted">{r.date}</Td>
+                  <Td className="text-muted">{r.poster}</Td>
+                  <Td>
+                    <Badge tone={r.tone}>{r.status}</Badge>
+                  </Td>
+                  <Td className="text-right">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={apiMode && (!r.canResolve || resolveMut.isPending)}
+                      onClick={() => {
+                        if (apiMode && r.canResolve) resolveMut.mutate(r.id);
+                      }}
+                    >
+                      {r.action}
+                    </Button>
+                  </Td>
+                </tr>
+              ))}
+            </Table>
+          </div>
         </Panel>
 
-        <Panel title="Ghép cặp gợi ý (AI)" className="flex-[1_1_300px]">
+        <Panel title="Ghép cặp gợi ý (AI)" className={cn("flex-[1_1_300px]", mobileTab !== "ai" && "hidden lg:block")}>
           <p className="mb-3 text-xs text-muted">So khớp mô tả, ảnh và vị trí giữa tin báo mất và đồ nhặt được.</p>
           <div className="flex flex-col gap-2.5">
             {ADMIN_LOST_AI_MATCHES.map((m) => (

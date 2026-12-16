@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { MobileTabs } from "@/components/admin/mobile-tabs";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
@@ -30,6 +31,7 @@ export function BookingsView() {
   const [dateIso, setDateIso] = useState("2026-12-05");
   const [dec, setDec] = useState<Record<string, "ok" | "no">>({});
   const [err, setErr] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<"pending" | "schedule">("pending");
 
   useEffect(() => {
     if (!apiMode) return;
@@ -135,7 +137,16 @@ export function BookingsView() {
         </div>
       )}
 
-      <section className="overflow-x-auto rounded-card border border-line bg-white p-4">
+      <MobileTabs
+        value={mobileTab}
+        onChange={setMobileTab}
+        tabs={[
+          { key: "pending", label: "Chờ duyệt", badge: pending },
+          { key: "schedule", label: "Lịch phòng theo giờ" },
+        ]}
+      />
+
+      <section className={cn("overflow-x-auto rounded-card border border-line bg-white p-4", mobileTab !== "schedule" && "hidden lg:block")}>
         <div className="min-w-[860px]">
           <div className="ml-[150px] flex border-b border-line pb-1.5">
             {HOURS.map((h) => (
@@ -188,7 +199,7 @@ export function BookingsView() {
         </div>
       </section>
 
-      <Panel title={`Yêu cầu chờ duyệt (${pending})`}>
+      <Panel title={`Yêu cầu chờ duyệt (${pending})`} className={cn(mobileTab !== "pending" && "hidden lg:block")}>
         <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
           {requests.map((r) => (
             <div key={r.id} className="flex flex-col gap-1.5 rounded-control border border-line p-3.5">
@@ -218,7 +229,7 @@ export function BookingsView() {
                 <div className="mt-1 flex gap-2">
                   <Button
                     size="sm"
-                    className="flex-1"
+                    className="min-h-11 flex-1"
                     disabled={!r.ok || approveMut.isPending}
                     onClick={() => (apiMode ? approveMut.mutate(r.id) : setDec({ ...dec, [r.id]: "ok" }))}
                   >
@@ -227,7 +238,7 @@ export function BookingsView() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="flex-1"
+                    className="min-h-11 flex-1"
                     disabled={rejectMut.isPending}
                     onClick={() => (apiMode ? rejectMut.mutate(r.id) : setDec({ ...dec, [r.id]: "no" }))}
                   >

@@ -345,6 +345,9 @@ Tạo bởi `pnpm db:seed` ([`apps/api/src/db/seed.ts`](apps/api/src/db/seed.ts)
 | Kỹ thuật viên | Ngô Văn C | `ktv4@dau.edu.vn` (`ktv4`) | Tổ điện lạnh |
 | Kỹ thuật viên | Võ Văn G | `ktv5@dau.edu.vn` (`ktv5`) | Tổ CNTT |
 | Kỹ thuật viên | Phạm Văn E | `ktv6@dau.edu.vn` (`ktv6`) | KTV xưởng |
+| Nhân viên vệ sinh | Nguyễn Thị Lan | `lc1@dau.edu.vn` (`lc1`) | Tổ vệ sinh – hậu cần |
+| Nhân viên vệ sinh | Trần Thị Mai | `lc2@dau.edu.vn` (`lc2`) | Tổ vệ sinh – hậu cần |
+| Nhân viên vệ sinh | Lê Thị Hoa | `lc3@dau.edu.vn` (`lc3`) | Tổ vệ sinh – hậu cần |
 | Quản trị viên | Phòng Quản trị | `ql1@dau.edu.vn` (`ql1`) | Phòng Quản trị |
 
 Dữ liệu seed là dữ liệu giả, không phải người thật.

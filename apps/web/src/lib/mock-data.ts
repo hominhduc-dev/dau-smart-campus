@@ -26,6 +26,9 @@ export const USERS: User[] = [
   { id: "s-d", name: "Lê Văn D", email: "ktv3@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện", initials: "LD" },
   { id: "s-c", name: "Ngô Văn C", email: "ktv4@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện lạnh", initials: "NC" },
   { id: "s-e", name: "Phạm Văn E", email: "ktv6@dau.edu.vn", role: "TECHNICIAN", unit: "KTV xưởng", initials: "PE" },
+  { id: "s-lc1", name: "Nguyễn Thị Lan", email: "lc1@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ vệ sinh – hậu cần", initials: "NL" },
+  { id: "s-lc2", name: "Trần Thị Mai", email: "lc2@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ vệ sinh – hậu cần", initials: "TM" },
+  { id: "s-lc3", name: "Lê Thị Hoa", email: "lc3@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ vệ sinh – hậu cần", initials: "LH" },
   { id: "u-ql1", name: "Phòng Quản trị", email: "ql1@dau.edu.vn", role: "MANAGER", unit: "Phòng Quản trị", initials: "QT" },
 ];
 
@@ -72,7 +75,7 @@ export const CATEGORIES: Category[] = [
   { code: "HVAC", name: "Điện lạnh", team: "Tổ điện lạnh", defaultPriority: "MEDIUM", keywords: ["điều hoà", "quạt", "nóng", "kêu to"] },
   { code: "IT", name: "Mạng & CNTT", team: "Tổ CNTT", defaultPriority: "MEDIUM", keywords: ["wifi", "mạng", "máy tính", "máy in"] },
   { code: "SAFETY", name: "An toàn", team: "Đội PCCC", defaultPriority: "EMERGENCY", keywords: ["khói", "cháy", "mùi khét", "sập", "điện giật"] },
-  { code: "FACILITY", name: "Nội thất & vệ sinh", team: "Tổ hậu cần", defaultPriority: "LOW", keywords: ["bàn", "ghế", "cửa", "rác", "bẩn"] },
+  { code: "FACILITY", name: "Nội thất & vệ sinh", team: "Tổ vệ sinh – hậu cần", defaultPriority: "LOW", keywords: ["bàn", "ghế", "cửa", "rác", "bẩn"] },
 ];
 
 export const categoryByCode = (code: string) => CATEGORIES.find((c) => c.code === code);

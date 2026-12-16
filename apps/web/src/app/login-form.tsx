@@ -38,7 +38,7 @@ type Form = z.infer<typeof schema>;
 function mockRoleOf(email: string): Role {
   const local = normalizeLoginEmail(email).split("@")[0] ?? "";
   if (local.startsWith("ql") || local.startsWith("quantri")) return "MANAGER";
-  if (local.startsWith("ktv") || local.includes("_ktv")) return "TECHNICIAN";
+  if (local.startsWith("ktv") || local.startsWith("lc") || local.includes("_ktv")) return "TECHNICIAN";
   if (local === "gv" || local.startsWith("gv") || local.includes("_gv")) return "LECTURER";
   return "STUDENT";
 }

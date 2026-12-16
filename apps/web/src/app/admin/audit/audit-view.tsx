@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Download } from "lucide-react";
+import { MobileTabs } from "@/components/admin/mobile-tabs";
 import { AdminShell } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
@@ -95,6 +96,7 @@ function exportCsv(rows: { at: string; who: string; via: string; act: string; ob
 
 export function AuditView() {
   const [q, setQ] = useState("");
+  const [mobileTab, setMobileTab] = useState<"logs" | "events">("logs");
   // Chế độ API: GET /audit-logs?q=… – tìm phía server trong toàn bộ nhật ký
   const live = useQuery({
     queryKey: ["audit", q],
@@ -130,42 +132,73 @@ export function AuditView() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Tìm người dùng, đối tượng, mã…"
-            className="h-11 w-[260px] max-w-full rounded-[10px] border border-line-strong bg-white px-3 text-[13px]"
+            className="h-11 min-w-0 flex-1 rounded-[10px] border border-line-strong bg-white px-3 text-[13px] sm:w-[260px] sm:flex-none"
           />
-          <Button variant="outline" onClick={() => exportCsv(rows)}>
+          <Button variant="outline" className="h-11 shrink-0" onClick={() => exportCsv(rows)}>
             <Download size={16} aria-hidden />
             Xuất CSV
           </Button>
         </>
       }
     >
+      <MobileTabs
+        value={mobileTab}
+        onChange={setMobileTab}
+        tabs={[
+          { key: "logs", label: "Nhật ký", badge: rows.length },
+          { key: "events", label: "Luồng sự kiện", badge: chain.length },
+        ]}
+      />
+
       <div className="flex flex-wrap items-start gap-4">
-        <section className="min-w-0 flex-[3_1_600px] rounded-card border border-line bg-white p-2">
+        <section className={cn("min-w-0 flex-[3_1_600px] rounded-card border border-line bg-white p-2", mobileTab !== "logs" && "hidden lg:block")}>
           {rows.length ? (
-            <Table head={["Thời gian", "Người thực hiện", "Hành động", "Đối tượng", "Thay đổi"]}>
-              {rows.map((r) => (
-                <tr key={r.key}>
-                  <Td className="whitespace-nowrap font-mono text-xs tabular-nums">{r.at}</Td>
-                  <Td className="whitespace-nowrap">
-                    <b>{r.who}</b>
-                    <div className="text-[11.5px] text-muted">{r.via}</div>
-                  </Td>
-                  <Td>
-                    <Badge tone={r.tone} pill={false}>
-                      {r.act}
-                    </Badge>
-                  </Td>
-                  <Td className="whitespace-nowrap font-mono text-xs">{r.obj}</Td>
-                  <Td className="font-mono text-xs text-[#334155]">{r.diff}</Td>
-                </tr>
-              ))}
-            </Table>
+            <>
+              <div className="divide-y divide-[#eef1f4] px-2 md:hidden">
+                {rows.map((r) => (
+                  <div key={r.key} className="flex flex-col gap-1.5 py-3 first:pt-1 last:pb-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone={r.tone} pill={false}>
+                        {r.act}
+                      </Badge>
+                      <span className="font-mono text-xs tabular-nums text-muted">{r.at}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 text-[13px]">
+                      <b>{r.who}</b>
+                      <span className="text-xs text-muted">· {r.via}</span>
+                      <span className="ml-auto font-mono text-xs font-semibold text-brand">{r.obj}</span>
+                    </div>
+                    <div className="break-words rounded-lg bg-canvas px-2.5 py-1.5 font-mono text-[11.5px] text-[#334155]">{r.diff}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block">
+                <Table head={["Thời gian", "Người thực hiện", "Hành động", "Đối tượng", "Thay đổi"]}>
+                  {rows.map((r) => (
+                    <tr key={r.key}>
+                      <Td className="whitespace-nowrap font-mono text-xs tabular-nums">{r.at}</Td>
+                      <Td className="whitespace-nowrap">
+                        <b>{r.who}</b>
+                        <div className="text-[11.5px] text-muted">{r.via}</div>
+                      </Td>
+                      <Td>
+                        <Badge tone={r.tone} pill={false}>
+                          {r.act}
+                        </Badge>
+                      </Td>
+                      <Td className="whitespace-nowrap font-mono text-xs">{r.obj}</Td>
+                      <Td className="font-mono text-xs text-[#334155]">{r.diff}</Td>
+                    </tr>
+                  ))}
+                </Table>
+              </div>
+            </>
           ) : (
             <EmptyState title="Không có bản ghi phù hợp" hint="Thử tìm theo mã sự cố, ví dụ SC-0128." />
           )}
         </section>
 
-        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-2 rounded-card bg-ink p-5 text-white">
+        <aside className={cn("flex min-w-0 flex-[1_1_300px] flex-col gap-2 rounded-card bg-ink p-5 text-white", mobileTab !== "events" && "hidden lg:flex")}>
           <h2 className="text-[15px] font-bold">Domain events · luồng #{apiMode ? focus : "SC-0128"}</h2>
           <p className="mb-1.5 text-xs leading-relaxed text-[#9aa6b8]">
             Sự kiện được ghi vào bảng outbox cùng transaction, sau đó phát qua BullMQ và Socket.IO để các module tự đồng bộ.

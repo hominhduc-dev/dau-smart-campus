@@ -1,7 +1,7 @@
 import type { Role } from "./types";
 
-/** Trang PWA dùng chung mà Quản lý được phép xem (xem trước màn khẩn, sơ đồ, cài app, cá nhân) */
-const MANAGER_SHARED = ["/emergency", "/map", "/install", "/offline", "/profile"];
+/** Trang PWA dùng chung mà Quản lý được phép xem (xem trước màn khẩn, sơ đồ, cài app, cá nhân, quét QR phòng/thiết bị & tạo báo cáo) */
+const MANAGER_SHARED = ["/emergency", "/map", "/install", "/offline", "/profile", "/scan", "/rooms", "/report", "/r", "/e"];
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 

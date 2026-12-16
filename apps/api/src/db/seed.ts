@@ -25,6 +25,9 @@ export const SEED_USERS = [
   { id: "s-c", name: "Ngô Văn C", email: "ktv4@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ điện lạnh" },
   { id: "s-g", name: "Võ Văn G", email: "ktv5@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ CNTT" },
   { id: "s-e", name: "Phạm Văn E", email: "ktv6@dau.edu.vn", role: "TECHNICIAN", unit: "KTV xưởng" },
+  { id: "s-lc1", name: "Nguyễn Thị Lan", email: "lc1@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ vệ sinh – hậu cần" },
+  { id: "s-lc2", name: "Trần Thị Mai", email: "lc2@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ vệ sinh – hậu cần" },
+  { id: "s-lc3", name: "Lê Thị Hoa", email: "lc3@dau.edu.vn", role: "TECHNICIAN", unit: "Tổ vệ sinh – hậu cần" },
   { id: "u-ql1", name: "Phòng Quản trị", email: "ql1@dau.edu.vn", role: "MANAGER", unit: "Phòng Quản trị" },
 ] as const;
 
@@ -35,6 +38,9 @@ const STAFF = [
   { userId: "s-c", team: "Tổ điện lạnh", skills: { HVAC: 1, ELECTRIC: 0.5 }, floor: 5, speed: 0.7, onShift: true },
   { userId: "s-g", team: "Tổ CNTT", skills: { IT: 1, AV: 0.4 }, floor: 2, speed: 0.85, onShift: true },
   { userId: "s-e", team: "KTV xưởng", skills: { FACILITY: 0.9, ELECTRIC: 0.2 }, floor: 1, speed: 0.6, onShift: false },
+  { userId: "s-lc1", team: "Tổ vệ sinh – hậu cần", skills: { FACILITY: 1 }, floor: 1, speed: 0.85, onShift: true },
+  { userId: "s-lc2", team: "Tổ vệ sinh – hậu cần", skills: { FACILITY: 1 }, floor: 4, speed: 0.8, onShift: true },
+  { userId: "s-lc3", team: "Tổ vệ sinh – hậu cần", skills: { FACILITY: 0.95 }, floor: 7, speed: 0.78, onShift: true },
 ];
 
 const EQUIPMENT = [
@@ -53,7 +59,7 @@ export const CATEGORIES = [
   { code: "HVAC", name: "Điện lạnh", team: "Tổ điện lạnh", defaultPriority: "MEDIUM", keywords: ["điều hoà", "quạt", "nóng", "kêu to"] },
   { code: "IT", name: "Mạng & CNTT", team: "Tổ CNTT", defaultPriority: "MEDIUM", keywords: ["wifi", "mạng", "máy tính", "máy in"] },
   { code: "SAFETY", name: "An toàn", team: "Đội PCCC", defaultPriority: "EMERGENCY", keywords: ["khói", "cháy", "mùi khét", "sập", "điện giật"] },
-  { code: "FACILITY", name: "Nội thất & vệ sinh", team: "Tổ hậu cần", defaultPriority: "LOW", keywords: ["bàn", "ghế", "cửa", "rác", "bẩn"] },
+  { code: "FACILITY", name: "Nội thất & vệ sinh", team: "Tổ vệ sinh – hậu cần", defaultPriority: "LOW", keywords: ["bàn", "ghế", "cửa", "rác", "bẩn"] },
 ] as const;
 
 const SLA = [

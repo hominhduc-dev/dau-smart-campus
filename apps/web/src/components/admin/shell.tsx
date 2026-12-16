@@ -39,6 +39,13 @@ export const NAV: { key: AdminSection; label: string; href: string }[] = [
   { key: "audit", label: "Nhật ký hệ thống", href: "/admin/audit" },
 ];
 
+export const NAV_GROUPS: { title: string; keys: AdminSection[] }[] = [
+  { title: "Vận hành", keys: ["dashboard", "operations", "incidents", "dispatch", "alerts"] },
+  { title: "Cơ sở vật chất", keys: ["facilities", "maintenance", "bookings"] },
+  { title: "Hoạt động trường", keys: ["events", "lostFound", "attendanceStats"] },
+  { title: "Hệ thống", keys: ["sla", "users", "audit"] },
+];
+
 /**
  * Khung Web Admin.
  * ≥ 1024 px: menu trái cố định, nội dung phải (đúng thiết kế desktop).

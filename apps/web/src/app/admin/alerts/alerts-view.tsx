@@ -3,9 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { AlertTriangle, CheckCircle2, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, Sparkles } from "lucide-react";
+import { MobileTabs } from "@/components/admin/mobile-tabs";
 import { AdminShell, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { api, apiMode, clockOf, isEmergencyAlert, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights, type ApiUser } from "@/lib/api";
@@ -134,6 +136,8 @@ export function AlertsView() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<"compose" | "history">("compose");
+  const [previewOpen, setPreviewOpen] = useState(false);
   const alerts = useApp((s) => s.alerts);
   const reloadAlerts = useApp((s) => s.reloadAlerts);
   // Loại "Khẩn cấp" hoặc mức "Nghiêm trọng – sơ tán" đều là cảnh báo khẩn (D43): nút xác nhận, toàn màn hình, báo an toàn
@@ -278,14 +282,59 @@ export function AlertsView() {
 
   const trackedResolved = !!(trackedAlert?.resolvedAt || stats.data?.resolvedAt);
 
+  const previewCard = (
+    <>
+      <div className="rounded-[22px] bg-ink p-3.5">
+        <div className={cn("rounded-[14px] p-3 text-white", emergency ? "bg-danger-strong" : "bg-[#1e293b]")}>
+          <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold tracking-wider">
+            <span className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px] bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/dau-logo.png" alt="" width={14} height={14} className="h-3.5 w-3.5 object-contain" />
+            </span>
+            DAU SMART CAMPUS · {emergency ? "KHẨN CẤP" : type.toUpperCase()}
+          </div>
+          <div className="mt-1 text-[13.5px] font-bold leading-snug">{title || "Tiêu đề thông báo"}</div>
+          <div className="mt-1 line-clamp-2 text-xs text-[#fecaca]">{body || "Nội dung hướng dẫn sẽ hiển thị ở đây."}</div>
+        </div>
+      </div>
+      <Link href="/emergency" className="mt-2.5 inline-flex min-h-11 items-center text-[12.5px] font-semibold text-brand">
+        Xem màn hình cảnh báo trên PWA
+      </Link>
+    </>
+  );
+
   return (
     <AdminShell
       active="alerts"
       title="Thông báo & cảnh báo khẩn"
       subtitle="Gửi theo đối tượng và khu vực · Cảnh báo an toàn luôn cần người có thẩm quyền xác nhận"
     >
+      <MobileTabs
+        value={mobileTab}
+        onChange={setMobileTab}
+        tabs={[
+          { key: "compose", label: "Soạn & phát" },
+          { key: "history", label: "Đang bật & lịch sử", badge: activeEmergencies.length },
+        ]}
+      />
+
+      {activeEmergencies.length > 0 && mobileTab === "compose" && (
+        <button
+          type="button"
+          onClick={() => setMobileTab("history")}
+          className="flex min-h-11 items-center justify-between gap-2 rounded-control border border-danger/35 bg-danger-soft/70 px-3.5 py-2 text-left text-xs font-semibold text-danger-strong lg:hidden"
+        >
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+            Đang có {activeEmergencies.length} cảnh báo khẩn đang hiệu lực
+          </span>
+          <span className="underline">Quản lý</span>
+        </button>
+      )}
+
       {activeEmergencies.length > 0 && (
-        <Panel className="border-danger/40 bg-danger-soft/50">
+        <div className={cn(mobileTab !== "history" && "hidden lg:block")}>
+          <Panel className="border-danger/40 bg-danger-soft/50">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
             <div className="flex items-center gap-2 text-sm font-bold text-danger-strong">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
@@ -314,6 +363,7 @@ export function AlertsView() {
                     onClick={() => {
                       setTrackedAlert(a);
                       setSent(true);
+                      setMobileTab("compose");
                     }}
                   >
                     Theo dõi
@@ -332,11 +382,12 @@ export function AlertsView() {
               </li>
             ))}
           </ul>
-        </Panel>
+          </Panel>
+        </div>
       )}
 
       <div className="flex flex-wrap items-start gap-4">
-        <Panel className="flex flex-[3_1_520px] flex-col gap-4">
+        <Panel className={cn("flex flex-[3_1_520px] flex-col gap-4", mobileTab !== "compose" && "hidden lg:flex")}>
           <div>
             <span className="mb-2 block text-[12.5px] font-semibold text-[#334155]">Loại thông báo</span>
             <div className="flex flex-wrap gap-2">
@@ -478,7 +529,11 @@ export function AlertsView() {
               <Button variant={emergency ? "danger" : "primary"} size="lg" className="flex-[2_1_220px]" onClick={() => void send()} disabled={busy || !targetReady || !title.trim() || !body.trim()}>
                 {emergency ? "Tôi xác nhận & phát cảnh báo" : "Gửi thông báo"}
               </Button>
-              <Button variant="outline" size="lg" className="flex-[1_1_140px]" onClick={saveDraft}>
+              <Button type="button" variant="outline" size="lg" className="flex-[1_1_120px] lg:hidden" onClick={() => setPreviewOpen(true)}>
+                <Eye size={16} aria-hidden />
+                Xem trước
+              </Button>
+              <Button variant="outline" size="lg" className="flex-[1_1_120px]" onClick={saveDraft}>
                 Lưu nháp
               </Button>
               {draft && (
@@ -571,24 +626,9 @@ export function AlertsView() {
           )}
         </Panel>
 
-        <aside className="flex min-w-0 flex-[2_1_300px] flex-col gap-4">
-          <Panel title="Xem trước trên điện thoại">
-            <div className="rounded-[22px] bg-ink p-3.5">
-              <div className={cn("rounded-[14px] p-3 text-white", emergency ? "bg-danger-strong" : "bg-[#1e293b]")}>
-                <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold tracking-wider">
-                  <span className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px] bg-white">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/dau-logo.png" alt="" width={14} height={14} className="h-3.5 w-3.5 object-contain" />
-                  </span>
-                  DAU SMART CAMPUS · {emergency ? "KHẨN CẤP" : type.toUpperCase()}
-                </div>
-                <div className="mt-1 text-[13.5px] font-bold leading-snug">{title || "Tiêu đề thông báo"}</div>
-                <div className="mt-1 line-clamp-2 text-xs text-[#fecaca]">{body}</div>
-              </div>
-            </div>
-            <Link href="/emergency" className="mt-2.5 inline-block text-[12.5px] font-semibold text-brand">
-              Xem màn hình cảnh báo trên PWA
-            </Link>
+        <aside className={cn("flex min-w-0 flex-[2_1_300px] flex-col gap-4", mobileTab !== "history" && "hidden lg:flex")}>
+          <Panel title="Xem trước trên điện thoại" className="hidden lg:block">
+            {previewCard}
           </Panel>
           <Panel title="Đã gửi gần đây">
             <ul className="flex max-h-[420px] flex-col overflow-y-auto">
@@ -605,6 +645,7 @@ export function AlertsView() {
                           onClick={() => {
                             setTrackedAlert(h.raw);
                             setSent(true);
+                            setMobileTab("compose");
                           }}
                           className="text-left font-medium text-ink hover:text-brand hover:underline"
                         >
@@ -637,6 +678,10 @@ export function AlertsView() {
           </Panel>
         </aside>
       </div>
+
+      <Modal open={previewOpen} onClose={() => setPreviewOpen(false)} label="Xem trước trên điện thoại" title="Xem trước trên điện thoại" overlayClassName="lg:hidden">
+        {previewCard}
+      </Modal>
     </AdminShell>
   );
 }

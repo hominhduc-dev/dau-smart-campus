@@ -133,20 +133,20 @@ export function DashboardView() {
       subtitle={apiMode ? "Số liệu sự cố và sử dụng tài nguyên lấy trực tiếp từ hệ thống." : "Toàn bộ số liệu là dữ liệu giả lập."}
       actions={
         <>
-          <div role="group" aria-label="Khoảng thời gian" className="flex rounded-[10px] border border-line-strong bg-white p-[3px]">
+          <div role="group" aria-label="Khoảng thời gian" className="flex flex-1 rounded-[10px] border border-line-strong bg-white p-[3px] sm:flex-none">
             {RANGES.map((r) => (
               <button
                 key={r}
                 type="button"
                 aria-pressed={r === range}
                 onClick={() => setRange(r)}
-                className={cn("hit-44 relative h-[34px] rounded-lg px-3 text-[13px] font-medium", r === range ? "bg-ink text-white" : "text-[#334155]")}
+                className={cn("hit-44 relative h-[36px] flex-1 rounded-lg px-3 text-[13px] font-medium sm:flex-none", r === range ? "bg-ink text-white" : "text-[#334155]")}
               >
                 {r}
               </button>
             ))}
           </div>
-          <Link href="/admin/operations" className="flex h-11 items-center rounded-[10px] border border-line-strong bg-white px-4 text-[13px] font-semibold text-brand">
+          <Link href="/admin/operations" className="flex h-11 w-full items-center justify-center rounded-[10px] border border-line-strong bg-white px-4 text-[13px] font-semibold text-brand sm:w-auto">
             Hiệu quả vận hành
           </Link>
         </>
@@ -206,17 +206,17 @@ export function DashboardView() {
         </section>
       )}
 
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {[
           ["Tổng sự cố", String(st.total), st.trend, "text-accent-ink"],
           ["Tỷ lệ xử lý", `${st.total ? Math.round((st.closed / st.total) * 100) : 0}%`, `${st.closed} / ${st.total} đã đóng`, "text-success"],
           ["Thời gian xử lý TB", st.avg, st.avgTrend, "text-success"],
           ["Đánh giá hài lòng", st.rating, `${st.votes} lượt đánh giá`, "text-muted"],
         ].map(([l, v, h, c]) => (
-          <div key={l} className={cn(cardCls, "flex min-w-0 flex-col justify-between p-2 sm:p-4 lg:p-5")}>
-            <div className="text-[10.5px] leading-tight text-muted sm:text-[13px]">{l}</div>
-            <div className="mt-1 text-[18px] font-bold leading-tight tabular-nums sm:mt-1.5 sm:text-[26px] lg:text-[34px]">{v}</div>
-            <div className={cn("mt-1 text-[10px] leading-tight sm:text-xs", c)}>{h}</div>
+          <div key={l} className={cn(cardCls, "flex min-w-0 flex-col justify-between p-3.5 sm:p-4 lg:p-5")}>
+            <div className="text-xs leading-tight text-muted sm:text-[13px]">{l}</div>
+            <div className="mt-1.5 text-2xl font-bold leading-tight tabular-nums sm:text-[28px] lg:text-[34px]">{v}</div>
+            <div className={cn("mt-1.5 text-[11.5px] leading-tight sm:text-xs", c)}>{h}</div>
           </div>
         ))}
       </div>
@@ -257,36 +257,71 @@ export function DashboardView() {
         </section>
       </div>
 
-        <section className="min-w-0 rounded-card border border-line bg-white px-2 pb-2 pt-5">
+        <section className="min-w-0 rounded-card border border-line bg-white px-2 pb-2 pt-4 sm:pt-5">
           <div className="flex items-center justify-between px-3 pb-2.5">
             <h2 className="text-[15px] font-bold">Sự cố cần điều phối</h2>
-            <Link href="/admin/incidents" className="text-[13px] font-semibold text-brand">
+            <Link href="/admin/incidents" className="flex min-h-11 items-center text-[13px] font-semibold text-brand">
               Xem tất cả
             </Link>
           </div>
-          <Table head={["Mã", "Sự cố", "Vị trí", "Ưu tiên", "AI đề xuất", "Hạn xử lý"]}>
+          {/* Mobile card list (không scroll ngang) */}
+          <div className="divide-y divide-[#eef1f4] md:hidden">
             {queue.map((i) => {
               const room = roomByCode(i.roomCode);
+              const loc = room && i.roomCode.startsWith("P.") ? `${i.roomCode} · T${room.floor}` : i.roomCode;
+              const team = categoryByCode(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryByCode(i.category)?.team;
               return (
-                <tr key={i.id}>
-                  <Td className="whitespace-nowrap font-semibold">
-                    <Link href="/admin/incidents" className="hover:text-brand">
-                      #{i.id}
-                    </Link>
-                  </Td>
-                  <Td className="max-w-[180px] truncate">{i.title}</Td>
-                  <Td className="max-w-[115px] truncate text-muted">{room && i.roomCode.startsWith("P.") ? `${i.roomCode} · T${room.floor}` : i.roomCode}</Td>
-                  <Td>
-                    <span className={cn("whitespace-nowrap rounded-md px-1.5 py-[2px] text-[11px] font-semibold", PRIORITY_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
-                  </Td>
-                  <Td className="max-w-[120px] truncate">{categoryByCode(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryByCode(i.category)?.team}</Td>
-                  <Td className={cn("whitespace-nowrap tabular-nums", i.status === "OVERDUE" ? "font-semibold text-danger" : i.slaRemainingMin < 60 && "font-semibold text-accent-ink")}>
-                    {i.status === "OVERDUE" ? "Quá hạn" : fmtSla(i.slaRemainingMin)}
-                  </Td>
-                </tr>
+                <Link
+                  key={i.id}
+                  href="/admin/dispatch"
+                  className="flex min-h-11 flex-col gap-1.5 rounded-lg px-3 py-3 hover:bg-canvas"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-brand">#{i.id}</span>
+                    <span className={cn("whitespace-nowrap rounded-md px-2 py-[2px] text-[11px] font-semibold", PRIORITY_CLS[i.priority])}>
+                      {PRIORITY[i.priority].label}
+                    </span>
+                  </div>
+                  <div className="text-[14px] font-semibold leading-snug text-ink">{i.title}</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    <span>
+                      {loc} · {team}
+                    </span>
+                    <span className={cn("tabular-nums", i.status === "OVERDUE" ? "font-semibold text-danger" : i.slaRemainingMin < 60 && "font-semibold text-accent-ink")}>
+                      {i.status === "OVERDUE" ? "Quá hạn" : `Còn ${fmtSla(i.slaRemainingMin)}`}
+                    </span>
+                  </div>
+                </Link>
               );
             })}
-          </Table>
+            {queue.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted">Không có sự cố đang chờ điều phối.</p>}
+          </div>
+
+          <div className="hidden md:block">
+            <Table head={["Mã", "Sự cố", "Vị trí", "Ưu tiên", "AI đề xuất", "Hạn xử lý"]}>
+              {queue.map((i) => {
+                const room = roomByCode(i.roomCode);
+                return (
+                  <tr key={i.id}>
+                    <Td className="whitespace-nowrap font-semibold">
+                      <Link href="/admin/incidents" className="hover:text-brand">
+                        #{i.id}
+                      </Link>
+                    </Td>
+                    <Td className="max-w-[180px] truncate">{i.title}</Td>
+                    <Td className="max-w-[115px] truncate text-muted">{room && i.roomCode.startsWith("P.") ? `${i.roomCode} · T${room.floor}` : i.roomCode}</Td>
+                    <Td>
+                      <span className={cn("whitespace-nowrap rounded-md px-1.5 py-[2px] text-[11px] font-semibold", PRIORITY_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
+                    </Td>
+                    <Td className="max-w-[120px] truncate">{categoryByCode(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryByCode(i.category)?.team}</Td>
+                    <Td className={cn("whitespace-nowrap tabular-nums", i.status === "OVERDUE" ? "font-semibold text-danger" : i.slaRemainingMin < 60 && "font-semibold text-accent-ink")}>
+                      {i.status === "OVERDUE" ? "Quá hạn" : fmtSla(i.slaRemainingMin)}
+                    </Td>
+                  </tr>
+                );
+              })}
+            </Table>
+          </div>
         </section>
     </AdminShell>
   );

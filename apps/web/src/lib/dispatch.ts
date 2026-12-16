@@ -25,6 +25,9 @@ export const STAFF: Staff[] = [
   { id: "s-g", name: "Võ Văn G", team: "Tổ CNTT", skills: { IT: 1, AV: 0.4 }, load: 0.2, floor: 2, speed: 0.85, onShift: true },
   { id: "u-ktv1", name: "Trần Văn B", team: "KTV âm thanh – hình ảnh", skills: { AV: 1, IT: 0.5, ELECTRIC: 0.3 }, load: 0.5, floor: 3, speed: 0.75, onShift: true },
   { id: "s-e", name: "Phạm Văn E", team: "KTV xưởng", skills: { FACILITY: 0.9, ELECTRIC: 0.2 }, load: 0.5, floor: 1, speed: 0.6, onShift: false },
+  { id: "s-lc1", name: "Nguyễn Thị Lan", team: "Tổ vệ sinh – hậu cần", skills: { FACILITY: 1 }, load: 0.15, floor: 1, speed: 0.85, onShift: true },
+  { id: "s-lc2", name: "Trần Thị Mai", team: "Tổ vệ sinh – hậu cần", skills: { FACILITY: 1 }, load: 0.25, floor: 4, speed: 0.8, onShift: true },
+  { id: "s-lc3", name: "Lê Thị Hoa", team: "Tổ vệ sinh – hậu cần", skills: { FACILITY: 0.95 }, load: 0.2, floor: 7, speed: 0.78, onShift: true },
 ];
 
 export interface ScoreRow {
