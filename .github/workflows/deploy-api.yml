@@ -58,14 +58,22 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/srv/apps/dau-smart-campus' }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          API_IMAGE: ghcr.io/${{ github.repository_owner }}/dau-smart-campus-api:latest
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/id_deploy "$VPS_USER@$VPS_HOST" "
-            cd '$VPS_APP_DIR' &&
-            docker compose -f docker-compose.prod.yml pull api &&
-            docker compose -f docker-compose.prod.yml up -d api &&
+          IMAGE_LOWER="${API_IMAGE,,}"
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$VPS_USER@$VPS_HOST" "
+            set -euo pipefail
+            TMP_DOCKER=\$(mktemp -d)
+            trap 'rm -rf \"\$TMP_DOCKER\"' EXIT
+            DOCKER_CONFIG=\"\$TMP_DOCKER\" docker login ghcr.io -u '$GHCR_USER' --password-stdin
+            DOCKER_CONFIG=\"\$TMP_DOCKER\" docker pull '$IMAGE_LOWER'
+            cd '$VPS_APP_DIR'
+            docker compose -f docker-compose.prod.yml up -d api
             docker image prune -f
           "
