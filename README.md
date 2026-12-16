@@ -256,7 +256,7 @@ Kiểm tra nhanh trước khi trình diễn:
 - Mở `http://localhost:4000/health` → trả về JSON có `"db": "ok"`.
 - Mở `http://localhost:3000` → hiện trang đăng nhập DAU Smart Campus.
 
-*(Khi đang lập trình cần tự động tải lại lúc sửa code, dùng 1 lệnh `pnpm dev` thay cho Bước 6–7; hoặc `pnpm demo` để bật nhanh bản dev web + API build sẵn.)*
+*(Hoặc chạy bằng **1 lệnh duy nhất**: `pnpm demo` để tự bật Redis, build production cả API + Web rồi khởi chạy bản tối ưu và mở trình duyệt; `pnpm demo:fast` để bỏ qua bước build khi đã build sẵn. Khi lập trình cần tự tải lại lúc sửa code, dùng `pnpm dev`.)*
 
 ### Bước 8: Hướng dẫn demo trước nhiều người
 
@@ -319,7 +319,7 @@ Web đọc `apps/web/.env.local`: `NEXT_PUBLIC_API_URL` (địa chỉ API; bỏ 
 
 | Lệnh | Mô tả |
 | --- | --- |
-| `pnpm dev` / `pnpm demo` | Bật cả hệ thống bằng một lệnh, chờ sẵn sàng rồi in địa chỉ. `dev`: Redis (Docker) + tsc watch + API tự khởi động lại khi sửa code + web. `demo`: build API một lần, API chạy không theo dõi file nên không tự khởi động lại giữa buổi trình diễn, mở thêm trình duyệt. Ctrl+C tắt API, tsc, web (Redis vẫn chạy nền). Cần `apps/api/.env` và `apps/web/.env.local` đã cấu hình |
+| `pnpm dev` / `pnpm demo` / `pnpm demo:fast` | Bật cả hệ thống bằng một lệnh, chờ sẵn sàng rồi in địa chỉ. `dev`: Redis (Docker) + tsc watch + API tự khởi động lại khi sửa code + web dev. `demo`: build production một lần cho cả API và Web rồi chạy `dist/main.js` + `next start` (tối ưu tốc độ load), mở thêm trình duyệt. `demo:fast`: dùng bản build có sẵn nếu đã build trước đó. Ctrl+C tắt API, tsc, web (Redis vẫn chạy nền). Cần `apps/api/.env` và `apps/web/.env.local` đã cấu hình |
 | `pnpm dev:web` / `pnpm build:web` / `pnpm --filter web start` | Chạy web dev / build production / khởi chạy bản web đã build (cổng 3000) |
 | `pnpm dev:api` / `pnpm build:api` / `pnpm --filter api start` | Chạy API dev *(Linux/macOS)* / build ra `dist/` / khởi chạy bản API đã build (cổng 4000) |
 | `pnpm db:migrate` | Tạo/cập nhật bảng theo migration trong `apps/api/drizzle/` |

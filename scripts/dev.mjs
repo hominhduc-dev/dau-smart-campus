@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
  * Bật cả hệ thống bằng một lệnh để chạy thử / demo:
- *   Redis (Docker) → Web (next dev) + API: dev dùng tsc --watch + node --watch, demo build một lần và chạy node thường.
+ *   Redis (Docker) → Web + API:
+ *   - dev: tsc --watch + API tự khởi động lại + Web next dev
+ *   - demo: build production một lần cho cả API và Web rồi chạy dist/main.js + next start
  *
  *   pnpm dev            phát triển: tsc --watch + API tự khởi động lại khi sửa code (node scripts/dev.mjs)
- *   pnpm demo           trình diễn: build API một lần, API không theo dõi file nên không bao giờ tự khởi động lại
- *                       giữa buổi demo; sẵn sàng thì mở trình duyệt (node scripts/dev.mjs --demo --open)
+ *   pnpm demo           trình diễn: build production API + Web một lần rồi chạy tối ưu tốc độ, mở trình duyệt
+ *   pnpm demo:fast      trình diễn nhanh: dùng bản build có sẵn (--skip-build) nếu đã build trước đó
  *
  * Gọi thẳng node, không lồng `pnpm` trong script: chạy được trên Windows kể cả khi pnpm chỉ có qua corepack.
  * Ctrl+C tắt tsc, API và web; Redis vẫn chạy nền trong Docker (`docker compose stop redis` để tắt).
@@ -25,6 +27,7 @@ const webDir = path.join(root, "apps", "web");
 const isWin = process.platform === "win32";
 const openBrowser = process.argv.includes("--open");
 const demoMode = process.argv.includes("--demo");
+const skipBuild = process.argv.includes("--skip-build");
 
 const COLORS = { dev: 36, redis: 31, tsc: 34, api: 32, web: 35 };
 const tag = (name) => `\x1b[${COLORS[name]}m[${name}]\x1b[0m`;
@@ -56,7 +59,7 @@ if (!webEnv.NEXT_PUBLIC_API_URL) {
 }
 
 const API_PORT = Number(apiEnv.PORT || 4000);
-const WEB_PORT = 3000;
+const WEB_PORT = Number(process.env.WEB_PORT || 3000);
 
 function portInUse(port) {
   const tryHost = (host) =>
@@ -126,19 +129,45 @@ function shutdown(code = 0) {
 process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
 
-// Web không phụ thuộc API khi khởi động – bật trước để next dev biên dịch song song
-run("web", [nextBin, "dev", "--port", String(WEB_PORT)], webDir);
+function runBuild(name, args, cwd) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, args, { cwd, env: { ...process.env, FORCE_COLOR: "1" }, stdio: ["ignore", "pipe", "pipe"] });
+    for (const stream of [child.stdout, child.stderr]) {
+      readline.createInterface({ input: stream }).on("line", (line) => {
+        console.log(`${tag(name)} ${line}`);
+      });
+    }
+    children.push(child);
+    child.on("exit", (code) => {
+      const idx = children.indexOf(child);
+      if (idx >= 0) children.splice(idx, 1);
+      resolve(code ?? 1);
+    });
+  });
+}
 
 if (demoMode) {
-  // Demo: build một lần rồi chạy API thường (không --watch) – không có gì làm API tự khởi động lại
-  log("tsc", "build API…");
-  const build = spawnSync(process.execPath, [tscBin, "-p", "tsconfig.build.json"], { cwd: apiDir, stdio: "inherit" });
-  if (build.status !== 0) {
-    log("dev", "\x1b[31mBuild API lỗi – xem lỗi TypeScript ở trên.\x1b[0m");
-    shutdown(1);
+  const apiBuilt = fs.existsSync(path.join(apiDir, "dist", "main.js"));
+  const webBuilt = fs.existsSync(path.join(webDir, ".next", "BUILD_ID"));
+  if (skipBuild && apiBuilt && webBuilt) {
+    log("dev", "dùng bản build có sẵn (--skip-build).");
+  } else {
+    log("dev", "đang build production cho API và Web…");
+    const [apiCode, webCode] = await Promise.all([
+      runBuild("tsc", [tscBin, "-p", "tsconfig.build.json"], apiDir),
+      runBuild("web", [nextBin, "build"], webDir),
+    ]);
+    if (stopping) process.exit(0);
+    if (apiCode !== 0 || webCode !== 0) {
+      log("dev", `\x1b[31mBuild ${apiCode !== 0 ? "API" : "Web"} thất bại – xem log lỗi ở trên.\x1b[0m`);
+      shutdown(1);
+    }
   }
   run("api", ["--env-file-if-exists=.env", "dist/main.js"], apiDir);
+  run("web", [nextBin, "start", "--port", String(WEB_PORT)], webDir);
 } else {
+  // Web không phụ thuộc API khi khởi động – bật trước để next dev biên dịch song song
+  run("web", [nextBin, "dev", "--port", String(WEB_PORT)], webDir);
   // Dev: chỉ bật API sau lần biên dịch đầu của tsc --watch. Bật sớm hơn thì lần biên dịch đầu ghi lại dist/
   // và node --watch khởi động lại API ngay sau khi vừa sẵn sàng (web báo mất kết nối).
   await new Promise((resolve) => {
@@ -183,7 +212,7 @@ console.log(`  DAU Smart Campus ${apiOk && webOk ? "\x1b[32mđã sẵn sàng\x1b
 console.log(`  Web : ${webUrl}${webOk ? "" : "  (chưa phản hồi)"}`);
 console.log(`  API : ${apiUrl}${apiOk ? "  (DB ok)" : "  (chưa kết nối được DB)"}`);
 console.log("  Tài khoản demo: sv1, gv, ktv1, ql1 – mật khẩu demo1234");
-console.log(demoMode ? "  Chế độ demo: API không tự khởi động lại khi sửa code" : "  Chế độ dev: sửa code API thì API tự khởi động lại");
+console.log(demoMode ? "  Chế độ demo (production): chạy bản build sẵn cho cả API và Web" : "  Chế độ dev: sửa code API thì API tự khởi động lại");
 console.log("  Ctrl+C để tắt");
 console.log(`\x1b[36m${line}\x1b[0m\n`);
 
