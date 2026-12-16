@@ -3,10 +3,10 @@
  * Store vẫn là bộ nhớ đệm duy nhất phía client nên các màn hình không phải đổi cách đọc dữ liệu.
  */
 import type { StoreApi } from "zustand";
-import { alertNotification, api, ApiError, clockOf, isEmergencyAlert, remainingMin, toEmergency, toIncident, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
+import { alertNotification, api, ApiError, clockOf, isEmergencyAlert, remainingMin, toEmergency, toIncident, whenLabel, type ApiAlert, type ApiIncident, type ApiIncidentDetail, type RealtimeEvent } from "./api";
 import { PRIORITY, STATUS } from "./labels";
 import { invalidateForEvents } from "./query-bridge";
-import type { AppNotification, CategoryCode, Incident, IncidentStatus, Priority, Role } from "./types";
+import type { AppNotification, CategoryCode, ChatMessage, Incident, IncidentStatus, Priority, Role } from "./types";
 import type { AppState, AppToast, NewReport } from "./store";
 import { OUTCOME_TO, type WorkSubmission } from "./work";
 
@@ -130,11 +130,37 @@ export async function escalate(app: App, id: string, reason: string, expectedLev
   }
 }
 
+function appendMessage(app: App, incidentId: string, msg: ChatMessage): boolean {
+  const existing = app.getState().incidents.find((i) => i.id === incidentId);
+  if (!existing) return false;
+  app.setState((s) => ({
+    incidents: s.incidents.map((i) => {
+      if (i.id !== incidentId || i.messages.some((m) => m.id === msg.id)) return i;
+      return { ...i, messages: [...i.messages, msg] };
+    }),
+  }));
+  return true;
+}
+
 /** POST /incidents/:id/messages → chat.message_sent */
 export async function sendMessage(app: App, id: string, text: string) {
-  await api(`/incidents/${id}/messages`, { body: { text } });
-  // Tin đã lưu: lỗi khi tải lại không được báo thành "chưa gửi" (Socket.IO sẽ đẩy bản mới về)
-  await refresh(app, id).catch(() => {});
+  const saved = await api<{
+    id: number;
+    kind: "USER" | "SYSTEM" | "SUGGESTION";
+    authorId: string | null;
+    authorName?: string | null;
+    text: string;
+    at: string;
+  }>(`/incidents/${id}/messages`, { body: { text } });
+  const added = appendMessage(app, id, {
+    id: `m${saved.id}`,
+    kind: saved.kind === "USER" ? "user" : saved.kind === "SYSTEM" ? "system" : "suggestion",
+    authorId: saved.authorId ?? undefined,
+    authorLabel: saved.authorName ?? undefined,
+    text: saved.text,
+    at: whenLabel(saved.at),
+  });
+  if (!added) await refresh(app, id).catch(() => {});
 }
 
 /** POST /incidents/:id/rating → incident.rated */
@@ -392,7 +418,23 @@ export async function applyEvents(app: App, events: RealtimeEvent[], silent: boo
   for (const t of nextToasts.slice(-3)) {
     app.getState().pushToast(t);
   }
-  const incidentIds = new Set(events.filter((e) => e.type.startsWith("incident.") || e.type.startsWith("chat.")).map((e) => e.incidentId));
+  const incidentIds = new Set(events.filter((e) => e.type.startsWith("incident.")).map((e) => e.incidentId));
+  for (const e of events) {
+    if (!e.type.startsWith("chat.")) continue;
+    const cp = e.payload as { messageId?: number | string; authorId?: string; authorName?: string; text?: string };
+    const appended =
+      e.type === "chat.message_sent" && cp.messageId !== undefined && typeof cp.text === "string"
+        ? appendMessage(app, e.incidentId, {
+            id: `m${cp.messageId}`,
+            kind: "user",
+            authorId: typeof cp.authorId === "string" ? cp.authorId : undefined,
+            authorLabel: typeof cp.authorName === "string" ? cp.authorName : undefined,
+            text: cp.text,
+            at: whenLabel(e.createdAt),
+          })
+        : false;
+    if (!appended) incidentIds.add(e.incidentId);
+  }
   await Promise.all([...incidentIds].map((id) => refresh(app, id).catch(() => {})));
 }
 
