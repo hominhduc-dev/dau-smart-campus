@@ -126,7 +126,7 @@ export function BookingView() {
   const list = resources.filter((r) => kind === "Tất cả" || r.kind === kind);
   const selected = resources.find((r) => r.code === selCode) ?? list.find((r) => r.state === "free") ?? list[0];
   const lockedNote = resources.find((r) => r.lockReason)?.lockReason;
-  const takenSlots = selected?.takenSlots ?? TAKEN_SLOTS;
+  const takenSlots = selected?.takenSlots ?? (apiMode ? [] : TAKEN_SLOTS);
   const activeDay = days.find((d) => d.iso === dateIso) ?? days[0];
 
   const submitBooking = () => {

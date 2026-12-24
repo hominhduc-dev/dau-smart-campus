@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type AuthUser, CurrentUser, Public, Roles } from "../auth/auth.js";
 import { type Db, InjectDb } from "../db/db.module.js";
-import { equipment, incidents, type Priority, rooms } from "../db/schema.js";
+import { categories, equipment, incidents, type Priority, rooms } from "../db/schema.js";
 import { OPEN_STATUSES } from "../domain/lifecycle.js";
 import { IdempotencyKey } from "../incidents/incidents.schemas.js";
 import { CreateEquipmentBody, EquipmentCode, ListEquipmentQuery, UpdateEquipmentBody } from "./equipment.schemas.js";
@@ -116,5 +116,23 @@ export class EquipmentController {
   }
 }
 
-@Module({ controllers: [RoomsController, EquipmentController], providers: [EquipmentService] })
+/**
+ * GET /categories/public – danh mục sự cố (tên, tổ phụ trách, mức mặc định, từ khoá) cho mọi màn giao diện.
+ * Công khai như danh sách phòng: dữ liệu cấu hình, không có số liệu sự cố. Quản lý sửa ở PATCH /categories/:code.
+ */
+@Controller("categories")
+export class CategoriesController {
+  constructor(@InjectDb() private readonly db: Db) {}
+
+  @Public()
+  @Get("public")
+  list() {
+    return this.db
+      .select({ code: categories.code, name: categories.name, team: categories.team, defaultPriority: categories.defaultPriority, keywords: categories.keywords })
+      .from(categories)
+      .orderBy(asc(categories.code));
+  }
+}
+
+@Module({ controllers: [RoomsController, CategoriesController, EquipmentController], providers: [EquipmentService] })
 export class RoomsModule {}

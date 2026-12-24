@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { PRIORITY } from "@/lib/labels";
-import { categoryByCode } from "@/lib/mock-data";
+import { categoryOf, useCategories } from "@/lib/categories";
 import type { Incident } from "@/lib/types";
 
 export interface TimelineStep {
@@ -22,11 +22,12 @@ export function IncidentTimeline({
   queued?: boolean;
   className?: string;
 }) {
+  useCategories(); // vẽ lại khi danh mục từ API về hoặc quản lý sửa danh mục
   const rawSteps: TimelineStep[] = incident
     ? [
         {
           title: "Đã tiếp nhận",
-          sub: `AI phân loại: ${categoryByCode(incident.category)?.name} · ${PRIORITY[incident.priority].label}`,
+          sub: `AI phân loại: ${categoryOf(incident.category)?.name} · ${PRIORITY[incident.priority].label}`,
           time: incident.createdAt,
           dateTime: incident.history[0]?.atIso,
           done: true,

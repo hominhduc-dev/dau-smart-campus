@@ -1,4 +1,4 @@
-import { CATEGORIES } from "./mock-data";
+import { categoryList } from "./categories";
 import type { AiAnalysis, CategoryCode, Priority } from "./types";
 
 /**
@@ -8,12 +8,13 @@ import type { AiAnalysis, CategoryCode, Priority } from "./types";
 export function classifyByRules(text: string, hint?: CategoryCode): AiAnalysis {
   const t = text.toLowerCase();
   let best: { code: CategoryCode; hits: number; priority: Priority } | null = null;
-  for (const c of CATEGORIES) {
+  const cats = categoryList();
+  for (const c of cats) {
     const hits = c.keywords.filter((k) => t.includes(k)).length;
     if (hits > 0 && (!best || hits > best.hits)) best = { code: c.code, hits, priority: c.defaultPriority };
   }
   const code = best?.code ?? hint ?? "FACILITY";
-  const cat = CATEGORIES.find((c) => c.code === code)!;
+  const cat = cats.find((c) => c.code === code) ?? cats[0];
   let priority: Priority = best?.priority ?? cat.defaultPriority;
   if (/đang (học|diễn ra)|lớp đang/.test(t) && (priority === "MEDIUM" || priority === "LOW")) priority = "HIGH";
   return {

@@ -6,7 +6,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/primitives";
-import { CATEGORIES } from "@/lib/mock-data";
+import { useCategories } from "@/lib/categories";
 import type { CategoryCode, Role } from "@/lib/types";
 
 export const ROLE_OPTIONS: { value: Role; label: string }[] = [
@@ -43,6 +43,7 @@ const select = "h-12 w-full rounded-control border border-line-strong bg-white p
  * KTV cần chuyên môn chính và tầng thường trực cho điều phối.
  */
 export function UserForm({ onSave, onClose }: { onSave: (u: NewUser) => Promise<string | null>; onClose: () => void }) {
+  const categories = useCategories();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ email: string; password: string | null } | null>(null);
   const { register, handleSubmit, control, formState } = useForm<FormIn, unknown, Form>({
@@ -125,7 +126,7 @@ export function UserForm({ onSave, onClose }: { onSave: (u: NewUser) => Promise<
           <div className="flex-[1_1_160px]">
             <Label htmlFor="u-skill">Chuyên môn chính</Label>
             <select id="u-skill" {...register("skill")} className={select}>
-              {CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.name}
                 </option>

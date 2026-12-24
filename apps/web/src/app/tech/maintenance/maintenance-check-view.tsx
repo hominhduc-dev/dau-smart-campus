@@ -11,9 +11,18 @@ import { apiMode, fetchMaintenance, updateMaintenanceTask } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { KTV_MAINT_NEXT, KTV_MAINT_STEPS } from "@/lib/future-data";
 
+/** Các bước kiểm tra chung cho mọi công việc bảo trì (chế độ API) */
+const GENERIC_STEPS = [
+  { id: "g1", label: "Kiểm tra tình trạng chung của thiết bị/khu vực", done: false },
+  { id: "g2", label: "Vệ sinh, siết chặt các điểm kết nối", done: false },
+  { id: "g3", label: "Chạy thử và đối chiếu thông số vận hành", done: false },
+  { id: "g4", label: "Ghi nhận vật tư cần thay (nếu có)", done: false },
+];
+
 export function MaintenanceCheckView() {
-  const [steps, setSteps] = useState(KTV_MAINT_STEPS);
-  const [note, setNote] = useState("Giờ bóng đèn 3.120h, còn khoảng 30%");
+  // Chế độ API: công việc bảo trì chưa có checklist riêng trên máy chủ → dùng các bước chung, chưa đánh dấu, ghi chú trống
+  const [steps, setSteps] = useState(apiMode ? GENERIC_STEPS : KTV_MAINT_STEPS);
+  const [note, setNote] = useState(apiMode ? "" : "Giờ bóng đèn 3.120h, còn khoảng 30%");
   const [doneRooms, setDoneRooms] = useState(3);
   const [submitted, setSubmitted] = useState(false);
 

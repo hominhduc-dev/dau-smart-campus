@@ -11,7 +11,8 @@ import { Card, EmptyState } from "@/components/ui/primitives";
 import { WorkReports } from "@/components/work-reports";
 import { cn } from "@/lib/cn";
 import { PRIORITY } from "@/lib/labels";
-import { equipmentByCode, roomByCode, userById } from "@/lib/mock-data";
+import { useEquipmentInfo } from "@/lib/equipment-info";
+import { roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 import { lastCheckIn, workingStatus } from "@/lib/work";
 import { CheckInSheet } from "./check-in";
@@ -24,6 +25,7 @@ export function TechTaskDetail({ id }: { id: string }) {
   const loaded = useApp((s) => s.loaded);
   const transition = useApp((s) => s.transition);
   const [scanning, setScanning] = useState(false);
+  const eq = useEquipmentInfo(incident?.equipmentCode);
 
   if (!incident && !loaded) {
     return (
@@ -44,7 +46,6 @@ export function TechTaskDetail({ id }: { id: string }) {
   }
 
   const room = roomByCode(incident.roomCode);
-  const eq = equipmentByCode(incident.equipmentCode);
   const reporter = userById(incident.reporterId);
   // Quá hạn SLA: tiếp tục từ bước đang làm trước khi quá hạn
   const working = workingStatus(incident);

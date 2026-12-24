@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Plus, Star } from "lucide-react";
 import { MobileShell, PageHeader, TechNav } from "@/components/mobile/shell";
 import { IncidentCard, kindOf } from "@/components/incident-card";
+import { useCategories } from "@/lib/categories";
 import { Badge, EmptyState, UnderlineTabs } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { WorkReports } from "@/components/work-reports";
@@ -44,6 +45,7 @@ const resolvedIn = (i: Incident) => {
 
 /** Màn "Báo cáo & yêu cầu của tôi" (Requests.dc.html); KTV dùng làm danh sách trao đổi theo việc được giao */
 export function IncidentsView() {
+  useCategories(); // vẽ lại khi danh mục từ API về hoặc quản lý sửa danh mục
   const role = useApp((s) => s.role);
   const userId = useApp((s) => s.userId);
   const all = useApp((s) => s.incidents);

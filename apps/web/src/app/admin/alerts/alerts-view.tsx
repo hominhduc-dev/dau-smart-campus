@@ -12,7 +12,8 @@ import { Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { api, apiMode, clockOf, isEmergencyAlert, whenLabel, type AlertKind, type AlertLevel, type AlertStats, type ApiAlert, type ApiInsights, type ApiUser } from "@/lib/api";
 import { PRIORITY } from "@/lib/labels";
-import { categoryByCode, EMERGENCY, USERS } from "@/lib/mock-data";
+import { EMERGENCY, USERS } from "@/lib/mock-data";
+import { categoryOf, useCategories } from "@/lib/categories";
 import { useApp } from "@/lib/store";
 
 const TYPES = ["Toàn trường", "Theo khoa", "Theo lớp", "Theo khu vực", "Cá nhân", "Khẩn cấp"] as const;
@@ -114,6 +115,7 @@ const parseDraft = (raw: string | null): Draft | null => {
 };
 
 export function AlertsView() {
+  useCategories(); // vẽ lại khi danh mục từ API về hoặc quản lý sửa danh mục
   // Mặc định loại "Khẩn cấp" (nút "Phát thông báo khẩn" và trang /admin/alerts đều mở form này).
   // Demo: điền sẵn kịch bản cháy xưởng theo thiết kế. Chế độ API: form trống – vẫn phải nhập nội dung
   // và bấm "Tôi xác nhận & phát cảnh báo" nên không thể phát nhầm bằng một cú bấm.
@@ -505,7 +507,7 @@ export function AlertsView() {
                   <b>
                     {report.source === "LLM" ? "AI phân tích" : "Luật dự phòng phân loại"} báo cáo #{report.id}:
                   </b>{" "}
-                  {categoryByCode(report.category)?.name ?? report.category}, mức <b>{PRIORITY.EMERGENCY.label}</b> (độ tin cậy{" "}
+                  {categoryOf(report.category)?.name ?? report.category}, mức <b>{PRIORITY.EMERGENCY.label}</b> (độ tin cậy{" "}
                   {report.confidence.toFixed(2).replace(".", ",")}) tại {report.roomCode} · tầng {report.floor}. {report.note}{" "}
                   {report.related > 0 ? `Có thêm ${report.related} báo cáo cùng khu trong ±${report.windowMin} phút. ` : ""}AI chỉ đề xuất — người có
                   thẩm quyền quyết định phát sơ tán.
@@ -558,7 +560,7 @@ export function AlertsView() {
                       {trackedAlert.confirmedByName ?? "Phòng Quản trị"}
                     </>
                   ) : (
-                    <>Đã phát lúc {EMERGENCY.at} bởi {EMERGENCY.confirmedBy} · theo dõi realtime</>
+                    <>{apiMode ? "Đang tải cảnh báo vừa phát" : `Đã phát lúc ${EMERGENCY.at} bởi ${EMERGENCY.confirmedBy}`} · theo dõi realtime</>
                   )}
                 </span>
                 {trackedResolved && (

@@ -12,7 +12,8 @@ import { EmptyState } from "@/components/ui/primitives";
 import { apiMode } from "@/lib/api";
 import { markChatRead } from "@/lib/chat-read";
 import { cn } from "@/lib/cn";
-import { equipmentByCode, roomByCode, userById } from "@/lib/mock-data";
+import { useEquipmentInfo } from "@/lib/equipment-info";
+import { roomByCode, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
 export function IncidentThread({ id, embedded = false }: { id: string; embedded?: boolean }) {
@@ -35,6 +36,7 @@ export function IncidentThread({ id, embedded = false }: { id: string; embedded?
 
   const status = incident?.status;
   const rating = incident?.rating;
+  const equipment = useEquipmentInfo(incident?.equipmentCode);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -64,7 +66,6 @@ export function IncidentThread({ id, embedded = false }: { id: string; embedded?
     );
   }
 
-  const equipment = equipmentByCode(incident.equipmentCode);
   const inProgress = ["ACCEPTED", "IN_PROGRESS", "ON_HOLD"].includes(incident.status);
   // Đề xuất phòng thay thế thuộc mảng đặt phòng (ngoài phạm vi, D07) – chỉ trình diễn ở chế độ demo
   const showSuggestion = !apiMode && incident.id === "SC-0128" && inProgress;

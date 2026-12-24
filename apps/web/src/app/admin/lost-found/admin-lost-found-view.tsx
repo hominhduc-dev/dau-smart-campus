@@ -9,7 +9,7 @@ import { Table, Td } from "@/components/admin/table";
 import { PhotoPicker } from "@/components/photo-picker";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { Badge, ChipGroup, Input, Label, Textarea } from "@/components/ui/primitives";
+import { Badge, ChipGroup, EmptyState, Input, Label, Textarea } from "@/components/ui/primitives";
 import { apiMode, createLostFound, fetchLostFound, resolveLostFound, resolveMediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { ADMIN_LOST_AI_MATCHES, ADMIN_LOST_ITEMS } from "@/lib/future-data";
@@ -32,6 +32,8 @@ interface AdminLostRow {
 }
 
 export function AdminLostFoundView() {
+  // Ghép cặp AI chưa có backend (ngoài phạm vi, D07): chỉ trình diễn ở chế độ giả lập
+  const aiMatches = apiMode ? [] : ADMIN_LOST_AI_MATCHES;
   const qc = useQueryClient();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Tất cả");
   const [matched, setMatched] = useState<Record<string, boolean>>({});
@@ -175,7 +177,7 @@ export function AdminLostFoundView() {
         onChange={setMobileTab}
         tabs={[
           { key: "list", label: "Danh sách", badge: rows.length },
-          { key: "ai", label: "Ghép cặp AI", badge: ADMIN_LOST_AI_MATCHES.length },
+          { key: "ai", label: "Ghép cặp AI", badge: aiMatches.length },
         ]}
       />
 
@@ -278,7 +280,10 @@ export function AdminLostFoundView() {
         <Panel title="Ghép cặp gợi ý (AI)" className={cn("flex-[1_1_300px]", mobileTab !== "ai" && "hidden lg:block")}>
           <p className="mb-3 text-xs text-muted">So khớp mô tả, ảnh và vị trí giữa tin báo mất và đồ nhặt được.</p>
           <div className="flex flex-col gap-2.5">
-            {ADMIN_LOST_AI_MATCHES.map((m) => (
+            {aiMatches.length === 0 && (
+              <EmptyState title="Chưa có gợi ý ghép cặp" hint="Ghép cặp tự động trên dữ liệu thật thuộc hướng phát triển; hiện quản lý tự đối chiếu tin báo mất và đồ nhặt được." />
+            )}
+            {aiMatches.map((m) => (
               <div key={m.id} className="rounded-control border border-line bg-canvas/70 p-3">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-mono font-semibold text-muted">{m.pair}</span>

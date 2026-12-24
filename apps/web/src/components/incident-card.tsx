@@ -5,11 +5,11 @@ import { useSyncExternalStore } from "react";
 import { ProgressBar, StatusBadge } from "@/components/incident-bits";
 import { chatReadServer, chatReadSnapshot, parseChatRead, subscribeChatRead, unreadOf } from "@/lib/chat-read";
 import { cn } from "@/lib/cn";
-import { categoryByCode } from "@/lib/mock-data";
+import { categoryOf, useCategories } from "@/lib/categories";
 import { useApp } from "@/lib/store";
 import type { Incident } from "@/lib/types";
 
-export const kindOf = (i: Incident) => (i.equipmentCode ? "Sự cố thiết bị" : (categoryByCode(i.category)?.name ?? "Sự cố"));
+export const kindOf = (i: Incident) => (i.equipmentCode ? "Sự cố thiết bị" : (categoryOf(i.category)?.name ?? "Sự cố"));
 
 const lastUpdate = (i: Incident) => {
   const h = i.history.at(-1);
@@ -35,6 +35,7 @@ export function IncidentCard({
   className?: string;
   children?: React.ReactNode;
 }) {
+  useCategories(); // vẽ lại khi danh mục từ API về hoặc quản lý sửa danh mục
   const open = i.status !== "RESOLVED";
   const userId = useApp((s) => s.userId);
   const unread = unreadOf(i, userId, parseChatRead(useSyncExternalStore(subscribeChatRead, chatReadSnapshot(userId), chatReadServer)));

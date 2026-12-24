@@ -10,7 +10,8 @@ import { Modal } from "@/components/ui/modal";
 import { apiMode, resolveMediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { escalationLevelOf, PRIORITY } from "@/lib/labels";
-import { categoryByCode, roomByCode, userById } from "@/lib/mock-data";
+import { roomByCode, userById } from "@/lib/mock-data";
+import { categoryOf, useCategories } from "@/lib/categories";
 import { useApp } from "@/lib/store";
 import type { Incident, IncidentStatus, Priority } from "@/lib/types";
 import { WorkReports } from "@/components/work-reports";
@@ -83,7 +84,7 @@ function exportCsv(rows: Incident[]) {
     i.id,
     i.title,
     i.roomCode,
-    categoryByCode(i.category)?.name ?? i.category,
+    categoryOf(i.category)?.name ?? i.category,
     PRIORITY[i.priority].label,
     S_LABEL[i.status],
     i.assigneeName ?? userById(i.assigneeId)?.name ?? "",
@@ -103,9 +104,10 @@ function exportCsv(rows: Incident[]) {
   URL.revokeObjectURL(url);
 }
 
-const catLabel = (i: Incident) => (i.category === "AV" ? "Thiết bị trình chiếu" : (categoryByCode(i.category)?.name ?? ""));
+const catLabel = (i: Incident) => (i.category === "AV" ? "Thiết bị trình chiếu" : (categoryOf(i.category)?.name ?? ""));
 
 export function IncidentsAdmin() {
+  useCategories(); // vẽ lại khi danh mục từ API về hoặc quản lý sửa danh mục
   const incidents = useApp((s) => s.incidents);
   const loaded = useApp((s) => s.loaded);
   const [sel, setSel] = useState("SC-0128");

@@ -7,7 +7,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ApiError } from "@/lib/api";
 import { PRIORITY } from "@/lib/labels";
-import { CATEGORIES, categoryByCode } from "@/lib/mock-data";
+import { categoryOf, useCategories } from "@/lib/categories";
 import { useApp } from "@/lib/store";
 import type { CategoryCode, Incident, Priority } from "@/lib/types";
 
@@ -32,6 +32,7 @@ const errorMsg = (e: unknown) => (e instanceof Error ? e.message : "Không lưu 
  * Gắn `key={incident.id}` để trạng thái form không lẫn giữa các sự cố.
  */
 export function ClassificationBox({ incident: d, categoryLabel }: { incident: Incident; categoryLabel: string }) {
+  const categories = useCategories();
   const confirm = useApp((s) => s.confirmClassification);
   const reclassify = useApp((s) => s.reclassify);
   const [editing, setEditing] = useState(false);
@@ -82,7 +83,7 @@ export function ClassificationBox({ incident: d, categoryLabel }: { incident: In
       const r = await reclassify(d.id, v.category, v.priority, warn !== null);
       setEditing(false);
       setPastDue(null);
-      setReassignTeam(r.reassignSuggested ? (categoryByCode(v.category)?.team ?? null) : null);
+      setReassignTeam(r.reassignSuggested ? (categoryOf(v.category)?.team ?? null) : null);
     }),
   );
 
@@ -142,7 +143,7 @@ export function ClassificationBox({ incident: d, categoryLabel }: { incident: In
             <label className="flex min-w-[150px] flex-1 flex-col gap-1 text-[12px] font-semibold text-muted">
               Danh mục
               <select {...register("category")} className={selCls}>
-                {CATEGORIES.map((c) => (
+                {categories.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.name}
                   </option>

@@ -634,7 +634,8 @@ erDiagram
 | GET | `/rooms`, `/rooms/:slug` | công khai | FR-ROOM-02 |
 | GET | `/rooms/status` – mỗi phòng có sự cố mở: `{roomCode, open, priority}` (mức cao nhất), không có người báo/tiêu đề | công khai | FR-ROOM-03 |
 | GET | `/equipment?roomCode=` | QL | FR-ROOM-04 – kèm `failures90d`, `openIncidents`, `lastIncidentAt`, `replaceSuggested` tính từ `incidents` |
-| GET | `/equipment/:code` | công khai | FR-ROOM-01 – trang báo sự cố mở từ QR thiết bị |
+| GET | `/equipment/:code` | công khai | FR-ROOM-01 – trang báo sự cố mở từ QR thiết bị; màn KTV và chi tiết sự cố lấy tên thiết bị, số lần hỏng 90 ngày (D47) |
+| GET | `/categories/public` – `{code, name, team, defaultPriority, keywords}[]`, không có số liệu sự cố | công khai | FR-ADM-05 – kho danh mục dùng chung của web (`lib/categories.ts`), quản lý sửa thì mọi màn đổi theo (D47) |
 | POST | `/equipment` `{roomCode, name, status?}` | QL + Idempotency-Key | FR-ROOM-04 |
 | PATCH | `/equipment/:code` `{name?, roomCode?, status?, expected{name,status,roomCode}, acknowledgeOpenIncidents?}` | QL | FR-ROOM-04 – 409 `EQUIPMENT_CHANGED` / `OPEN_INCIDENTS` / `MOVE_BLOCKED` |
 | POST | `/incidents` | đăng nhập + Idempotency-Key | FR-REP-01..07 – `201` tạo mới · `200 + merged: true` gộp vào sự cố trùng đang mở · `200 + duplicate: true` gửi lại cùng khoá |
