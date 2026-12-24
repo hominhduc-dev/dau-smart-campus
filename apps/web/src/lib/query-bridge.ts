@@ -25,7 +25,7 @@ const PREFIX_KEYS: Record<string, readonly string[]> = {
   "campus.": ["campus-loans", "audit"],
   "alert.": ["alert-stats", "audit"],
   "sla.": ["sla-policies", "sla-settings", "audit"],
-  "category.": ["categories", "audit"],
+  "category.": ["categories", "categories-public", "audit"],
   "user.": ["users", "audit"],
   "equipment.": ["equipment", "equipment-public", "room", "audit"],
   "incident.": [

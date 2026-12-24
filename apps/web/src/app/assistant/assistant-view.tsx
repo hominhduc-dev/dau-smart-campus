@@ -38,10 +38,21 @@ const QUICK = ["Phòng trống hôm nay", "Tiến độ sự cố", "Sự kiện
 
 const RECENT_TOPICS = ["Phòng trống chiều nay", "Quy định mượn máy chiếu", "Báo vòi nước rò WC tầng 2", "Lịch thi học kỳ I"];
 
+/** Chế độ API: mở đầu bằng lời giới thiệu (không có hội thoại mẫu), gợi ý là câu hỏi trả lời được từ dữ liệu thật */
+const INTRO: Msg[] = [
+  {
+    me: false,
+    node: "Mình trả lời dựa trên dữ liệu thật của hệ thống: sự cố bạn đang theo dõi, sự kiện sắp tới và đồ thất lạc. Chọn một gợi ý hoặc gõ câu hỏi bên dưới.",
+  },
+];
+const SUGGESTED = ["Sự cố của tôi đang xử lý tới đâu?", "Sự kiện tuần này", "Có ai nhặt được đồ thất lạc không?"];
+const START = apiMode ? INTRO : SEED;
+const TOPICS = apiMode ? SUGGESTED : RECENT_TOPICS;
+
 export function AssistantView() {
-  const [msgs, setMsgs] = useState(SEED);
+  const [msgs, setMsgs] = useState(START);
   const [text, setText] = useState("");
-  const [topic, setTopic] = useState(RECENT_TOPICS[0]);
+  const [topic, setTopic] = useState<string | null>(apiMode ? null : RECENT_TOPICS[0]);
 
   const chatMut = useMutation({
     mutationFn: (q: string) => askAssistant(q),
@@ -131,14 +142,14 @@ export function AssistantView() {
         <aside className="hidden flex-col gap-3 rounded-card border border-line bg-white p-4 lg:flex">
           <button
             type="button"
-            onClick={() => setMsgs(SEED)}
+            onClick={() => setMsgs(START)}
             className="min-h-11 rounded-control bg-ink px-4 text-sm font-semibold text-white hover:bg-ink/90"
           >
             Cuộc trò chuyện mới
           </button>
-          <div className="pt-1 text-xs font-semibold text-muted">Gần đây</div>
+          <div className="pt-1 text-xs font-semibold text-muted">{apiMode ? "Gợi ý" : "Gần đây"}</div>
           <ul className="flex flex-col gap-1">
-            {RECENT_TOPICS.map((t) => (
+            {TOPICS.map((t) => (
               <li key={t}>
                 <button
                   type="button"

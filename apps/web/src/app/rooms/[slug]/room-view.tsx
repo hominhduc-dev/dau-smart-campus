@@ -23,21 +23,26 @@ export function RoomView({ room }: { room: Room }) {
   const [checkedIn, setCheckedIn] = useState(false);
   const [showEq, setShowEq] = useState(false);
   const [left, setLeft] = useState(24);
+  // Lớp đang học và điểm danh thuộc mảng ngoài phạm vi (D07): chỉ trình diễn ở chế độ giả lập, chế độ API không hiện lớp giả
+  const inClass = apiMode ? undefined : room.inClass;
 
   // Mã điểm danh động: đếm ngược và làm mới mỗi 30 giây (đồng hồ chỉ chạy sau khi mount)
   useEffect(() => {
+    if (!inClass) return;
     const t = setInterval(() => setLeft((s) => (s <= 1 ? TTL : s - 1)), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [inClass]);
 
-  // Chế độ API: thiết bị lấy từ GET /rooms/:slug (công khai) – quản lý thêm/sửa ở màn Cơ sở vật chất
+  // Chế độ API: thiết bị, loại phòng, sức chứa lấy từ GET /rooms/:slug (công khai) – quản lý thêm/sửa ở màn Cơ sở vật chất
   const live = useQuery({ queryKey: ["room", room.slug], queryFn: () => api<ApiRoomDetail>(`/rooms/${room.slug}`, { token: null }), enabled: apiMode });
   const equipment = apiMode ? (live.data?.equipment ?? []) : EQUIPMENT.filter((e) => e.roomCode === room.code);
+  const capacity = apiMode ? live.data?.capacity : room.capacity;
+  const kind = live.data?.kind ?? room.kind;
   const fixing = all.filter((i) => i.roomCode === room.code && i.equipmentCode && i.status !== "RESOLVED").length;
   const openHere = all.filter((i) => i.roomCode === room.code && i.status !== "RESOLVED");
 
   return (
-    <MobileShell web={{ active: "scan", title: "Thông tin phòng", sub: "Điểm danh, báo sự cố và xem thiết bị của phòng vừa quét.", back: "/scan", backLabel: "Quét QR phòng" }}>
+    <MobileShell web={{ active: "scan", title: "Thông tin phòng", sub: apiMode ? "Báo sự cố và xem thiết bị của phòng vừa quét." : "Điểm danh, báo sự cố và xem thiết bị của phòng vừa quét.", back: "/scan", backLabel: "Quét QR phòng" }}>
       <div className="relative bg-ink px-5 pb-[72px] pt-4 text-white lg:rounded-[20px] lg:px-8 lg:pb-7 lg:pt-6">
         <div className="flex items-center justify-between lg:hidden">
           <Link href="/scan" aria-label="Quay lại" className="flex h-11 w-11 items-center justify-center rounded-control bg-white/10">
@@ -55,10 +60,11 @@ export function RoomView({ room }: { room: Room }) {
         <div className="mt-5 text-[13px] text-[#b8c2d3] lg:mt-0">Cơ sở chính · Tầng {room.floor}</div>
         <h1 className="mt-1 text-[34px] font-bold tracking-[-0.02em]">{/^P\.\d/.test(room.code) ? `Phòng ${room.code}` : room.code}</h1>
         <div className="mt-3 flex flex-wrap gap-2">
-          {room.capacity ? <span className="rounded-full bg-white/[.12] px-2.5 py-[5px] text-xs">Sức chứa: {room.capacity} sinh viên</span> : null}
-          {room.inClass ? (
+          {apiMode && kind ? <span className="rounded-full bg-white/[.12] px-2.5 py-[5px] text-xs">{kind}</span> : null}
+          {capacity ? <span className="rounded-full bg-white/[.12] px-2.5 py-[5px] text-xs">Sức chứa: {capacity} sinh viên</span> : null}
+          {inClass ? (
             <span className="rounded-full bg-success-soft px-2.5 py-[5px] text-xs font-semibold text-success-ink">● Đang có lớp học</span>
-          ) : (
+          ) : apiMode ? null : (
             <span className="rounded-full bg-white/[.12] px-2.5 py-[5px] text-xs">Phòng trống</span>
           )}
         </div>
@@ -67,13 +73,13 @@ export function RoomView({ room }: { room: Room }) {
       {/* Từ 1024 px: thẻ lớp học và danh sách tác vụ thành hai cột */}
       <div className="contents lg:mt-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
       <div className="relative mx-4 -mt-[52px] rounded-[18px] lg:mx-0 lg:mt-0 lg:shadow-none border border-line bg-white p-4 shadow-[0_10px_24px_rgba(14,23,38,.08)]">
-        {room.inClass ? (
+        {inClass ? (
           <>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-xs text-muted">Lớp đang diễn ra</div>
-                <div className="mt-0.5 text-[15px] font-semibold">{room.inClass.title}</div>
-                <div className="mt-0.5 text-[12.5px] text-muted">{room.inClass.time} · GV phụ trách</div>
+                <div className="mt-0.5 text-[15px] font-semibold">{inClass.title}</div>
+                <div className="mt-0.5 text-[12.5px] text-muted">{inClass.time} · GV phụ trách</div>
               </div>
               <div className="shrink-0 text-right">
                 <div className="text-xs text-muted">Mã hết hạn</div>
@@ -99,7 +105,7 @@ export function RoomView({ room }: { room: Room }) {
           </>
         ) : (
           <>
-            <div className="text-xs text-muted">Không có lớp học lúc này</div>
+            <div className="text-xs text-muted">{apiMode ? "Thấy hư hỏng trong phòng? Vị trí được điền sẵn từ mã QR." : "Không có lớp học lúc này"}</div>
             <Link
               href={`/report/${room.slug}`}
               className="mt-3.5 flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] bg-accent text-[15px] font-semibold text-white"

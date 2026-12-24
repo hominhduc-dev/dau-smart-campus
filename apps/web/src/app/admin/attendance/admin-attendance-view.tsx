@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AdminShell, Kpi, Panel } from "@/components/admin/shell";
 import { Table, Td } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/primitives";
 import { apiMode, fetchAttendanceSummary } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { ATTENDANCE_CLASSES, ATTENDANCE_WEEKLY } from "@/lib/future-data";
@@ -22,6 +23,12 @@ export function AdminAttendanceView() {
         return { cls: s.name, lecturer: `${s.attended}/${s.total} buổi`, rate, absent20: s.total - s.attended, suspect: 0 };
       })
     : ATTENDANCE_CLASSES;
+  const bars = apiMode
+    ? (live?.subjects ?? []).map((x) => {
+        const pct = x.total > 0 ? Math.round((x.attended / x.total) * 100) : 0;
+        return { week: x.name, pct, alert: pct < 80 };
+      })
+    : ATTENDANCE_WEEKLY;
   const kpiRate = apiMode ? `${live?.pct ?? 0}%` : "90,4%";
   const kpiSessions = apiMode ? String(live?.total ?? 0) : "1.286";
   const kpiAbsent = apiMode ? String(live?.absent ?? 0) : "74";
@@ -59,21 +66,26 @@ export function AdminAttendanceView() {
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
-        <Panel title="Tỷ lệ chuyên cần theo tuần" className="flex-[1_1_360px]">
-          <div className="flex h-[220px] items-end gap-2.5 pt-6">
-            {ATTENDANCE_WEEKLY.map((w) => (
-              <div key={w.week} className="flex flex-1 flex-col items-center gap-1.5">
-                <span className="text-[11px] font-semibold tabular-nums text-muted">{w.pct}%</span>
-                <div className="flex h-[150px] w-full items-end">
-                  <div
-                    className={cn("w-full rounded-t-md", w.alert ? "bg-accent" : "bg-brand")}
-                    style={{ height: `${Math.max(20, (w.pct - 60) * 3.8)}%` }}
-                  />
+        {/* Chế độ API: chưa có số liệu theo tuần → vẽ tỷ lệ theo môn từ GET /attendance/summary; giả lập giữ biểu đồ theo tuần */}
+        <Panel title={apiMode ? "Tỷ lệ chuyên cần theo môn" : "Tỷ lệ chuyên cần theo tuần"} className="flex-[1_1_360px]">
+          {bars.length === 0 ? (
+            <EmptyState title="Chưa có buổi điểm danh nào" hint="Biểu đồ hiện khi giảng viên mở phiên điểm danh." />
+          ) : (
+            <div className="flex h-[220px] items-end gap-2.5 pt-6">
+              {bars.map((w) => (
+                <div key={w.week} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                  <span className="text-[11px] font-semibold tabular-nums text-muted">{w.pct}%</span>
+                  <div className="flex h-[150px] w-full items-end">
+                    <div
+                      className={cn("w-full rounded-t-md", w.alert ? "bg-accent" : "bg-brand")}
+                      style={{ height: apiMode ? `${Math.max(4, w.pct)}%` : `${Math.max(20, (w.pct - 60) * 3.8)}%` }}
+                    />
+                  </div>
+                  <span className="w-full truncate text-center text-xs font-medium text-muted" title={w.week}>{w.week}</span>
                 </div>
-                <span className="text-xs font-medium text-muted">{w.week}</span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </Panel>
 
         <Panel title="Lớp cần chú ý" className="flex-[1.5_1_480px] px-2 pb-2">

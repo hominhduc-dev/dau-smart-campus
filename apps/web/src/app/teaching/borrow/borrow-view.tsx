@@ -11,13 +11,19 @@ import { campusApi } from "@/lib/campus-api";
 import { cn } from "@/lib/cn";
 import { BORROW_DEVICES } from "@/lib/future-data";
 
+/** Giới hạn mỗi loại khi chưa có số tồn kho thật */
+const MAX_PER_ITEM = 5;
+
 export function BorrowView() {
-  const [room, setRoom] = useState("P.302 – Workshop thiết kế");
-  const [from, setFrom] = useState("13:45 · 07/12");
-  const [to, setTo] = useState("16:45 · 07/12");
+  // Chế độ API: chưa có kho thiết bị trên máy chủ (ngoài phạm vi, D07) – không điền sẵn phòng, giờ, số lượng và không hiện tồn kho giả;
+  // Phòng Thiết bị xác nhận số lượng khi duyệt phiếu POST /campus/loans
+  const [room, setRoom] = useState(apiMode ? "" : "P.302 – Workshop thiết kế");
+  const [from, setFrom] = useState(apiMode ? "" : "13:45 · 07/12");
+  const [to, setTo] = useState(apiMode ? "" : "16:45 · 07/12");
   const [qty, setQty] = useState<Record<string, number>>(
-    () => Object.fromEntries(BORROW_DEVICES.map((d) => [d.id, d.initialQty])),
+    () => Object.fromEntries(BORROW_DEVICES.map((d) => [d.id, apiMode ? 0 : d.initialQty])),
   );
+  const maxOf = (d: (typeof BORROW_DEVICES)[number]) => (apiMode ? MAX_PER_ITEM : d.avail);
   const [sent, setSent] = useState(false);
 
   const change = (id: string, delta: number, max: number) => {
@@ -29,6 +35,7 @@ export function BorrowView() {
   };
 
   const selected = BORROW_DEVICES.filter((d) => (qty[d.id] ?? 0) > 0);
+  const missingInfo = !room.trim() || !from.trim() || !to.trim();
   const totalCount = selected.reduce((acc, d) => acc + (qty[d.id] ?? 0), 0);
   const loanMut = useMutation({
     mutationFn: () =>
@@ -98,20 +105,20 @@ export function BorrowView() {
                     >
                       <div className="min-w-0">
                         <div className="text-[13.5px] font-semibold">{d.name}</div>
-                        <div className={cn("mt-0.5 text-xs lg:hidden", d.avail > 0 ? "text-success" : "text-danger")}>
-                          Còn {d.avail}/{d.total} trong kho
+                        <div className={cn("mt-0.5 text-xs lg:hidden", apiMode ? "text-muted" : d.avail > 0 ? "text-success" : "text-danger")}>
+                          {apiMode ? "Số lượng xác nhận khi duyệt" : `Còn ${d.avail}/${d.total} trong kho`}
                         </div>
                       </div>
-                      <div className={cn("hidden text-[13px] font-semibold tabular-nums lg:block", d.avail > 0 ? "text-success" : "text-danger")}>
-                        {d.avail}/{d.total}
+                      <div className={cn("hidden text-[13px] font-semibold tabular-nums lg:block", apiMode ? "text-muted" : d.avail > 0 ? "text-success" : "text-danger")}>
+                        {apiMode ? "—" : `${d.avail}/${d.total}`}
                       </div>
-                      <div className="hidden text-[13px] text-muted lg:block">{d.status}</div>
+                      <div className="hidden text-[13px] text-muted lg:block">{apiMode ? "Xác nhận khi duyệt" : d.status}</div>
                       <div className="flex items-center gap-2.5">
                         <button
                           type="button"
                           aria-label={`Giảm số lượng ${d.name}`}
                           disabled={count === 0}
-                          onClick={() => change(d.id, -1, d.avail)}
+                          onClick={() => change(d.id, -1, maxOf(d))}
                           className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-canvas text-ink disabled:opacity-40"
                         >
                           <Minus className="h-4 w-4" aria-hidden />
@@ -120,8 +127,8 @@ export function BorrowView() {
                         <button
                           type="button"
                           aria-label={`Tăng số lượng ${d.name}`}
-                          disabled={count >= d.avail}
-                          onClick={() => change(d.id, 1, d.avail)}
+                          disabled={count >= maxOf(d)}
+                          onClick={() => change(d.id, 1, maxOf(d))}
                           className="flex h-11 w-11 items-center justify-center rounded-control bg-violet-soft text-violet disabled:opacity-40"
                         >
                           <Plus className="h-4 w-4" aria-hidden />
@@ -174,7 +181,7 @@ export function BorrowView() {
           ) : (
             <Button
               size="lg"
-              disabled={totalCount === 0 || loanMut.isPending}
+              disabled={totalCount === 0 || missingInfo || loanMut.isPending}
               onClick={submitLoan}
               className="w-full bg-violet hover:bg-violet/90"
             >
@@ -196,7 +203,7 @@ export function BorrowView() {
         ) : (
           <Button
             size="lg"
-            disabled={totalCount === 0 || loanMut.isPending}
+            disabled={totalCount === 0 || missingInfo || loanMut.isPending}
             onClick={submitLoan}
             className="bg-violet hover:bg-violet/90"
           >

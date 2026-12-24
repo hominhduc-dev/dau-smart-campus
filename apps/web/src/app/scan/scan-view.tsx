@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { ImageIcon, Keyboard, X, Zap } from "lucide-react";
 import { MobileShell } from "@/components/mobile/shell";
 import { useQrScanner } from "@/components/qr-scanner";
@@ -10,6 +10,7 @@ import { api, apiMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { ALL_ROOMS, EQUIPMENT } from "@/lib/mock-data";
 import { parseQr } from "@/lib/qr";
+import { parseScans, recordScan, scanSnapshot, scanSnapshotServer, subscribeScans } from "@/lib/scan-history";
 import { useApp } from "@/lib/store";
 
 /**
@@ -54,6 +55,11 @@ export async function resolveCode(raw: string): Promise<string | null> {
 
 export function ScanView() {
   const router = useRouter();
+  /** Mở phòng/thiết bị vừa quét và ghi vào "Quét gần đây" */
+  const go = (target: string) => {
+    recordScan(target);
+    router.push(target);
+  };
   const role = useApp((s) => s.role);
   const isTech = role === "TECHNICIAN";
   const [torch, setTorch] = useState(false);
@@ -64,7 +70,7 @@ export function ScanView() {
     fileId: "qr-file",
     onText: (text) => {
       const target = resolveQr(text);
-      if (target) router.push(target);
+      if (target) go(target);
       return !!target;
     },
   });
@@ -76,11 +82,23 @@ export function ScanView() {
     setFileError(false);
     const text = await scanFile(file);
     const target = text ? resolveQr(text) : null;
-    if (target) router.push(target);
+    if (target) go(target);
     else setFileError(true);
   }
 
-  const recent = isTech || role === "MANAGER" ? RECENT.filter((r) => r.code !== "SK") : RECENT;
+  // Chế độ API: lịch sử quét thật trên máy này (localStorage); chế độ giả lập giữ danh sách trình diễn
+  const scans = parseScans(useSyncExternalStore(subscribeScans, scanSnapshot, scanSnapshotServer));
+  const recent = apiMode
+    ? scans.map((s) => ({
+        code: s.kind === "room" ? "PH" : "TB",
+        title: s.title,
+        sub: s.kind === "room" ? "QR phòng học" : "QR thiết bị",
+        href: s.href,
+        cls: s.kind === "room" ? RECENT[0].cls : RECENT[1].cls,
+      }))
+    : isTech || role === "MANAGER"
+      ? RECENT.filter((r) => r.code !== "SK")
+      : RECENT;
   const backHref = role === "MANAGER" ? "/admin" : role === "TECHNICIAN" ? "/tech" : "/home";
 
   return (
@@ -150,7 +168,7 @@ export function ScanView() {
             e.preventDefault();
             const target = await resolveCode(code);
             setCodeError(!target);
-            if (target) router.push(target);
+            if (target) go(target);
           }}
         >
           <label htmlFor="qr-code-input" className="flex items-center gap-2 text-[15px] font-bold">
@@ -189,6 +207,7 @@ export function ScanView() {
             <div id="qr-file" className="hidden" />
           </div>
           {fileError && <p role="alert" className="mb-1 text-xs text-[#fca5a5]">Không đọc được mã QR của trường trong ảnh này.</p>}
+          {recent.length === 0 && <p className="py-2.5 text-xs text-[#93a3bc]">Chưa quét mã nào trên thiết bị này.</p>}
           {recent.map((r, idx) => (
             <Link key={r.href} href={r.href} className={cn("flex items-center gap-3 py-2.5", idx < recent.length - 1 && "border-b border-white/[.08]")}>
               <span className={cn("flex h-[38px] w-[38px] items-center justify-center rounded-[10px] text-[11px] font-bold", r.cls)}>{r.code}</span>

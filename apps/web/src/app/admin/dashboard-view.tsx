@@ -9,7 +9,8 @@ import { Table, Td } from "@/components/admin/table";
 import { cn } from "@/lib/cn";
 import { api, apiMode, type ApiInsights, type ApiStats } from "@/lib/api";
 import { PRIORITY } from "@/lib/labels";
-import { categoryByCode, roomByCode } from "@/lib/mock-data";
+import { roomByCode } from "@/lib/mock-data";
+import { categoryOf, useCategories } from "@/lib/categories";
 import { useApp } from "@/lib/store";
 import type { Priority } from "@/lib/types";
 
@@ -88,6 +89,7 @@ const fmtSla = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2
 const cardCls = "rounded-card border border-line bg-white p-4 sm:p-5";
 
 export function DashboardView() {
+  useCategories(); // vẽ lại khi danh mục từ API về hoặc quản lý sửa danh mục
   const incidents = useApp((s) => s.incidents);
   const [range, setRange] = useState<Range>("30 ngày");
   const dismissed = parseDismissed(useSyncExternalStore(subscribeDismissed, readDismissed, () => "[]"));
@@ -269,7 +271,7 @@ export function DashboardView() {
             {queue.map((i) => {
               const room = roomByCode(i.roomCode);
               const loc = room && i.roomCode.startsWith("P.") ? `${i.roomCode} · T${room.floor}` : i.roomCode;
-              const team = categoryByCode(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryByCode(i.category)?.team;
+              const team = categoryOf(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryOf(i.category)?.team;
               return (
                 <Link
                   key={i.id}
@@ -313,7 +315,7 @@ export function DashboardView() {
                     <Td>
                       <span className={cn("whitespace-nowrap rounded-md px-1.5 py-[2px] text-[11px] font-semibold", PRIORITY_CLS[i.priority])}>{PRIORITY[i.priority].label}</span>
                     </Td>
-                    <Td className="max-w-[120px] truncate">{categoryByCode(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryByCode(i.category)?.team}</Td>
+                    <Td className="max-w-[120px] truncate">{categoryOf(i.category)?.team === "KTV AV" ? "KTV âm thanh – hình ảnh" : categoryOf(i.category)?.team}</Td>
                     <Td className={cn("whitespace-nowrap tabular-nums", i.status === "OVERDUE" ? "font-semibold text-danger" : i.slaRemainingMin < 60 && "font-semibold text-accent-ink")}>
                       {i.status === "OVERDUE" ? "Quá hạn" : fmtSla(i.slaRemainingMin)}
                     </Td>

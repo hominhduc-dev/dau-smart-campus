@@ -14,7 +14,7 @@ import { apiMode, resolveMediaUrl, uploadImage } from "@/lib/api";
 import { classifyByRules } from "@/lib/ai";
 import { cn } from "@/lib/cn";
 import { PRIORITY } from "@/lib/labels";
-import { categoryByCode } from "@/lib/mock-data";
+import { categoryOf, useCategories } from "@/lib/categories";
 import { useApp } from "@/lib/store";
 import type { CategoryCode, Equipment, Room } from "@/lib/types";
 
@@ -40,6 +40,7 @@ const titleFrom = (d: string) => {
 };
 
 export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipment }) {
+  useCategories(); // vẽ lại khi danh mục từ API về hoặc quản lý sửa danh mục
   const submitReport = useApp((s) => s.submitReport);
   // Kịch bản demo (máy chiếu P.302) điền sẵn ảnh và mô tả; thiết bị khác để trống
   const demo = equipment?.code === "TB-P302-01";
@@ -63,7 +64,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
 
   const description = useWatch({ control, name: "description" }) ?? "";
   const preview = description.trim().length > 8 ? classifyByRules(description, cat) : null;
-  const team = preview ? categoryByCode(preview.category)?.team : undefined;
+  const team = preview ? categoryOf(preview.category)?.team : undefined;
 
   const onSubmit = async (v: Form) => {
     try {
@@ -180,7 +181,7 @@ export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipm
               <div className="flex flex-wrap gap-1.5">
                 <span className="rounded-md bg-accent-soft px-2 py-[3px] text-[11.5px] font-semibold text-accent-ink">Ưu tiên: {PRIORITY[preview.priority].label}</span>
                 <span className="rounded-md bg-[#f1f3f6] px-2 py-[3px] text-[11.5px] text-[#334155]">
-                  {preview.category === "AV" ? "Thiết bị trình chiếu" : categoryByCode(preview.category)?.name}
+                  {preview.category === "AV" ? "Thiết bị trình chiếu" : categoryOf(preview.category)?.name}
                 </span>
                 {team && <span className="rounded-md bg-[#f1f3f6] px-2 py-[3px] text-[11.5px] text-[#334155]">Gợi ý: {team === "KTV AV" ? "KTV âm thanh – hình ảnh" : team}</span>}
               </div>

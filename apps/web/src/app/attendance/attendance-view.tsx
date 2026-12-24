@@ -42,16 +42,18 @@ export function AttendanceView() {
   });
 
   const data = apiMode ? query.data : undefined;
-  const attended = data?.attended ?? 32;
-  const total = data?.total ?? 34;
+  // Chế độ API: lúc đang tải hoặc lỗi hiện 0 / danh sách trống – không lấp bằng số liệu giả lập
+  const demo = !apiMode;
+  const attended = data?.attended ?? (demo ? 32 : 0);
+  const total = data?.total ?? (demo ? 34 : 0);
   const pct = data?.pct ?? Math.round((attended / Math.max(1, total)) * 100);
-  const late = data?.late ?? 1;
-  const absent = data?.absent ?? 2;
-  const excused = data?.excused ?? 1;
+  const late = data?.late ?? (demo ? 1 : 0);
+  const absent = data?.absent ?? (demo ? 2 : 0);
+  const excused = data?.excused ?? (demo ? 1 : 0);
 
   const today =
     data?.today ??
-    ATTENDANCE_TODAY.map((s, idx) => ({
+    (demo ? ATTENDANCE_TODAY : []).map((s, idx) => ({
       id: `demo-${idx}`,
       subject: s.subject,
       time: s.time,
@@ -60,7 +62,7 @@ export function AttendanceView() {
       state: s.state,
       at: "at" in s ? (s.at ?? null) : null,
     }));
-  const subjects = data?.subjects ?? ATTENDANCE_SUBJECTS.map(([name, a, t]) => ({ name, attended: a, total: t }));
+  const subjects = data?.subjects ?? (demo ? ATTENDANCE_SUBJECTS : []).map(([name, a, t]) => ({ name, attended: a, total: t }));
 
   return (
     <MobileShell>
@@ -99,6 +101,7 @@ export function AttendanceView() {
         <section>
           <SectionTitle>Hôm nay</SectionTitle>
           <div className="flex flex-col gap-2.5">
+            {today.length === 0 && <p className="text-[13px] text-muted">{query.isPending ? "Đang tải…" : "Hôm nay chưa có buổi học cần điểm danh."}</p>}
             {today.map((s) => (
               <Card key={s.id} className="flex flex-col gap-2.5">
                 <div className="flex items-center gap-3">
@@ -158,6 +161,7 @@ export function AttendanceView() {
         <section>
           <SectionTitle>Theo môn học</SectionTitle>
           <Card className="flex flex-col gap-3.5">
+            {subjects.length === 0 && <p className="text-[13px] text-muted">{query.isPending ? "Đang tải…" : "Chưa có dữ liệu chuyên cần."}</p>}
             {subjects.map((sub) => {
               const p = Math.round((sub.attended / Math.max(1, sub.total)) * 100);
               return (

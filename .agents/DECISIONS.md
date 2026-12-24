@@ -11,6 +11,11 @@ Ghi mọi quyết định ảnh hưởng tới agent khác hoặc báo cáo đ�
 
 ---
 
+## D47 · 2026-12-24 · Bỏ dữ liệu viết cứng ở chế độ API, thêm `GET /categories/public` · claude
+**Bối cảnh:** Rà giao diện chạy API thật còn hiện dữ liệu giả lập: lớp học + nút điểm danh ở trang phòng P.302, tên thiết bị và "hỏng 5 lần/90 ngày" ở màn KTV, "Quét gần đây" cố định, tìm kiếm chỉ 8 phòng, danh mục lấy từ `mock-data` (quản lý sửa ở màn SLA thì màn khác không đổi), ghép cặp AI đồ thất lạc, hội thoại mẫu của trợ lý.
+**Quyết định:** Chế độ API chỉ hiện dữ liệu thật hoặc trạng thái trống. Thêm `GET /categories/public` (công khai, không có số liệu sự cố) + kho `lib/categories.ts` nạp bởi `<CategoriesSync />`; hook `lib/equipment-info.ts` (`GET /equipment/:code`); lịch sử quét `lib/scan-history.ts` (localStorage, chỉ đường dẫn). Phân hệ ngoài phạm vi không có backend tương ứng (ghép cặp AI, tồn kho mượn thiết bị, checklist bảo trì, biểu đồ theo tuần) thì ẩn/để trống hoặc dùng số liệu API gần nhất (tỷ lệ theo môn).
+**Hệ quả:** Màn mới cần tên/tổ danh mục dùng `categoryOf`/`useCategories` từ `lib/categories.ts`, không import `CATEGORIES`/`categoryByCode` từ `mock-data`. Chế độ giả lập giữ nguyên dữ liệu trình diễn.
+
 ## D46 · 2026-12-16 · Cầu nối realtime TanStack Query và `audienceRoles` cho 6 phân hệ mở rộng · antigravity
 **Bối cảnh:** Backend đã có `outbox_events` cho nhiều phân hệ mở rộng nhưng thiếu phân phối theo vai trò (KTV không nhận `maintenance.*`, GV không nhận `attendance.checked_in`), thiếu sự kiện cho thao tác huỷ đặt phòng / giải quyết đồ thất lạc / đóng-mở phiên điểm danh, và `remote.applyEvents` trên Web chưa invalidate cache TanStack Query khiến màn hình thứ 2 phải F5.
 **Quyết định:** Bổ sung `payload.audienceRoles` trong `audienceOf` và `EventsGateway#sync` (`realtime.module.ts`); bổ sung sự kiện outbox còn thiếu (`booking.cancelled`, `event.unregistered`, `event.checked_in`, `attendance.session_updated`, `lost_found.resolved`, `campus.loan_created`) cùng `audienceIds`/`audienceRoles`/`broadcast` phù hợp; tạo `apps/web/src/lib/query-bridge.ts` đăng ký `QueryClient` tại `providers.tsx` và gọi `invalidateForEvents` trong `remote.applyEvents` cho mọi sự kiện realtime / đồng bộ bù.

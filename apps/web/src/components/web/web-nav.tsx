@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { Bell, ChevronRight, DoorOpen, FileText, Home, LayoutGrid, MessageCircle, Monitor, QrCode, Search, TriangleAlert, User, WifiOff } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { EQUIPMENT, ROOMS, userById } from "@/lib/mock-data";
+import { apiMode } from "@/lib/api";
+import { ALL_ROOMS, EQUIPMENT, userById } from "@/lib/mock-data";
 import { useApp } from "@/lib/store";
 
 /** Mục đang chọn của menu web – trùng prop `active` của WebSideNav.dc.html trên canvas */
@@ -128,12 +129,19 @@ export function WebSearch({ tech = false }: { tech?: boolean }) {
           Icon: FileText,
         });
     }
-    for (const r of ROOMS)
+    // Mọi phòng theo sơ đồ mặt bằng (135 phòng, khớp bảng rooms – D20)
+    for (const r of ALL_ROOMS)
       if (fold(r.code).includes(term) || fold(r.kind).includes(term))
-        hits.push({ key: `r-${r.slug}`, href: `/rooms/${r.slug}`, label: `Phòng ${r.code}`, sub: `${r.kind} · Tầng ${r.floor}`, Icon: DoorOpen });
-    for (const e of EQUIPMENT)
-      if (fold(e.code).includes(term) || fold(e.name).includes(term))
-        hits.push({ key: `e-${e.code}`, href: `/report/${e.code}`, label: `${e.name} ${e.code}`, sub: `Thiết bị · ${e.roomCode}`, Icon: Monitor });
+        hits.push({ key: `r-${r.slug}`, href: `/rooms/${r.slug}`, label: /^P\.\d/.test(r.code) ? `Phòng ${r.code}` : r.code, sub: `${r.kind} · Tầng ${r.floor}`, Icon: DoorOpen });
+    if (apiMode) {
+      // Chế độ API: không có danh sách thiết bị công khai – gõ đúng mã in dưới QR thì mở trang báo sự cố, trang đó tra GET /equipment/:code
+      const code = q.trim().toUpperCase();
+      if (/^TB-[A-Z0-9-]{2,60}$/.test(code))
+        hits.push({ key: `e-${code}`, href: `/report/${code}`, label: `Thiết bị ${code}`, sub: "Mở trang báo sự cố của thiết bị", Icon: Monitor });
+    } else
+      for (const e of EQUIPMENT)
+        if (fold(e.code).includes(term) || fold(e.name).includes(term))
+          hits.push({ key: `e-${e.code}`, href: `/report/${e.code}`, label: `${e.name} ${e.code}`, sub: `Thiết bị · ${e.roomCode}`, Icon: Monitor });
   }
   const shown = hits.slice(0, 8);
 

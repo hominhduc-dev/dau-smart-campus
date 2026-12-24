@@ -188,6 +188,13 @@ describe("Xác thực & phân quyền", () => {
     expect(res.body.every((r: { open: number }) => r.open > 0)).toBe(true);
   });
 
+  it("danh mục công khai cho giao diện: đủ 7 danh mục, không có số liệu sự cố", async () => {
+    const res = await http().get("/categories/public").expect(200);
+    expect(res.body).toHaveLength(7);
+    expect(res.body.find((c: { code: string }) => c.code === "WATER")).toMatchObject({ name: expect.any(String), team: expect.any(String), keywords: expect.any(Array) });
+    expect(JSON.stringify(res.body)).not.toMatch(/count30d/);
+  });
+
   it("dữ liệu demo khớp kịch bản của web: đủ sự cố, đúng phạm vi theo vai trò", async () => {
     const all = await http().get("/incidents").set(as("manager")).expect(200);
     expect(all.body.map((i: { id: string }) => i.id)).toEqual(expect.arrayContaining(["SC-0133", "SC-0128", "SC-0126", "SC-0110"]));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check, Minus, Pencil, Plus } from "lucide-react";
 import { AdminShell, Panel } from "@/components/admin/shell";
@@ -42,6 +42,7 @@ export function SlaView() {
   const [error, setError] = useState<string | null>(null);
   // Chế độ API: thời hạn đọc từ bảng sla_policies, danh mục kèm số sự cố 30 ngày thật
   const policies = useQuery({ queryKey: ["sla-policies"], queryFn: () => api<ApiSlaPolicy[]>("/sla-policies"), enabled: apiMode });
+  const qc = useQueryClient();
   const cats = useQuery({ queryKey: ["categories"], queryFn: () => api<ApiCategory[]>("/categories"), enabled: apiMode });
   const settings = useQuery({ queryKey: ["sla-settings"], queryFn: () => api<{ businessHours: boolean }>("/sla-settings"), enabled: apiMode });
   const storedWork = apiMode ? (settings.data?.businessHours ?? false) : true;
@@ -59,7 +60,8 @@ export function SlaView() {
   const saveCategory = async (code: CategoryCode, patch: CategoryPatch) => {
     if (apiMode) {
       await api(`/categories/${code}`, { method: "PATCH", body: patch });
-      await cats.refetch();
+      // Kho danh mục dùng chung (lib/categories.ts) nạp lại để mọi màn hiện tên/tổ mới
+      await Promise.all([cats.refetch(), qc.invalidateQueries({ queryKey: ["categories-public"] })]);
     } else setDemoCats((d) => ({ ...d, [code]: patch }));
     setEditing(null);
     setCatNote(`Đã lưu danh mục “${categoryRows.find((c) => c.code === code)?.name ?? code}”`);

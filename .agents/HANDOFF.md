@@ -15,6 +15,17 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-24 · claude · T47 · Bỏ dữ liệu viết cứng ở chế độ API (D47)
+**Đã làm:** (nhánh `minhduc-dev/magical-keller-l4t14x`)
+- Luồng sự cố: trang phòng không còn lớp học/nút điểm danh giả, loại phòng + sức chứa từ `GET /rooms/:slug`; màn KTV và chi tiết sự cố lấy tên thiết bị, số lần hỏng 90 ngày qua `lib/equipment-info.ts`; "Quét gần đây" là lịch sử thật (`lib/scan-history.ts`); tìm kiếm web đủ 135 phòng, gõ mã `TB-…` mở trang thiết bị.
+- Danh mục: API thêm `GET /categories/public` (+ test e2e); web có kho `lib/categories.ts` nạp bởi `components/categories-sync.tsx`, thay `categoryByCode`/`CATEGORIES` ở 9 màn; sửa danh mục ở màn SLA hoặc sự kiện `category.*` làm mới mọi màn.
+- Phân hệ mở rộng (chế độ API): ẩn ghép cặp AI đồ thất lạc, trợ lý mở đầu bằng lời giới thiệu, mượn thiết bị không điền sẵn/không tồn kho giả, bảo trì dùng bước kiểm tra chung, điểm danh không lấp số giả khi đang tải, biểu đồ chuyên cần theo môn từ API.
+**Kiểm tra:** web: typegen → tsc → eslint (0 lỗi, 6 cảnh báo `<img>` có sẵn) → build đạt. API: typecheck, build đạt; `test:api` (PostgreSQL 16 + Redis cục bộ) 8/8 tệp **172/172 đạt**. Chạy thử bản build chế độ API (Playwright): trang phòng P.302, quét gần đây, màn KTV SC-0128 ("hỏng 8 lần/90 ngày" từ DB), ghép cặp AI trống, trợ lý, danh mục ở màn sự cố quản trị – không lỗi trang.
+**Dở dang:** không.
+**Tiếp theo:** duyệt PR, gộp vào `main`, deploy lại API (route mới) rồi Web.
+
+---
+
 ## 2026-12-16 · antigravity · D46 · Cầu nối realtime cho 6 phân hệ mở rộng, bộ Test Case & hướng dẫn setup demo
 **Đã làm:** (nhánh `antigravity/feat/extended-realtime-bridge`)
 - Backend (`apps/api`): bổ sung `payload.audienceRoles` trong `audienceOf` + `EventsGateway#sync` (`realtime.module.ts`); bổ sung outbox & đối tượng nhận cho `booking.cancelled`, `event.registered/unregistered/waitlist_promoted/checked_in`, `attendance.session_updated/checked_in`, `lost_found.resolved`, `maintenance.scheduled/updated` (`audienceRoles: ["TECHNICIAN"]`), `campus.loan_created` (`audienceRoles: ["LECTURER"]`); thêm test Socket.IO E2E trong `apps/api/test/out-of-scope.e2e.test.ts`.
