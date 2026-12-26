@@ -7,6 +7,7 @@ Agent: `codex` · `claude` · `antigravity` · `duc` (chủ dự án)
 
 | ID | Việc | Trạng thái | Agent | Nhánh | Phạm vi file | Ghi chú |
 | --- | --- | --- | --- | --- | --- | --- |
+| T49 | Bỏ dòng thông tin sinh viên trong README | xong | codex | main | README.md | Đã kiểm tra các README |
 | T01 | Giao diện đợt 1: luồng SV/GV, KTV, Admin cốt lõi | xong | claude | main | apps/web/** | Commit 343448c |
 | T02 | Màn Admin: Cấu hình SLA & danh mục | xong | claude | claude/feat/admin-screens | apps/web/src/app/admin/sla/** | Thiết kế: canvas, màn AdminSLA |
 | T03 | Màn Admin: Thông báo & cảnh báo khẩn | xong | claude | claude/feat/admin-screens | apps/web/src/app/admin/alerts/** | AI chỉ đề xuất, người xác nhận mới phát |

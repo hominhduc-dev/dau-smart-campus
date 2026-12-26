@@ -15,6 +15,14 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-26 · codex · T49 · README
+**Đã làm:** Bỏ dòng sinh viên thực hiện trong README.md trên main cục bộ.
+**Kiểm tra:** git diff --check đạt, git grep không còn thấy tên và lớp trong các README.
+**Dở dang:** Không.
+**Tiếp theo:** Kiểm tra README trên GitHub sau khi đẩy main.
+
+---
+
 ## 2026-12-26 · claude · T48 · Form báo sự cố không điền sẵn kịch bản demo ở chế độ API
 **Đã làm:** (nhánh `minhduc-dev/fix/report-form-demo`, commit `8081f35`)
 - `report-form.tsx`: mô tả, danh mục và số ảnh mẫu của `TB-P302-01` chỉ điền sẵn ở chế độ giả lập; chế độ API mở form trống (sót của T47, theo D47).

@@ -459,7 +459,6 @@ Token cho công cụ: **[docs/design-tokens.json](docs/design-tokens.json)** –
 
 ## Thông tin đồ án
 
-- **Sinh viên thực hiện:** Nguyễn Văn Ẩn – lớp 22CT3, ngành Công nghệ thông tin, Trường Đại học Kiến trúc Đà Nẵng
 - **Người hướng dẫn:** TS. Nguyễn Văn Hưng
 
 Logo và tên trường thuộc về Trường Đại học Kiến trúc Đà Nẵng, được dùng trong phạm vi đồ án tốt nghiệp.
