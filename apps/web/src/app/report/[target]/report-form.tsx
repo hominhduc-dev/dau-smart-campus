@@ -42,8 +42,8 @@ const titleFrom = (d: string) => {
 export function ReportForm({ room, equipment }: { room: Room; equipment?: Equipment }) {
   useCategories(); // vẽ lại khi danh mục từ API về hoặc quản lý sửa danh mục
   const submitReport = useApp((s) => s.submitReport);
-  // Kịch bản demo (máy chiếu P.302) điền sẵn ảnh và mô tả; thiết bị khác để trống
-  const demo = equipment?.code === "TB-P302-01";
+  // Chế độ giả lập: kịch bản demo (máy chiếu P.302) điền sẵn ảnh và mô tả. Thiết bị khác và chế độ API để trống (D47)
+  const demo = !apiMode && equipment?.code === "TB-P302-01";
   const [photos, setPhotos] = useState(demo ? 2 : 0);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
