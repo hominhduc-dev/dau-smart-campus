@@ -15,6 +15,16 @@ Mỗi phiên làm việc **thêm một mục mới lên đầu** (mới nhất �
 
 ---
 
+## 2026-12-26 · claude · T48 · Form báo sự cố không điền sẵn kịch bản demo ở chế độ API
+**Đã làm:** (nhánh `minhduc-dev/fix/report-form-demo`, commit `8081f35`)
+- `report-form.tsx`: mô tả, danh mục và số ảnh mẫu của `TB-P302-01` chỉ điền sẵn ở chế độ giả lập; chế độ API mở form trống (sót của T47, theo D47).
+- `TASKS.md`: T47 chuyển `xong` (đã merge PR #16, `c89ebaf`), thêm T48.
+**Kiểm tra:** web: typegen → tsc → eslint (0 lỗi, 6 cảnh báo `<img>` có sẵn) → build đạt. Chưa mở form trên trình duyệt ở chế độ API; API không đổi nên không chạy test API.
+**Dở dang:** không.
+**Tiếp theo:** đã gộp vào `main` cục bộ, chưa push – `git push origin main` khi chủ dự án đồng ý. Khi demo với API thật phải tự gõ mô tả sự cố máy chiếu P.302.
+
+---
+
 ## 2026-12-24 · claude · T47 · Bỏ dữ liệu viết cứng ở chế độ API (D47)
 **Đã làm:** (nhánh `minhduc-dev/magical-keller-l4t14x`)
 - Luồng sự cố: trang phòng không còn lớp học/nút điểm danh giả, loại phòng + sức chứa từ `GET /rooms/:slug`; màn KTV và chi tiết sự cố lấy tên thiết bị, số lần hỏng 90 ngày qua `lib/equipment-info.ts`; "Quét gần đây" là lịch sử thật (`lib/scan-history.ts`); tìm kiếm web đủ 135 phòng, gõ mã `TB-…` mở trang thiết bị.
