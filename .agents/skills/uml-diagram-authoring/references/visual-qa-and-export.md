@@ -8,8 +8,10 @@ Mỗi sơ đồ chỉ được coi là hoàn thành sau khi qua đủ **3 tầng
 # Kiểm tra cú pháp XML, tham chiếu source/target, kích thước hộp
 python .agents/skills/uml-diagram-authoring/scripts/validate_drawio.py docs/diagrams/<ten_file>.drawio
 
-# Thêm cờ --bce khi kiểm tra Biểu đồ cộng tác (Communication/Collaboration)
-python .agents/skills/uml-diagram-authoring/scripts/validate_drawio.py <thu_muc_so_do>/*.drawio --bce
+# Thêm cờ --bce cho Biểu đồ cộng tác BCE, --erd cho ERD, --mono cho chuẩn phông Times New Roman & đơn sắc #000000
+python .agents/skills/uml-diagram-authoring/scripts/validate_drawio.py <thu_muc_so_do>/*.drawio --mono
+python .agents/skills/uml-diagram-authoring/scripts/validate_drawio.py <file_comm>.drawio --bce --mono
+python .agents/skills/uml-diagram-authoring/scripts/validate_drawio.py <file_erd>.drawio --erd --mono
 ```
 
 ## 2. Xuất ảnh PNG sắc nét (tránh lỗi render nét đứt trên Windows)
